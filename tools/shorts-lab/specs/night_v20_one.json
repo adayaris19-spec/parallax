@@ -2773,7 +2773,7 @@
   "halation": 0.22,
   "vignette": 0.12,
   "grain": 1.1,
-  "black_floor": 9.0
+  "black_floor": 13.0
  },
  "edge_fingers": {
   "sun_ground": [
@@ -2951,7 +2951,7 @@
    ],
    "level": 0.3,
    "lamps_to": 1.75,
-   "reflect": 0.45
+   "reflect": 0.7
   },
   "edge_in": 1,
   "clarity": {
@@ -2967,7 +2967,7 @@
    ],
    "limit": 14.0
   },
-  "fill_floor": 0.6,
+  "fill_floor": 0.75,
   "cast_shadow": {
    "w": [
     0.12,
@@ -3232,7 +3232,10 @@
    "dark_under": 70.0,
    "night": 0.4
   },
-  "disc": 28.0
+  "disc": 28.0,
+  "core_squeeze": 1.8,
+  "bloom_w": 1.2,
+  "bloom_amp": 100.0
  },
  "shadow_rgb": [
   0.217,
