@@ -564,7 +564,8 @@ def frame(j):
         fct = max(fct, 1.0)
         if fct > 1.01 or ls_.get("casters"):
             ts_ = max(0.53 / sun_elev(t) - 0.53 / ls_["source_elev_deg"], 0.0)      # its tip softer by the share the lower Sun's penumbra adds (0.53 degrees over the Sun's height, of the length)
-            rat_, ob_ = ls_window(i, fct, ts_, xx, yy); wls_ = ground * (1.0 - np.clip(ob_, 0, 1)) * ls_.get("strength", 1.0) * (1.0 - m)      # not on the things standing on the plain, and where the ridge's shadow already lies, nothing to add
+            rat_, ob_ = ls_window(i, fct, ts_, xx, yy); wls_ = ground * (1.0 - np.clip(ob_, 0, 1)) * ls_.get("strength", 1.0) * (1.0 - m)
+            night = night * (1.0 + (np.maximum(rat_, 1.0) - 1.0) * ground * (1.0 - np.clip(ob_, 0, 1)))[..., None]      # the masts' old pale panel shadows are taken out of the night's picture too: with no Sun there are no Sun shadows (too faint for the night's own clean-up, they stayed)      # not on the things standing on the plain, and where the ridge's shadow already lies, nothing to add
             rat_ = cv2.GaussianBlur(rat_, (0, 0), 0.7); sa_ = (np.clip((1.0 - rat_) / 0.6, 0, 1) * wls_)[..., None]      # ground newly in shadow has no direct light: the fine shading that light drew on it mostly goes, as in the source's own shadows
             ob_ = cv2.GaussianBlur(o, (0, 0), 2.0); det_ = float(ls_.get("shade_detail", 0.35)) * (o - ob_); o = o + ((ob_ + det_) - o) * sa_; o = o * (1.0 + (rat_ - 1.0) * wls_)[..., None]
             ow_ = cv2.GaussianBlur(OUTW[0], (0, 0), 0.7); lit_l = cv2.GaussianBlur(cv2.dilate(cv2.GaussianBlur(o, (0, 0), 3.0), np.ones((31, 31), np.uint8)), (0, 0), 15.0)      # and wherever the longer shadow lies, nothing is brighter than its level times the lit ground close by
@@ -585,7 +586,8 @@ def frame(j):
         pl_ = float(np.clip(PLAINLIT[0], 0, 1)); lev_ = float(sf["night"]) + (float(sf["day"]) - float(sf["night"])) * pl_
         tday_ = np.array(sf.get("day_tint", [1.05, 1.0, 0.95]), np.float32); tnig_ = (K / max(float(np.mean(K)), 1e-6)).astype(np.float32); tint_ = tday_ * pl_ + tnig_ * (1 - pl_)
         tgt_ = (lev_ * np.clip(1.0 + float(sf.get("amount", 0.28)) * Tw, float(sf.get("trough", 0.55)), 2.0))[..., None] * tint_[None, None]      # (its deepest troughs held above "trough" of the level: no black specks)
-        tl_ = tgt_.mean(2); rl_ = res.mean(2); wsf_ = np.clip((tl_ - rl_) / np.maximum(tl_, 1.0), 0, 1) * ground
+        terr_ = np.clip((yy - (np.interp(xx[0] - dx, SKYL[:, 0], SKYL[:, 1])[None] + dy) + 3.0) / 3.0, 0, 1) if SKYL is not None else ground      # all terrain below the traced skyline, the dark rock and slope by the camera too (the ground mask leaves out dark that reaches the sky)
+        tl_ = tgt_.mean(2); rl_ = res.mean(2); wsf_ = np.clip((tl_ - rl_) / np.maximum(tl_, 1.0), 0, 1) * terr_
         res = res + (tgt_ - res) * wsf_[..., None]
     # ---------- the sky: stars and the Milky Way come up as the exposure opens for dark ground, and never through glare or through a planet; then the lights that travel across it
     if STARS is not None or MOVERS:
@@ -597,7 +599,12 @@ def frame(j):
             for (px, py, pr) in spec.get("discs", []): sw_ = sw_ * np.clip((np.hypot(xx - px - sdx, yy - py - sdy) - pr) / 2.0, 0, 1)      # the whole disc of the Earth hides the stars behind it, the unlit part too
             res = res + sky_piece(STARS, sdx, sdy, y0r, Hh, c0, c1) * sw_[..., None]
             ex_ = key("sky_exposure", t) if spec.get("sky_exposure") else 1.0     # the faint sky comes up as the camera leaves the lamps and its exposure opens, and goes down again when it returns to them
-            if MILKY is not None: res = res + sky_piece(MILKY, sdx, sdy, y0r, Hh, c0, c1) * ((sw0 if spec["stars"]["sky_map"].get("earth_night") else sw_) * ex_)[..., None]
+            if MILKY is not None:
+                sdf_ = 1.0
+                if spec.get("sky_diffuse") is not None:                    # the sky between the stars (the Milky Way's glow, the zodiacal light) is far fainter than the ground the Earth lights: held below it. The Earth's own disc keeps its level
+                    sdf_ = float(spec["sky_diffuse"]) * np.ones_like(sw0)
+                    for (px, py, pr) in spec.get("discs", []): sdf_ = np.maximum(sdf_, np.clip((pr + 4.0 - np.hypot(xx - px - sdx, yy - py - sdy)) / 4.0, 0, 1))
+                res = res + sky_piece(MILKY, sdx, sdy, y0r, Hh, c0, c1) * ((sw0 if spec["stars"]["sky_map"].get("earth_night") else sw_) * ex_ * sdf_)[..., None]
             if spec.get("earth") and spec["earth"].get("bloom") and key("star_level", t) > 0.02:      # in an exposure deep enough for the Milky Way the Earth's sunlit crescent is far over white, and spills light round itself
                 ecx_, ecy_ = float(ETS[i, 0] + EOFF[0]) - c0, float(ETS[i, 1] + EOFF[1]) - y0r; ea_, eb_, ec_, ed_ = int(max(ecx_ - 260, 0)), int(min(ecx_ + 260, cw)), int(max(ecy_ - 260, 0)), int(min(ecy_ + 260, Hh))
                 if eb_ > ea_ + 8 and ed_ > ec_ + 8:
@@ -893,7 +900,9 @@ def stand_behind(fr, t, xw, yw, i):
     if ov.get("clarity"): sub = np.clip(sub + clarity(sub, ov["clarity"]), 0, 255)
     lit_ = np.array(ov.get("shade", [1.0, 1.0, 1.0]), np.float32)[::-1][None, None]
     if os.environ.get("DEBUG_LS"): print("astronaut t %.2f: lit plain %.2f, Sun shown %.2f" % (t, PLAINLIT[0], SUNVIS[0]), flush=True)
-    if ov.get("fill_floor") is not None: lit_ = lit_ * (ov["fill_floor"] + (1.0 - ov["fill_floor"]) * PLAINLIT[0])      # its side turned to us is lit by the sunlit plain in front of it: as the ridge's shadow covers the plain, that light goes, down to what the Earth and the rock still send
+    if ov.get("fill_floor") is not None: lit_ = lit_ * (ov["fill_floor"] + (1.0 - ov["fill_floor"]) * PLAINLIT[0])
+    if ov.get("relight"):                                                   # his own shot was lit from his left; here the Sun is behind him to the right, so the faces turned left are the darkest, not the brightest: a ramp across him takes that light back
+        rl0_ = ov["relight"]; lit_ = lit_ * np.clip(rl0_[2] + (rl0_[3] - rl0_[2]) * (hx_ - rl0_[0]) / max(rl0_[1] - rl0_[0], 1.0), min(rl0_[2], rl0_[3]), max(rl0_[2], rl0_[3]))[..., None]      # its side turned to us is lit by the sunlit plain in front of it: as the ridge's shadow covers the plain, that light goes, down to what the Earth and the rock still send
     if ov.get("lamp_pool"):                                                 # its helmet lamps point where it looks: at its hands and chest. That part is lit by them; the rest of the side turned to us is lit only by what the ground near it sends back
         lp = ov["lamp_pool"]; pool_ = np.exp(-(((hx_ - lp["at"][0]) / lp["radius"][0]) ** 2 + ((hy_ - lp["at"][1]) / lp["radius"][1]) ** 2))[..., None]
         lit_ = lit_ + (np.array(lp.get("colour", [0.95, 0.97, 1.0]), np.float32)[::-1] * lp.get("level", 0.9) - lit_) * pool_
@@ -916,7 +925,10 @@ def stand_behind(fr, t, xw, yw, i):
     sub = cv2.warpAffine(sub, M, (OW, 1920), flags=cv2.INTER_CUBIC if abs(z_ - 1.0) < 1e-6 else cv2.INTER_LINEAR, borderValue=0); foc = float(np.interp(t, [p_[0] for p_ in ov["defocus"]], [p_[1] for p_ in ov["defocus"]])) if ov.get("defocus") else 0.0
     if foc > 0.3: fr = cv2.GaussianBlur(fr, (0, 0), foc)
     if ov.get("sun_rim"):                                                   # the Sun is behind it and in view: the edges turned to the Sun catch it. A thin bright line along them, and a wider, weaker light that wraps a little way round, as it does on anything round
-        sr = ov["sun_rim"]; sdx, sdy = sr.get("dir", [0.13, -0.99]); ed = lambda d_: np.clip(alpha - cv2.warpAffine(alpha, np.float32([[1, 0, -d_ * sdx], [0, 1, -d_ * sdy]]), (OW, 1920), borderMode=cv2.BORDER_REPLICATE), 0, 1)      # (replicated at the picture's edge: where the frame cuts the figure there is no silhouette to light)
+        sr = ov["sun_rim"]; sdx, sdy = sr.get("dir", [0.13, -0.99]) if sr.get("dir") != "sun" else [0.0, -1.0]
+        if sr.get("dir") == "sun" and SUNPOS[0] is not None:               # the edges lit are those turned toward where the Sun is in the picture, seen from his head
+            hx0_, hy0_ = at[0] + dxy[0] - xw, at[1] + dxy[1] - yw; vx0_, vy0_ = SUNPOS[0][0] - xw - hx0_, SUNPOS[0][1] - yw - hy0_; nv0_ = math.hypot(vx0_, vy0_) + 1e-6; sdx, sdy = vx0_ / nv0_, vy0_ / nv0_
+        if True: ed = lambda d_: np.clip(alpha - cv2.warpAffine(alpha, np.float32([[1, 0, -d_ * sdx], [0, 1, -d_ * sdy]]), (OW, 1920), borderMode=cv2.BORDER_REPLICATE), 0, 1)      # (replicated at the picture's edge: where the frame cuts the figure there is no silhouette to light)
         gate = float(np.clip((t - sr.get("from_t", -1.0)) / 0.5, 0, 1)) * (SUNVIS[0] ** 0.45 if spec.get("sun_height") else 1.0)      # (as much rim as there is Sun above the crest, on the picture's levels)
         rim_ = (cv2.GaussianBlur(ed(sr.get("width", 3.0)), (0, 0), 0.9) * sr.get("level", 0.85) + cv2.GaussianBlur(ed(sr.get("wrap_px", 26.0)), (0, 0), 9.0) * sr.get("wrap", 0.15)) * alpha * gate
         own_ = np.clip(cv2.GaussianBlur(sub.max(2), (0, 0), 3.0) / np.maximum(cv2.GaussianBlur(alpha, (0, 0), 3.0), 0.05) / (255.0 * max(float(np.mean(ov.get("shade", [1.0]))), 0.05)), 0.15, 1.0)      # white cloth catches the Sun brightly, dark glass and black fittings hardly
