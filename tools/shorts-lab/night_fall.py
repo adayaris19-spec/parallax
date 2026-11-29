@@ -576,9 +576,21 @@ def frame(j):
     gw_ = ground * (yy > vp[i, 1] + 250.0); PLAINLIT[0] = float(1.0 - (m * gw_).sum() / max(float(gw_.sum()), 1.0))      # how much of the plain this side of the ridge is in sunlight: what lights a figure's side turned to us
     if "rockw_" in locals() and spec["overlay"]["rock"].get("by_disc"): night = night + (np.minimum(night, o) - night) * rockw_[..., None]      # the rock's face turned from the Sun only loses light as the Sun goes: the night's tone never lifts it
     res = o + (night - o) * m[..., None]
+    if SHADEF:                                                              # terrain the source left black gets the light the sunlit plain sends back (by day) or the Earth's (by night), with ground texture: it is dark, never pitch black
+        sf = SHADEF; tf_, tn_ = shade_tex(); Tw = cv2.remap(tf_, (xx - dx + 200.0).astype(np.float32), (yy - dy + 200.0).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        if ROCK:                                                            # the rock by the camera moves as the rock does
+            Mi_ = cv2.invertAffineTransform(np.array(ROCK[str(i)], np.float64)); Xr_ = (Mi_[0, 0] * xx + Mi_[0, 1] * yy + Mi_[0, 2] + 200.0).astype(np.float32); Yr_ = (Mi_[1, 0] * xx + Mi_[1, 1] * yy + Mi_[1, 2] + 200.0).astype(np.float32)
+            rkw_ = rock_mask(i, c0, y0r, -6.0, 5.0, Tw.shape); Tw = Tw * (1 - rkw_) + cv2.remap(tn_, Xr_, Yr_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT) * rkw_
+        pl_ = float(np.clip(PLAINLIT[0], 0, 1)); lev_ = float(sf["night"]) + (float(sf["day"]) - float(sf["night"])) * pl_
+        tday_ = np.array(sf.get("day_tint", [1.05, 1.0, 0.95]), np.float32); tnig_ = (K / max(float(np.mean(K)), 1e-6)).astype(np.float32); tint_ = tday_ * pl_ + tnig_ * (1 - pl_)
+        tgt_ = (lev_ * np.clip(1.0 + float(sf.get("amount", 0.28)) * Tw, float(sf.get("trough", 0.55)), 2.0))[..., None] * tint_[None, None]      # (its deepest troughs held above "trough" of the level: no black specks)
+        tl_ = tgt_.mean(2); rl_ = res.mean(2); wsf_ = np.clip((tl_ - rl_) / np.maximum(tl_, 1.0), 0, 1) * ground
+        res = res + (tgt_ - res) * wsf_[..., None]
     # ---------- the sky: stars and the Milky Way come up as the exposure opens for dark ground, and never through glare or through a planet; then the lights that travel across it
     if STARS is not None or MOVERS:
         skyw = np.maximum(cv2.GaussianBlur(sky.astype(np.float32), (0, 0), 1.2), sky.astype(np.float32))
+        if SKYL is not None and spec.get("sky_floor"):                     # the sky is everything above the traced skyline, the glare taken off it too (judged by brightness alone, those parts were left out: black blots with no stars)
+            skl_ = np.interp(xx[0] - dx, SKYL[:, 0], SKYL[:, 1])[None] + dy - 6.5; skyw = np.maximum(skyw, np.clip((skl_ - yy) / 3.0, 0, 1)).astype(np.float32)
         if STARS is not None:
             sdx, sdy = off(0.0, 0.0, i); sw0 = key("star_level", t) * skyw * np.clip(1.0 - lb / spec["stars"].get("glare_lum", 46.0), 0, 1) ** 1.5; sw_ = sw0
             for (px, py, pr) in spec.get("discs", []): sw_ = sw_ * np.clip((np.hypot(xx - px - sdx, yy - py - sdy) - pr) / 2.0, 0, 1)      # the whole disc of the Earth hides the stars behind it, the unlit part too
@@ -591,6 +603,7 @@ def frame(j):
                     hot_ = np.clip((lum[ec_:ed_, ea_:eb_] - 150.0) / 60.0, 0, 1) * (np.hypot(xx[ec_:ed_, ea_:eb_] - c0 - ecx_, yy[ec_:ed_, ea_:eb_] - y0r - ecy_) < spec["earth"]["r"] + 6)
                     res[ec_:ed_, ea_:eb_] += ((cv2.GaussianBlur(hot_.astype(np.float32), (0, 0), 5.0) * 2.2 + cv2.GaussianBlur(hot_.astype(np.float32), (0, 0), 22.0) * 3.0) * 255.0 * spec["earth"]["bloom"] * key("star_level", t) * ex_)[..., None] * np.array([1.0, 0.97, 0.94], np.float32)
             if ZOD is not None: res = res + (sky_piece(ZOD, sdx, sdy, y0r, Hh, c0, c1) * sw_ * ex_)[..., None] * np.array([0.84, 0.93, 1.0], np.float32)
+        if spec.get("sky_floor"): res = res + np.maximum(np.array(spec["sky_floor"], np.float32)[None, None] - res, 0) * skyw[..., None]      # the sky is never pitch black: a camera's black sits a little above zero, and the stars show through it
         for mv in MOVERS:
             pth = np.array(mv["path"], float)
             if mv["type"] == "person" and mv.get("trail") and t > pth[0, 0]:      # trodden ground: where someone has walked the surface is left a little darker (the paths of the Apollo crews still show from orbit as dark lines). It stays after they have gone
@@ -736,6 +749,31 @@ def rock_mask(i, xw, yw, raise_px, soft, size):
     poly = np.vstack([cr, [[cr[-1, 0] + 4000, cr[-1, 1]], [cr[-1, 0] + 4000, 9000], [cr[0, 0], 9000]]]); mk = np.zeros(size, np.float32); cv2.fillPoly(mk, [np.round(poly * 8).astype(np.int32)], 1.0, lineType=cv2.LINE_AA, shift=3)
     return cv2.GaussianBlur(mk, (0, 0), soft) if soft > 0 else mk
 LSRUNS = {}; LSH = {}; OUTW = [None]
+SHADEF = spec.get("shade_fill"); TEXF = [None, None]
+def shade_tex():
+    """ground texture for terrain the source left black (the ridge's face turned from the Sun, the band at its foot, the faces of the rocks): there NASA drew no light at all, though the sunlit
+    plain sends some back (about 3 to 4% of sunlight for regolith that reflects 12%) and the Earth some more at night. Fractal noise, the sum of several sizes of grain, made once on the wide
+    picture: for the far ground ("far") drawn out level near the horizon as the ground is seen there, and coarser for the rock by the camera ("near")"""
+    if TEXF[0] is None:
+        sf = SHADEF; Hp, Wp = H + 400, W + 400; rng0 = np.random.default_rng(int(sf.get("seed", 7)))
+        def fbm(octs, aspects):
+            outs = []
+            for asp_ in aspects:
+                acc_ = np.zeros((Hp, Wp), np.float32)
+                for s_, a_ in octs:
+                    n_ = rng0.standard_normal((Hp, Wp)).astype(np.float32); b_ = cv2.GaussianBlur(n_, (0, 0), sigmaX=float(s_), sigmaY=float(max(s_ * asp_, 0.5))); acc_ += a_ * b_ / (b_.std() + 1e-6)
+                outs.append(acc_ / (acc_.std() + 1e-6))
+            return outs
+        aspects = [0.18, 0.35, 0.6, 1.0]; bands = fbm(sf.get("octaves", [[1.0, 0.3], [2.5, 0.55], [6.0, 0.8], [15.0, 1.0], [40.0, 0.7]]), aspects)
+        yh_ = float(vp[r, 1]) + 200.0; rows_ = np.arange(Hp, dtype=np.float32)
+        asp_r = np.where(rows_ > yh_ + 20, np.clip((rows_ - yh_) / float(sf.get("depth_px", 900.0)), aspects[0], 1.0), float(sf.get("ridge_aspect", 0.35)))      # below the horizon the ground is seen more edge-on the farther it is; the ridge's face is a slope seen at an angle
+        far_ = np.zeros((Hp, Wp), np.float32)
+        for k_ in range(len(aspects)):
+            lo_ = aspects[k_ - 1] if k_ > 0 else -1.0; hi_ = aspects[k_ + 1] if k_ + 1 < len(aspects) else 2.0
+            wgt_ = np.where(asp_r <= aspects[k_], np.clip((asp_r - lo_) / max(aspects[k_] - lo_, 1e-6), 0, 1), np.clip((hi_ - asp_r) / max(hi_ - aspects[k_], 1e-6), 0, 1)) if 0 < k_ < len(aspects) - 1 else (np.clip((aspects[1] - asp_r) / (aspects[1] - aspects[0]), 0, 1) if k_ == 0 else np.clip((asp_r - aspects[-2]) / (aspects[-1] - aspects[-2]), 0, 1))
+            far_ += bands[k_] * wgt_[:, None]
+        TEXF[0] = far_; TEXF[1] = fbm(sf.get("near_octaves", [[1.5, 0.3], [4.0, 0.6], [10.0, 0.9], [25.0, 1.0], [60.0, 0.6]]), [1.0])[0]
+    return TEXF
 def ls_to_ref(i):
     """the ground-plane motion from source frame i to the reference frame: a homography fitted to the tracked points (lamps on the ground), so shadows found once on the reference frame move with the ground"""
     if i not in LSH:
@@ -859,7 +897,9 @@ def stand_behind(fr, t, xw, yw, i):
         lp = ov["lamp_pool"]; pool_ = np.exp(-(((hx_ - lp["at"][0]) / lp["radius"][0]) ** 2 + ((hy_ - lp["at"][1]) / lp["radius"][1]) ** 2))[..., None]
         lit_ = lit_ + (np.array(lp.get("colour", [0.95, 0.97, 1.0]), np.float32)[::-1] * lp.get("level", 0.9) - lit_) * pool_
     if ov.get("visor"):                                                     # the visor mirrors the place its own shot was made in, which is not ours: it is held dark, and only the lamps in it stay
-        vz = ov["visor"]; lit_ = lit_ * (1 - (1 - vz.get("level", 0.5)) * np.clip(1.6 * (1 - ((hx_ - vz["at"][0]) / vz["radius"][0]) ** 2 - ((hy_ - vz["at"][1]) / vz["radius"][1]) ** 2), 0, 1)[..., None])
+        vz = ov["visor"]; vm_ = np.clip(1.6 * (1 - ((hx_ - vz["at"][0]) / vz["radius"][0]) ** 2 - ((hy_ - vz["at"][1]) / vz["radius"][1]) ** 2), 0, 1)[..., None]
+        if vz.get("reflect") is not None: lit_ = lit_ * (1 - vm_) + float(vz["reflect"]) * (0.5 + 0.5 * PLAINLIT[0]) * vm_      # a mirror is as bright as what it shows, not as the light on the suit: a gold visor gives back about a third of the ground and sky in front of him, dimmer as that ground goes into shadow (it is never a black hole)
+        else: lit_ = lit_ * (1 - (1 - vz.get("level", 0.5)) * vm_)
     sub = sub * lit_ * (1 - hot) + sub * hot
     at = np.array(ov["at"], float); dxy = np.array([float(vp[i, 0] - vp[r, 0]), float(vp[i, 1] - vp[r, 1])]); mask = None
     if ROCK:
@@ -933,7 +973,9 @@ def finish(fr, rng_):
     if fp.get("soften", 0) > 0: fr = cv2.GaussianBlur(fr, (0, 0), fp["soften"])
     if fp.get("halation", 0) > 0: fr = fr + (blur_big(np.clip(fr.max(2) - 185.0, 0, None), 10.0) * fp["halation"])[..., None] * np.array([0.22, 0.42, 1.0], np.float32)      # film: a strong light spreads a faint red glow round itself inside the film
     if fp.get("sharpen", 0) > 0: fr = fr + (fr - cv2.GaussianBlur(fr, (0, 0), 1.1)) * fp["sharpen"]      # and fine edges are drawn a little more firmly
-    fr = fr * VIG; lum_ = fr.mean(2, keepdims=True); gr = rng_.normal(0, 1.0, (1920, OW, 1)).astype(np.float32)      # grain: mostly brightness, a little colour, a little stronger in the dark
+    fr = fr * VIG
+    if fp.get("black_floor"): bf_ = float(fp["black_floor"]); lmn_ = fr.mean(2, keepdims=True); fr = fr + np.clip(bf_ - lmn_, 0, None) * 0.85      # nothing in the picture is pitch black: the deepest darks are lifted to a floor, keeping what detail they have
+    lum_ = fr.mean(2, keepdims=True); gr = rng_.normal(0, 1.0, (1920, OW, 1)).astype(np.float32)      # grain: mostly brightness, a little colour, a little stronger in the dark
     fr = fr + gr * fp.get("grain", 1.8) * (1.15 - 0.55 * lum_ / 255.0) + rng_.normal(0, 1.0, (1920, OW, 3)).astype(np.float32) * fp.get("grain", 1.8) * 0.28
     return np.clip(fr, 0, 255).astype(np.uint8)
 total = spec.get("frames", n - START); ON = [[] for _ in L]; OWd = OW if PATH else W
