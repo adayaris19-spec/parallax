@@ -611,7 +611,13 @@ def frame(j):
                     hot_ = np.clip((lum[ec_:ed_, ea_:eb_] - 150.0) / 60.0, 0, 1) * (np.hypot(xx[ec_:ed_, ea_:eb_] - c0 - ecx_, yy[ec_:ed_, ea_:eb_] - y0r - ecy_) < spec["earth"]["r"] + 6)
                     res[ec_:ed_, ea_:eb_] += ((cv2.GaussianBlur(hot_.astype(np.float32), (0, 0), 5.0) * 2.2 + cv2.GaussianBlur(hot_.astype(np.float32), (0, 0), 22.0) * 3.0) * 255.0 * spec["earth"]["bloom"] * key("star_level", t) * ex_)[..., None] * np.array([1.0, 0.97, 0.94], np.float32)
             if ZOD is not None: res = res + (sky_piece(ZOD, sdx, sdy, y0r, Hh, c0, c1) * sw_ * ex_)[..., None] * np.array([0.84, 0.93, 1.0], np.float32)
-        if spec.get("sky_floor"): res = res + np.maximum(np.array(spec["sky_floor"], np.float32)[None, None] - res, 0) * skyw[..., None]      # the sky is never pitch black: a camera's black sits a little above zero, and the stars show through it
+        if spec.get("sky_floor"):                                            # the sky is never pitch black: a real lens spreads a little of the frame's light over everything (veiling glare), more while the plain is sunlit, and the stars show through it
+            sfl_ = np.array(spec["sky_floor"], np.float32) * (float(spec.get("sky_floor_night", 1.0)) + (1.0 - float(spec.get("sky_floor_night", 1.0))) * float(np.clip(PLAINLIT[0], 0, 1)))
+            sfl_ = sfl_[None, None] * np.ones((1, 1, 1), np.float32)
+            if SKYL is not None and spec.get("sky_floor_grad"):              # and it is a little lighter toward the horizon, where the bright ground's glare is nearest
+                ge_, gs_ = spec["sky_floor_grad"]; skg_ = np.interp(xx[0] - dx, SKYL[:, 0], SKYL[:, 1])[None] + dy
+                sfl_ = sfl_ * (1.0 + float(ge_) * np.clip(1.0 - (skg_ - yy) / float(gs_), 0, 1))[..., None]
+            res = res + np.maximum(sfl_ - res, 0) * skyw[..., None]
         for mv in MOVERS:
             pth = np.array(mv["path"], float)
             if mv["type"] == "person" and mv.get("trail") and t > pth[0, 0]:      # trodden ground: where someone has walked the surface is left a little darker (the paths of the Apollo crews still show from orbit as dark lines). It stays after they have gone

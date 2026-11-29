@@ -4284,9 +4284,14 @@
   "trough": 0.55
  },
  "sky_floor": [
-  16.0,
-  14.0,
-  13.0
+  30.0,
+  24.0,
+  21.0
  ],
- "sky_diffuse": 0.35
+ "sky_diffuse": 0.35,
+ "sky_floor_night": 0.72,
+ "sky_floor_grad": [
+  0.25,
+  400
+ ]
 }
