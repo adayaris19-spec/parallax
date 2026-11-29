@@ -642,7 +642,7 @@ def frame(j):
             if SKYL is not None and spec.get("sky_floor_grad"):              # and it is a little lighter toward the horizon, where the bright ground's glare is nearest
                 ge_, gs_ = spec["sky_floor_grad"]; skg_ = np.interp(xx[0] - dx, SKYL[:, 0], SKYL[:, 1])[None] + dy
                 sfl_ = sfl_ * (1.0 + float(ge_) * np.clip(1.0 - (skg_ - yy) / float(gs_), 0, 1))[..., None]
-            lf_ = sfl_.mean(2); lr_ = res.mean(2); wfl_ = np.clip(1.5 * (lf_ - lr_) / np.maximum(lf_, 1.0), 0, 1)      # (by brightness, not channel by channel: where the Sun's warm glow met the bluish floor, a channel-wise max drew a purple ring)
+            lf_ = sfl_.mean(2); lr_ = res.mean(2); wfl_ = np.clip(3.0 * (lf_ - lr_) / np.maximum(lf_, 1.0), 0, 1)      # (by brightness, not channel by channel: where the Sun's warm glow met the bluish floor, a channel-wise max drew a purple ring)
             res = res + (sfl_ - res) * (wfl_ * skyw)[..., None]
         for mv in MOVERS:
             pth = np.array(mv["path"], float)

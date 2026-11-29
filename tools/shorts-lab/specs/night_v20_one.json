@@ -4206,7 +4206,7 @@
   20.0
  ],
  "sky_diffuse": 0.35,
- "sky_floor_night": 0.72,
+ "sky_floor_night": 0.8,
  "sky_floor_grad": [
   0.25,
   400
