@@ -4106,7 +4106,13 @@
   "zone_objects_out": true,
   "zone_sigma": 20.0,
   "zone_edge": 1.5,
-  "zone_copy": 1.0
+  "zone_copy": 1.0,
+  "edge_line": 2,
+  "edge_soft": [
+   1.0,
+   4.0,
+   3
+  ]
  },
  "shade_fill": {
   "day": 40.0,
