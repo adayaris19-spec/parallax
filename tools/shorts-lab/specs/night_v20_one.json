@@ -2620,7 +2620,7 @@
   ]
  },
  "overlay": {
-  "cut": "astro_cut4k_m3.npy",
+  "cut": "astro_cut4k_m4.npy",
   "show_from": 16.0,
   "from_t": 20.6,
   "turn_soft": 6.0,
@@ -2737,7 +2737,8 @@
    "rim_lift": {
     "from_t": 21.0,
     "to_t": 21.875,
-    "level": 60.0
+    "level": 60.0,
+    "fade": 0.25
    }
   },
   "lamp_pool": {
@@ -2830,7 +2831,11 @@
    "floor": 1.0,
    "focus_px": 6.0,
    "edge_full": 4,
-   "tint_fill": true
+   "tint_fill": true,
+   "rim_px": [
+    10,
+    65.0
+   ]
   },
   "relight": [
    150.0,
@@ -4251,10 +4256,22 @@
     8,
     1944,
     1626
+   ],
+   [
+    10,
+    2262,
+    973,
+    0.68
    ]
   ],
   "night_lift_max": 3.0,
-  "night_reach": 31
+  "night_reach": 31,
+  "ground_fit": {
+   "points": 1500,
+   "min_dist": 24,
+   "sigma": 48.0
+  },
+  "zone_thin": true
  },
  "shade_fill": {
   "day": 40.0,
@@ -4306,7 +4323,8 @@
   "pad": 400,
   "height_k": {
    "0": 0.13
-  }
+  },
+  "sun_power": 4.0
  },
  "sky_track": {
   "box": [
@@ -4349,8 +4367,9 @@
  ],
  "crest_floor": [
   32.0,
-  0.9,
+  1.0,
   30.0,
   6.0
- ]
+ ],
+ "lamp_shutter": 0.38
 }
