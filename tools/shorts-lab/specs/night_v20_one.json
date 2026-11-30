@@ -2619,7 +2619,7 @@
   ]
  },
  "overlay": {
-  "cut": "astro_cut4k_m2.npy",
+  "cut": "astro_cut4k_m3.npy",
   "show_from": 16.0,
   "from_t": 20.6,
   "turn_soft": 6.0,

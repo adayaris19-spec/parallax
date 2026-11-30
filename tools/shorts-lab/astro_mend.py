@@ -6,11 +6,15 @@
 # or down so that its half-way point sits where the picture itself crosses from background to figure. The move is smoothed across columns
 # and across frames, and fades out toward the box's sides.
 #
-# usage: python astro_mend.py CUT.npy OUT.npy x0 y0 x1 y1 [threshold]
+# usage: python astro_mend.py CUT.npy OUT.npy x0 y0 x1 y1 [threshold] [fade]
 #   CUT.npy: frames x height x width x 4 (BGR and matte, uint8), as astro_cut.py writes it. The box is in the cut's own pixels.
 #   threshold: the grey level between the background (about 25) and the figure's edge (60 and up); default 45
+#   fade: over how many px the move fades out toward the box's sides (default 12); small where a side is where the edge itself ends
+#   extend: the edge goes on that many px past the box's right side where the picture's own crossing cannot be read (bright on both sides
+#     of the matte's edge): those columns take the box's last column's move, and the box's right side does not fade (default 0)
 import sys, numpy as np, cv2
-src, dst = sys.argv[1], sys.argv[2]; x0, y0, x1, y1 = map(int, sys.argv[3:7]); th = float(sys.argv[7]) if len(sys.argv) > 7 else 45.0
+src, dst = sys.argv[1], sys.argv[2]; x0, y0, x1, y1 = map(int, sys.argv[3:7]); th = float(sys.argv[7]) if len(sys.argv) > 7 else 45.0; fd = float(sys.argv[8]) if len(sys.argv) > 8 else 12.0
+ext = int(sys.argv[9]) if len(sys.argv) > 9 else 0
 C = np.load(src, mmap_mode="r"); n = len(C); out = np.array(C)            # a full copy: the cut is about 480 MB
 def crossing(prof, level):
     """the first row (to a fraction) where a column profile rises through level; nan if it never does"""
@@ -28,7 +32,8 @@ kk = np.arange(-4, 5); w = np.exp(-kk ** 2 / (2 * 1.5 ** 2)); w /= w.sum()
 Rs = np.stack([np.convolve(np.pad(R[:, c], 4, mode="edge"), w, "valid") for c in range(R.shape[1])], 1)      # the picture's edge, its measuring noise smoothed over frames (it moves under 0.2 px a frame)
 Dm = A - (Rs + off); Dm = np.stack([np.convolve(np.pad(row, 6, mode="edge"), np.ones(13) / 13.0, "valid") for row in Dm])      # how far the matte is off, smoothed across columns only: a step in time is what is mended
 print("matte off the picture's edge: by over 3 px in %d frames (%s), largest %.1f px" % (int((np.abs(Dm).max(1) > 3).sum()), ",".join(str(k) for k in np.nonzero(np.abs(Dm).max(1) > 3)[0]), float(np.abs(Dm).max())))
-fade = np.clip(np.minimum(np.arange(x1 - x0), np.arange(x1 - x0)[::-1]) / 12.0, 0, 1)
+fade = np.clip((np.minimum(np.arange(x1 - x0), np.arange(x1 - x0)[::-1] + (10 ** 6 if ext else 0)) + 1.0) / fd, 0, 1)
+if ext: Dm = np.concatenate([Dm, np.repeat(Dm[:, -1:], ext, 1)], 1); fade = np.r_[fade, np.ones(ext)]; x1 += ext      # (the columns past the box take its last column's move, whole)
 yy = np.arange(y1 - y0, dtype=np.float32)
 for k in range(n):
     a = C[k, y0:y1, x0:x1, 3].astype(np.float32); m = np.empty_like(a)
