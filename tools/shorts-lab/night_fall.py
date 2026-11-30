@@ -790,7 +790,9 @@ def frame(j):
                 wm_ = (sw0 if spec["stars"]["sky_map"].get("earth_night") else sw_) * ex_ * sdf_
                 if spec.get("earth") and spec["earth"].get("fixed_night") and spec.get("discs"):      # "fixed_night": the Earth's disc is not faint like the stars. Nothing that hides them hides it, and it lights the plain, which keeps its level through the night: so its night side
                     for (px, py, pr) in spec["discs"]:                      # keeps one level too (it followed the stars' curve and faded to 0.43 as the Sun came back, while the plain it lights did not change)
-                        dsk_ = np.clip((pr + 4.0 - np.hypot(xx - px - sdx, yy - py - sdy)) / 4.0, 0, 1); wm_ = wm_ * (1 - dsk_) + (sw0 / max(key("star_level", t), 1e-3)) * float(spec["earth"]["fixed_night"]) * dsk_
+                        dd_ = np.hypot(xx - px - sdx, yy - py - sdy); dsk_ = np.clip((pr + 4.0 - dd_) / 4.0, 0, 1); fw_ = sw0 / max(key("star_level", t), 1e-3)
+                        if spec["earth"].get("face_whole"): fw_ = np.maximum(fw_, float(spec["earth"]["face_whole"]) * min(key("star_level", t) / 1e-3, 1.0) * np.clip((pr - dd_) / 2.0, 0, 1))      # "face_whole": on the disc itself its night side keeps at least this weight, the one it has over the dark fill (0.886 by the glare rule). Beside the crescent the glare rule cut it to nothing, 1 to 2 px short of it: a dark line just inside the crescent
+                        wm_ = wm_ * (1 - dsk_) + fw_ * float(spec["earth"]["fixed_night"]) * dsk_
                 res = res + sky_piece(MILKY, sdx, sdy, y0r, Hh, c0, c1) * wm_[..., None]
             if spec.get("earth") and spec["earth"].get("night_gain") and ECR[0] is not None:      # the Earth's sunlit crescent is in full sunlight: as the exposure opens for the night it only gets brighter, past white (the night's grading had dimmed it with everything else, to 93 to 130)
                 pc_, a1_, b1_, c1_, d1_ = ECR[0]; wn_ = 1.0 if spec["earth"].get("fixed_night") else float(np.clip((key("star_level", t) - 0.35) / 0.65, 0, 1)); gn_ = 1.0 + (float(spec["earth"]["night_gain"]) - 1.0) * wn_

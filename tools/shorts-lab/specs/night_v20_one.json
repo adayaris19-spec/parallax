@@ -2572,7 +2572,8 @@
    0.3,
    0.15
   ],
-  "fixed_night": 0.7
+  "fixed_night": 0.7,
+  "face_whole": 0.886
  },
  "edge_soft_range": [
   5.0,
