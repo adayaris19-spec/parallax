@@ -15,7 +15,7 @@ cuts = plan["cuts"]; N = cuts[-1]; total = N / FPS                      # cuts: 
 parts = []; a = 0
 for k, (shot, b) in enumerate(zip(plan["shots"], cuts)):
     p = f"{W}/p{k}.mp4"; n = b - a
-    run("ffmpeg", "-v", "error", "-y", "-i", f"{CL}/{shot['clip']}.mp4", "-vf", f"trim=start_frame={shot.get('from', 0)}:end_frame={shot.get('from', 0) + n},setpts=PTS-STARTPTS", "-an", "-c:v", "libx264", "-crf", "10", "-preset", "fast", "-pix_fmt", "yuv420p", "-r", str(FPS), p)
+    run("ffmpeg", "-v", "error", "-y", "-i", f"{CL}/{shot['clip']}.mp4", "-vf", f"trim=start_frame={shot.get('from', 0)}:end_frame={shot.get('from', 0) + n},setpts=PTS-STARTPTS", "-an", "-c:v", "libx264", "-crf", "10", "-preset", "fast", "-bf", "0", "-pix_fmt", "yuv420p", "-r", str(FPS), p)
     parts.append(p); a = b
 open(f"{W}/list.txt", "w").write("".join(f"file '{p}'\n" for p in parts))
 run("ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", f"{W}/list.txt", "-c", "copy", f"{W}/picture.mp4")

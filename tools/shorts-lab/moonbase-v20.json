@@ -310,6 +310,6 @@
  "fade_out": 0.4,
  "tune": "grain",
  "gop": 48,
- "x264": "aq-mode=3",
+ "x264": "aq-mode=3:bframes=0",
  "sub_bridge": 0.3
 }

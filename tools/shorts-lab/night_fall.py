@@ -254,6 +254,7 @@ if spec.get("stars"):
     def put_point(px, py, mag, ci, planet=False):
         col = np.clip(np.array([1.0 + 0.25 * (0.6 - ci), 1.0, 1.0 - 0.22 * (0.6 - ci)], np.float32), 0.7, 1.25)      # blue stars a little blue, red ones a little warm (BGR)
         flux = sp.get("gain", 1.0) * 1.7 * 10 ** (-0.4 * 0.6 * (mag - 4.0)); sig = 0.75 + 0.35 * max(0.0, 4.0 - mag) ** 0.5; rad_ = int(3 * sig) + 2; ix, iy = int(px), int(py)      # a camera's response is compressed: faint stars still register
+        if sp.get("psf_min") and sig < float(sp["psf_min"]): flux = flux * (sig / float(sp["psf_min"])) ** 2; sig = float(sp["psf_min"]); rad_ = int(3 * sig) + 2      # "psf_min": no star drawn narrower, its light kept. At 0.75 px a faint star's brightest pixel swung by up to a third as the slowly drifting view put it on a pixel or between pixels: it twinkled (4% a frame typically, 17 to 19% for one in ten)
         g = np.exp(-(((np.arange(ix - rad_, ix + rad_ + 1) - px)[None] ** 2 + (np.arange(iy - rad_, iy + rad_ + 1) - py)[:, None] ** 2) / (2 * sig * sig)))
         layer[iy - rad_:iy + rad_ + 1, ix - rad_:ix + rad_ + 1] += ((300.0 if planet else min(flux, 6.0) * 150.0) * g)[..., None] * (col / col.max() if planet else col)      # a planet is held just under white at its centre, so its colour shows
     with gzip.open(cat, "rt") as fh:
@@ -459,6 +460,13 @@ def rockM(i):
     if ROCKU[0] is not None and ROCKU[0][0] == i: return ROCKU[0][1]
     return np.array(ROCK[str(i)], float)
 ZONEW = [None]; TZW = [None]; DPW = [None]; SGP = [None]; SGW = [None]; EARTHW = [None]; ECR = [None]; FLANK = [None]; LENSB = [None]; SUNVIS = [1.0]; SUNPOS = [None]; PLAINLIT = [1.0]
+def sky_screen(j):
+    """where a point of the sky shows on output frame j, less where it was picked (the stars' layer offset less the window's place)"""
+    u = src_pos(j); i = int(min(max(round(u), 0), n - 1)); t = j / FPS; i0_ = int(min(max(math.floor(u), 0), n - 2)); part = (vp[i0_] * (1 - (u - i0_)) + vp[i0_ + 1] * (u - i0_)) - vp[i]
+    xw = cam(t) - float(part[0]) if PATH else 0.0; yw = camy(t) - float(part[1]) if PATH else 0.0; sd_ = off(xw + 0.5 * OW, 0.0, i); return np.array([sd_[0] - xw, sd_[1] - yw])
+def sky_motion(j):
+    """the sky's motion on the output picture at frame j, px a frame"""
+    return 0.5 * (sky_screen(min(j + 1, total - 1)) - sky_screen(max(j - 1, 0)))
 def frame(j):
     """j: output frame number"""
     ECR[0] = None                                                           # (the Earth drawn in this frame: left over from an earlier frame, its crescent was drawn again where the Earth is not)
@@ -786,7 +794,14 @@ def frame(j):
         if STARS is not None:
             sdx, sdy = off(0.5 * (c0 + c1), 0.0, i); sw0 = key("star_level", t) * skyw * np.clip(1.0 - lb / spec["stars"].get("glare_lum", 46.0), 0, 1) ** 1.5; sw_ = sw0
             for (px, py, pr) in spec.get("discs", []): sw_ = sw_ * np.clip((np.hypot(xx - px - sdx, yy - py - sdy) - pr) / 2.0, 0, 1)      # the whole disc of the Earth hides the stars behind it, the unlit part too
-            res = res + sky_piece(STARS, sdx, sdy, y0r, Hh, c0, c1) * sw_[..., None]
+            stp_ = sky_piece(STARS, sdx, sdy, y0r, Hh, c0, c1)
+            if spec["stars"].get("shutter"):                                # "shutter": the stars smear along their motion for that part of a frame's time, as the ground does in the source's fast tilts (they jumped 10 px a frame as sharp dots there)
+                v_ = sky_motion(j); L_ = float(spec["stars"]["shutter"]) * math.hypot(v_[0], v_[1])
+                if L_ > 0.7:
+                    kn_ = int(math.ceil(L_)) | 1; kn_ += 2; ker_ = np.zeros((kn_ * 4, kn_ * 4), np.float32); cc_ = kn_ * 2.0; ux_, uy_ = v_[0] / math.hypot(v_[0], v_[1]), v_[1] / math.hypot(v_[0], v_[1])
+                    cv2.line(ker_, (int(round((cc_ - 2 * L_ * ux_) * 1)), int(round(cc_ - 2 * L_ * uy_))), (int(round(cc_ + 2 * L_ * ux_)), int(round(cc_ + 2 * L_ * uy_))), 1.0, 1, cv2.LINE_AA)
+                    ker_ = cv2.resize(ker_, (kn_, kn_), interpolation=cv2.INTER_AREA); stp_ = cv2.filter2D(stp_, -1, ker_ / max(float(ker_.sum()), 1e-6))
+            res = res + stp_ * sw_[..., None]
             ex_ = key("sky_exposure", t) if spec.get("sky_exposure") else 1.0     # the faint sky comes up as the camera leaves the lamps and its exposure opens, and goes down again when it returns to them
             if MILKY is not None:
                 sdf_ = 1.0
@@ -1390,7 +1405,7 @@ if stills:
     for j in stills: cv2.imwrite(f"{os.path.splitext(out)[0]}_{j:03d}.png", frame(j))
     print("wrote stills", stills)
 else:
-    ff = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OWd}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "8", "-preset", "fast", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
+    ff = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OWd}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "8", "-preset", "fast", "-bf", "0", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)      # (no B-frames: their lower quality made the grain's sharpness pulse every 4th frame, about 6%)
     for j in range(PART[0], PART[1]):
         ff.stdin.write(frame(j).tobytes())
         if j % 20 == 0: print("frame", j, flush=True)
