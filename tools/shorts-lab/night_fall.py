@@ -658,7 +658,11 @@ def frame(j):
             fh_ = fh_ * np.clip(got_, 0, 1); kk_ = float(K.mean()); FILL = (sh_, fh_, gl, kk_)
             if os.environ.get("DUMP_FILL"): np.savez_compressed(os.environ["DUMP_FILL"], sh=sh_, shm=shm_, c0=c0, y0r=y0r, dx=dx, dy=dy, lum=lum, small=small, got=got_, fh=fh_, okl=okl_)
             nl_ = night.mean(2); out_ = (1.0 - np.clip(sh_ * 3.0, 0, 1)) * ground; lev_ = blur_big(nl_ * out_, 18.0) / np.maximum(blur_big(out_, 18.0), 1e-3)      # at the level of the night's ground round it, as it actually is there
-            night = night + ((lev_ + fh_ * kk_ * (1.0 + spec.get("night_detail", 0.0)) * deep - nl_) * sh_)[..., None]; FILL = (sh_, fh_, lev_ / np.maximum(deep, 1e-3), kk_)
+            if sf.get("colour"):                                             # "colour": the fill takes the night ground's colour round it as well as its level. Added as the same amount to every colour, it kept the old shadow's warm cast
+                cgf_ = blur_big(night * out_[..., None], 18.0) / np.maximum(blur_big(nl_ * out_, 18.0), 1e-3)[..., None]      # (NASA's shadows are warmer than the night's blue ground): a flat tan shape with hard edges beside the near rover at 3.5 to 4 s
+                night = night + ((lev_ + fh_ * kk_ * (1.0 + spec.get("night_detail", 0.0)) * deep)[..., None] * cgf_ - night) * sh_[..., None]
+            else: night = night + ((lev_ + fh_ * kk_ * (1.0 + spec.get("night_detail", 0.0)) * deep - nl_) * sh_)[..., None]
+            FILL = (sh_, fh_, lev_ / np.maximum(deep, 1e-3), kk_)
     if os.environ.get("DUMP_NIGHT"): np.savez_compressed(os.environ["DUMP_NIGHT"], small=small, lift=lift, wb=wb, night=night, lit=lit, soft=soft, m=m, c0=c0, y0r=y0r, ground=ground, ridge=(ridge_s if ridge_s is not None else 0), dx=dx, dy=dy)
     if FLANK[0] is not None and spec["sky_clean"]["flank"].get("night", 1.0) < 1.0: night = night * (1 - (1 - spec["sky_clean"]["flank"]["night"]) * FLANK[0])[..., None]      # the far slope at night: its sunlit crest and patches go down to the level of the slope itself, not of the plain (they were left as pale dashes)
     if spec.get("night_detail", 0) > 0:                                     # the ground's fine relief (tracks, small craters, stones) is the source's own; in the dark it is shown a little more strongly than the dimming alone leaves it.
@@ -677,11 +681,11 @@ def frame(j):
             rat_, ob_ = ls_window(i, fct, ts_, xx, yy); wls_ = ground * (1.0 - np.clip(ob_, 0, 1)) * ls_.get("strength", 1.0) * (1.0 - m); lw_ = np.ones_like(rat_)
             lwn_ = np.ones_like(rat_)
             if ZONEW[0] is not None and float(ZONEW[0].max()) > 0.05:      # the casters' old stripes: each pixel in their band darker than a shade under the bare ground round it is lifted to that, in this frame's own picture (cables and tracks across the band were left out of it)
-                def zlift_(img_, zb_, lo_=0.6, col_=False, ex_=None, sig_=12.0, wsig_=0.7):                                       # (the day's picture and the night's each measured on itself: the night's own fill had already lifted part of them, and lifted again by the day's measure they turned into pale patches)
+                def zlift_(img_, zb_, lo_=0.6, col_=False, ex_=None, sig_=12.0, wsig_=0.7, lmax_=None):                                       # (the day's picture and the night's each measured on itself: the night's own fill had already lifted part of them, and lifted again by the day's measure they turned into pale patches)
                     lu_ = img_[..., 2] * 0.299 + img_[..., 1] * 0.587 + img_[..., 0] * 0.114; md_ = cv2.medianBlur(np.clip(lu_, 0, 255).astype(np.uint8), 21).astype(np.float32)
                     okw_ = ((~zb_) & (lu_ > float(ls_.get("zone_ground_min", 0.85)) * md_) & ((~ex_) if ex_ is not None else True)).astype(np.float32); bk_ = cv2.GaussianBlur(okw_, (0, 0), sig_); gw_ = cv2.GaussianBlur(lu_ * okw_, (0, 0), sig_) / np.maximum(bk_, 1e-3)      # ("ex_": things standing on the plain are not its ground: a rover's dark body counted in, its old shadow was lifted 15% short)
                     tz_ = np.clip(1.0 + float(ls_.get("zone_texture", 0.0)) * TZW[0], 0.7, 1.3) if (TZW[0] is not None and ls_.get("zone_texture")) else 1.0      # (with the ground's own grain: lifted to a flat level, the bands read as pale smooth stripes)
-                    lz_ = np.where(zb_ & (bk_ > 0.02) & (lu_ > lo_ * gw_), np.clip(float(ls_.get("zone_level", 0.96)) * gw_ * tz_ / np.maximum(lu_, 1.0), 1.0, float(ls_.get("lift_max", 1.6))), 1.0).astype(np.float32)
+                    lz_ = np.where(zb_ & (bk_ > 0.02) & (lu_ > lo_ * gw_), np.clip(float(ls_.get("zone_level", 0.96)) * gw_ * tz_ / np.maximum(lu_, 1.0), 1.0, float(ls_.get("lift_max", 1.6) if lmax_ is None else lmax_)), 1.0).astype(np.float32)
                     wz_ = np.clip(cv2.GaussianBlur(zb_.astype(np.float32), (0, 0), wsig_) * 2.0, 0, 1)
                     if col_:                                                  # ("zone_colour": lifted in the bare ground's own colour, not the old shadow's: lifted by one factor they kept the shadow's warm grey on the blue night ground)
                         gc_ = cv2.GaussianBlur(img_ * okw_[..., None], (0, 0), sig_) / np.maximum(bk_, 1e-3)[..., None]; gcl_ = gc_[..., 2] * 0.299 + gc_[..., 1] * 0.587 + gc_[..., 0] * 0.114
@@ -691,13 +695,16 @@ def frame(j):
                             for of3_ in (70, -70, 140, -140, 210, -210, 280, -280):
                                 tk3_ = (1 - gt3_) * shift_x(okc_, of3_); tx3_ += shift_x(hp3_, of3_) * tk3_; gt3_ += tk3_
                             tg3_ = tg3_ * np.clip(1.0 + float(ls_["zone_copy"]) * tx3_ * np.clip(gt3_, 0, 1) / np.maximum(gw_, 1.0), 0.5, 1.6)[..., None]
-                        lz3_ = np.where((zb_ & (bk_ > 0.02) & (lu_ > lo_ * gw_) & (lz_ > 1.0))[..., None], np.clip(tg3_ / np.maximum(img_, 1.0), 0.6, float(ls_.get("lift_max", 1.6))), 1.0).astype(np.float32)
+                        lz3_ = np.where((zb_ & (bk_ > 0.02) & (lu_ > lo_ * gw_) & (lz_ > 1.0))[..., None], np.clip(tg3_ / np.maximum(img_, 1.0), 0.6, float(ls_.get("lift_max", 1.6) if lmax_ is None else lmax_)), 1.0).astype(np.float32)
                         return 1.0 + (lz3_ - 1.0) * wz_[..., None]
                     return 1.0 + (lz_ - 1.0) * wz_
                 zb0_ = ZONEW[0] > 0.3; lw_ = zlift_(o, zb0_)
                 if ls_.get("night_no_sun_shadows") and DPW[0] is not None:   # at night there are no Sun shadows at all: every shadow found in the source (the mast bases', the rover's) is lifted out of the night's picture, measured on it (its own fill had already taken out most); the Earth's own are drawn after
-                    zbn_ = (cv2.dilate(zb0_.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0) | (cv2.dilate((DPW[0] < 0.85).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0) & (ob_ < 0.5); exn_ = cv2.dilate((ob_ > 0.3).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0 if ls_.get("zone_objects_out") else None
-                    zkw_ = dict(col_=bool(ls_.get("zone_colour")), ex_=exn_, sig_=float(ls_.get("zone_sigma", 12.0)), wsig_=float(ls_.get("zone_edge", 0.7))); lwn_ = zlift_(night, zbn_, 0.15, **zkw_); LIFTG[0] = (zlift_, zbn_, ground * (1.0 - np.clip(ob_, 0, 1)), zkw_)      # (dark ones too: by day the darkest are kept as real shadows; at night none is. The masts' bands widened a little: the bases' own dark marks touch the cables and were left out of them)
+                    zbn_ = (cv2.dilate(zb0_.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0) | (cv2.dilate((DPW[0] < 0.85).astype(np.uint8), np.ones((5, 5), np.uint8)) > 0) & (ob_ < 0.5)
+                    if ls_.get("night_reach"):                                # ("night_reach" px: beside a thing on the plain, an old shadow's tip the map found from the reference frame missed by up to 14 px, and the rover's dark wedge stayed at night: there the band reaches further)
+                        rch_ = int(ls_["night_reach"]); zbn_ |= (cv2.dilate((DPW[0] < 0.85).astype(np.uint8), np.ones((rch_, rch_), np.uint8)) > 0) & (cv2.dilate((ob_ > 0.3).astype(np.uint8), np.ones((2 * rch_ + 1, 2 * rch_ + 1), np.uint8)) > 0) & (ob_ < 0.5)
+                    exn_ = cv2.dilate((ob_ > 0.3).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0 if ls_.get("zone_objects_out") else None
+                    zkw_ = dict(col_=bool(ls_.get("zone_colour")), ex_=exn_, sig_=float(ls_.get("zone_sigma", 12.0)), wsig_=float(ls_.get("zone_edge", 0.7)), lmax_=ls_.get("night_lift_max")); lwn_ = zlift_(night, zbn_, 0.15, **zkw_)      # ("night_lift_max": at night no Sun shadow is left, however dark: held to 1.6 times, the rover's dark wedge kept a third of its dark); LIFTG[0] = (zlift_, zbn_, ground * (1.0 - np.clip(ob_, 0, 1)), zkw_)      # (dark ones too: by day the darkest are kept as real shadows; at night none is. The masts' bands widened a little: the bases' own dark marks touch the cables and were left out of them)
                     if os.environ.get("DUMP_NL"): np.savez_compressed(os.environ["DUMP_NL"], dpw=DPW[0], zbn=zbn_, lwn=lwn_, night=night, o=o, m=m, ground=ground, ob=ob_)
                 else: lwn_ = zlift_(night, zb0_)
             gw3_ = ground * (1.0 - np.clip(ob_, 0, 1)); lwx_ = lwn_ if ls_.get("night_no_sun_shadows") else (np.maximum(rat_, 1.0)[..., None] if lwn_.ndim == 3 else np.maximum(rat_, 1.0)) * lwn_
@@ -1073,6 +1080,10 @@ def ls_runs(i):
     LIFTR = np.zeros((H, W), np.float32)
     if ls_.get("zone_ground") and ls_.get("replace_casters"):              # the slats are 2 to 3 px apart: on the polar map (2048 directions, 3 px apart out here) they were smoothed away and only lifted as a whole, so they stayed. They are lifted on a map at full size,
         LIFTR = cv2.dilate((czall_ & ~CABLE_).astype(np.uint8), np.ones((3, 3), np.uint8)).astype(np.float32); dm_[czall_] = 1.0; dmc_[czall_] = 1.0      # and left out of the polar one: where they lie is carried to each frame, and there each frame's own picture is lifted to its bare ground (a map carried from the reference frame would need to sit to a fraction of a pixel, or it lifts beside each slat)
+    for vk_, vfx_, vfy_ in ls_.get("vehicles", []):                         # "vehicles" [object, foot x, foot y]: a vehicle's shadow starts where it shows beside the body, not at the wheels. Drawn longer from where it shows, it hardly grew
+        pm_ = np.zeros((H, W), np.uint8); cv2.fillPoly(pm_, [np.array(ls_["objects"][vk_], np.int32)], 1); near_ = cv2.dilate(pm_, np.ones((15, 15), np.uint8)) > 0      # (24 px at 0 s, 25 at 20 s, where it should be about a fifth longer): it is drawn longer from the vehicle's foot, as everything else is
+        ids_ = np.unique(dlc_[near_ & shs0_]); ids_ = ids_[ids_ > 0]; rv_ = math.hypot(vfx_ - cx, vfy_ - cy)
+        if len(ids_): sel_ = np.isin(dlc_, ids_) & shs0_ & (rr0_ > rv_); rf_[sel_] = rv_      # (after the casters' zones are taken: a vehicle's shadow is drawn longer, not lifted as a caster's old stripes are)
     R_ = int(np.ceil(max(np.hypot(cx - x_, cy - y_) for x_ in (0, W) for y_ in (0, H)))) + 2; NA = int(ls_.get("directions", 2048))
     Dp = cv2.warpPolar(dm_, (R_, NA), (cx, cy), R_, cv2.WARP_FILL_OUTLIERS + cv2.WARP_POLAR_LINEAR + cv2.INTER_LINEAR); Dpc = cv2.warpPolar(dmc_, (R_, NA), (cx, cy), R_, cv2.WARP_FILL_OUTLIERS + cv2.WARP_POLAR_LINEAR + cv2.INTER_LINEAR)
     CFp = cv2.warpPolar(czall_.astype(np.float32), (R_, NA), (cx, cy), R_, cv2.WARP_FILL_OUTLIERS + cv2.WARP_POLAR_LINEAR + cv2.INTER_LINEAR) > 0.5
@@ -1129,7 +1140,9 @@ def ls_window(i, f, tipsoft, X, Y):
     rF = rfk; rb_ = cs.astype(np.float64); rt_ = ce.astype(np.float64) + 1.0
     def fwd(rr): den_ = 1.0 / rF - f * (1.0 / rF - 1.0 / rr); return np.where(den_ > 1.0 / (4.0 * R_), 1.0 / np.maximum(den_, 1e-9), 4.0 * R_)
     na_ = np.minimum(fwd(rb_), R_ - 1).astype(np.int64); nb_ = np.minimum(fwd(rt_), R_ - 1).astype(np.int64)
-    redraw_ = ~((rF < rb_) & bool(spec["long_shadows"].get("replace_casters")))      # "replace_casters": a caster's old shadow (NASA's pale stripes for an opaque panel, 20% short and turned 5 to 10 degrees from the Sun's ray) is lifted, not redrawn: its line pieces draw it anew
+    rv_ = np.array([math.hypot(v_[1] - cx, v_[2] - cy) for v_ in spec["long_shadows"].get("vehicles", [])] + [-1e9]); vrun_ = (rF < rb_) & (np.abs(rF[:, None] - rv_[None]) < 0.05).any(1)      # a vehicle's shadow (its foot is at its wheels, under the body): kept from where it starts beside the body, its tip moved as its foot gives
+    na_ = np.where(vrun_, rb_.astype(np.int64), na_)
+    redraw_ = ~((rF < rb_) & ~vrun_ & bool(spec["long_shadows"].get("replace_casters")))      # "replace_casters": a caster's old shadow (NASA's pale stripes for an opaque panel, 20% short and turned 5 to 10 degrees from the Sun's ray) is lifted, not redrawn: its line pieces draw it anew
     pen_ = bool(spec["long_shadows"].get("penumbra")); es_ = float(spec["long_shadows"]["source_elev_deg"]); en_ = math.degrees(math.atan(math.tan(math.radians(es_)) / max(f, 1e-6))); hs_ = 0.265      # the Sun's height now, and half its disc
     tE_ = math.tan(math.radians(en_)); fpxl_ = spec["stars"].get("px_per_deg", 105.0) * 180.0 / math.pi
     kf_ = lambda e_: (math.tan(math.radians(e_)) / math.tan(math.radians(e_ + hs_)), math.tan(math.radians(e_)) / math.tan(math.radians(max(e_ - hs_, 0.02))))      # a shadow edge cast from a height h spans h / tan(e + 0.265) to h / tan(e - 0.265): these over h / tan(e)
@@ -1139,6 +1152,7 @@ def ls_window(i, f, tipsoft, X, Y):
     for k in np.nonzero((nb_ > na_) & redraw_)[0]:
         bx_ = dadd_ * nb_[k] * (nb_[k] / rF[k] - 1.0) if pen_ else 0.0; ex_ = int(math.ceil(0.5 * bx_)) + 1 if bx_ > 1.5 else 0; nbe_ = int(min(nb_[k] + ex_, R_ - 1))
         rr = np.arange(na_[k], nbe_, dtype=np.float64) + 0.5; g_ = 1.0 / (1.0 / rF[k] - (1.0 / rF[k] - 1.0 / rr) / f)      # where on the old shadow each new point comes from
+        if vrun_[k]: g_ = rb_[k] + (rr - rb_[k]) * (rt_[k] - rb_[k]) / max(float(nb_[k]) - rb_[k], 1.0)      # (a vehicle's: its old shadow stretched from its start to the new tip)
         v_ = np.interp(g_, np.arange(R_, dtype=np.float64), Dpc[rs[k]]).astype(np.float32); v_ = np.where((g_ >= rb_[k] - 0.5) & (g_ <= rt_[k] + 0.5), v_, 1.0)
         if pen_:
             osh_[rs[k], na_[k]:nbe_] = np.minimum(osh_[rs[k], na_[k]:nbe_], np.where((np.interp(1.0 / (1.0 / rF[k] - (1.0 / rF[k] - 1.0 / rr) / f), np.arange(R_, dtype=np.float64), np.ones(R_)) > 0) & (CIDp[rs[k], na_[k]:nbe_] == 0) | (CIDp[rs[k], na_[k]:nbe_] == CIDp[rs[k], min(cs[k], R_ - 1)]), v_, 1.0))
