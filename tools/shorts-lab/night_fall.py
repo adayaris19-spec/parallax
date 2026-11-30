@@ -141,17 +141,19 @@ def cam_model():
         t0_ = math.tan(math.radians((float(cm["h_src"]) + FRONT["crest_px"]) / ppd_)); D_ = (1.0 + d0_ * t0_) / (t0_ - math.tan(ec_)); Hc_ = 1.0 + D_ * math.tan(ec_)
         CAMH[0] = (df_, D_, Hc_, ppd_, yf_, yh_, float(vp[r, 1])); print("ridge: crest %.1f camera heights away, %.2f high; the foot %.1f away" % (D_, Hc_, df_), flush=True)
     return CAMH[0]
-def front_threshold(u):
-    """the Sun's height above the crest (px, as the camera sees it) at which the Sun's centre touches the crest as seen from ground u (the edge's place, see shadow_coord)"""
+def front_threshold(u, hca=None):
+    """the Sun's height above the crest (px, as the camera sees it) at which the Sun's centre touches the crest as seen from ground u (the edge's place, see shadow_coord).
+    hca: how much higher (in camera heights) the crest point up-ray from each bit of ground stands than the crest under the Sun"""
     if FRONT.get("camera_height"):
         df_, D_, Hc_, ppd_, yf_, yh_, yt_ = cam_model(); yp_ = yf_ + u * (yf_ - yt_); dp_ = 1.0 / np.tan(np.radians(np.maximum(yp_ - yh_, 0.05) / ppd_)); ok_ = dp_ < D_ - 1e-3      # (u is measured as shadow_coord does, against the tracked point's height: back to the picture's row, then to distance below the true horizon)
-        return np.where(ok_, (np.degrees(np.arctan(Hc_ / np.maximum(D_ - dp_, 1e-3))) * ppd_ - FRONT["crest_px"]), 1e5)
+        Hx_ = Hc_ + (hca if hca is not None else 0.0)
+        return np.where(ok_, (np.degrees(np.arctan(Hx_ / np.maximum(D_ - dp_, 1e-3))) * ppd_ - FRONT["crest_px"]), 1e5)
     ec_, hf_ = FRONT["crest_px"], FRONT["h_foot"]; k_ = (ec_ + hf_) / hf_; d_ = (u + 1.0) * k_ - 1.0
     return np.where(d_ > 1e-4, ec_ / np.maximum(d_, 1e-4), 1e5)
 def shade(ang, rad, t, rel=0.0, along=None):
     if FRONT and FRONT.get("disc_penumbra") and FRONT.get("h_foot") and spec.get("sun_height") and BANDS[0]["lead"] == "@sun":      # the ridge's shadow, exactly: how much of the Sun's disc the crest hides as seen from each bit of ground. Its edge is sharp near the ridge while the Sun is high and widens into a long gradient as the Sun nears the crest (when the Sun is within its own width of the crest, the whole plain is in the penumbra)
         a_ = ang + rel; u_ = np.sign(a_) * UREF * (np.abs(a_) / FRONT.get("scale", 200.0)) ** (1.0 / FRONT.get("power", 1.0))
-        return in_light(disc_hidden((key("sun_height", t) - front_threshold(u_)) / float(spec["sky_clean"].get("disc", 28.0))))
+        return in_light(disc_hidden((key("sun_height", t) - front_threshold(u_, CRESTH[0] if (CRESTH[0] is not None and np.shape(ang) == CRESTH[0].shape) else None)) / float(spec["sky_clean"].get("disc", 28.0))))
     """rel: how much each bit of ground faces the Sun, in degrees of the edge's travel. Ground turned to the Sun keeps the light longer and gets it back sooner; hollows the other way round. That is what makes a real shadow edge ragged."""
     m = 0.0
     for b in BANDS:
@@ -521,6 +523,12 @@ def frame(j):
         sgx, sgy = FING["sun_ground"][0] + dx, FING["sun_ground"][1] + dy; phi = np.degrees(np.arctan2(yy - sgy, sgx - xx))
         rel = rel + FING["deg"] * np.interp(phi, FX, FT).astype(np.float32) * np.clip((np.hypot(xx - sgx, yy - sgy) - FING.get("near", 500.0)) / FING.get("grow", 1100.0), 0, 1)      # far ground under the Sun is seen too edge-on for the streaks to show
     if FRONT and isinstance(rel, np.ndarray): rel = rel * np.clip(ang / float(FRONT.get("rel_grow", 60.0)), 0, 1)      # a peak lengthens the ridge's shadow by a part of its length: the lobes (and the ground's own relief) grow with the distance from the foot, and are nothing at the foot itself
+    CRESTH[0] = None
+    if FRONT and FRONT.get("camera_height") and FRONT.get("crest_profile") and SKYL is not None:      # the crest is not one height: each bit of ground is shaded by the crest point up-ray from it (toward the point under the Sun), as high as the traced skyline is there. A higher part casts a longer shadow, so the edge follows the crest's own profile, not a level line
+        df_, D_, Hc_, ppd_, yf_, yh_, yt_ = cam_model(); hx_, hy_ = float(SUNG[0]) + dx, float(SUNG[1]) + dy; yD_ = hy_ + ppd_ * math.degrees(math.atan(1.0 / D_))
+        xc_ = hx_ + (xx - hx_) * (yD_ - hy_) / np.maximum(yy - hy_, 1.0); cy0_ = float(np.interp(FRONT["sun_x"], SKYL[:, 0], SKYL[:, 1]))
+        dpx_ = np.clip(cy0_ - np.interp(xc_ - dx, SKYL[:, 0], SKYL[:, 1]), -float(FRONT["crest_profile"]), float(FRONT["crest_profile"]))
+        CRESTH[0] = (D_ * np.tan(np.radians(dpx_ / ppd_))).astype(np.float32)
     m = shade(ang, rad_s, t, rel, along_s)
     if ridge_s is not None: m = np.where(ridge_s, 0.0, m).astype(np.float32)      # the ridge itself (above its foot) follows "crest_dark" below
     if ROCK and spec["overlay"]["rock"].get("in_sun"):                       # the rock by the camera stands above the plain: when the plain is in the ridge's shadow it is still in the sunlight the camera itself is in (the camera sees the Sun). Its lit top keeps its light
@@ -890,7 +898,7 @@ def rock_mask(i, xw, yw, raise_px, soft, size):
     cr = np.c_[c_, np.ones(len(c_))] @ np.array(ROCK[str(i)], float).T - [xw, yw + raise_px]
     poly = np.vstack([cr, [[cr[-1, 0] + 4000, cr[-1, 1]], [cr[-1, 0] + 4000, 9000], [cr[0, 0], 9000]]]); mk = np.zeros(size, np.float32); cv2.fillPoly(mk, [np.round(poly * 8).astype(np.int32)], 1.0, lineType=cv2.LINE_AA, shift=3)
     return cv2.GaussianBlur(mk, (0, 0), soft) if soft > 0 else mk
-LSRUNS = {}; LSH = {}; OUTW = [None]; INSUN = [None]; LIFTG = [None]
+LSRUNS = {}; LSH = {}; OUTW = [None]; INSUN = [None]; LIFTG = [None]; CRESTH = [None]
 SHADEF = spec.get("shade_fill"); TEXF = [None, None]; SHF = [None]
 def shade_tex():
     """ground texture for terrain the source left black (the ridge's face turned from the Sun, the band at its foot, the faces of the rocks): there NASA drew no light at all, though the sunlit
