@@ -4261,13 +4261,21 @@
  },
  "crest_seam": [
   3.0,
-  12.0,
-  6
+  16.0,
+  6,
+  4.0,
+  3
  ],
  "old_shadow_band": 0.4,
  "old_shadow_whole": true,
  "repair_ridge_rows": [
   760,
   840
+ ],
+ "crest_floor": [
+  32.0,
+  0.9,
+  30.0,
+  6.0
  ]
 }
