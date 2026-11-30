@@ -2707,7 +2707,8 @@
    "shadow_dx": -20.0,
    "in_sun_rim": 26,
    "crest_rough": 3.0,
-   "by_disc": true
+   "by_disc": true,
+   "in_sun_ref": true
   },
   "lamp_pool": {
    "at": [
@@ -3332,7 +3333,8 @@
     "rel": 0.75
    }
   ],
-  "reach_px": 6
+  "reach_px": 6,
+  "bottom_max_h": 300
  },
  "sun_spikes": [
   70.0,
