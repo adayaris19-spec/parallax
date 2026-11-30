@@ -308,7 +308,7 @@
  },
  "sub_tail": 0.36,
  "fade_out": 0.4,
- "tune": "film",
+ "tune": "grain",
  "gop": 48,
  "x264": "aq-mode=3",
  "sub_bridge": 0.3

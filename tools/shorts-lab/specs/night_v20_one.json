@@ -64,7 +64,13 @@
   "ramp": 1.3,
   "ramp_y": 0.6,
   "shutter": 0.38,
-  "sway": 1.2
+  "sway": 1.2,
+  "x_through": [
+   [
+    5.8,
+    8.4
+   ]
+  ]
  },
  "sky_max": [
   [
@@ -2565,7 +2571,8 @@
    0.15,
    0.3,
    0.15
-  ]
+  ],
+  "fixed_night": 0.7
  },
  "edge_soft_range": [
   5.0,
@@ -2580,7 +2587,12 @@
   "vignette": 0.12,
   "grain": 1.1,
   "black_floor": 15.0,
-  "halo_floor": 0.8
+  "halo_floor": 0.8,
+  "edge_floor": [
+   150,
+   2,
+   0.14
+  ]
  },
  "edge_fingers": {
   "sun_ground": [
@@ -2606,7 +2618,7 @@
   ]
  },
  "overlay": {
-  "cut": "astro_cut4k_m.npy",
+  "cut": "astro_cut4k_m2.npy",
   "show_from": 16.0,
   "from_t": 20.6,
   "turn_soft": 6.0,
@@ -2715,7 +2727,11 @@
    "in_sun_rim": 26,
    "crest_rough": 3.0,
    "by_disc": true,
-   "in_sun_ref": true
+   "in_sun_ref": true,
+   "rim_hold": {
+    "from_t": 20.5,
+    "from_level": 40.0
+   }
   },
   "lamp_pool": {
    "at": [
@@ -2856,6 +2872,9 @@
   155
  ],
  "turn_ease": 20,
+ "turn_flow": {
+  "sigma": 4.0
+ },
  "night_detail": 1.0,
  "clarity": {
   "bands": [
@@ -4159,7 +4178,8 @@
    4.0
   ],
   "ridge": true,
-  "steps": 320
+  "steps": 320,
+  "foot_ramp": 28.0
  },
  "sky_track": {
   "box": [
@@ -4169,7 +4189,8 @@
    3450
   ],
   "x_earth": 900.0,
-  "x_sun": 3090.0
+  "x_sun": 3090.0,
+  "match": 90
  },
  "ridge_track": {
   "x_base": 1377.5,
@@ -4179,5 +4200,11 @@
   3.0,
   6.0,
   3
+ ],
+ "old_shadow_band": 0.4,
+ "old_shadow_whole": true,
+ "repair_ridge_rows": [
+  760,
+  840
  ]
 }
