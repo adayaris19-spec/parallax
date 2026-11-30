@@ -2829,7 +2829,8 @@
    "textured": true,
    "floor": 1.0,
    "focus_px": 6.0,
-   "edge_full": 4
+   "edge_full": 4,
+   "tint_fill": true
   },
   "relight": [
    150.0,
