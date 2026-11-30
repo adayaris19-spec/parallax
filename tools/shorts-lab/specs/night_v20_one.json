@@ -1948,7 +1948,7 @@
     "shape": "zodi_shape.json"
    },
    "earth_night": {
-    "file": "earth_night_p.npy",
+    "file": "earth_night_f.npy",
     "at": [
      825.2,
      236.2
@@ -2557,7 +2557,7 @@
    -76.4,
    39.7
   ],
-  "face_day": "earth_night_day_p.npy",
+  "face_day": "earth_night_day_f.npy",
   "bloom": 0.5,
   "night_gain": 2.6,
   "hole_fill": [
