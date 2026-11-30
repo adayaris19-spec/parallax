@@ -2573,7 +2573,8 @@
   "halation": 0.22,
   "vignette": 0.12,
   "grain": 1.1,
-  "black_floor": 15.0
+  "black_floor": 15.0,
+  "halo_floor": 0.8
  },
  "edge_fingers": {
   "sun_ground": [
@@ -2763,7 +2764,9 @@
      0.82,
      0.5
     ],
-    "band": 0.12
+    "band": 0.12,
+    "sky_floor": 1.0,
+    "sky_detail": 0.35
    },
    "lamps_below": 0.9
   },
@@ -4147,5 +4150,10 @@
  "ridge_track": {
   "x_base": 1377.5,
   "x_crest": 3025.0
- }
+ },
+ "crest_seam": [
+  3.0,
+  6.0,
+  3
+ ]
 }

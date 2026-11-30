@@ -697,6 +697,10 @@ def frame(j):
             lf_ = sfl_.mean(2); lr_ = res.mean(2); sm_ = 0.04 * np.maximum(lf_, 1.0); ln_ = lf_ + sm_ * np.logaddexp(0.0, (lr_ - lf_) / sm_)      # a smooth maximum: never under the floor, and no dip where the Sun's glow fades into it (a blend weighted by how far under it a pixel is left a faint dark ring there)
             a_ = np.clip((lr_ / np.maximum(lf_, 1.0) - 1.2) / 0.8, 0, 1)[..., None]; cu_ = (sfl_ / np.maximum(lf_, 1.0)[..., None]) * (1 - a_) + (res / np.maximum(lr_, 1e-3)[..., None]) * a_      # dim sky takes the floor's colour (the Milky Way's faint warm glow showed as a brown stain); stars, the Sun's glow and the Earth keep their own      # (by brightness, not channel by channel: where the Sun's warm glow met the bluish floor, a channel-wise max drew a purple ring)
             res = res + (cu_ * ln_[..., None] - res) * skyw[..., None]
+            if spec.get("crest_seam") and SKYL is not None:
+                cs_ = spec["crest_seam"]; skc_ = (np.interp(xx[0] - dxr, SKYL[:, 0], SKYL[:, 1]) + dyr)[None]; bnd_ = ((yy > skc_ - float(cs_[0])) & (yy < skc_ + float(cs_[1]))).astype(np.float32)
+                lr2_ = res.mean(2).astype(np.float32); cl_ = cv2.morphologyEx(lr2_, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (1, 2 * int(cs_[2]) + 1)))
+                g2_ = np.clip(np.minimum(cl_, lf_) - lr2_, 0, None) * bnd_; res = res * np.clip((lr2_ + g2_) / np.maximum(lr2_, 4.0), 1.0, 4.0)[..., None]
         for mv in MOVERS:
             pth = np.array(mv["path"], float)
             if mv["type"] == "person" and mv.get("trail") and t > pth[0, 0]:      # trodden ground: where someone has walked the surface is left a little darker (the paths of the Apollo crews still show from orbit as dark lines). It stays after they have gone
@@ -1117,7 +1121,10 @@ def stand_behind(fr, t, xw, yw, i):
         lv_ = float(mr_["level"]) * (float(mr_.get("floor", 0.4)) + (1.0 - float(mr_.get("floor", 0.4))) * float(np.clip(PLAINLIT[0], 0, 1)))
         bd2_ = np.clip(1.0 - (ny_ - hz_) / float(mr_.get("band", 0.12)), 0, 1) * gd_; lv_ = lv_ + (float(mr_["level"]) - lv_) * bd2_      # (the ground far off, beyond the ridge's shadow, is still sunlit: a thin bright band just under the horizon)
         vl_ = sub.mean(2); dt_ = np.clip(vl_ / np.maximum(cv2.GaussianBlur(vl_, (0, 0), 6.0), 1.0), 0.6, 1.5) ** float(mr_.get("detail", 0.5))      # (the shot's own reflection kept as texture on it)
-        syn_ = (gd_ * lv_ * dt_ + (1 - gd_) * float(mr_.get("sky", 8.0)))[..., None] * np.array(mr_.get("gold", [1.0, 0.82, 0.5]), np.float32)[::-1][None, None]
+        syn_ = (gd_ * lv_ * dt_ + (1 - gd_) * float(mr_.get("sky", 8.0)) * dt_ ** float(mr_.get("sky_detail", 0.0)))[..., None] * np.array(mr_.get("gold", [1.0, 0.82, 0.5]), np.float32)[::-1][None, None]
+        if mr_.get("sky_floor") and spec.get("sky_floor"):                  # (the veiling glare that keeps the sky off black lies over the visor as over everything in the frame: its sky half is no darker than the sky round him, lighter toward its horizon, with the shot's own reflection as texture)
+            sfl2_ = np.array(spec["sky_floor"], np.float32) * (float(spec.get("sky_floor_night", 1.0)) + (1.0 - float(spec.get("sky_floor_night", 1.0))) * float(np.clip(PLAINLIT[0], 0, 1)))
+            hg_ = np.clip(1.0 - (hz_ - ny_) / 0.8, 0, 1); syn_ = syn_ + ((1 - gd_) * float(mr_["sky_floor"]) * (1.0 + 0.3 * hg_) * dt_ ** float(mr_.get("sky_detail", 0.0)))[..., None] * sfl2_[None, None]
         vw_ = np.clip((1.03 - np.sqrt(nx_ * nx_ + ny_ * ny_)) / 0.06, 0, 1)[..., None] * (1 - hot); sub = sub * (1 - vw_) + syn_ * vw_      # (to near its rim: the shot's own visor showed at its edge as stray highlights)
     at = np.array(ov["at"], float); dxy = np.array([float(vp[i, 0] - vp[r, 0]), float(vp[i, 1] - vp[r, 1])]); mask = None
     if ROCK:
@@ -1203,7 +1210,9 @@ def finish(fr, rng_):
     if VIG is None: yv, xv = np.mgrid[0:1920, 0:OW].astype(np.float32); VIG = (1 - fp.get("vignette", 0.1) * (np.hypot((xv - OW / 2) / (OW / 2), (yv - 960) / 960) / 1.414) ** 2.6)[..., None]
     if fp.get("soften", 0) > 0: fr = cv2.GaussianBlur(fr, (0, 0), fp["soften"])
     if fp.get("halation", 0) > 0: fr = fr + (blur_big(np.clip(fr.max(2) - 185.0, 0, None), 10.0) * fp["halation"])[..., None] * np.array([0.22, 0.42, 1.0], np.float32)      # film: a strong light spreads a faint red glow round itself inside the film
-    if fp.get("sharpen", 0) > 0: fr = fr + (fr - cv2.GaussianBlur(fr, (0, 0), 1.1)) * fp["sharpen"]      # and fine edges are drawn a little more firmly
+    if fp.get("sharpen", 0) > 0:
+        fr0_ = fr; fr = fr + (fr - cv2.GaussianBlur(fr, (0, 0), 1.1)) * fp["sharpen"]      # and fine edges are drawn a little more firmly
+        if fp.get("halo_floor"): fr = np.maximum(fr, cv2.erode(fr0_, np.ones((3, 3), np.uint8)) * float(fp["halo_floor"]))      # (but not into a dark halo: no pixel goes more than this far under the darkest of its neighbours)
     fr = fr * VIG
     if fp.get("black_floor"): bf_ = float(fp["black_floor"]); lmn_ = fr.mean(2, keepdims=True); fr = fr + np.clip(bf_ - lmn_, 0, None)      # nothing in the picture is pitch black: the deepest darks are lifted to a floor, keeping what detail they have
     lum_ = fr.mean(2, keepdims=True); gr = rng_.normal(0, 1.0, (1920, OW, 1)).astype(np.float32)      # grain: mostly brightness, a little colour, a little stronger in the dark
