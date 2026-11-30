@@ -844,7 +844,9 @@ def frame(j):
             if spec.get("crest_seam") and SKYL is not None:
                 cs_ = spec["crest_seam"]; skc_ = (np.interp(xx[0] - dxr, SKYL[:, 0], SKYL[:, 1]) + dyr)[None]; bnd_ = (np.clip((yy - skc_ + float(cs_[0])) / 1.0, 0, 1) * np.clip((skc_ + float(cs_[1]) - yy) / float(cs_[3] if len(cs_) > 3 else 1.0), 0, 1)).astype(np.float32)      # (a 4th number: its foot soft over that many px; cut off hard 12 px down, it left a 2 px dark line along it)
                 lr2_ = res.mean(2).astype(np.float32); cl_ = cv2.morphologyEx(lr2_, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (int(cs_[4]) if len(cs_) > 4 else 1, 2 * int(cs_[2]) + 1)))      # (a 5th number: closed that many columns wide; closed column by column, it left blocks with straight sides)
-                g2_ = np.clip(np.minimum(cl_, lf_) - lr2_, 0, None) * bnd_; res = res * np.clip((lr2_ + g2_) / np.maximum(lr2_, 4.0), 1.0, 4.0)[..., None]
+                g2_ = np.clip(np.minimum(cl_, lf_) - lr2_, 0, None) * bnd_
+                if len(cs_) > 5: g2_ = cv2.morphologyEx(g2_, cv2.MORPH_OPEN, np.ones((1, int(cs_[5])), np.uint8))      # (a 6th number: only a dip that runs on that many px along the crest is a seam; a fleck of the face's texture is left. Filled, a far hill's face under the notch at 0 to 2 s and 21.5 to 25 s was flattened into a smooth grey dome)
+                res = res * np.clip((lr2_ + g2_) / np.maximum(lr2_, 4.0), 1.0, 4.0)[..., None]
         for mv in MOVERS:
             pth = np.array(mv["path"], float)
             if mv["type"] == "person" and mv.get("trail") and t > pth[0, 0]:      # trodden ground: where someone has walked the surface is left a little darker (the paths of the Apollo crews still show from orbit as dark lines). It stays after they have gone
