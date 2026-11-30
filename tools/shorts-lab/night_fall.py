@@ -352,6 +352,19 @@ if spec.get("sky_track"):                                                  # the
         ya_, yb_, xa_, xb_ = spec["sky_track"]["box"]; bd_ = lambda i_: cv2.GaussianBlur(cv2.Sobel(cv2.cvtColor(np.ascontiguousarray(F[i_, ya_:yb_, xa_:xb_]), cv2.COLOR_BGR2GRAY).astype(np.float32), cv2.CV_32F, 0, 1, ksize=3), (0, 0), 1.0)
         B0_ = bd_(r); hw_ = cv2.createHanningWindow((B0_.shape[1], B0_.shape[0]), cv2.CV_32F); SKYTR = np.array([cv2.phaseCorrelate(B0_, bd_(i_), hw_)[0] for i_ in range(n)], np.float32); np.save(stf_, SKYTR)
     SKYTR = steady(SKYTR)
+MIDTR = None
+if spec.get("ridge_track") and spec["ridge_track"].get("mid"):              # "ridge_track.mid" {box, x, match}: a ridge between the base and the crest by the Sun followed the same way (left of the crest's notch the skyline is a nearer ridge,
+    md_ = spec["ridge_track"]["mid"]; mtf_ = cache + ".ridgetrack_m_%d_%d_%d_%d.npy" % tuple(md_["box"])      # which moved 3 px less than the crest by the Sun at 22.75 to 24.75 s: the face's texture under it, moved as that crest, slid against it)
+    if os.path.exists(mtf_): MIDTR = np.load(mtf_)
+    else:
+        ya_, yb_, xa_, xb_ = md_["box"]; mg_ = int(md_.get("match", 90)); T_ = cv2.cvtColor(np.ascontiguousarray(F[r, ya_ + 25:yb_ - 25, xa_ + mg_:xb_ - mg_]), cv2.COLOR_BGR2GRAY).astype(np.float32); MIDTR = np.zeros((n, 2), np.float32)
+        def pk2_(c_, l_, r_): d_ = l_ - 2 * c_ + r_; return 0.0 if d_ == 0 else 0.5 * (l_ - r_) / d_
+        for i_ in range(n):
+            R_ = cv2.matchTemplate(cv2.cvtColor(np.ascontiguousarray(F[i_, ya_ + 25 - mg_:yb_ - 25 + mg_, xa_:xb_]), cv2.COLOR_BGR2GRAY).astype(np.float32), T_, cv2.TM_CCOEFF_NORMED); _, _, _, (px_, py_) = cv2.minMaxLoc(R_)
+            sx_ = pk2_(R_[py_, px_], R_[py_, px_ - 1], R_[py_, px_ + 1]) if 0 < px_ < R_.shape[1] - 1 else 0.0; sy_ = pk2_(R_[py_, px_], R_[py_ - 1, px_], R_[py_ + 1, px_]) if 0 < py_ < R_.shape[0] - 1 else 0.0
+            MIDTR[i_] = (px_ + sx_ - mg_, py_ + sy_ - mg_)
+        tmp_ = mtf_ + ".%d.npy" % os.getpid(); np.save(tmp_, MIDTR); os.replace(tmp_, mtf_)
+    MIDTR = steady(MIDTR)
 def off(px, py, i):
     """how far something in the sky has moved from where it was picked in the reference frame. The sky is infinitely far, so all of it moves as the planet does (followed in the source); without a planet, as the far horizon does"""
     if ETS is not None and SKYTR is not None:                               # NASA's camera zooms as it moves, so the sky does not shift the same everywhere: by the Earth's track on its side of the picture, by the crest's own motion near the Sun, in between in proportion
@@ -481,6 +494,9 @@ def frame(j):
     if SKYTR is not None and spec.get("ridge_track"):                      # the ridge's own motion across the picture: as the tracked base point (on the ridge's face) on its side, as the crest by the Sun on the other, in between in proportion
         rt_ = spec["ridge_track"]; wc_ = np.clip((xx[0] - rt_["x_base"]) / (rt_["x_crest"] - rt_["x_base"]), 0, 1).astype(np.float32)
         dxr = ((1 - wc_) * dx + wc_ * float(SKYTR[i, 0] - SKYTR[r, 0])).astype(np.float32); dyr = ((1 - wc_) * dy + wc_ * float(SKYTR[i, 1] - SKYTR[r, 1])).astype(np.float32)
+        if MIDTR is not None:                                               # with a middle track: from the base to it, and from it to the crest by the Sun, each in proportion
+            xm_ = float(rt_["mid"]["x"]); xs_ = np.array([rt_["x_base"], xm_, rt_["x_crest"]], np.float32)
+            dxr = np.interp(xx[0], xs_, [dx, float(MIDTR[i, 0] - MIDTR[r, 0]), float(SKYTR[i, 0] - SKYTR[r, 0])]).astype(np.float32); dyr = np.interp(xx[0], xs_, [dy, float(MIDTR[i, 1] - MIDTR[r, 1]), float(SKYTR[i, 1] - SKYTR[r, 1])]).astype(np.float32)
     o8 = src(i, max(y0r, 0), y1r, c0, c1)
     if y0r < 0:                                                             # sky above the source: the tone of the source's own top rows, thinning upward, with the same grain
         base = cv2.blur(src(i, 0, 8, c0, c1).astype(np.float32).mean(0)[None], (61, 1))[0]; fall = np.exp(yy[:-y0r, :1] / 900.0)
