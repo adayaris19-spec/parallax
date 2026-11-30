@@ -3108,7 +3108,8 @@
   "flank": {
    "level": 19.0,
    "dark_under": 70.0,
-   "night": 0.4
+   "night": 0.4,
+   "night_all": true
   },
   "disc": 28.0,
   "core_squeeze": 1.8,
@@ -4271,7 +4272,15 @@
    "min_dist": 24,
    "sigma": 48.0
   },
-  "zone_thin": true
+  "zone_thin": true,
+  "vehicle_body_tip": true,
+  "vehicle_track": {
+   "objects": [
+    8
+   ],
+   "pad": 30,
+   "reach": 200.0
+  }
  },
  "shade_fill": {
   "day": 40.0,
@@ -4297,7 +4306,8 @@
    1.12
   ],
   "tie_foot": 30.0,
-  "smooth_max": true
+  "smooth_max": true,
+  "aspect_blend": 30.0
  },
  "sky_floor": [
   30.0,
@@ -4371,5 +4381,18 @@
   30.0,
   6.0
  ],
- "lamp_shutter": 0.38
+ "lamp_shutter": 0.38,
+ "crest_rim": {
+  "above": 16.0,
+  "below": 5.0,
+  "slope_px": 25.0
+ },
+ "skyline_fit": {
+  "bin": 160,
+  "rows": 26,
+  "search": 14,
+  "search_x": 6,
+  "min_score": 0.6,
+  "steady": 2.0
+ }
 }

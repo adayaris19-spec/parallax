@@ -69,7 +69,16 @@ Style: s,{S.get('font', 'Inter Display Medium')},{S.get('size', 58)},&H00FFFFFF,
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """ + "".join((f"Dialogue: 0,{ts(a)},{ts(min(b, total - 0.05))},s,,0,0,0,,{{\\bord{S['halo']}\\blur{S['halo'] * 0.8:.1f}\\1a&HFF&\\3c&H000000&\\3a&H{S.get('halo_alpha', '78')}&\\4a&HFF&}}{t}\n" if S.get("halo") else "") + f"Dialogue: 1,{ts(a)},{ts(min(b, total - 0.05))},s,,0,0,0,,{t}\n" for a, b, t in subs)      # halo: a soft dark glow behind the words, for bright ground
 open(f"{W}/subs.ass", "w").write(ass)
-run("ffmpeg", "-v", "error", "-y", "-i", f"{W}/picture.mp4", "-i", f"{W}/audio.wav", "-vf", (plan["grade"] + "," if plan.get("grade") else "") + f"ass={W}/subs.ass", "-c:v", "libx264", "-crf", str(plan.get("crf", 17)), "-maxrate", plan.get("maxrate", "14M"), "-bufsize", "28M", "-tune", plan.get("tune", "grain"), "-g", str(plan.get("gop", 48)), "-preset", "slow", *(["-x264-params", plan["x264"]] if plan.get("x264") else []), "-pix_fmt", "yuv420p", "-r", str(FPS),
-    "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", OUT)
+# "sws": the conversions to and from the grade's RGB rounded accurately (ffmpeg's default took 1 to 2.5 levels off each colour, unevenly: dark blue-grey came out olive);
+# "bt709": the file converted and tagged as HD video is (players read an untagged HD file as BT.709); "bitrate": two passes at that rate, in place of "crf" under a cap
+# (with one keyframe in the file, the cap made x264 alternate large and small frames about twice a second, and the grain froze for five frames in six).
+vf_ = (plan["grade"] + "," if plan.get("grade") else "") + f"ass={W}/subs.ass" + (",scale=out_color_matrix=bt709:out_range=tv:flags=%s,format=yuv420p" % plan.get("sws", "bicubic") if plan.get("bt709") else "")
+enc_ = ["-c:v", "libx264", *(["-b:v", plan["bitrate"]] if plan.get("bitrate") else ["-crf", str(plan.get("crf", 17))]), "-maxrate", plan.get("maxrate", "14M"), "-bufsize", plan.get("bufsize", "28M"), "-tune", plan.get("tune", "grain"), "-g", str(plan.get("gop", 48)), "-preset", "slow",
+        *(["-x264-params", plan["x264"]] if plan.get("x264") else []), *(["-sws_flags", plan["sws"]] if plan.get("sws") else []), "-pix_fmt", "yuv420p", "-r", str(FPS),
+        *(["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"] if plan.get("bt709") else [])]
+if plan.get("bitrate"):
+    run("ffmpeg", "-v", "error", "-y", "-i", f"{W}/picture.mp4", "-vf", vf_, *enc_, "-pass", "1", "-passlogfile", f"{W}/x264", "-an", "-f", "mp4", os.devnull)
+    enc_ += ["-pass", "2", "-passlogfile", f"{W}/x264"]
+run("ffmpeg", "-v", "error", "-y", "-i", f"{W}/picture.mp4", "-i", f"{W}/audio.wav", "-vf", vf_, *enc_, "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", OUT)
 print("wrote", OUT, "length %.2f s" % total, "loudness %.1f LUFS" % meter.integrated_loudness(out.T), "true peak %.1f dB" % (20 * np.log10(np.max(np.abs(resample_poly(out, 4, 1, axis=1))) + 1e-9)))
 for a, b, t in subs: print("  %5.2f-%5.2f  %s" % (a, b, t))
