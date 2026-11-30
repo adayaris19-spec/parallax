@@ -319,8 +319,19 @@ def steady(a, sig=4.0):
     """a followed point's path with the measuring noise taken out"""
     k = int(3 * sig); b_ = np.vstack([2 * a[0] - a[k:0:-1], a, 2 * a[-1] - a[-2:-k - 2:-1]]); w_ = np.exp(-np.arange(-k, k + 1) ** 2 / (2 * sig * sig)); w_ /= w_.sum(); return np.stack([np.convolve(b_[:, c], w_, "valid") for c in range(a.shape[1])], 1).astype(np.float32)
 ETS = steady(ETR) if ETR is not None else None; EOFF = np.array(spec["earth"].get("offset", [0.0, 0.0]), np.float32) if spec.get("earth") else None      # offset: from where the source drew the planet to where it stood on the take's date
+SKYTR = None
+if spec.get("sky_track"):                                                  # the crest near the Sun, followed through the source (the far terrain there is what the Sun sets behind); cached
+    stf_ = cache + ".skytrack_%d_%d_%d_%d.npy" % tuple(spec["sky_track"]["box"])
+    if os.path.exists(stf_): SKYTR = np.load(stf_)
+    else:
+        ya_, yb_, xa_, xb_ = spec["sky_track"]["box"]; bd_ = lambda i_: cv2.GaussianBlur(cv2.Sobel(cv2.cvtColor(np.ascontiguousarray(F[i_, ya_:yb_, xa_:xb_]), cv2.COLOR_BGR2GRAY).astype(np.float32), cv2.CV_32F, 0, 1, ksize=3), (0, 0), 1.0)
+        B0_ = bd_(r); hw_ = cv2.createHanningWindow((B0_.shape[1], B0_.shape[0]), cv2.CV_32F); SKYTR = np.array([cv2.phaseCorrelate(B0_, bd_(i_), hw_)[0] for i_ in range(n)], np.float32); np.save(stf_, SKYTR)
+    SKYTR = steady(SKYTR)
 def off(px, py, i):
     """how far something in the sky has moved from where it was picked in the reference frame. The sky is infinitely far, so all of it moves as the planet does (followed in the source); without a planet, as the far horizon does"""
+    if ETS is not None and SKYTR is not None:                               # NASA's camera zooms as it moves, so the sky does not shift the same everywhere: by the Earth's track on its side of the picture, by the crest's own motion near the Sun, in between in proportion
+        st_ = spec["sky_track"]; w_ = float(np.clip((px - st_["x_earth"]) / (st_["x_sun"] - st_["x_earth"]), 0, 1))
+        return float((1 - w_) * (ETS[i, 0] - ETS[r, 0]) + w_ * (SKYTR[i, 0] - SKYTR[r, 0])), float((1 - w_) * (ETS[i, 1] - ETS[r, 1]) + w_ * (SKYTR[i, 1] - SKYTR[r, 1]))
     if ETS is not None: return float(ETS[i, 0] - ETS[r, 0]), float(ETS[i, 1] - ETS[r, 1])
     return float(vp[i, 0] - vp[r, 0]), float(vp[i, 1] - vp[r, 1])
 # ---------- where the sky really ends, and the glare the source lays over everything
@@ -429,7 +440,7 @@ def frame(j):
         ea_, eb_, ec_, ed_ = int(max(min(ecx, ncx) - er - 44, 0)), int(min(max(ecx, ncx) + er + 44, cw)), int(max(min(ecy, ncy) - er - 44, 0)), int(min(max(ecy, ncy) + er + 44, Hh))
         if eb_ > ea_ and ed_ > ec_:
             reg = o8[ec_:ed_, ea_:eb_].astype(np.float32); rr_ = np.hypot(xx[ec_:ed_, ea_:eb_] - c0 - ecx, yy[ec_:ed_, ea_:eb_] - y0r - ecy); ring = (rr_ > er + 24) & (rr_ < er + 40); skyc = reg[ring].mean(0) if ring.any() else np.array([14, 10, 8], np.float32)
-            hole = np.clip((er + 19 - rr_) / 4.0, 0, 1)[..., None]; reg = reg + (skyc[None, None] + rng_.normal(0, 1.6, reg.shape[:2] + (1,)).astype(np.float32) - reg) * hole
+            hole = np.clip((er + 19 - rr_) / 4.0, 0, 1)[..., None]; skyc = np.array(spec["earth"]["hole_fill"], np.float32)[::-1] if spec["earth"].get("hole_fill") else skyc; reg = reg + (skyc[None, None] + rng_.normal(0, 1.6, reg.shape[:2] + (1,)).astype(np.float32) - reg) * hole
             ecol, eal = EARTH; hs = ecol.shape[0] / 2.0; Me = np.float32([[1, 0, ncx - ea_ - hs], [0, 1, ncy - ec_ - hs]]); pc = cv2.warpAffine(ecol, Me, (eb_ - ea_, ed_ - ec_), flags=cv2.INTER_LINEAR); pa = cv2.warpAffine(eal, Me, (eb_ - ea_, ed_ - ec_), flags=cv2.INTER_LINEAR)[..., None]
             o8[ec_:ed_, ea_:eb_] = np.clip(reg * (1 - pa) + pc, 0, 255).astype(np.uint8); ECR[0] = (pc, ea_, eb_, ec_, ed_)
     if spec.get("dark_clean"):                                              # the source carries a lens effect of thin, faint, slanting streaks, a few levels bright, which show in the sky and on the mountain's dark face as scratches.
@@ -440,7 +451,7 @@ def frame(j):
     dark = (lum < SKYMAX[:, c0:c1]).astype(np.uint8); _, lab = cv2.connectedComponents(dark, connectivity=4); top = np.unique(lab[0][dark[0] > 0]); sky = np.isin(lab, top) & (dark > 0)       # the sky: the dark that reaches the top edge
     if SKYL is not None: sky &= yy < (np.interp(xx[0] - dx, SKYL[:, 0], SKYL[:, 1]) + np.interp(xx[0] - dx, np.arange(W), SKYM))[None] + dy      # nothing below the traced skyline is sky, however dark it is
     if VEIL is not None:
-        sc_ = spec["sky_clean"]; sox, soy = off(0, 0, i); rsun = np.hypot(xx - spec["stars"]["sun_xy"][0] - sox, yy - spec["stars"]["sun_xy"][1] - soy); fl_ = np.array(sc_.get("floor", [8.0, 6.0, 6.0]), np.float32)
+        sc_ = spec["sky_clean"]; sox, soy = off(spec["stars"]["sun_xy"][0], spec["stars"]["sun_xy"][1], i); rsun = np.hypot(xx - spec["stars"]["sun_xy"][0] - sox, yy - spec["stars"]["sun_xy"][1] - soy); fl_ = np.array(sc_.get("floor", [8.0, 6.0, 6.0]), np.float32)
         kv_ = 1.0 / (1.0 + (rsun / sc_.get("core", 75.0)) ** 2); wv_ = (1.0 - kv_).astype(np.float32)      # close round the Sun a glow stays, because a lens does make one: all of it at the Sun, half at "core" pixels from it, a twentieth at four times that. The rest comes off everything, sky and ground alike (it is laid over both),
         vv_ = np.stack([np.interp(rsun, RB, VEIL[i, :, c_]) for c_ in range(3)], -1).astype(np.float32); o = np.maximum(o - (vv_ - fl_) * (wv_ * sc_.get("amount", 1.0))[..., None], 0)
         drop_ = key("sun_drop", t) if spec.get("sun_drop") else 0.0
@@ -640,7 +651,7 @@ def frame(j):
         if SKYL is not None and spec.get("sky_floor"):                     # the sky is everything above the traced skyline, the glare taken off it too (judged by brightness alone, those parts were left out: black blots with no stars)
             skl_ = np.interp(xx[0] - dx, SKYL[:, 0], SKYL[:, 1])[None] + dy - 6.5; skyw = np.maximum(skyw, np.clip((skl_ - yy) / 3.0, 0, 1)).astype(np.float32)
         if STARS is not None:
-            sdx, sdy = off(0.0, 0.0, i); sw0 = key("star_level", t) * skyw * np.clip(1.0 - lb / spec["stars"].get("glare_lum", 46.0), 0, 1) ** 1.5; sw_ = sw0
+            sdx, sdy = off(0.5 * (c0 + c1), 0.0, i); sw0 = key("star_level", t) * skyw * np.clip(1.0 - lb / spec["stars"].get("glare_lum", 46.0), 0, 1) ** 1.5; sw_ = sw0
             for (px, py, pr) in spec.get("discs", []): sw_ = sw_ * np.clip((np.hypot(xx - px - sdx, yy - py - sdy) - pr) / 2.0, 0, 1)      # the whole disc of the Earth hides the stars behind it, the unlit part too
             res = res + sky_piece(STARS, sdx, sdy, y0r, Hh, c0, c1) * sw_[..., None]
             ex_ = key("sky_exposure", t) if spec.get("sky_exposure") else 1.0     # the faint sky comes up as the camera leaves the lamps and its exposure opens, and goes down again when it returns to them
@@ -659,6 +670,7 @@ def frame(j):
                     hot_ = np.clip((lum[ec_:ed_, ea_:eb_] - 150.0) / 60.0, 0, 1) * (np.hypot(xx[ec_:ed_, ea_:eb_] - c0 - ecx_, yy[ec_:ed_, ea_:eb_] - y0r - ecy_) < spec["earth"]["r"] + 6)
                     res[ec_:ed_, ea_:eb_] += ((cv2.GaussianBlur(hot_.astype(np.float32), (0, 0), 5.0) * 2.2 + cv2.GaussianBlur(hot_.astype(np.float32), (0, 0), 22.0) * 3.0) * 255.0 * spec["earth"]["bloom"] * key("star_level", t) * ex_)[..., None] * np.array([1.0, 0.97, 0.94], np.float32)
             if ZOD is not None: res = res + (sky_piece(ZOD, sdx, sdy, y0r, Hh, c0, c1) * sw_ * ex_)[..., None] * np.array([0.84, 0.93, 1.0], np.float32)
+        if spec.get("sky_floor") and SKYL is not None: skyw = np.maximum(skyw, np.clip((np.interp(xx[0] - dx, SKYL[:, 0], SKYL[:, 1])[None] + dy + 1.0 - yy) / 2.0, 0, 1)).astype(np.float32)      # (down to the traced crest: the floor only lifts what is darker than it, so the lit rim is untouched)
         if spec.get("sky_floor"):                                            # the sky is never pitch black: a real lens spreads a little of the frame's light over everything (veiling glare), more while the plain is sunlit, and the stars show through it
             sfl_ = np.array(spec["sky_floor"], np.float32) * (float(spec.get("sky_floor_night", 1.0)) + (1.0 - float(spec.get("sky_floor_night", 1.0))) * float(np.clip(PLAINLIT[0], 0, 1)))
             sfl_ = sfl_[None, None] * np.ones((1, 1, 1), np.float32)
@@ -796,8 +808,10 @@ def frame(j):
             res = res + (cv2.GaussianBlur(res, (0, 0), float(fs.get("sigma", 2.4))) - res) * fg_[..., None]
     if not PATH: return np.clip(res, 0, 255).astype(np.uint8)
     fr = cv2.warpAffine(np.clip(res, 0, 255).astype(np.uint8), np.float32([[1, 0, -(xw - c0)], [0, 1, -(yw - y0r)]]), (OW, 1920), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)      # the frame the camera sees, placed to a fraction of a pixel
-    bx_ = int(round(abs(cam(t + 1.0 / FPS) - cam(t - 1.0 / FPS)) / 2 * PATH.get("shutter", 0.5))); by_ = int(round(abs(camy(t + 1.0 / FPS) - camy(t - 1.0 / FPS)) / 2 * PATH.get("shutter", 0.5)))
-    if bx_ >= 2 or by_ >= 2: fr = cv2.blur(fr, (max(bx_, 1), max(by_, 1)), borderType=cv2.BORDER_REPLICATE)
+    Lx_ = abs(cam(t + 1.0 / FPS) - cam(t - 1.0 / FPS)) / 2 * PATH.get("shutter", 0.5); Ly_ = abs(camy(t + 1.0 / FPS) - camy(t - 1.0 / FPS)) / 2 * PATH.get("shutter", 0.5)
+    def mbk_(L_):                                                           # a box as long as the pan's travel while the shutter is open, its end cells partly weighted: the blur grows smoothly with speed (switched on whole pixels, it popped on and off as the speed crossed a step)
+        n_ = 2 * int(math.ceil(max(L_ - 1.0, 0.0) / 2.0)) + 1; o_ = np.arange(n_) - n_ // 2; k_ = np.clip(L_ / 2.0 + 0.5 - np.abs(o_), 0, 1).astype(np.float32); return k_ / k_.sum()
+    if Lx_ > 1.0 or Ly_ > 1.0: fr = cv2.sepFilter2D(fr, -1, mbk_(max(Lx_, 1.0)), mbk_(max(Ly_, 1.0)), borderType=cv2.BORDER_REPLICATE)
     fr = fr.astype(np.float32)
     if os.environ.get("DUMP_STAGES"): cv2.imwrite(os.environ["DUMP_STAGES"] + "_%03d_pre.png" % j, np.clip(fr, 0, 255).astype(np.uint8))
     if spec.get("overlay") and t >= spec["overlay"].get("show_from", spec["overlay"]["from_t"]) - 1e-6: fr = stand_behind(fr, t, xw, yw, i) if spec["overlay"].get("cut") else stand_in_front(fr, t, xw)
@@ -1056,7 +1070,7 @@ def stand_behind(fr, t, xw, yw, i):
         nh, hl, hs, _ = cv2.connectedComponentsWithStats((hot > 0.3).astype(np.uint8), connectivity=8); hot = hot * np.isin(hl, [c for c in range(1, nh) if hs[c, cv2.CC_STAT_AREA] <= ov["lamp_max_px"]])
     hy_, hx_ = np.mgrid[0:sub.shape[0], 0:sub.shape[1]].astype(np.float32)
     if ov.get("visor"):                                                     # its lamps sit on the helmet's rim, round the visor. A white spot anywhere else (a glove, a reflection in the visor) is not a lamp
-        en_ = np.hypot((hx_ - ov["visor"]["at"][0]) / ov["visor"]["radius"][0], (hy_ - ov["visor"]["at"][1]) / ov["visor"]["radius"][1]); hot = hot * ((en_ > 0.93) & (en_ < ov["visor"].get("lamps_to", 1.75)))
+        en_ = np.hypot((hx_ - ov["visor"]["at"][0]) / ov["visor"]["radius"][0], (hy_ - ov["visor"]["at"][1]) / ov["visor"]["radius"][1]); hot = hot * ((en_ > 0.93) & (en_ < ov["visor"].get("lamps_to", 1.75)) & ((hy_ - ov["visor"]["at"][1]) / ov["visor"]["radius"][1] < float(ov["visor"].get("lamps_below", 9.0))))      # (and not below the visor's lower edge: a white spot on his shoulder, his shot's own sunlit fabric, was kept unshaded as if it were a lamp)
     hot = np.maximum(hot, 1.5 * cv2.GaussianBlur(hot, (0, 0), 6.0)).clip(0, 1)[..., None]
     if ov.get("edge_in"): alpha = cv2.GaussianBlur(cv2.erode(alpha, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(ov["edge_in"]) + 1, 2 * int(ov["edge_in"]) + 1))), (0, 0), 0.8)      # the outermost pixels of the cut are part suit, part the black of its own shot: a thin dark line down its edges
     if ov.get("clarity"): sub = np.clip(sub + clarity(sub, ov["clarity"]), 0, 255)
@@ -1094,7 +1108,7 @@ def stand_behind(fr, t, xw, yw, i):
             nk, kl, ks, _ = cv2.connectedComponentsWithStats((g_ < ol.get("dark", 60.0)).astype(np.uint8), connectivity=4); ids_ = np.unique(kl[-1]); dk = np.isin(kl, [c for c in ids_ if c != 0 and ks[c, cv2.CC_STAT_AREA] > 4000]).astype(np.uint8)
             dk = cv2.dilate(dk, np.ones((2 * int(ol.get("rim", 12)) + 1, 5), np.uint8)).astype(np.float32); mask = np.maximum(mask, cv2.warpAffine(dk, np.float32([[1, 0, max(xa_, 0) - xw], [0, 1, ya_ - yw]]), (OW, 1920), flags=cv2.INTER_LINEAR, borderValue=0))
     z_ = ov.get("scale", 1.0); ax_, ay_ = ov["anchor"]; M = np.float32([[z_, 0, at[0] + dxy[0] - xw - z_ * ax_], [0, z_, at[1] + dxy[1] - yw - z_ * ay_]])
-    alpha = cv2.warpAffine(alpha, M, (OW, 1920), flags=cv2.INTER_LINEAR, borderValue=0)      # a cut made at the size it is shown (astro_4k.py, "scale": 1.0) is only placed, to a fraction of a pixel, not scaled again
+    acut_ = alpha; alpha = cv2.warpAffine(alpha, M, (OW, 1920), flags=cv2.INTER_LINEAR, borderValue=0)      # a cut made at the size it is shown (astro_4k.py, "scale": 1.0) is only placed, to a fraction of a pixel, not scaled again
     if alpha.max() < 0.01: return fr
     sub = cv2.warpAffine(sub, M, (OW, 1920), flags=cv2.INTER_CUBIC if abs(z_ - 1.0) < 1e-6 else cv2.INTER_LINEAR, borderValue=0); foc = float(np.interp(t, [p_[0] for p_ in ov["defocus"]], [p_[1] for p_ in ov["defocus"]])) if ov.get("defocus") else 0.0
     if foc > 0.3: fr = cv2.GaussianBlur(fr, (0, 0), foc)
@@ -1102,14 +1116,16 @@ def stand_behind(fr, t, xw, yw, i):
         sr = ov["sun_rim"]; sdx, sdy = sr.get("dir", [0.13, -0.99]) if sr.get("dir") != "sun" else [0.0, -1.0]
         if sr.get("dir") == "sun" and SUNPOS[0] is not None:               # the edges lit are those turned toward where the Sun is in the picture, seen from his head
             hx0_, hy0_ = at[0] + dxy[0] - xw, at[1] + dxy[1] - yw; vx0_, vy0_ = SUNPOS[0][0] - xw - hx0_, SUNPOS[0][1] - yw - hy0_; nv0_ = math.hypot(vx0_, vy0_) + 1e-6; sdx, sdy = vx0_ / nv0_, vy0_ / nv0_
-        if True: ed = lambda d_: np.clip(alpha - cv2.warpAffine(alpha, np.float32([[1, 0, -d_ * sdx], [0, 1, -d_ * sdy]]), (OW, 1920), borderMode=cv2.BORDER_REPLICATE), 0, 1)      # (replicated at the picture's edge: where the frame cuts the figure there is no silhouette to light)
+        aro_ = cv2.morphologyEx(alpha, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(sr.get("fill_px", 0)) * 2 + 1,) * 2)) if sr.get("fill_px") else alpha      # (his outer outline only: gaps inside the cut, between an arm and the body, took the rim too and showed as a light patch on his shoulder)
+        if True: ed = lambda d_: np.clip(aro_ - cv2.warpAffine(aro_, np.float32([[1, 0, -d_ * sdx], [0, 1, -d_ * sdy]]), (OW, 1920), borderMode=cv2.BORDER_REPLICATE), 0, 1)      # (replicated at the picture's edge: where the frame cuts the figure there is no silhouette to light)
         gate = float(np.clip((t - sr.get("from_t", -1.0)) / 0.5, 0, 1)) * (SUNVIS[0] ** 0.45 if spec.get("sun_height") else 1.0)      # (as much rim as there is Sun above the crest, on the picture's levels)
         rim_ = (cv2.GaussianBlur(ed(sr.get("width", 3.0)), (0, 0), 0.9) * sr.get("level", 0.85) + cv2.GaussianBlur(ed(sr.get("wrap_px", 26.0)), (0, 0), 9.0) * sr.get("wrap", 0.15)) * alpha * gate
         own_ = np.clip(cv2.GaussianBlur(sub.max(2), (0, 0), 3.0) / np.maximum(cv2.GaussianBlur(alpha, (0, 0), 3.0), 0.05) / (255.0 * max(float(np.mean(ov.get("shade", [1.0]))), 0.05)), 0.15, 1.0)      # white cloth catches the Sun brightly, dark glass and black fittings hardly
         sub = sub + (rim_ * own_)[..., None] * np.array(sr.get("colour", [250.0, 246.0, 238.0]), np.float32)[::-1]
     if ov.get("cast_shadow") and mask is not None and SUNPOS[0] is not None and SUNVIS[0] > 0.01:      # its shadow on the rock top in front of it. A point there is in it when the line from the point toward the Sun meets the figure; on the picture that line runs
         cs_ = ov["cast_shadow"]; sx_, sy_ = SUNPOS[0][0] - xw, SUNPOS[0][1] - yw; sh_ = np.zeros_like(alpha)      # from the point to the Sun's place, and it reaches the figure's depth a part "w" of the way (the figure stands a step or two beyond the rock top: w from about a fifth to a half)
-        for w_ in np.linspace(cs_["w"][0], cs_["w"][1], 8): sh_ = np.maximum(sh_, cv2.warpAffine(alpha, np.float32([[1 - w_, 0, w_ * sx_], [0, 1 - w_, w_ * sy_]]), (OW, 1920), flags=cv2.INTER_LINEAR + cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_REPLICATE))      # (where the frame cuts him, he goes on past its edge: replicated, so the rock top there is not left lit)
+        MG_ = 700; Mw_ = M.copy(); Mw_[0, 2] += MG_; aw_ = cv2.warpAffine(acut_, Mw_, (OW + 2 * MG_, 1920), flags=cv2.INTER_LINEAR, borderValue=0)      # (his whole outline, beyond the frame's edges too: with the window's part and its edge column copied outward, a false shadow wiped over the rock as he came into frame)
+        for w_ in np.linspace(cs_["w"][0], cs_["w"][1], 8): sh_ = np.maximum(sh_, cv2.warpAffine(aw_, np.float32([[1 - w_, 0, w_ * sx_ + MG_], [0, 1 - w_, w_ * sy_]]), (OW, 1920), flags=cv2.INTER_LINEAR + cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_CONSTANT, borderValue=0))      # (where the frame cuts him, he goes on past its edge: replicated, so the rock top there is not left lit)
         dk_ = ((cv2.GaussianBlur(fr.mean(2), (0, 0), 1.5) < cs_.get("lit_from", 45.0)) * (mask > 0.5)).astype(np.float32); dkb_ = cv2.GaussianBlur(dk_, (0, 0), 16.0)      # only the rock's sunlit facets lose light (its face turned to us has none to lose): in the shadow
         tg_ = cv2.GaussianBlur(fr * dk_[..., None], (0, 0), 16.0) / np.maximum(dkb_, 1e-3)[..., None]; tg_ = np.where((dkb_ > 0.05)[..., None], tg_, fr * 0.15)
         if cs_.get("reach_px"): sh_ = cv2.dilate(sh_, np.ones((2 * int(cs_["reach_px"]) + 1, 1), np.uint8))      # (it reaches the rock's far edge in front of him: a sunlit sliver left there read as a seam under his cut)

@@ -2553,7 +2553,12 @@
   ],
   "face_day": "earth_night_day.npy",
   "bloom": 0.5,
-  "night_gain": 2.6
+  "night_gain": 2.6,
+  "hole_fill": [
+   6.0,
+   6.0,
+   7.0
+  ]
  },
  "edge_soft_range": [
   5.0,
@@ -2594,7 +2599,7 @@
  },
  "overlay": {
   "cut": "astro_cut4k_m.npy",
-  "show_from": 18.0,
+  "show_from": 16.0,
   "from_t": 20.6,
   "turn_soft": 6.0,
   "scale": 1.0,
@@ -2729,7 +2734,8 @@
     252.0,
     248.0,
     240.0
-   ]
+   ],
+   "fill_px": 12
   },
   "visor": {
    "at": [
@@ -2756,7 +2762,8 @@
      0.82,
      0.5
     ]
-   }
+   },
+   "lamps_below": 0.9
   },
   "edge_in": 1,
   "clarity": {
@@ -4120,5 +4127,15 @@
    6.0,
    18.0
   ]
+ },
+ "sky_track": {
+  "box": [
+   430,
+   650,
+   2600,
+   3450
+  ],
+  "x_earth": 900.0,
+  "x_sun": 3090.0
  }
 }
