@@ -1115,7 +1115,7 @@ def earth_shadows():
     es = spec["earth_shadows"]; ex_, ey_ = float(spec["discs"][0][0]), float(spec["discs"][0][1]); vx_, vy_ = ex_, float(SUNG[1] if spec["long_shadows"].get("horizon_vp") else vp[r, 1]); fpx_ = spec["stars"].get("px_per_deg", 105.0) * 180.0 / math.pi
     ee_ = (vy_ - ey_) / spec["stars"].get("px_per_deg", 105.0); te_ = math.tan(math.radians(ee_)); hd_ = 0.5 * float(es.get("disc_deg", 1.9))
     klo_ = te_ / math.tan(math.radians(ee_ + hd_)); khi_ = te_ / math.tan(math.radians(max(ee_ - hd_, 0.05)))      # full shadow to klo of the length, none past khi
-    acc_ = np.zeros((H, W), np.float32); us_ = np.linspace(0.0, khi_, int(es.get("steps", 64)))      # ("steps": far out the stamps along a long shadow were too far apart and left it striped)
+    PE_ = int(es.get("pad", 0)); acc_ = np.zeros((H + 2 * PE_, W + 2 * PE_), np.float32); us_ = np.linspace(0.0, khi_, int(es.get("steps", 64)))      # ("steps": far out the stamps along a long shadow were too far apart and left it striped)      # ("pad": the map reaches that far past the reference frame's edges; it stopped at them, and where a frame shows ground past them a long shadow ended in a straight line)
     def cast_(fx_, fy_, hb_, ht_, w_):                                       # an upright piece at foot (fx, fy) from height hb to ht (px on the picture), half width w
         rF_ = math.hypot(fx_ - vx_, fy_ - vy_); 
         if rF_ < 1.0 or fy_ <= vy_: return
@@ -1127,16 +1127,19 @@ def earth_shadows():
             rr_ = 1.0 / iv_; cov_ = float(np.clip((khi_ - u_) / (khi_ - klo_), 0, 1)) * (float(np.clip((u_ - qb_ * klo_) / max(qb_ * (khi_ - klo_), 1e-6), 0, 1)) if qb_ > 0 else 1.0)
             if cov_ <= 0: continue
             px_, py_ = vx_ + ux_ * rr_, vy_ + uy_ * rr_; ww_ = max(w_ * rr_ / rF_, 0.6)
-            if 0 <= px_ < W and 0 <= py_ < H: cv2.circle(acc_, (int(round(px_)), int(round(py_))), int(math.ceil(ww_)), float(cov_), -1)      # (stamped as the max: one thing's shadow is no darker where its own pieces overlap)
-    for poly_ in spec["long_shadows"].get("objects", []):
+            if -PE_ <= px_ < W + PE_ and -PE_ <= py_ < H + PE_: cv2.circle(acc_, (int(round(px_)) + PE_, int(round(py_)) + PE_), int(math.ceil(ww_)), float(cov_), -1)      # (stamped as the max: one thing's shadow is no darker where its own pieces overlap)
+    hk_ = es.get("height_k", {})                                            # "height_k" {object: k}: that object's height is at most k times its foot's depth under the horizon (on flat ground a thing's height on the picture is its height over the camera's, times that depth).
+    for k_, poly_ in enumerate(spec["long_shadows"].get("objects", [])):    # The base's middle cluster is traced as one outline over three rows of modules: its outline stood 0.33 of the depth tall where each module is 0.12 to 0.13, and its shadows ran 2.5 to 4 times too far
         pm_ = np.zeros((H, W), np.uint8); cv2.fillPoly(pm_, [np.round(np.array(poly_, np.float32)).astype(np.int32)], 1); cols_ = np.nonzero(pm_.any(0))[0]
         for x_ in cols_[::2]:
-            ys_ = np.nonzero(pm_[:, x_])[0]; cast_(float(x_), float(ys_.max()), 0.0, float(ys_.max() - ys_.min()), 1.5)
+            ys_ = np.nonzero(pm_[:, x_])[0]; ht_ = float(ys_.max() - ys_.min())
+            if str(k_) in hk_: ht_ = min(ht_, float(hk_[str(k_)]) * max(float(ys_.max()) - vy_, 0.0))
+            cast_(float(x_), float(ys_.max()), 0.0, ht_, 1.5)
     for cs0_ in spec["long_shadows"].get("casters", []):
         fx_, fy_ = cs0_[:2]
         if len(cs0_) > 4 and cs0_[4] is not None: cast_(float(fx_), float(fy_), float(fy_ - cs0_[8]) if len(cs0_) > 8 else 0.0, float(fy_ - cs0_[4]), float(cs0_[5]))
     sg_ = es.get("soft_px", [6.0, 18.0]); acc_ = 0.5 * cv2.GaussianBlur(acc_, (0, 0), sg_[0]) + 0.5 * cv2.GaussianBlur(acc_, (0, 0), sg_[1])      # (its sides as soft as the Earth's disc makes them: tens of px out on the plain)
-    ESH[0] = (np.clip(acc_, 0, 1) * (1.0 - cv2.dilate(ls_objects(), np.ones((5, 5), np.uint8)).astype(np.float32))).astype(np.float32); return ESH[0]
+    ESH[0] = (np.clip(acc_, 0, 1) * (1.0 - np.pad(cv2.dilate(ls_objects(), np.ones((5, 5), np.uint8)).astype(np.float32), PE_))).astype(np.float32); return ESH[0]
 def ls_window(i, f, tipsoft, X, Y):
     """the source's shadows drawn f times as long on the ground (f = tan(source Sun's height) / tan(this Sun's height)), at the window's pixels (canvas coordinates X, Y), as a factor on the picture:
     under 1 where a shadow now lies that did not, over 1 where a caster's old shadow no longer lies, 1 elsewhere. On flat ground seen from a height, depth along a ray from the point on the horizon
@@ -1222,7 +1225,9 @@ def ls_window(i, f, tipsoft, X, Y):
     ib_ = cv2.GaussianBlur(inside_, (0, 0), 1.0); OUTW[0] = 1.0 + (cv2.remap(out, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0) - 1.0) * ib_      # (the new shadow's own level, for the frame)
     DPW[0] = cv2.remap(Dp, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0)      # (the source's own shadows, in this frame)
     SGW[0] = cv2.remap(SGP[0], rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0) * ib_ if SGP[0] is not None else None
-    if spec.get("earth_shadows"): EARTHW[0] = cv2.remap(earth_shadows(), Xr, Yr, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0) * ib_
+    if spec.get("earth_shadows"):
+        pe_ = int(spec["earth_shadows"].get("pad", 0)); ibe_ = cv2.GaussianBlur(((Xr >= -pe_) & (Xr <= W - 1 + pe_) & (Yr >= -pe_) & (Yr <= H - 1 + pe_)).astype(np.float32), (0, 0), 1.0) if pe_ else ib_
+        EARTHW[0] = cv2.remap(earth_shadows(), Xr + pe_, Yr + pe_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0) * ibe_      # (read past the reference frame's edges as far as the map was drawn)
     if spec["long_shadows"].get("zone_texture") and SHADEF: TZW[0] = cv2.remap(shade_tex()[0], Xr + 200.0, Yr + 200.0, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
     ZONEW[0] = cv2.remap(LIFTR, Xr, Yr, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0) * ib_      # (where the casters' old stripes lie, in this frame)
     return (1.0 + (cv2.remap(ratio, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0) - 1.0) * ib_, cv2.remap(objm, Xr, Yr, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0))

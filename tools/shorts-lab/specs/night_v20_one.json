@@ -4242,7 +4242,11 @@
   ],
   "ridge": true,
   "steps": 320,
-  "foot_ramp": 28.0
+  "foot_ramp": 28.0,
+  "pad": 400,
+  "height_k": {
+   "0": 0.13
+  }
  },
  "sky_track": {
   "box": [
