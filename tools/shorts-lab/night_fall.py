@@ -303,8 +303,9 @@ if spec.get("earth"):
             ETR[i_] = (cx_, cy_)
         np.save(efile, ETR)
     q_ = 4; n_e = int(2 * (er + 14)) * q_; gy_, gx_ = np.mgrid[0:n_e, 0:n_e].astype(np.float32); u_ = (gx_ - n_e / 2 + 0.5) / (er * q_); v_e = (gy_ - n_e / 2 + 0.5) / (er * q_); rho = np.hypot(u_, v_e)
-    el = math.radians(ea["elong_deg"]); z_e = np.sqrt(np.clip(1 - rho * rho, 0, 1)); lam_i = np.clip((u_ * math.sin(el) - z_e * math.cos(el)) / math.sin(el), 0, 1) * (rho <= 1)      # sunlight on a sphere, the Sun at that angle to the right and far behind it
-    th_ = np.degrees(np.arctan2(v_e, u_)); rim = np.exp(-((rho - 1.0) / 0.012) ** 2) * (0.5 * np.clip(np.cos(np.radians(th_)), 0, 1) ** 1.2 + 0.10 * np.exp(-np.maximum(np.abs(th_) - 90.0, 0) / 8.0) * (np.abs(th_) > 75))      # the air at the limb: a thin blue line that carries the horns of the crescent a little way round
+    tl_e = math.radians(float(ea.get("tilt_deg", 0.0))); ur_ = u_ * math.cos(tl_e) + v_e * math.sin(tl_e); vr_ = v_e * math.cos(tl_e) - u_ * math.sin(tl_e)      # ("tilt_deg": the Sun stands that much below the Earth's right, so its lit limb faces down-right by that much)
+    el = math.radians(ea["elong_deg"]); z_e = np.sqrt(np.clip(1 - rho * rho, 0, 1)); lam_i = np.clip((ur_ * math.sin(el) - z_e * math.cos(el)) / math.sin(el), 0, 1) * (rho <= 1)      # sunlight on a sphere, the Sun at that angle to the right and far behind it
+    th_ = np.degrees(np.arctan2(vr_, ur_)); rim = np.exp(-((rho - 1.0) / 0.012) ** 2) * (0.5 * np.clip(np.cos(np.radians(th_)), 0, 1) ** 1.2 + 0.10 * np.exp(-np.maximum(np.abs(th_) - 90.0, 0) / 8.0) * (np.abs(th_) > 75))      # the air at the limb: a thin blue line that carries the horns of the crescent a little way round
     # its colours are the source's own: sea, cloud and land read along the source's crescent, a few pixels in from the limb
     tk = np.arange(-120, 121, 1.0); ref8 = np.ascontiguousarray(F[r]).astype(np.float32); C_ = np.zeros((len(tk), 3), np.float32)
     for rr_ in np.arange(er - 9.0, er - 3.0, 1.0): C_ += cv2.remap(ref8, (ETR[r, 0] + rr_ * np.cos(np.radians(tk))).astype(np.float32)[None], (ETR[r, 1] + rr_ * np.sin(np.radians(tk))).astype(np.float32)[None], cv2.INTER_LINEAR)[0]
@@ -421,7 +422,7 @@ def sky_piece(layer, dx, dy, y0r, Hh, c0, c1):
     fx, fy = 100.0 - dx, 100.0 - dy + EXT + y0r; ix, iy = int(math.floor(fx)), int(math.floor(fy))
     a = np.ascontiguousarray(layer[iy - 3:iy + Hh + 4, ix + c0 - 3:ix + c1 + 4]).astype(np.float32)
     return np.maximum(cv2.warpAffine(a, np.float32([[1, 0, -(3 + fx - ix)], [0, 1, -(3 + fy - iy)]]), (c1 - c0, Hh), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE), 0)
-ZONEW = [None]; DPW = [None]; EARTHW = [None]; ECR = [None]; FLANK = [None]; LENSB = [None]; SUNVIS = [1.0]; SUNPOS = [None]; PLAINLIT = [1.0]
+ZONEW = [None]; TZW = [None]; DPW = [None]; EARTHW = [None]; ECR = [None]; FLANK = [None]; LENSB = [None]; SUNVIS = [1.0]; SUNPOS = [None]; PLAINLIT = [1.0]
 def frame(j):
     """j: output frame number"""
     FLANK[0] = None; LENSB[0] = None
@@ -431,6 +432,10 @@ def frame(j):
     else: xw = yw = 0.0; c0, c1 = 0, W
     y0r = max(-EXT, int(math.floor(yw)) - 2) if yw < 0 else 0; y1r = min(H, y0r + 1920 + 5) if yw < 0 else H; Hh = y1r - y0r      # the rows in view: some may lie above the source, in the made sky
     cw = c1 - c0; xx = XX[EXT + y0r:EXT + y1r, c0:c1]; yy = YY[EXT + y0r:EXT + y1r, c0:c1]; rng_ = np.random.default_rng(1000 + j)
+    dxr = np.full(cw, dx, np.float32); dyr = np.full(cw, dy, np.float32)
+    if SKYTR is not None and spec.get("ridge_track"):                      # the ridge's own motion across the picture: as the tracked base point (on the ridge's face) on its side, as the crest by the Sun on the other, in between in proportion
+        rt_ = spec["ridge_track"]; wc_ = np.clip((xx[0] - rt_["x_base"]) / (rt_["x_crest"] - rt_["x_base"]), 0, 1).astype(np.float32)
+        dxr = ((1 - wc_) * dx + wc_ * float(SKYTR[i, 0] - SKYTR[r, 0])).astype(np.float32); dyr = ((1 - wc_) * dy + wc_ * float(SKYTR[i, 1] - SKYTR[r, 1])).astype(np.float32)
     o8 = src(i, max(y0r, 0), y1r, c0, c1)
     if y0r < 0:                                                             # sky above the source: the tone of the source's own top rows, thinning upward, with the same grain
         base = cv2.blur(src(i, 0, 8, c0, c1).astype(np.float32).mean(0)[None], (61, 1))[0]; fall = np.exp(yy[:-y0r, :1] / 900.0)
@@ -449,14 +454,15 @@ def frame(j):
         o8 = np.clip(o8 * (1 - wd_[..., None]) + md * wd_[..., None], 0, 255).astype(np.uint8)
     o = o8.astype(np.float32); lum = cv2.cvtColor(o8, cv2.COLOR_BGR2GRAY).astype(np.float32)
     dark = (lum < SKYMAX[:, c0:c1]).astype(np.uint8); _, lab = cv2.connectedComponents(dark, connectivity=4); top = np.unique(lab[0][dark[0] > 0]); sky = np.isin(lab, top) & (dark > 0)       # the sky: the dark that reaches the top edge
-    if SKYL is not None: sky &= yy < (np.interp(xx[0] - dx, SKYL[:, 0], SKYL[:, 1]) + np.interp(xx[0] - dx, np.arange(W), SKYM))[None] + dy      # nothing below the traced skyline is sky, however dark it is
+    if SKYL is not None: sky &= yy < (np.interp(xx[0] - dxr, SKYL[:, 0], SKYL[:, 1]) + np.interp(xx[0] - dxr, np.arange(W), SKYM) + dyr)[None]      # nothing below the traced skyline is sky, however dark it is
     if VEIL is not None:
         sc_ = spec["sky_clean"]; sox, soy = off(spec["stars"]["sun_xy"][0], spec["stars"]["sun_xy"][1], i); rsun = np.hypot(xx - spec["stars"]["sun_xy"][0] - sox, yy - spec["stars"]["sun_xy"][1] - soy); fl_ = np.array(sc_.get("floor", [8.0, 6.0, 6.0]), np.float32)
         kv_ = 1.0 / (1.0 + (rsun / sc_.get("core", 75.0)) ** 2); wv_ = (1.0 - kv_).astype(np.float32)      # close round the Sun a glow stays, because a lens does make one: all of it at the Sun, half at "core" pixels from it, a twentieth at four times that. The rest comes off everything, sky and ground alike (it is laid over both),
         vv_ = np.stack([np.interp(rsun, RB, VEIL[i, :, c_]) for c_ in range(3)], -1).astype(np.float32); o = np.maximum(o - (vv_ - fl_) * (wv_ * sc_.get("amount", 1.0))[..., None], 0)
         drop_ = key("sun_drop", t) if spec.get("sun_drop") else 0.0
         if spec.get("sun_height") and SKYL is not None:                      # "sun_height": the same, given as the height of the Sun's centre above the skyline where it stands, in pixels of this frame (the source frame and the traced skyline do not sit exactly as the reference frame has them, so a drop given in the reference frame's pixels missed the crest by up to 25 px)
-            drop_ = float(np.interp(spec["stars"]["sun_xy"][0] + sox - dx, SKYL[:, 0], SKYL[:, 1]) + dy - 6.5 - key("sun_height", t) - spec["stars"]["sun_xy"][1] - soy)      # (6.5 px: the sky starts that far above the traced line)
+            dxs_ = float(np.interp(spec["stars"]["sun_xy"][0] + sox, xx[0], dxr)); dys_ = float(np.interp(spec["stars"]["sun_xy"][0] + sox, xx[0], dyr))
+            drop_ = float(np.interp(spec["stars"]["sun_xy"][0] + sox - dxs_, SKYL[:, 0], SKYL[:, 1]) + dys_ - 6.5 - key("sun_height", t) - spec["stars"]["sun_xy"][1] - soy)      # (6.5 px: the sky starts that far above the traced line)
         # "sun_drop": how far below the source's place the Sun stands, in pixels, through the take. A ridge's shadow can only grow over the plain if the Sun sinks toward that ridge; the source's Sun never moves.
         rdr_ = np.hypot(xx - spec["stars"]["sun_xy"][0] - sox, yy - spec["stars"]["sun_xy"][1] - soy - drop_) if (drop_ or spec.get("sun_height")) else rsun; kd_ = 1.0 / (1.0 + (rdr_ / sc_.get("core", 75.0)) ** 2)      # So the sky is drawn with the Sun where the shadow says it is (the ridge hides whatever of it is below the skyline)
         SUNPOS[0] = (float(spec["stars"]["sun_xy"][0] + sox), float(spec["stars"]["sun_xy"][1] + soy + drop_))      # where the Sun is drawn, on the wide picture
@@ -464,7 +470,7 @@ def frame(j):
         if spec.get("sun_height") and SKYL is not None: hh_ = float(np.clip(key("sun_height", t) / float(sc_.get("disc", 28.0)), -1, 1)); vis_ = (1.0 - (np.arccos(hh_) - hh_ * np.sqrt(1.0 - hh_ * hh_)) / np.pi) ** 0.45; SUNVIS[0] = vis_ ** (1 / 0.45)      # (to the power 0.45: the glow is drawn in the picture's levels, which follow light to about that power)
         rdv_ = rdr_ * (1.0 + (float(sc_.get("core_squeeze", 1.0)) - 1.0) * np.clip((120.0 - rdr_) / 90.0, 0, 1))      # "core_squeeze": the measured glow drawn tighter near the Sun only, so what is blown out is about the disc and a little lens spread, not twice the disc (the outer glow is unchanged)
         sky0_ = fl_ + (np.stack([np.interp(rdv_, RB, VEIL[i, :, c_]) for c_ in range(3)], -1).astype(np.float32) - fl_) * (kd_ * vis_)[..., None] if (drop_ or spec.get("sun_height")) else fl_ + (vv_ - fl_) * kv_[..., None]      # the sky near the Sun, as the glow alone would have it: smooth, without the source's coloured lens spots and streaks
-        sline = np.interp(xx[0] - dx, SKYL[:, 0], SKYL[:, 1])[None] + dy; above = np.clip((sline - 5.0 - yy) / 3.0, 0, 1) * (xx[0] - dx >= spec.get("skyline_near_x", 1170) - 60)[None]      # the sky itself holds nothing but that glare, the source's coloured lens spots and its streaks: all of it above the traced line is set to black
+        sline = (np.interp(xx[0] - dxr, SKYL[:, 0], SKYL[:, 1]) + dyr)[None]; above = np.clip((sline - 5.0 - yy) / 3.0, 0, 1) * (xx[0] - dx >= spec.get("skyline_near_x", 1170) - 60)[None]      # the sky itself holds nothing but that glare, the source's coloured lens spots and its streaks: all of it above the traced line is set to black
         for (px, py, pr) in spec.get("discs", []): eox, eoy = off(px, py, i); above = above * np.clip((np.hypot(xx - px - eox, yy - py - eoy) - pr - 8.0) / 3.0, 0, 1)      # (not the Earth)
         sw_s = np.maximum(sky.astype(np.float32), above) * (1.0 if (spec.get("sun_drop") or spec.get("sun_height")) else np.clip((rsun - 30.0) / 30.0, 0, 1)); o = o * (1 - sw_s[..., None]) + sky0_ * sw_s[..., None]
         gk_ = np.clip(8.0 * np.maximum(kv_, 1.0 / (1.0 + (rdr_ / sc_.get("core", 75.0)) ** 2)), 0, 1)[..., None]; o = o + (o.mean(2, keepdims=True) - o) * gk_ * sc_.get("neutral", 0.7)      # what is left of the glow is made white: it was blue
@@ -491,7 +497,7 @@ def frame(j):
         gt = np.array(spec["ground_top"], np.float32); above = yy < np.interp(xx[0] - dx, gt[:, 0], gt[:, 1])[None] + dy
         if spec.get("ground_top_from"): xa_, xb_ = spec["ground_top_from"]; u_ = np.clip((xx[0] - dx - xa_) / (xb_ - xa_), 0, 1); gm = gm * (1 - (u_ * u_ * (3 - 2 * u_))[None] * above)      # the rule comes in gradually across the picture, so it leaves no edge
         else: gm[above] = 0.0
-    if SKYL is not None and spec.get("sky_clean"): gm = gm * np.clip((yy - (np.interp(xx[0] - dx, SKYL[:, 0], SKYL[:, 1])[None] + dy) + 3.0) / 3.0, 0, 1)      # nothing above the traced skyline is ground, however bright the source is there (its glare round its own Sun was taken for ground and darkened at night)
+    if SKYL is not None and spec.get("sky_clean"): gm = gm * np.clip((yy - ((np.interp(xx[0] - dxr, SKYL[:, 0], SKYL[:, 1]) + dyr)[None]) + 3.0) / 3.0, 0, 1)      # nothing above the traced skyline is ground, however bright the source is there (its glare round its own Sun was taken for ground and darkened at night)
     ground = np.maximum(cv2.GaussianBlur(gm, (0, 0), 2.0), gm)
     if spec.get("defringe", 0) > 0:                                        # the source's lens effect puts thin green, purple and orange rims on hard edges; a film lens does this far less
         mx_ = o.max(2); sat_ = (mx_ - o.min(2)) / np.maximum(mx_, 1.0); edge = cv2.dilate((np.abs(cv2.Sobel(lum, cv2.CV_32F, 1, 0, ksize=3)) + np.abs(cv2.Sobel(lum, cv2.CV_32F, 0, 1, ksize=3)) > 90).astype(np.float32), EL7)
@@ -528,9 +534,10 @@ def frame(j):
         m = np.maximum(m * (1 - up_), crest_dark(t) * np.maximum(up_, (((ang >= 0) & (ang < 6)) if ridge_s is None else ridge_s).astype(np.float32))) * ground
     else: m[ang < 0] = 0.0; m = np.maximum(m, crest_dark(t) * (ang < 6)) * ground
     if ridge_s is not None and FRONT.get("ridge_face_first", False) and SKYL is not None:      # the ridge's face, between its foot and its crest. It faces away from the Sun, so only its facets turned to the Sun are lit (the source's bright patches on it),
-        sk_ = np.interp(xx[0] - dx, SKYL[:, 0], SKYL[:, 1])[None] + dy; ft_ = np.interp(xx[0] - dx, GT_[:, 0], GT_[:, 1])[None] + dy      # and each loses the Sun when the crest behind it hides it: the shadow climbs the face from its foot (at the same moment as the plain's foot, "h_foot")
+        sk_ = (np.interp(xx[0] - dxr, SKYL[:, 0], SKYL[:, 1]) + dyr)[None]; ft_ = (np.interp(xx[0] - dxr, GT_[:, 0], GT_[:, 1]) + dyr)[None]      # and each loses the Sun when the crest behind it hides it: the shadow climbs the face from its foot (at the same moment as the plain's foot, "h_foot")
         qf_ = np.clip((ft_ - yy) / np.maximum(ft_ - sk_, 8.0), 0, 1); wv_f = 1.0 + 0.12 * np.sin((xx - dx) / 97.0 + 0.7) + 0.07 * np.sin((xx - dx) / 41.0 + 2.1) + 0.05 * np.sin((xx - dx) / 17.0 + 4.0)      # to the crest, which keeps the light until the Sun reaches it; at dawn it comes down the same way. (The edge wanders a little along the face: it is the outline of the crest behind)
-        hth_ = FRONT["h_foot"] * (1.0 - qf_) ** FRONT.get("face_power", 1.5) * (1.0 + (wv_f - 1.0) * np.minimum(qf_ * 3.0, 1.0)); sh_h = key("sun_height", t); sfh_ = 4.0 + 0.08 * hth_      # (no wander at the very foot, where it meets the plain's edge exactly) sh_h = key("sun_height", t); sfh_ = 4.0 + 0.08 * hth_
+        hfe_ = float(front_threshold(np.array([0.0]))[0]) if FRONT.get("camera_height") else FRONT["h_foot"]      # (the face at its foot goes dark with the plain there: with the plain's threshold from the camera's height and the face's from the old one, a lit spur stood over a dark plain)
+        hth_ = hfe_ * (1.0 - qf_) ** FRONT.get("face_power", 1.5) * (1.0 + (wv_f - 1.0) * np.minimum(qf_ * 3.0, 1.0)); sh_h = key("sun_height", t); sfh_ = 4.0 + 0.08 * hth_      # (no wander at the very foot, where it meets the plain's edge exactly) sh_h = key("sun_height", t); sfh_ = 4.0 + 0.08 * hth_
         if FRONT.get("disc_penumbra"): mf_ = in_light(disc_hidden((sh_h - hth_) / float(spec["sky_clean"].get("disc", 28.0))))      # how much of the Sun's disc the crest behind it hides
         else: mf_ = np.clip((hth_ - sh_h) / sfh_ + 0.5, 0, 1); mf_ = mf_ * mf_ * (3 - 2 * mf_)
         m = np.where(ridge_s, mf_, m).astype(np.float32) * ground
@@ -597,7 +604,8 @@ def frame(j):
                 def zlift_(img_, zb_, lo_=0.6):                                       # (the day's picture and the night's each measured on itself: the night's own fill had already lifted part of them, and lifted again by the day's measure they turned into pale patches)
                     lu_ = img_[..., 2] * 0.299 + img_[..., 1] * 0.587 + img_[..., 0] * 0.114; md_ = cv2.medianBlur(np.clip(lu_, 0, 255).astype(np.uint8), 21).astype(np.float32)
                     okw_ = ((~zb_) & (lu_ > float(ls_.get("zone_ground_min", 0.85)) * md_)).astype(np.float32); bk_ = cv2.GaussianBlur(okw_, (0, 0), 12.0); gw_ = cv2.GaussianBlur(lu_ * okw_, (0, 0), 12.0) / np.maximum(bk_, 1e-3)
-                    lz_ = np.where(zb_ & (bk_ > 0.02) & (lu_ > lo_ * gw_), np.clip(float(ls_.get("zone_level", 0.96)) * gw_ / np.maximum(lu_, 1.0), 1.0, float(ls_.get("lift_max", 1.6))), 1.0).astype(np.float32)
+                    tz_ = np.clip(1.0 + float(ls_.get("zone_texture", 0.0)) * TZW[0], 0.7, 1.3) if (TZW[0] is not None and ls_.get("zone_texture")) else 1.0      # (with the ground's own grain: lifted to a flat level, the bands read as pale smooth stripes)
+                    lz_ = np.where(zb_ & (bk_ > 0.02) & (lu_ > lo_ * gw_), np.clip(float(ls_.get("zone_level", 0.96)) * gw_ * tz_ / np.maximum(lu_, 1.0), 1.0, float(ls_.get("lift_max", 1.6))), 1.0).astype(np.float32)
                     return 1.0 + (lz_ - 1.0) * np.clip(cv2.GaussianBlur(zb_.astype(np.float32), (0, 0), 0.7) * 2.0, 0, 1)
                 zb0_ = ZONEW[0] > 0.3; lw_ = zlift_(o, zb0_)
                 if ls_.get("night_no_sun_shadows") and DPW[0] is not None:   # at night there are no Sun shadows at all: every shadow found in the source (the mast bases', the rover's) is lifted out of the night's picture, measured on it (its own fill had already taken out most); the Earth's own are drawn after
@@ -606,7 +614,12 @@ def frame(j):
                 else: lwn_ = zlift_(night, zb0_)
             night = night * (1.0 + ((lwn_ if ls_.get("night_no_sun_shadows") else np.maximum(rat_, 1.0) * lwn_) - 1.0) * ground * (1.0 - np.clip(ob_, 0, 1)))[..., None]      # (the night measured on itself only: the day's ratio now also softens the old shadows' edges, and on the night, which has no such shadows, it left light patches)
             if spec.get("earth_shadows") and EARTHW[0] is not None:          # the Earth's shadows on the night's ground (the lamps' light is added after, so under a lamp they are lit as before); never pitch black: the light the plain sends back stays
-                night = night * (1.0 - float(spec["earth_shadows"].get("strength", 0.45)) * EARTHW[0] * ground * (1.0 - np.clip(ob_, 0, 1)))[..., None]      # the masts' old pale panel shadows are taken out of the night's picture too: with no Sun there are no Sun shadows (too faint for the night's own clean-up, they stayed)      # not on the things standing on the plain, and where the ridge's shadow already lies, nothing to add
+                night = night * (1.0 - float(spec["earth_shadows"].get("strength", 0.45)) * EARTHW[0] * ground * (1.0 - np.clip(ob_, 0, 1)))[..., None]
+            if spec.get("earth_shadows") and spec["earth_shadows"].get("ridge") and FRONT and FRONT.get("camera_height"):      # the ridge hides the Earth from the plain near its foot (the crest under the Earth stands about as high as under the Sun): from a bit of ground d camera heights out the crest stands at atan(Hc / (D - d)), and the part of the Earth's disc below that is hidden
+                df_, D_, Hc_, ppd_, yf_, yh_, yt_ = cam_model(); eE_ = (float(SUNG[1]) - float(spec["discs"][0][1])) / ppd_; rE_ = 0.5 * float(spec["earth_shadows"].get("disc_deg", 1.9))
+                dp_ = 1.0 / np.tan(np.radians(np.maximum((yy - (float(SUNG[1]) + dy)) / ppd_, 0.05))); ecr_ = np.degrees(np.arctan(Hc_ / np.maximum(D_ - dp_, 1e-3))); ecr_ = np.where(dp_ < D_, ecr_, 90.0)
+                hid_ = disc_hidden((eE_ - ecr_) / rE_).astype(np.float32) * (yy > float(SUNG[1]) + dy + 3.0)
+                night = night * (1.0 - float(spec["earth_shadows"].get("strength", 0.45)) * hid_ * ground * (1.0 - np.clip(ob_, 0, 1)))[..., None]      # the masts' old pale panel shadows are taken out of the night's picture too: with no Sun there are no Sun shadows (too faint for the night's own clean-up, they stayed)      # not on the things standing on the plain, and where the ridge's shadow already lies, nothing to add
             rat_ = cv2.GaussianBlur(rat_, (0, 0), 0.7) * lw_; sa_ = (np.clip((1.0 - rat_) / 0.6, 0, 1) * wls_)[..., None]      # ground newly in shadow has no direct light: the fine shading that light drew on it mostly goes, as in the source's own shadows
             ob_ = cv2.GaussianBlur(o, (0, 0), 2.0); det_ = float(ls_.get("shade_detail", 0.35)) * (o - ob_); o = o + ((ob_ + det_) - o) * sa_; o = o * (1.0 + (rat_ - 1.0) * wls_)[..., None]
             ow_ = cv2.GaussianBlur(OUTW[0], (0, 0), 0.7); lit_l = cv2.GaussianBlur(cv2.dilate(cv2.GaussianBlur(o, (0, 0), 3.0), np.ones((31, 31), np.uint8)), (0, 0), 15.0)      # and wherever the longer shadow lies, nothing is brighter than its level times the lit ground close by
@@ -623,9 +636,9 @@ def frame(j):
     if "rockw_" in locals() and spec["overlay"]["rock"].get("by_disc"): night = night + (np.minimum(night, o) - night) * rockw_[..., None]      # the rock's face turned from the Sun only loses light as the Sun goes: the night's tone never lifts it
     res = o + (night - o) * m[..., None]
     if SHADEF:                                                              # terrain the source left black gets the light the sunlit plain sends back (by day) or the Earth's (by night), with ground texture: it is dark, never pitch black
-        sf = SHADEF; tf_, tn_ = shade_tex(); txx_ = (xx - dx + 200.0).astype(np.float32); tyy_ = (yy - dy + 200.0).astype(np.float32)
+        sf = SHADEF; tf_, tn_ = shade_tex(); txx_ = (xx - dxr[None] + 200.0).astype(np.float32); tyy_ = (yy - dyr[None] + 200.0).astype(np.float32)
         if sf.get("tie_foot") and GT_ is not None and spec.get("long_shadows"):      # the far texture moves with the far terrain; from just above the ridge's foot down it moves with the plain (the ground's own motion, from the tracked lamps): at the foot the two are the same ground, and a texture moving with the sky there slid against the plain below it
-            ftf_ = np.interp(xx[0] - dx, GT_[:, 0], GT_[:, 1])[None] + dy; wt_ = np.clip((yy - ftf_ + float(sf["tie_foot"])) / float(sf["tie_foot"]), 0, 1).astype(np.float32)
+            ftf_ = (np.interp(xx[0] - dxr, GT_[:, 0], GT_[:, 1]) + dyr)[None]; wt_ = np.clip((yy - ftf_ + float(sf["tie_foot"])) / float(sf["tie_foot"]), 0, 1).astype(np.float32)
             if float(wt_.max()) > 0:
                 Hg_ = ls_to_ref(i); wg_ = Hg_[2, 0] * xx + Hg_[2, 1] * yy + Hg_[2, 2]; wg_ = np.where(np.abs(wg_) < 1e-6, 1e-6, wg_)
                 txx_ = (txx_ * (1 - wt_) + ((Hg_[0, 0] * xx + Hg_[0, 1] * yy + Hg_[0, 2]) / wg_ + 200.0) * wt_).astype(np.float32); tyy_ = (tyy_ * (1 - wt_) + ((Hg_[1, 0] * xx + Hg_[1, 1] * yy + Hg_[1, 2]) / wg_ + 200.0) * wt_).astype(np.float32)
@@ -638,18 +651,22 @@ def frame(j):
         if sf.get("night_tint"): tnig_ = np.array(sf["night_tint"], np.float32)[::-1]; tnig_ = tnig_ / float(np.mean(tnig_)); tint_ = tday_ * pl_ + tnig_ * (1 - pl_)      # (at night the colour of the Earth-lit plain itself: with the night's shadow colour the dark face came out a little magenta beside the blue plain)
         tgt_ = (lev_ * np.clip(1.0 + float(sf.get("amount", 0.28)) * Tw, float(sf.get("trough", 0.55)), 2.0))[..., None] * tint_[None, None]
         if sf.get("slope_shade") and SKYL is not None and GT_ is not None:   # the ridge's face sees more of the lit plain toward its foot than toward its crest: a little lighter low, a little darker high
-            sk2_ = np.interp(xx[0] - dx, SKYL[:, 0], SKYL[:, 1])[None] + dy; ft2_ = np.interp(xx[0] - dx, GT_[:, 0], GT_[:, 1])[None] + dy; u2_ = np.clip((yy - sk2_) / np.maximum(ft2_ - sk2_, 1.0), 0, 1)
+            sk2_ = (np.interp(xx[0] - dxr, SKYL[:, 0], SKYL[:, 1]) + dyr)[None]; ft2_ = (np.interp(xx[0] - dxr, GT_[:, 0], GT_[:, 1]) + dyr)[None]; u2_ = np.clip((yy - sk2_) / np.maximum(ft2_ - sk2_, 1.0), 0, 1)
             ss_ = sf["slope_shade"]; tgt_ = tgt_ * np.where(yy < ft2_, ss_[0] + (ss_[1] - ss_[0]) * u2_, 1.0)[..., None]      # (its deepest troughs held above "trough" of the level: no black specks)
-        terr_ = np.clip((yy - (np.interp(xx[0] - dx, SKYL[:, 0], SKYL[:, 1])[None] + dy) + 3.0) / 3.0, 0, 1) if SKYL is not None else ground      # all terrain below the traced skyline, the dark rock and slope by the camera too (the ground mask leaves out dark that reaches the sky)
+        terr_ = np.clip((yy - ((np.interp(xx[0] - dxr, SKYL[:, 0], SKYL[:, 1]) + dyr)[None]) + 3.0) / 3.0, 0, 1) if SKYL is not None else ground      # all terrain below the traced skyline, the dark rock and slope by the camera too (the ground mask leaves out dark that reaches the sky)
         tl_ = tgt_.mean(2); rl_ = res.mean(2); wsf_ = np.clip((tl_ - rl_) / np.maximum(tl_, 1.0), 0, 1) * terr_
-        res = res + (tgt_ - res) * wsf_[..., None]; SHF[0] = (lev_, tint_)
+        if sf.get("smooth_max"):                                            # a smooth maximum: what is darker than the level is brought to it with the texture's colour, what is lit keeps its own (blended by how far under it a pixel was, faces the source left faintly lit by its glare stayed at about two thirds of the level)
+            sm2_ = 0.06 * np.maximum(tl_, 1.0); ln2_ = tl_ + sm2_ * np.logaddexp(0.0, (rl_ - tl_) / sm2_); a2_ = np.clip((rl_ / np.maximum(tl_, 1.0) - 0.9) / 0.4, 0, 1)[..., None]
+            cu2_ = (tgt_ / np.maximum(tl_, 1.0)[..., None]) * (1 - a2_) + (res / np.maximum(rl_, 1e-3)[..., None]) * a2_; res = res + (cu2_ * ln2_[..., None] - res) * terr_[..., None]
+        else: res = res + (tgt_ - res) * wsf_[..., None]
+        SHF[0] = (lev_, tint_)
         if ROCK and sf.get("rock_relief"):                                  # and the rest of that rock (its top, which the source draws smooth) has the same relief, a little, on the light it has
             res = res * (1.0 + float(sf["rock_relief"]) * cv2.remap(tn_, Xr_, Yr_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT) * rkw_ * (1.0 - wsf_))[..., None]
     # ---------- the sky: stars and the Milky Way come up as the exposure opens for dark ground, and never through glare or through a planet; then the lights that travel across it
     if STARS is not None or MOVERS:
         skyw = np.maximum(cv2.GaussianBlur(sky.astype(np.float32), (0, 0), 1.2), sky.astype(np.float32))
         if SKYL is not None and spec.get("sky_floor"):                     # the sky is everything above the traced skyline, the glare taken off it too (judged by brightness alone, those parts were left out: black blots with no stars)
-            skl_ = np.interp(xx[0] - dx, SKYL[:, 0], SKYL[:, 1])[None] + dy - 6.5; skyw = np.maximum(skyw, np.clip((skl_ - yy) / 3.0, 0, 1)).astype(np.float32)
+            skl_ = (np.interp(xx[0] - dxr, SKYL[:, 0], SKYL[:, 1]) + dyr)[None] - 6.5; skyw = np.maximum(skyw, np.clip((skl_ - yy) / 3.0, 0, 1)).astype(np.float32)
         if STARS is not None:
             sdx, sdy = off(0.5 * (c0 + c1), 0.0, i); sw0 = key("star_level", t) * skyw * np.clip(1.0 - lb / spec["stars"].get("glare_lum", 46.0), 0, 1) ** 1.5; sw_ = sw0
             for (px, py, pr) in spec.get("discs", []): sw_ = sw_ * np.clip((np.hypot(xx - px - sdx, yy - py - sdy) - pr) / 2.0, 0, 1)      # the whole disc of the Earth hides the stars behind it, the unlit part too
@@ -670,15 +687,16 @@ def frame(j):
                     hot_ = np.clip((lum[ec_:ed_, ea_:eb_] - 150.0) / 60.0, 0, 1) * (np.hypot(xx[ec_:ed_, ea_:eb_] - c0 - ecx_, yy[ec_:ed_, ea_:eb_] - y0r - ecy_) < spec["earth"]["r"] + 6)
                     res[ec_:ed_, ea_:eb_] += ((cv2.GaussianBlur(hot_.astype(np.float32), (0, 0), 5.0) * 2.2 + cv2.GaussianBlur(hot_.astype(np.float32), (0, 0), 22.0) * 3.0) * 255.0 * spec["earth"]["bloom"] * key("star_level", t) * ex_)[..., None] * np.array([1.0, 0.97, 0.94], np.float32)
             if ZOD is not None: res = res + (sky_piece(ZOD, sdx, sdy, y0r, Hh, c0, c1) * sw_ * ex_)[..., None] * np.array([0.84, 0.93, 1.0], np.float32)
-        if spec.get("sky_floor") and SKYL is not None: skyw = np.maximum(skyw, np.clip((np.interp(xx[0] - dx, SKYL[:, 0], SKYL[:, 1])[None] + dy + 1.0 - yy) / 2.0, 0, 1)).astype(np.float32)      # (down to the traced crest: the floor only lifts what is darker than it, so the lit rim is untouched)
+        if spec.get("sky_floor") and SKYL is not None: skyw = np.maximum(skyw, np.clip(((np.interp(xx[0] - dxr, SKYL[:, 0], SKYL[:, 1]) + dyr)[None] + 1.0 - yy) / 2.0, 0, 1)).astype(np.float32)      # (down to the traced crest: the floor only lifts what is darker than it, so the lit rim is untouched)
         if spec.get("sky_floor"):                                            # the sky is never pitch black: a real lens spreads a little of the frame's light over everything (veiling glare), more while the plain is sunlit, and the stars show through it
             sfl_ = np.array(spec["sky_floor"], np.float32) * (float(spec.get("sky_floor_night", 1.0)) + (1.0 - float(spec.get("sky_floor_night", 1.0))) * float(np.clip(PLAINLIT[0], 0, 1)))
             sfl_ = sfl_[None, None] * np.ones((1, 1, 1), np.float32)
             if SKYL is not None and spec.get("sky_floor_grad"):              # and it is a little lighter toward the horizon, where the bright ground's glare is nearest
-                ge_, gs_ = spec["sky_floor_grad"]; skg_ = np.interp(xx[0] - dx, SKYL[:, 0], SKYL[:, 1])[None] + dy
+                ge_, gs_ = spec["sky_floor_grad"]; skg_ = (np.interp(xx[0] - dxr, SKYL[:, 0], SKYL[:, 1]) + dyr)[None]
                 sfl_ = sfl_ * (1.0 + float(ge_) * np.clip(1.0 - (skg_ - yy) / float(gs_), 0, 1))[..., None]
-            lf_ = sfl_.mean(2); lr_ = res.mean(2); wfl_ = np.clip(3.0 * (lf_ - lr_) / np.maximum(lf_, 1.0), 0, 1)      # (by brightness, not channel by channel: where the Sun's warm glow met the bluish floor, a channel-wise max drew a purple ring)
-            res = res + (sfl_ - res) * (wfl_ * skyw)[..., None]
+            lf_ = sfl_.mean(2); lr_ = res.mean(2); sm_ = 0.04 * np.maximum(lf_, 1.0); ln_ = lf_ + sm_ * np.logaddexp(0.0, (lr_ - lf_) / sm_)      # a smooth maximum: never under the floor, and no dip where the Sun's glow fades into it (a blend weighted by how far under it a pixel is left a faint dark ring there)
+            a_ = np.clip((lr_ / np.maximum(lf_, 1.0) - 1.2) / 0.8, 0, 1)[..., None]; cu_ = (sfl_ / np.maximum(lf_, 1.0)[..., None]) * (1 - a_) + (res / np.maximum(lr_, 1e-3)[..., None]) * a_      # dim sky takes the floor's colour (the Milky Way's faint warm glow showed as a brown stain); stars, the Sun's glow and the Earth keep their own      # (by brightness, not channel by channel: where the Sun's warm glow met the bluish floor, a channel-wise max drew a purple ring)
+            res = res + (cu_ * ln_[..., None] - res) * skyw[..., None]
         for mv in MOVERS:
             pth = np.array(mv["path"], float)
             if mv["type"] == "person" and mv.get("trail") and t > pth[0, 0]:      # trodden ground: where someone has walked the surface is left a little darker (the paths of the Apollo crews still show from orbit as dark lines). It stays after they have gone
@@ -1003,7 +1021,7 @@ def ls_window(i, f, tipsoft, X, Y):
         elif tipsoft > 0: fl_ = max(tipsoft * (nb_[k] - rF[k]), 1.0); v_ = 1.0 - (1.0 - v_) * np.clip((nb_[k] - rr) / fl_, 0, 1).astype(np.float32)
         cid_ = CIDp[rs[k], na_[k]:nbe_]; own_ = CIDp[rs[k], min(cs[k], R_ - 1)]; v_ = np.where((cid_ == 0) | (cid_ == own_), v_, 1.0)      # a shadow drawn longer covers its own old place and bare ground, never another thing's shadow: a second shadow of the same Sun does not make ground darker (laid over a lighter one, it left dark blots)
         out[rs[k], na_[k]:nbe_] = np.minimum(out[rs[k], na_[k]:nbe_], v_)
-        if pen_: c0_ = int(na_[k]) if spec["long_shadows"].get("penumbra_full") else int(max(rt_[k], na_[k])); FOOTp[rs[k], c0_:nbe_] = np.where(v_[c0_ - na_[k]:] < 0.999, rF[k], FOOTp[rs[k], c0_:nbe_])      # (the part beyond the old tip is new ground: its sides soften with distance from the foot)
+        if pen_: c0_ = int(na_[k]) if spec["long_shadows"].get("penumbra_full") else int(max(rt_[k], na_[k])); fe_ = (np.arange(c0_, nbe_, dtype=np.float32) * float(rF[k]) / float(max(nb_[k], rF[k] + 1.0))) if spec["long_shadows"].get("sides_from_tip") else float(rF[k]); FOOTp[rs[k], c0_:nbe_] = np.where(v_[c0_ - na_[k]:] < 0.999, fe_, FOOTp[rs[k], c0_:nbe_])      # ("sides_from_tip": a thing with height, a module or a vehicle, casts its shadow's sides with its top edge, about as far away as the tip's: they are as soft near it as at the tip)      # (the part beyond the old tip is new ground: its sides soften with distance from the foot)
     if pen_ and FOOTp.any():                                                 # a point at ground distance L from where the shadow starts is shaded by an edge about L away, so the Sun's 0.53 degrees blur its sides over 0.00925 L: on the picture 0.00925 f (r / rF - 1) px, the same at any height of the Sun
         colp_ = np.arange(R_, dtype=np.float32)[None]; sgp_ = np.where(FOOTp > 0, 0.00925 * fpxl_ * (colp_ / np.maximum(FOOTp, 1.0) - 1.0) / 3.2, 0.0) / np.maximum(colp_, 1.0) * (NA / (2.0 * np.pi))      # (a Gaussian of a third of that width, in rows of the polar map)
         sgp_ = cv2.dilate(sgp_.astype(np.float32), np.ones((17, 1), np.uint8)); lv_ = [0.0, 0.5, 1.0, 2.0, 4.0]; st_ = [out] + [cv2.GaussianBlur(out, (1, 2 * int(math.ceil(3 * s_)) + 1), 0, sigmaY=s_) for s_ in lv_[1:]]
@@ -1055,6 +1073,7 @@ def ls_window(i, f, tipsoft, X, Y):
     ib_ = cv2.GaussianBlur(inside_, (0, 0), 1.0); OUTW[0] = 1.0 + (cv2.remap(out, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0) - 1.0) * ib_      # (the new shadow's own level, for the frame)
     DPW[0] = cv2.remap(Dp, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0)      # (the source's own shadows, in this frame)
     if spec.get("earth_shadows"): EARTHW[0] = cv2.remap(earth_shadows(), Xr, Yr, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0) * ib_
+    if spec["long_shadows"].get("zone_texture") and SHADEF: TZW[0] = cv2.remap(shade_tex()[0], Xr + 200.0, Yr + 200.0, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
     ZONEW[0] = cv2.remap(LIFTR, Xr, Yr, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0) * ib_      # (where the casters' old stripes lie, in this frame)
     return (1.0 + (cv2.remap(ratio, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0) - 1.0) * ib_, cv2.remap(objm, Xr, Yr, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0))
 def stand_behind(fr, t, xw, yw, i):
@@ -1096,9 +1115,10 @@ def stand_behind(fr, t, xw, yw, i):
         vz = ov["visor"]; mr_ = vz["mirror"]; nx_ = (hx_ - vz["at"][0]) / vz["radius"][0]; ny_ = (hy_ - vz["at"][1]) / vz["radius"][1]
         hz_ = float(mr_.get("horizon", 0.05)) + float(mr_.get("curve", 0.35)) * nx_ * nx_; gd_ = np.clip((ny_ - hz_) / float(mr_.get("soft", 0.08)), 0, 1)
         lv_ = float(mr_["level"]) * (float(mr_.get("floor", 0.4)) + (1.0 - float(mr_.get("floor", 0.4))) * float(np.clip(PLAINLIT[0], 0, 1)))
+        bd2_ = np.clip(1.0 - (ny_ - hz_) / float(mr_.get("band", 0.12)), 0, 1) * gd_; lv_ = lv_ + (float(mr_["level"]) - lv_) * bd2_      # (the ground far off, beyond the ridge's shadow, is still sunlit: a thin bright band just under the horizon)
         vl_ = sub.mean(2); dt_ = np.clip(vl_ / np.maximum(cv2.GaussianBlur(vl_, (0, 0), 6.0), 1.0), 0.6, 1.5) ** float(mr_.get("detail", 0.5))      # (the shot's own reflection kept as texture on it)
         syn_ = (gd_ * lv_ * dt_ + (1 - gd_) * float(mr_.get("sky", 8.0)))[..., None] * np.array(mr_.get("gold", [1.0, 0.82, 0.5]), np.float32)[::-1][None, None]
-        vw_ = vm_ * (1 - hot); sub = sub * (1 - vw_) + syn_ * vw_
+        vw_ = np.clip((1.03 - np.sqrt(nx_ * nx_ + ny_ * ny_)) / 0.06, 0, 1)[..., None] * (1 - hot); sub = sub * (1 - vw_) + syn_ * vw_      # (to near its rim: the shot's own visor showed at its edge as stray highlights)
     at = np.array(ov["at"], float); dxy = np.array([float(vp[i, 0] - vp[r, 0]), float(vp[i, 1] - vp[r, 1])]); mask = None
     if ROCK:
         Mr = np.array(ROCK[str(i)], float); tie = ov["rock"].get("tie", 0.8); dxy = tie * (Mr @ [at[0], at[1], 1.0] - at) + (1 - tie) * dxy      # it stands a little beyond the rock: as the camera rises or sinks it shifts nearly as much as the rock does
