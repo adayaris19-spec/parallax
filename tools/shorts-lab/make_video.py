@@ -72,8 +72,10 @@ open(f"{W}/subs.ass", "w").write(ass)
 # "sws": the conversions to and from the grade's RGB rounded accurately (ffmpeg's default took 1 to 2.5 levels off each colour, unevenly: dark blue-grey came out olive);
 # "bt709": the file converted and tagged as HD video is (players read an untagged HD file as BT.709); "bitrate": two passes at that rate, in place of "crf" under a cap
 # (with one keyframe in the file, the cap made x264 alternate large and small frames about twice a second, and the grain froze for five frames in six).
+# "maxrate": null leaves the rate uncapped: "crf" alone then holds the quality even through the whole file (two passes at a set rate gave the first second
+# a third less detail than the next: x264's second pass corrects its rate only after the first second, and its first pass misjudged the opening frames).
 vf_ = (plan["grade"] + "," if plan.get("grade") else "") + f"ass={W}/subs.ass" + (",scale=out_color_matrix=bt709:out_range=tv:flags=%s,format=yuv420p" % plan.get("sws", "bicubic") if plan.get("bt709") else "")
-enc_ = ["-c:v", "libx264", *(["-b:v", plan["bitrate"]] if plan.get("bitrate") else ["-crf", str(plan.get("crf", 17))]), "-maxrate", plan.get("maxrate", "14M"), "-bufsize", plan.get("bufsize", "28M"), "-tune", plan.get("tune", "grain"), "-g", str(plan.get("gop", 48)), "-preset", "slow",
+enc_ = ["-c:v", "libx264", *(["-b:v", plan["bitrate"]] if plan.get("bitrate") else ["-crf", str(plan.get("crf", 17))]), *(["-maxrate", plan.get("maxrate", "14M"), "-bufsize", plan.get("bufsize", "28M")] if plan.get("maxrate", "14M") else []), "-tune", plan.get("tune", "grain"), "-g", str(plan.get("gop", 48)), "-preset", "slow",
         *(["-x264-params", plan["x264"]] if plan.get("x264") else []), *(["-sws_flags", plan["sws"]] if plan.get("sws") else []), "-pix_fmt", "yuv420p", "-r", str(FPS),
         *(["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"] if plan.get("bt709") else [])]
 if plan.get("bitrate"):

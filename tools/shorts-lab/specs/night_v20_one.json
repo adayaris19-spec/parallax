@@ -19,7 +19,7 @@
  "path": {
   "x": [
    [
-    0.2,
+    -0.15,
     2164
    ],
    [
@@ -2887,7 +2887,8 @@
  ],
  "turn_ease": 20,
  "turn_flow": {
-  "sigma": 4.0
+  "sigma": 4.0,
+  "rock_pose": true
  },
  "night_detail": 1.0,
  "clarity": {
@@ -4280,6 +4281,10 @@
    ],
    "pad": 30,
    "reach": 200.0
+  },
+  "no_double": {
+   "ratio": 0.5,
+   "core_sigma": 25.0
   }
  },
  "shade_fill": {
@@ -4334,7 +4339,11 @@
   "height_k": {
    "0": 0.13
   },
-  "sun_power": 4.0
+  "sun_power": 4.0,
+  "exposure": {
+   "day": 0.35,
+   "power": 2.0
+  }
  },
  "sky_track": {
   "box": [
@@ -4394,5 +4403,7 @@
   "search_x": 6,
   "min_score": 0.6,
   "steady": 2.0
- }
+ },
+ "repair_flow": true,
+ "sky_floor_grad_neutral": 0.3
 }
