@@ -1950,6 +1950,7 @@
    "earth_night": {
     "file": "earth_night_dg_f.npy",
     "limb_fill": 5.0,
+    "limb_mirror": true,
     "at": [
      825.2,
      236.2
@@ -2839,7 +2840,7 @@
    "floor": 1.0,
    "focus_px": 6.0,
    "edge_full": 4,
-   "tint_fill": true,
+   "tint_fill": true, "rock_weight": true,
    "rim_px": [
     10,
     65.0
@@ -3129,6 +3130,7 @@
    "night_all": true
   },
   "disc": 28.0,
+  "core_white": true,
   "core_squeeze": 1.8,
   "bloom_w": 1.2,
   "bloom_amp": 100.0
@@ -3345,6 +3347,10 @@
   "texture_edge": [250.0, 4, 20.0],
   "zones": [
    {
+    "poly": [[2423, 1327], [2533, 1327], [2541, 1341], [2527, 1357], [2421, 1357]],
+    "rel": 0.6
+   },
+   {
     "poly": [
      [
       1590,
@@ -3472,7 +3478,8 @@
   ],
   "reach_px": 6,
   "bottom_max_h": 300,
-  "colour": true
+  "colour": true,
+  "level_robust": 0.8
  },
  "sun_spikes": [
   70.0,
@@ -4468,11 +4475,13 @@
  "lamp_shutter_smooth": true,
  "lamp_exposure": {
   "day": 0.35,
-  "power": 2.0
+  "power": 2.0,
+  "helmets": true
  },
  "track_repair": true,
  "front_ground_map": true,
   "ground_steady": 8,
   "vp_steady": 2.0,
- "sky_off_terrain": true
+ "sky_off_terrain": true,
+ "figure_turn": 0.6
 }
