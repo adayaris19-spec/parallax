@@ -2842,14 +2842,14 @@
    ]
   },
   "relight": [
-   150.0,
+   250.0,
    650.0,
-   0.7,
+   0.36,
    1.05
   ],
   "flatten": {
    "sigma": 40.0,
-   "amount": 0.6,
+   "amount": 0.8,
    "max_gain": 2.5
   },
   "rate": 0.8,
@@ -2897,7 +2897,10 @@
  "turn_ease": 20,
  "turn_flow": {
   "sigma": 4.0,
-  "rock_pose": true
+  "rock_pose": true,
+  "ridge_tracks": true,
+  "ground_texture": true,
+  "edge_keep": 4.0
  },
  "night_detail": 1.0,
  "clarity": {
@@ -4272,7 +4275,7 @@
     10,
     2262,
     973,
-    0.68
+    0.8
    ]
   ],
   "night_lift_max": 3.0,
@@ -4295,7 +4298,13 @@
    "ratio": 0.5,
    "core_sigma": 25.0
   },
-  "vehicle_foot_line": true
+  "vehicle_foot_line": true,
+  "vehicle_rel": {
+   "7": 0.66
+  },
+  "vehicle_foot_contour": [
+   7
+  ]
  },
  "shade_fill": {
   "day": 40.0,

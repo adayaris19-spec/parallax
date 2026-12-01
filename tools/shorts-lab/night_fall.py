@@ -862,7 +862,7 @@ def frame(j):
     if "rockw_" in locals() and spec["overlay"]["rock"].get("by_disc"):     # the rock's face turned from the Sun only loses light as the Sun goes: the night's tone never lifts it. Held down by brightness, in the night's own colour
         night = night + (night * np.minimum(1.0, (o @ K3_) / np.maximum(night @ K3_, 1e-3))[..., None] - night) * rockw_[..., None]      # (held down channel by channel, the source's olive rock kept its cast under the blue night: green over blue by 3, at 5.25 to 6.7 s)
     res = o + (night - o) * m[..., None]
-    tr9_ = None
+    tr9_ = None; tx9_ = None
     if SHADEF:                                                              # terrain the source left black gets the light the sunlit plain sends back (by day) or the Earth's (by night), with ground texture: it is dark, never pitch black
         sf = SHADEF; tf_, tn_ = shade_tex(); txx_ = (xx - dxr[None] + 200.0).astype(np.float32); tyy_ = (yy - dyr[None] + 200.0).astype(np.float32)
         if sf.get("tie_foot") and GT_ is not None and spec.get("long_shadows"):      # the far texture moves with the far terrain; from just above the ridge's foot down it moves with the plain (the ground's own motion, from the tracked lamps): at the foot the two are the same ground, and a texture moving with the sky there slid against the plain below it
@@ -889,6 +889,7 @@ def frame(j):
             if sf.get("own_dark_tint"):                                     # "own_dark_tint" [dark level]: what the source shows dark (a slope's or rock's own shaded side) is not lit, however far over the level: as the plain goes dark it takes
                 a2_ = a2_ * (1.0 - np.clip((float(sf["own_dark_tint"]) - cv2.GaussianBlur(o @ K3_, (0, 0), 2.0)) / 20.0, 0, 1) * (1.0 - pl_))[..., None]      # the fill's colour too. It kept NASA's own near-grey (a daylight bounce) beside the blue night: an olive smear along the bottom at 6 to 7 s
             cu2_ = (tgt_ / np.maximum(tl_, 1.0)[..., None]) * (1 - a2_) + (res / np.maximum(rl_, 1e-3)[..., None]) * a2_; res = res + (cu2_ * ln2_[..., None] - res) * terr_[..., None]
+            tx9_ = ((1.0 - a2_[..., 0]) * terr_).astype(np.float32)          # (the share of the drawn texture in each pixel, for the turns below)
         else: res = res + (tgt_ - res) * wsf_[..., None]
         SHF[0] = (lev_, tint_)
         if ROCK and sf.get("rock_relief"):                                  # and the rest of that rock (its top, which the source draws smooth) has the same relief, a little, on the light it has
@@ -1117,10 +1118,32 @@ def frame(j):
     if spec.get("turn_flow") and fq_ > 0.02 and 0 <= nb_ < n and y1r > 0:      # "turn_flow": where the source slows and turns round, the frame shown lies between two source frames. Only the nearer one is drawn, moved by the far ground's share of the
         ya_ = max(y0r, 0); D_ = np.zeros((Hh, cw, 2), np.float32)              # move it misses (above); the near ground moves more than the far, so it stood still for frames and then jumped. Each pixel is now also moved by the rest of its own share
         D_[ya_ - y0r:] = np.asarray(turn_flow(i, nb_)[ya_:y1r, c0:c1], np.float32) * fq_ - np.asarray(part, np.float32)[None, None]      # (the source's own motion to the next frame, measured pixel by pixel, times the share)
+        ec9_ = np.ones((Hh, cw), np.float32)
+        if spec["turn_flow"].get("edge_keep"):                              # "edge_keep" [gradient]: where the source has a clear edge the measured motion is kept, whatever else would set it. The near slope's dark edge left of the rock (moving 3.85 px a
+            gs9_ = np.asarray(grey(i)[ya_:y1r, c0:c1], np.float32); gs9_ = cv2.GaussianBlur(gs9_, (0, 0), 1.5); gm9_ = np.hypot(cv2.Sobel(gs9_, cv2.CV_32F, 1, 0), cv2.Sobel(gs9_, cv2.CV_32F, 0, 1)) / 8.0      # source frame) was moved there by the rock's track (1.5 px) and the
+            ec9_[ya_ - y0r:] = 1.0 - np.clip(cv2.GaussianBlur(gm9_, (0, 0), 3.0) / float(spec["turn_flow"]["edge_keep"]), 0, 1)      # ground's, and jumped up to 1.2 px in the turn at 18.9 to 19.7 s; the measured motion follows an edge well (on black it does not)
+        if spec["turn_flow"].get("ridge_tracks") and GT_ is not None:        # "ridge_tracks": the ridge's face (down to its foot) is moved by the ridge's own tracks, not by the measured motion: NASA's face is black, so the motion measured there
+            def rdxy_(k_):                                                  # was its neighbours', and the face's drawn texture (placed by the ridge's tracks) jumped 0.4 to 0.5 px back and forth against the plain in the turn at 5.2 to 5.95 s
+                bx_, by_ = float(vp[k_, 0] - vp[r, 0]), float(vp[k_, 1] - vp[r, 1])
+                if SKYTR is not None and spec.get("ridge_track") and MIDTR is not None:
+                    rt9_ = spec["ridge_track"]; xs9_ = np.array([rt9_["x_base"], float(rt9_["mid"]["x"]), rt9_["x_crest"]], np.float32)
+                    return np.interp(xx[0], xs9_, [bx_, float(MIDTR[k_, 0] - MIDTR[r, 0]), float(SKYTR[k_, 0] - SKYTR[r, 0])]), np.interp(xx[0], xs9_, [by_, float(MIDTR[k_, 1] - MIDTR[r, 1]), float(SKYTR[k_, 1] - SKYTR[r, 1])])
+                if SKYTR is not None and spec.get("ridge_track"):
+                    rt9_ = spec["ridge_track"]; wc9_ = np.clip((xx[0] - rt9_["x_base"]) / (rt9_["x_crest"] - rt9_["x_base"]), 0, 1)
+                    return (1 - wc9_) * bx_ + wc9_ * float(SKYTR[k_, 0] - SKYTR[r, 0]), (1 - wc9_) * by_ + wc9_ * float(SKYTR[k_, 1] - SKYTR[r, 1])
+                return np.full(cw, bx_), np.full(cw, by_)
+            ax9_, ay9_ = rdxy_(i); bx9_, by9_ = rdxy_(nb_); tf9_ = float((SHADEF or {}).get("tie_foot", 30.0))
+            ft9_ = (np.interp(xx[0] - dxr, GT_[:, 0], GT_[:, 1]) + dyr)[None]; wr9_ = np.clip((ft9_ - yy) / max(tf9_, 1.0), 0, 1).astype(np.float32)[..., None]      # (from the foot down, the plain's measured motion is kept; the face's texture changes over to the plain's there too)
+            Dr9_ = np.stack([np.broadcast_to(((bx9_ - ax9_) * fq_ - float(part[0]))[None], (Hh, cw)), np.broadcast_to(((by9_ - ay9_) * fq_ - float(part[1]))[None], (Hh, cw))], -1).astype(np.float32)
+            D_ = D_ * (1 - wr9_) + Dr9_ * wr9_
+            if spec["turn_flow"].get("ground_texture") and tx9_ is not None:  # "ground_texture": below the ridge's foot, where the drawn texture shows (the source black: the slope by the camera), it is moved as it is placed, by the ground's own
+                gxi_, gyi_ = ground_to_ref(i, xx, yy); gxn_, gyn_ = ground_to_ref(nb_, xx, yy)      # mapping in the two frames: the motion measured on black there was noise, and the near slope jumped up to 1 px in the turn at 18.9 to 19.7 s
+                Dg9_ = np.stack([-(gxn_ - gxi_) * fq_ - float(part[0]), -(gyn_ - gyi_) * fq_ - float(part[1])], -1).astype(np.float32); wg9_ = (np.clip(tx9_, 0, 1) * (1 - wr9_[..., 0]) * ec9_)[..., None]
+                D_ = D_ * (1 - wg9_) + Dg9_ * wg9_
         if SKYL is not None: D_ *= np.clip((yy - (np.interp(xx[0] - dxr, SKYL[:, 0], SKYL[:, 1]) + dyr)[None] - 4.0) / 12.0, 0, 1)[..., None]      # the ground only: the sky has its own tracks
         if ROCK is not None and spec["turn_flow"].get("rock_pose"):          # "rock_pose": the rock by the camera is moved by its own tracked place in the two frames, not by the measured motion: the source is black over most of it (its texture is drawn
             Ar_ = (np.vstack([np.array(ROCK[str(nb_)], np.float64), [0, 0, 1]]) @ np.linalg.inv(np.vstack([np.array(ROCK[str(i)], np.float64), [0, 0, 1]])))[:2]      # in), so the measured motion there was the plain's, and the rock's texture jumped 0.6 to 0.8 px back and forth in the turn at 19.2 to 19.6 s
-            rk_ = rock_mask(i, c0, y0r, -6.0, 5.0, (Hh, cw)); fqp_ = np.asarray(part, np.float32)
+            rk_ = rock_mask(i, c0, y0r, -6.0, 5.0, (Hh, cw)) * ec9_; fqp_ = np.asarray(part, np.float32)
             D_[..., 0] = D_[..., 0] * (1 - rk_) + (((Ar_[0, 0] - 1.0) * xx + Ar_[0, 1] * yy + Ar_[0, 2]) * fq_ - fqp_[0]).astype(np.float32) * rk_
             D_[..., 1] = D_[..., 1] * (1 - rk_) + ((Ar_[1, 0] * xx + (Ar_[1, 1] - 1.0) * yy + Ar_[1, 2]) * fq_ - fqp_[1]).astype(np.float32) * rk_
         yo_, xo_ = np.mgrid[0:1920, 0:OW].astype(np.float32); xs_ = xo_ + float(xw - c0); ys_ = yo_ + float(yw - y0r)
@@ -1254,6 +1277,9 @@ def ls_runs(i):
         if len(v4_) > 3:                                                    # found only to where it is thick, it was drawn longer from there, and its tail stayed where NASA's Sun put it)
             pm4_ = np.zeros((H, W), np.uint8); cv2.fillPoly(pm4_, [np.array(ls_["objects"][v4_[0]], np.int32)], 1); nr4_ = cv2.dilate(pm4_, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (81, 81))) > 0
             cand_ |= (nr4_ & (lb_ < float(v4_[3]) * bgl_) & (bgl_ > 90.0) & (Yc > foot_[None] + 6) & ~obj_).astype(np.uint8)
+    for vo_, vr_ in ls_.get("vehicle_rel", {}).items():                    # "vehicle_rel" {object: share}: round that vehicle, darker than that share of the lit ground is shadow too. The far rover's shadow has a lighter left tip (120 to 150 against
+        pm4_ = np.zeros((H, W), np.uint8); cv2.fillPoly(pm4_, [np.array(ls_["objects"][int(vo_)], np.int32)], 1); nr4_ = cv2.dilate(pm4_, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (81, 81))) > 0      # its body's 104 to 116, the line at half the ground 118):
+        cand_ |= (nr4_ & (lb_ < float(vr_) * bgl_) & (bgl_ > 90.0) & (Yc > foot_[None] + 6) & ~obj_).astype(np.uint8)      # left out, it was never drawn longer and stayed where NASA's Sun put it
     if ROCK: rk0_ = rock_mask(i, 0.0, 0.0, 40.0, 0.0, (H, W)) > 0.5; cand_[rk0_] = 0
     nc_, dlc_, dstc_, _ = cv2.connectedComponentsWithStats(cand_, connectivity=8); keep_ = np.zeros(nc_, bool); SPLIT_ = np.zeros((H, W), bool)
     for c_ in range(1, nc_):
@@ -1308,7 +1334,11 @@ def ls_runs(i):
         if len(ids_) and ls_.get("vehicle_foot_line") and len(v4_) == 3:     # "vehicle_foot_line": a wide vehicle's foot is a line across the rays, not one point. Each ray of its shadow is drawn longer from a foot as far before
             sel_ = np.isin(dlc_, ids_) & shs0_; ys7_, xs7_ = np.nonzero(sel_); r7_ = rr0_[ys7_, xs7_]; ub7_, iv7_ = np.unique(np.round(np.degrees(np.arctan2(ys7_ - cy, xs7_ - cx)) / 0.05).astype(np.int64), return_inverse=True)      # that ray's own start as the given foot is before the start on its own ray
             mn7_ = np.full(len(ub7_), 1e9); np.minimum.at(mn7_, iv7_, r7_); d7_ = max(float(np.interp(math.degrees(math.atan2(vfy_ - cy, vfx_ - cx)), ub7_ * 0.05, mn7_)) - rv_, 2.0)      # (with one foot, the rays whose shadow starts nearer the Sun's point than it took their own start as foot and hardly grew:
-            rf_[ys7_, xs7_] = mn7_[iv7_] - d7_; VEHM_[ys7_, xs7_] = 1                # the far rover's left tip stayed where NASA's Sun put it, and its shadow grew only along its lower edge)
+            if vk_ in ls_.get("vehicle_foot_contour", []):                  # "vehicle_foot_contour" [objects]: each ray's foot is where it meets the vehicle's own ground line (the bottom of its outline, carried on level beyond its ends). Taken from where each ray's shadow
+                cl7_ = np.nonzero(pm_.any(0))[0]; yb7_ = (pm_.shape[0] - 1 - np.argmax(pm_[::-1, cl7_], axis=0)).astype(np.float64); a7_ = np.radians(ub7_ * 0.05); r7s_ = rv_ + np.arange(-200.0, 200.0, 0.25)      # starts, a part cast by the body over the light under it (the left tip, beyond a lit gap) had its foot past that gap and hardly grew
+                xr7_ = cx + r7s_[None] * np.cos(a7_)[:, None]; yr7_ = cy + r7s_[None] * np.sin(a7_)[:, None]; bl7_ = yr7_ >= np.interp(xr7_, cl7_.astype(np.float64), yb7_)
+                rc7_ = np.where(bl7_.any(1), r7s_[np.argmax(bl7_, axis=1)], mn7_ - d7_); rf_[ys7_, xs7_] = np.minimum(rc7_, mn7_ - 2.0)[iv7_]; VEHM_[ys7_, xs7_] = 1
+            else: rf_[ys7_, xs7_] = mn7_[iv7_] - d7_; VEHM_[ys7_, xs7_] = 1                # the far rover's left tip stayed where NASA's Sun put it, and its shadow grew only along its lower edge)
         elif len(ids_): sel_ = np.isin(dlc_, ids_) & shs0_ & (rr0_ > rv_); rf_[sel_] = rv_      # (after the casters' zones are taken: a vehicle's shadow is drawn longer, not lifted as a caster's old stripes are)
     R_ = int(np.ceil(max(np.hypot(cx - x_, cy - y_) for x_ in (0, W) for y_ in (0, H)))) + 2; NA = int(ls_.get("directions", 2048))
     Dp = cv2.warpPolar(dm_, (R_, NA), (cx, cy), R_, cv2.WARP_FILL_OUTLIERS + cv2.WARP_POLAR_LINEAR + cv2.INTER_LINEAR); Dpc = cv2.warpPolar(dmc_, (R_, NA), (cx, cy), R_, cv2.WARP_FILL_OUTLIERS + cv2.WARP_POLAR_LINEAR + cv2.INTER_LINEAR)
