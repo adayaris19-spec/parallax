@@ -1949,6 +1949,7 @@
    },
    "earth_night": {
     "file": "earth_night_dg_f.npy",
+    "limb_fill": 5.0,
     "at": [
      825.2,
      236.2
@@ -2729,6 +2730,8 @@
    "in_sun_rim": 26,
    "crest_rough": 3.0,
    "by_disc": true,
+   "lit_fade": [40.0, 10.0],
+   "face_extend": {"reach": 80, "dark": 0.5, "join": 31, "ridge": 40.0, "lit": 120.0},
    "in_sun_ref": true,
    "rim_hold": {
     "from_t": 20.5,
@@ -3339,6 +3342,7 @@
  "shadow_fill": {
   "flat": 1.6,
   "texture_px": 3.0,
+  "texture_edge": [250.0, 4, 20.0],
   "zones": [
    {
     "poly": [
@@ -4264,6 +4268,7 @@
   "zone_sigma": 20.0,
   "zone_edge": 1.5,
   "zone_copy": 1.0,
+  "zone_copy_clear": 10,
   "edge_line": 2,
   "edge_soft": [
    1.0,
@@ -4363,13 +4368,15 @@
   "smooth_max": true,
   "aspect_blend": 30.0,
   "own_dark_tint": 60.0,
-  "objects_own": 1.0
+  "objects_own": 1.0,
+  "earth_shadow_out": true
  },
  "sky_floor": [
   30.0,
   25.5,
   20.0
  ],
+ "disc_sky_pad": -1.0,
  "sky_diffuse": 0.35,
  "sky_floor_night": 0.8,
  "sky_floor_grad": [
@@ -4465,6 +4472,7 @@
  },
  "track_repair": true,
  "front_ground_map": true,
- "vp_steady": 2.0,
+  "ground_steady": 8,
+  "vp_steady": 2.0,
  "sky_off_terrain": true
 }
