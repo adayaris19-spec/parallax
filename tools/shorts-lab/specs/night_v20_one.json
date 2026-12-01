@@ -2622,7 +2622,7 @@
  "overlay": {
   "cut": "astro_cut4k_m4.npy",
   "show_from": 16.0,
-  "from_t": 20.6,
+  "from_t": 20.44,
   "turn_soft": 6.0,
   "scale": 1.0,
   "anchor": [
@@ -2739,6 +2739,10 @@
     "to_t": 21.875,
     "level": 60.0,
     "fade": 0.25
+   },
+   "track_fix": {
+    "outlier_px": 0.3,
+    "window": 9
    }
   },
   "lamp_pool": {
@@ -2847,6 +2851,11 @@
    "sigma": 40.0,
    "amount": 0.6,
    "max_gain": 2.5
+  },
+  "rate": 0.8,
+  "between": {
+   "sigma": 2.0,
+   "start_soft": 6.0
   }
  },
  "sky_exposure": [
@@ -4285,7 +4294,8 @@
   "no_double": {
    "ratio": 0.5,
    "core_sigma": 25.0
-  }
+  },
+  "vehicle_foot_line": true
  },
  "shade_fill": {
   "day": 40.0,
@@ -4312,7 +4322,8 @@
   ],
   "tie_foot": 30.0,
   "smooth_max": true,
-  "aspect_blend": 30.0
+  "aspect_blend": 30.0,
+  "own_dark_tint": 60.0
  },
  "sky_floor": [
   30.0,
@@ -4405,5 +4416,14 @@
   "steady": 2.0
  },
  "repair_flow": true,
- "sky_floor_grad_neutral": 0.3
+ "sky_floor_grad_neutral": 0.3,
+ "sky_floor_offset": true,
+ "lamp_shutter_smooth": true,
+ "lamp_exposure": {
+  "day": 0.35,
+  "power": 2.0
+ },
+ "track_repair": true,
+ "front_ground_map": true,
+ "vp_steady": 2.0
 }
