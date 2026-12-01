@@ -862,6 +862,7 @@ def frame(j):
     if "rockw_" in locals() and spec["overlay"]["rock"].get("by_disc"):     # the rock's face turned from the Sun only loses light as the Sun goes: the night's tone never lifts it. Held down by brightness, in the night's own colour
         night = night + (night * np.minimum(1.0, (o @ K3_) / np.maximum(night @ K3_, 1e-3))[..., None] - night) * rockw_[..., None]      # (held down channel by channel, the source's olive rock kept its cast under the blue night: green over blue by 3, at 5.25 to 6.7 s)
     res = o + (night - o) * m[..., None]
+    tr9_ = None
     if SHADEF:                                                              # terrain the source left black gets the light the sunlit plain sends back (by day) or the Earth's (by night), with ground texture: it is dark, never pitch black
         sf = SHADEF; tf_, tn_ = shade_tex(); txx_ = (xx - dxr[None] + 200.0).astype(np.float32); tyy_ = (yy - dyr[None] + 200.0).astype(np.float32)
         if sf.get("tie_foot") and GT_ is not None and spec.get("long_shadows"):      # the far texture moves with the far terrain; from just above the ridge's foot down it moves with the plain (the ground's own motion, from the tracked lamps): at the foot the two are the same ground, and a texture moving with the sky there slid against the plain below it
@@ -882,6 +883,7 @@ def frame(j):
             ss_ = sf["slope_shade"]; tgt_ = tgt_ * np.where(yy < ft2_, ss_[0] + (ss_[1] - ss_[0]) * u2_, 1.0)[..., None]      # (its deepest troughs held above "trough" of the level: no black specks)
         terr_ = np.clip((yy - ((np.interp(xx[0] - dxr, SKYL[:, 0], SKYL[:, 1]) + dyr)[None]) + 3.0) / 3.0, 0, 1) if SKYL is not None else ground      # all terrain below the traced skyline, the dark rock and slope by the camera too (the ground mask leaves out dark that reaches the sky)
         tl_ = tgt_.mean(2); rl_ = res.mean(2); wsf_ = np.clip((tl_ - rl_) / np.maximum(tl_, 1.0), 0, 1) * terr_
+        if SKYL is not None: tr9_ = terr_.astype(np.float32)
         if sf.get("smooth_max"):                                            # a smooth maximum: what is darker than the level is brought to it with the texture's colour, what is lit keeps its own (blended by how far under it a pixel was, faces the source left faintly lit by its glare stayed at about two thirds of the level)
             sm2_ = 0.06 * np.maximum(tl_, 1.0); ln2_ = tl_ + sm2_ * np.logaddexp(0.0, (rl_ - tl_) / sm2_); a2_ = np.clip((rl_ / np.maximum(tl_, 1.0) - 0.9) / 0.4, 0, 1)[..., None]
             if sf.get("own_dark_tint"):                                     # "own_dark_tint" [dark level]: what the source shows dark (a slope's or rock's own shaded side) is not lit, however far over the level: as the plain goes dark it takes
@@ -900,6 +902,7 @@ def frame(j):
         skyw = np.maximum(cv2.GaussianBlur(sky.astype(np.float32), (0, 0), 1.2), sky.astype(np.float32))
         if SKYL is not None and spec.get("sky_floor"):                     # the sky is everything above the traced skyline, the glare taken off it too (judged by brightness alone, those parts were left out: black blots with no stars)
             skl_ = (np.interp(xx[0] - dxr, SKYL[:, 0], SKYL[:, 1]) + dyr)[None] - 6.5; skyw = np.maximum(skyw, np.clip((skl_ - yy) / 3.0, 0, 1)).astype(np.float32)
+        if spec.get("sky_off_terrain") and tr9_ is not None: skyw = (skyw * (1.0 - tr9_)).astype(np.float32)      # "sky_off_terrain": what is drawn as terrain (the ridge's face, down from the traced skyline) takes none of the sky's own light. Where NASA's dark sky reached
         if STARS is not None:
             sdx, sdy = off(0.5 * (c0 + c1), 0.0, i); sw0 = key("star_level", t) * skyw * np.clip(1.0 - lb / spec["stars"].get("glare_lum", 46.0), 0, 1) ** 1.5; sw_ = sw0
             for (px, py, pr) in spec.get("discs", []): sw_ = sw_ * np.clip((np.hypot(xx - px - sdx, yy - py - sdy) - pr) / 2.0, 0, 1)      # the whole disc of the Earth hides the stars behind it, the unlit part too
@@ -935,7 +938,8 @@ def frame(j):
                     hot_ = np.clip((lum[ec_:ed_, ea_:eb_] - 150.0) / 60.0, 0, 1) * (np.hypot(xx[ec_:ed_, ea_:eb_] - c0 - ecx_, yy[ec_:ed_, ea_:eb_] - y0r - ecy_) < spec["earth"]["r"] + 6)
                     res[ec_:ed_, ea_:eb_] += ((cv2.GaussianBlur(hot_.astype(np.float32), (0, 0), 5.0) * 2.2 + cv2.GaussianBlur(hot_.astype(np.float32), (0, 0), 22.0) * 3.0) * 255.0 * spec["earth"]["bloom"] * (float(spec["earth"]["fixed_night"]) if spec["earth"].get("fixed_night") else key("star_level", t) * ex_))[..., None] * np.array([1.0, 0.97, 0.94], np.float32)
             if ZOD is not None: res = res + (sky_piece(ZOD, sdx, sdy, y0r, Hh, c0, c1) * sw_ * ex_)[..., None] * np.array([0.84, 0.93, 1.0], np.float32)
-        if spec.get("sky_floor") and SKYL is not None: skyw = np.maximum(skyw, np.clip(((np.interp(xx[0] - dxr, SKYL[:, 0], SKYL[:, 1]) + dyr)[None] + 1.0 - yy) / 2.0, 0, 1)).astype(np.float32)      # (down to the traced crest: the floor only lifts what is darker than it, so the lit rim is untouched)
+        if spec.get("sky_floor") and SKYL is not None: skyw = np.maximum(skyw, np.clip(((np.interp(xx[0] - dxr, SKYL[:, 0], SKYL[:, 1]) + dyr)[None] + 1.0 - yy) / 2.0, 0, 1)).astype(np.float32)
+        if spec.get("sky_off_terrain") and tr9_ is not None: skyw = (skyw * (1.0 - tr9_)).astype(np.float32)      # a few px under the traced line, the face's texture there also got the Milky Way and the zodiacal light, and then the sky's tint: a pale greenish line along the night skyline (31 against the face's 25)      # (down to the traced crest: the floor only lifts what is darker than it, so the lit rim is untouched)
         if spec.get("sky_floor"):                                            # the sky is never pitch black: a real lens spreads a little of the frame's light over everything (veiling glare), more while the plain is sunlit, and the stars show through it
             sfl_ = np.array(spec["sky_floor"], np.float32) * (float(spec.get("sky_floor_night", 1.0)) + (1.0 - float(spec.get("sky_floor_night", 1.0))) * float(np.clip(PLAINLIT[0], 0, 1)))
             sfl_ = sfl_[None, None] * np.ones((1, 1, 1), np.float32)

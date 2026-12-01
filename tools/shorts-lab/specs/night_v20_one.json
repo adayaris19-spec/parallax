@@ -4425,5 +4425,6 @@
  },
  "track_repair": true,
  "front_ground_map": true,
- "vp_steady": 2.0
+ "vp_steady": 2.0,
+ "sky_off_terrain": true
 }
