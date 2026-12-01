@@ -1948,7 +1948,7 @@
     "shape": "zodi_shape.json"
    },
    "earth_night": {
-    "file": "earth_night_f.npy",
+    "file": "earth_night_dg_f.npy",
     "at": [
      825.2,
      236.2
@@ -2558,7 +2558,7 @@
    -76.4,
    39.7
   ],
-  "face_day": "earth_night_day_f.npy",
+  "face_day": "earth_night_day_dg_f.npy",
   "bloom": 0.5,
   "night_gain": 2.6,
   "hole_fill": [
@@ -2735,10 +2735,11 @@
     "from_level": 40.0
    },
    "rim_lift": {
-    "from_t": 21.0,
+    "from_t": 20.5,
     "to_t": 21.875,
     "level": 60.0,
-    "fade": 0.25
+    "fade": 0.25,
+    "fade_in": 0.5
    },
    "track_fix": {
     "outlier_px": 0.3,
@@ -3274,23 +3275,47 @@
   ],
   [
    22.3,
-   41
+   41.0
+  ],
+  [
+   22.6,
+   32.3
+  ],
+  [
+   22.9,
+   25.0
+  ],
+  [
+   23.2,
+   19.0
   ],
   [
    23.5,
-   19.8
+   14.1
   ],
   [
-   24.3,
-   15.7
+   23.8,
+   10.0
+  ],
+  [
+   24.1,
+   6.6
+  ],
+  [
+   24.4,
+   3.7
+  ],
+  [
+   24.7,
+   1.4
   ],
   [
    24.9,
-   0
+   0.0
   ],
   [
-   30,
-   -30
+   30.0,
+   -30.0
   ]
  ],
  "front": {
@@ -4300,11 +4325,16 @@
   },
   "vehicle_foot_line": true,
   "vehicle_rel": {
+   "4": 0.7,
+   "5": 0.7,
+   "6": 0.7,
    "7": 0.66
   },
   "vehicle_foot_contour": [
    7
-  ]
+  ],
+  "night_lift_always": true,
+  "night_wide": 4.0
  },
  "shade_fill": {
   "day": 40.0,
@@ -4332,7 +4362,8 @@
   "tie_foot": 30.0,
   "smooth_max": true,
   "aspect_blend": 30.0,
-  "own_dark_tint": 60.0
+  "own_dark_tint": 60.0,
+  "objects_own": 1.0
  },
  "sky_floor": [
   30.0,
