@@ -251,6 +251,17 @@ def shift_x(a, d):
     elif d < 0: o_[:, :d] = a[:, -d:]
     else: o_[:] = a
     return o_
+def level_of(num_, w_, sig_):
+    """the level round each pixel of what num_ (already weighted) holds, weighted by w_, over a blur of sig_ px. "level_support" {min, sigmas}: where less than "min" of w_
+    lies within that reach, the level comes from wider round, by "sigmas" in turn. Read off the few pixels in reach it jumped from frame to frame: under the middle cluster
+    the old-shadow fill at the bottom edge fell from 45 to 13 in one frame (10.7 and 13.4 s), and a lamp's pool there stepped 51, 43, 49, 43 (10 to 10.6 s)"""
+    s_ = blur_big(w_, sig_); l_ = blur_big(num_, sig_) / np.maximum(s_, 1e-3); ls_ = spec.get("level_support")
+    if not ls_: return l_
+    mn_ = float(ls_.get("min", 0.15)); lw_ = None
+    for sg_ in sorted([float(v) for v in ls_.get("sigmas", [72.0, 200.0])], reverse=True):
+        s2_ = blur_big(w_, sg_); l2_ = blur_big(num_, sg_) / np.maximum(s2_, 1e-3); c2_ = np.clip(s2_ / mn_, 0, 1); lw_ = l2_ if lw_ is None else l2_ * c2_ + lw_ * (1 - c2_)
+    c_ = np.clip(s_ / mn_, 0, 1); return l_ * c_ + lw_ * (1 - c_)
+
 def blur_big(a, sig):                                                     # a wide blur done on a quarter-size copy: same result to the eye, a fraction of the time
     h_, w_ = a.shape[:2]; return cv2.resize(cv2.GaussianBlur(cv2.resize(a, (max(w_ // 4, 1), max(h_ // 4, 1)), interpolation=cv2.INTER_AREA), (0, 0), sig / 4.0), (w_, h_), interpolation=cv2.INTER_LINEAR)
 
@@ -312,7 +323,9 @@ if spec.get("stars") and spec["stars"].get("sky_map"):                     # the
         if en.get("limb_fill"):                                             # "limb_fill" px: the face's last few px in from its edge take the colour from that far in, along the same radius. earth_face.py's map runs on past the disc, stretched
             c_ = (h2 - 1) / 2.0; yq_, xq_ = np.mgrid[0:h2, 0:h2].astype(np.float32); dqx_, dqy_ = xq_ - c_, yq_ - c_; rq_ = np.hypot(dqx_, dqy_)      # and bright, and the edge pixels took some of it: a thin light ring round the night side's limb, 6 to 15 levels over the face inside it (12 s)
             r0_ = float(np.sqrt((tx[..., 3] > 0.5).sum() / np.pi)) - float(en["limb_fill"]); s_ = np.minimum(1.0, r0_ / np.maximum(rq_, 1e-3)).astype(np.float32); tx = tx.copy()
-            if en.get("limb_mirror"): s_ = np.where(rq_ > r0_, np.maximum(2.0 * r0_ - rq_, 0.0) / np.maximum(rq_, 1e-3), 1.0).astype(np.float32)      # "limb_mirror": those pixels take the face's own texture mirrored in from that radius; one colour carried out along each radius was a fringe of short streaks (12 s)
+            if en.get("limb_squeeze"):                                       # "limb_squeeze" px: those pixels and that many inside them take the texture of that inner band, drawn out toward the edge. Mirrored in, a dark sea at the limb
+                kq_ = float(en["limb_squeeze"]); aq_ = r0_ - kq_; rq9_ = r0_ + float(en["limb_fill"]); s_ = np.where(rq_ > aq_, np.minimum(aq_ + (rq_ - aq_) * kq_ / max(rq9_ - aq_, 1e-3), r0_) / np.maximum(rq_, 1e-3), 1.0).astype(np.float32)      # closed into a dark oval with a light rim 2 px wide (12 s)
+            elif en.get("limb_mirror"): s_ = np.where(rq_ > r0_, np.maximum(2.0 * r0_ - rq_, 0.0) / np.maximum(rq_, 1e-3), 1.0).astype(np.float32)      # "limb_mirror": those pixels take the face's own texture mirrored in from that radius; one colour carried out along each radius was a fringe of short streaks (12 s)
             tx[..., :3] = cv2.remap(np.ascontiguousarray(tx[..., :3]), (c_ + dqx_ * s_).astype(np.float32), (c_ + dqy_ * s_).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         g_[ey0:ey0 + h2, ex0:ex0 + h2] = g_[ey0:ey0 + h2, ex0:ex0 + h2] * (1 - tx[..., 3:]) + tx[..., 2::-1] * (en["s10_white"] * per_s10) * tx[..., 3:]
         if en.get("lights"):                                                # the lights of its cities, where it is night there (NASA's Black Marble map through earth_face.py). Their strength against the moonlit clouds is our choice
@@ -511,7 +524,7 @@ def sky_piece(layer, dx, dy, y0r, Hh, c0, c1):
     fx, fy = 100.0 - dx, 100.0 - dy + EXT + y0r; ix, iy = int(math.floor(fx)), int(math.floor(fy))
     a = np.ascontiguousarray(layer[iy - 3:iy + Hh + 4, ix + c0 - 3:ix + c1 + 4]).astype(np.float32)
     return np.maximum(cv2.warpAffine(a, np.float32([[1, 0, -(3 + fx - ix)], [0, 1, -(3 + fy - iy)]]), (c1 - c0, Hh), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE), 0)
-TURNF = {}; ROCKU = [None]; ROCKX = [None]; RKW9 = [None]; SUNDISC = [None]; SUNOUT = [None]
+TURNF = {}; ROCKU = [None]; ROCKX = [None]; RKW9 = [None]; SUNDISC = [None]; SUNOUT = [None]; SUNNEU = [None]
 def turn_flow(i_, nb_):
     """the source's own motion, pixel by pixel, from frame i_ to its neighbour nb_ (kept on disk: several runs share it)"""
     if (i_, nb_) in TURNF: return TURNF[(i_, nb_)]
@@ -546,7 +559,7 @@ WIDE9 = [None]
 def frame(j):
     """j: output frame number"""
     ECR[0] = None                                                           # (the Earth drawn in this frame: left over from an earlier frame, its crescent was drawn again where the Earth is not)
-    FLANK[0] = None; FLANKN[0] = None; LENSB[0] = None; ROCKU[0] = None; ROCKX[0] = None; RKW9[0] = None; SUNDISC[0] = None; SUNOUT[0] = None
+    FLANK[0] = None; FLANKN[0] = None; LENSB[0] = None; ROCKU[0] = None; ROCKX[0] = None; RKW9[0] = None; SUNDISC[0] = None; SUNOUT[0] = None; SUNNEU[0] = None
     u = src_pos(j); i = int(min(max(round(u), 0), n - 1)); t = j / FPS; dx, dy = float(vp[i, 0] - vp[r, 0]), float(vp[i, 1] - vp[r, 1])
     global SKYL
     if SKYFIT is not None: SKYL = np.stack([SKXS, np.interp(SKXS, SKYL0[:, 0], SKYL0[:, 1]) + np.interp(SKXS, SKFB, SKYFIT[i])], 1).astype(np.float32)      # this frame's skyline (see "skyline_fit")
@@ -605,6 +618,7 @@ def frame(j):
             tb_ = vis_ * float(sc_.get("bloom_amp", 150.0)) * np.exp(-(rdr_ / (float(sc_.get("bloom_w", 1.9)) * float(sc_["disc"]))) ** 2)      # the bright bloom close round the disc: on the sky, so the crest cuts it flat with the disc, and only a little of it over the ridge
             dsc = 255.0 * np.clip((float(sc_["disc"]) - rdr_) / 3.0 + 1.0, 0, 1) + tb_; o = np.maximum(o, np.minimum(o + dsc[..., None], 255.0) * sw_s[..., None])
             if sc_.get("core_white"): SUNDISC[0] = ((np.clip((float(sc_["disc"]) - 2.0 - rdr_) / 1.5, 0, 1) * sw_s).astype(np.float32), c0, y0r)      # (its core, for "core_white" at the finish)
+            if sc_.get("disc_neutral"): SUNNEU[0] = ((np.clip((float(sc_["disc"]) + 2.0 - rdr_) / 4.0, 0, 1) * sw_s).astype(np.float32), c0, y0r)      # (the whole disc, for "disc_neutral")
             LENSB[0] = vis_ * 26.0 * np.exp(-(rdr_ / (5.5 * float(sc_["disc"]))) ** 2) + tb_ * sc_.get("bloom_spill", 0.2) * (1 - sw_s) if vis_ > 0.002 else None      # the wide glare over everything
             if LENSB[0] is not None and (spec.get("sun_drop") or spec.get("sun_height")): LENSB[0] = LENSB[0] + ((sky0_ - fl_).mean(2) * (1 - sw_s))      # the wide glow drawn on the sky (the measured lens glare) goes over the ground in front of the Sun too, not only up to the crest
             if LENSB[0] is not None and spec.get("sun_spikes"):             # the same lens that gives every lamp a four-pointed star gives the Sun one too, far longer: [length in px, level]
@@ -704,8 +718,13 @@ def frame(j):
                             o = o + (o * (tg8_ / np.maximum(lu8_, 1.0))[..., None] - o) * ew8_[..., None]      # the face itself, turned from the Sun like the rock's body, to the body's own level (NASA lit it 59 to 90 against the body's 23: left so, it was a smooth pale wedge), so the dark fill gives it the body's grain
                             ROCKX[0] = cv2.GaussianBlur(ex8_.astype(np.float32), (0, 0), 3.0)      # (joined to the rock as a union, not the larger of the two: each was partial along the ridge between them, the larger only half,
                             rockw_ = np.clip(rockw_ + ew8_, 0, 1).astype(np.float32)            # and that half drew the ridge as plain in full sunlight, a pale line that never dimmed: 46 to 52 against 25 to 41, 22 to 25 s)
-            RKW9[0] = (rockw_, c0, y0r)                                     # (what this frame counts as rock, for the figure's shadow: see "rock_weight")
-            m = m * (1 - rockw_) + (rockw_ * float(in_light(np.float32(1.0 - SUNVIS[0]))) if spec["overlay"]["rock"].get("by_disc") else 0.0)      # "by_disc": it has as much of the Sun as shows above the ridge: half the disc hidden, half the light (mixed as light)
+            RKW9[0] = (rockw_, c0, y0r)
+            if spec["overlay"].get("cast_shadow", {}).get("rock_close"):         # "rock_close" px: the body (under the traced line) and the face beside it ("face_extend") were each partial along the seam between them,
+                kc9_ = int(spec["overlay"]["cast_shadow"]["rock_close"]); RKW9[0] = (cv2.morphologyEx(np.ascontiguousarray(rockw_, np.float32), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (kc9_, kc9_))), c0, y0r)      # their sum 0.75 to 0.8 there: a fifth of the rock's lit ridge (140 to 156 before his shadow) showed through it as a thin line, 5 to 16 over the face (22 to 25 s)                                     # (what this frame counts as rock, for the figure's shadow: see "rock_weight")
+            rl9_ = rockw_
+            if spec["overlay"]["rock"].get("base_ramp") and t < float(spec["overlay"]["rock"]["base_ramp"][1]):      # "base_ramp" [px, until s]: below the traced line the outline is only carried on straight to the picture's edge, and there it crossed the ground
+                rl9_ = rockw_ * rock_base_ramp(i, c0, y0r, -10.0, float(spec["overlay"]["rock"]["base_ramp"][0]), m.shape)      # the camera stands on: lit as the rock, a hard edge swept across that slope at 3.5 to 5.7 s. Ground there rises toward the camera, and the Sun's disc spans most of its rise: it comes into the light over that many px
+            m = m * (1 - rl9_) + (rl9_ * float(in_light(np.float32(1.0 - SUNVIS[0]))) if spec["overlay"]["rock"].get("by_disc") else 0.0)      # "by_disc": it has as much of the Sun as shows above the ridge: half the disc hidden, half the light (mixed as light)
     if spec.get("crest_edge"):                                              # where the high ground's light ends: not a level line drawn with a ruler but an edge that follows the ground, lower where a slope faces the Sun, and a few pixels soft
         ce = spec["crest_edge"]; up_ = np.clip((vp[i, 1] + ce.get("ragged", 1.2) * rel - yy) / ce.get("soft", 10.0) + 0.5, 0, 1)
         m = np.maximum(m * (1 - up_), crest_dark(t) * np.maximum(up_, (((ang >= 0) & (ang < 6)) if ridge_s is None else ridge_s).astype(np.float32))) * ground
@@ -758,7 +777,7 @@ def frame(j):
         pos_ = np.maximum(dv_, 0) - lp_ * np.tanh(np.maximum(dv_, 0) / lp_); near_ = cv2.GaussianBlur(cv2.dilate((pos_ > 4.0).astype(np.float32), EL7), (0, 0), 1.5); neg_ = np.maximum(-dv_, 0) - lp_ * np.tanh(np.maximum(-dv_, 0) / lp_)
         on_n = on - pos_[..., None] + (neg_ * near_)[..., None]              # (the thin dark line that sharpening and the source's own shading leave beside such a rim goes with it: alone it outlined every module like a pencil). Lamp light still shows the rims: the lamps stand on the Sun's side
     lit = on_n * K[None, None]; ws = wb * ground; nlm = lit.mean(2)
-    gl = blur_big(nlm * ws, 22.0) / np.maximum(blur_big(ws, 22.0), 1e-3); dk = blur_big(soft.mean(2) * small, 22.0) / np.maximum(blur_big(small, 22.0), 1e-3)
+    gl = level_of(nlm * ws, ws, 22.0); dk = blur_big(soft.mean(2) * small, 22.0) / np.maximum(blur_big(small, 22.0), 1e-3)
     lift = 1 + (np.clip(gl / np.maximum(dk, 1.0), 1.0, 2.4) - 1) * cv2.GaussianBlur(small, (0, 0), 1.0)
     if spec.get("hollows"):                                                 # two kinds of old shadow. The ground's own small hollows ("max_px" and under): with the Sun gone they are ground like the ground round them, so they are raised further ("lift") and take
         hw = spec["hollows"]; ar_ = dst[:, cv2.CC_STAT_AREA]; tiny = np.clip((2.0 * hw["max_px"] - ar_) / hw["max_px"], 0, 1).astype(np.float32)[dl] * (dl > 0) * small; tb = cv2.GaussianBlur(tiny, (0, 0), 1.0); ob = cv2.GaussianBlur(small - tiny, (0, 0), 1.0)      # the night ground's own colour (left as they were, they stood out as olive blotches with black cores on the blue ground). A patch between "max_px" and twice that is treated as part one, part the other, so a patch whose size wavers from frame to frame does not jump.
@@ -773,13 +792,18 @@ def frame(j):
             ar0_ = dst[:, cv2.CC_STAT_AREA].astype(np.float32); hh0_ = np.maximum(dst[:, cv2.CC_STAT_HEIGHT], 1).astype(np.float32); ww0_ = dst[:, cv2.CC_STAT_WIDTH].astype(np.float32)
             wfl_ = np.clip((ww0_ / hh0_ - sf.get("flat", 1.6)) / 0.4 + 0.5, 0, 1); bot_ = (dst[:, cv2.CC_STAT_TOP] + dst[:, cv2.CC_STAT_HEIGHT]) >= Hh - 2
             wbt_ = np.where(bot_, np.clip((float(sf.get("bottom_max_h", 0)) - hh0_) / 60.0 + 0.5, 0, 1), 1.0); wok_ = (wsz_ * wfl_ * wbt_).astype(np.float32); wok_[0] = 0.0; shm_ = wok_[dl]
+        zg9_ = None
         for zn_ in sf.get("zones", []):                                     # "zones": places traced on the reference frame where the Sun's shadows are lighter than the "dark" test catches ({"poly": [[x, y], ...], "rel": 0.6}): there a pixel darker than "rel" of the sunlit ground close by is shadow. (Judged that way everywhere, it also took the modules' grey hulls for shadows.)
             pr_ = np.array(zn_["poly"], np.float32); gr_ = T[r, 1::2]; ka_ = int(np.argmin(np.hypot(gr_[:, 0] - pr_[:, 0].mean(), gr_[:, 1] - pr_[:, 1].mean())))      # it moves with the tracked lamp nearest to it (the vanishing point's motion is not the motion of things at this depth)
             pz_ = pr_ + (T[i, 2 * ka_ + 1] - T[r, 2 * ka_ + 1]).astype(np.float32) - np.float32([c0, y0r]); bx0_, by0_ = int(max(pz_[:, 0].min() - 40, 0)), int(max(pz_[:, 1].min() - 40, 0)); bx1_, by1_ = int(min(pz_[:, 0].max() + 40, cw)), int(min(pz_[:, 1].max() + 40, Hh))
             if bx1_ - bx0_ < 8 or by1_ - by0_ < 8: continue
             zm_ = np.zeros((by1_ - by0_, bx1_ - bx0_), np.uint8); cv2.fillPoly(zm_, [np.round(pz_ - np.float32([bx0_, by0_])).astype(np.int32)], 1)
             lz_ = lum[by0_:by1_, bx0_:bx1_]; bgz_ = cv2.GaussianBlur(cv2.dilate(cv2.GaussianBlur(lz_, (0, 0), 3.0), np.ones((31, 31), np.uint8)), (0, 0), 15.0)
-            shm_[by0_:by1_, bx0_:bx1_] = np.maximum(shm_[by0_:by1_, bx0_:bx1_], ((cv2.GaussianBlur(lz_, (0, 0), 1.0) < zn_.get("rel", 0.6) * bgz_) & (zm_ > 0)).astype(np.float32))
+            zp_ = ((cv2.GaussianBlur(lz_, (0, 0), 1.0) < zn_.get("rel", 0.6) * bgz_) & (zm_ > 0)).astype(np.uint8)
+            if zn_.get("gain"):                                             # "gain": the fill's level there, against the plain round it. The far rover's old shadow took in the darker ground in the rover's own shade above it and stayed 2 levels under the plain below (4%): its outline still showed
+                zg9_ = np.ones_like(shm_) if zg9_ is None else zg9_; zg9_[by0_:by1_, bx0_:bx1_] = np.maximum(zg9_[by0_:by1_, bx0_:bx1_], 1.0 + (float(zn_["gain"]) - 1.0) * np.clip(cv2.GaussianBlur(cv2.dilate(zm_, np.ones((15, 15), np.uint8)).astype(np.float32), (0, 0), 6.0) * 1.5, 0, 1))
+            if zn_.get("reach"): zp_ = cv2.dilate(zp_, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(zn_["reach"]) + 1,) * 2))      # "reach" px: the zone's shadow taken that much further out (the far rover's light shadow has a soft rim the test leaves: its outline still showed)
+            shm_[by0_:by1_, bx0_:bx1_] = np.maximum(shm_[by0_:by1_, bx0_:bx1_], zp_.astype(np.float32))
         sh_ = cv2.GaussianBlur(cv2.dilate(shm_, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(sf.get("reach_px", 3)) + 1,) * 2)).astype(np.float32), (0, 0), 1.5 + 0.3 * sf.get("reach_px", 3)) * ground      # "reach_px": how far past the dark the fill goes (a shadow's soft edge is wider than its dark core)
         if sh_.max() > 0:
             gm_ = np.hypot(cv2.Sobel(lb, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(lb, cv2.CV_32F, 0, 1, ksize=3)); sh_ = sh_ * np.clip(1.0 - (cv2.GaussianBlur(gm_ * (1 - np.maximum(small, cv2.dilate(shm_, np.ones((9, 9), np.uint8)).astype(np.float32))), (0, 0), 2.0) - 60.0) / 80.0, 0, 1)      # (the shadow's own soft edge is not such an edge)      # (the hard edge of a thing standing in its own shadow is kept)
@@ -791,11 +815,12 @@ def frame(j):
                 tk_ = (1 - got_) * shift_x(okl_, off_); fh_ += shift_x(hp_, off_) * tk_; got_ += tk_      # (shifted, not wrapped round: a wrap brought texture from the other end of the picture and left a seam)
             fh_ = fh_ * np.clip(got_, 0, 1); kk_ = float(K.mean()); FILL = (sh_, fh_, gl, kk_)
             if os.environ.get("DUMP_FILL"): np.savez_compressed(os.environ["DUMP_FILL"], sh=sh_, shm=shm_, c0=c0, y0r=y0r, dx=dx, dy=dy, lum=lum, small=small, got=got_, fh=fh_, okl=okl_)
-            nl_ = night.mean(2); out_ = (1.0 - np.clip(sh_ * 3.0, 0, 1)) * ground; lev_ = blur_big(nl_ * out_, 18.0) / np.maximum(blur_big(out_, 18.0), 1e-3)      # at the level of the night's ground round it, as it actually is there
+            nl_ = night.mean(2); out_ = (1.0 - np.clip(sh_ * 3.0, 0, 1)) * ground; lev_ = level_of(nl_ * out_, out_, 18.0)      # at the level of the night's ground round it, as it actually is there
             if sf.get("level_robust"):                                    # "level_robust": what is darker than that share of the level round it (a vehicle's body, a module's hull) does not count toward it.
-                out_ = out_ * np.clip((nl_ - float(sf["level_robust"]) * lev_) / np.maximum(0.1 * lev_, 1e-3), 0, 1); lev_ = blur_big(nl_ * out_, 18.0) / np.maximum(blur_big(out_, 18.0), 1e-3)      # The far rover's old shadow was filled from ground that took in its dark body, and stayed 10% under the plain (22 s)
+                out_ = out_ * np.clip((nl_ - float(sf["level_robust"]) * lev_) / np.maximum(0.1 * lev_, 1e-3), 0, 1); lev_ = level_of(nl_ * out_, out_, 18.0)      # The far rover's old shadow was filled from ground that took in its dark body, and stayed 10% under the plain (22 s)
+            if zg9_ is not None: lev_ = lev_ * zg9_
             if sf.get("colour"):                                             # "colour": the fill takes the night ground's colour round it as well as its level. Added as the same amount to every colour, it kept the old shadow's warm cast
-                cgf_ = blur_big(night * out_[..., None], 18.0) / np.maximum(blur_big(nl_ * out_, 18.0), 1e-3)[..., None]      # (NASA's shadows are warmer than the night's blue ground): a flat tan shape with hard edges beside the near rover at 3.5 to 4 s
+                cgf_ = np.stack([level_of(night[..., c_] * out_, out_, 18.0) for c_ in range(3)], 2) / np.maximum(level_of(nl_ * out_, out_, 18.0), 1e-3)[..., None]      # (NASA's shadows are warmer than the night's blue ground): a flat tan shape with hard edges beside the near rover at 3.5 to 4 s
                 night = night + ((lev_ + fh_ * kk_ * (1.0 + spec.get("night_detail", 0.0)) * deep)[..., None] * cgf_ - night) * sh_[..., None]
             else: night = night + ((lev_ + fh_ * kk_ * (1.0 + spec.get("night_detail", 0.0)) * deep - nl_) * sh_)[..., None]
             FILL = (sh_, fh_, lev_ / np.maximum(deep, 1e-3), kk_)
@@ -1215,9 +1240,19 @@ def frame(j):
         n_ = 2 * int(math.ceil(max(L_ - 1.0, 0.0) / 2.0)) + 1; o_ = np.arange(n_) - n_ // 2; k_ = np.clip(L_ / 2.0 + 0.5 - np.abs(o_), 0, 1).astype(np.float32); return k_ / k_.sum()
     if Lx_ > 1.0 or Ly_ > 1.0: fr = cv2.sepFilter2D(fr, -1, mbk_(max(Lx_, 1.0)), mbk_(max(Ly_, 1.0)), borderType=cv2.BORDER_REPLICATE)
     fr = fr.astype(np.float32)
+    if spec.get("overlay") and spec["overlay"].get("rock", {}).get("edge_halo") and RKW9[0] is not None and t > float(spec["overlay"]["rock"]["edge_halo"][3]) - 0.25:      # "edge_halo" [px, gap, margin, from s]: from then on (faded in over half a second), the plain within "px" of the rock's outline is no brighter than the plain beyond it (by "margin").
+        eh_ = spec["overlay"]["rock"]["edge_halo"]; rwh_ = cv2.warpAffine(np.ascontiguousarray(RKW9[0][0], np.float32), np.float32([[1, 0, RKW9[0][1] - xw], [0, 1, RKW9[0][2] - yw]]), (fr.shape[1], fr.shape[0]), flags=cv2.INTER_LINEAR, borderValue=0)      # The source has a light fringe there, the plain rising 10 to 12% over its last 3 to 4 px before the rock (a sharpening halo round a dark shape)
+        ins_ = (rwh_ > 0.5).astype(np.uint8); bp_, gp_ = int(eh_[0]), int(eh_[1]); el_ = lambda r_: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r_ + 1, 2 * r_ + 1))
+        d1_ = cv2.dilate(ins_, el_(bp_)) > 0; bd_ = (d1_ & (ins_ == 0)).astype(np.float32); rf_ = ((cv2.dilate(ins_, el_(bp_ + gp_)) > 0) & ~d1_).astype(np.float32)
+        if bd_.max() > 0 and rf_.max() > 0:
+            lu_ = fr.mean(2); rb_ = cv2.GaussianBlur(rf_, (0, 0), float(gp_)); rl_ = cv2.GaussianBlur(lu_ * rf_, (0, 0), float(gp_)) / np.maximum(rb_, 1e-3)
+            bw_ = cv2.GaussianBlur(bd_, (0, 0), 0.8) * np.clip(rb_ / 0.05, 0, 1) * float(np.clip((t - float(eh_[3])) / 0.5 + 0.5, 0, 1)) * np.clip((1.35 - lu_ / np.maximum(rl_, 1.0)) / 0.1, 0, 1)      # (only a fringe: what is far brighter than the plain beyond, a sunlit slope by the rock, is left alone; and only once the plain is in shadow:
+            fq_ = np.minimum(1.0, rl_ * (1.0 + float(eh_[2])) / np.maximum(lu_, 1.0))      # by day, with the plain beside the rock lit and textured, it took the light off a band along the rock's top, 0 to 1 s)
+            fr = fr * (1.0 + (fq_ - 1.0) * bw_)[..., None]
     if os.environ.get("DUMP_STAGES"): cv2.imwrite(os.environ["DUMP_STAGES"] + "_%03d_pre.png" % j, np.clip(fr, 0, 255).astype(np.uint8))
     if spec.get("overlay") and t >= spec["overlay"].get("show_from", spec["overlay"]["from_t"]) - 1e-6: fr = stand_behind(fr, t, xw, yw, i) if spec["overlay"].get("cut") else stand_in_front(fr, t, xw)
     if os.environ.get("DUMP_STAGES"): cv2.imwrite(os.environ["DUMP_STAGES"] + "_%03d_ov.png" % j, np.clip(fr, 0, 255).astype(np.uint8))
+    if SUNNEU[0] is not None: SUNNEU[0] = cv2.warpAffine(SUNNEU[0][0], np.float32([[1, 0, SUNNEU[0][1] - xw], [0, 1, SUNNEU[0][2] - yw]]), (OW, 1920), flags=cv2.INTER_LINEAR, borderValue=0)
     if SUNDISC[0] is not None: SUNOUT[0] = cv2.warpAffine(SUNDISC[0][0], np.float32([[1, 0, SUNDISC[0][1] - xw], [0, 1, SUNDISC[0][2] - yw]]), (OW, 1920), flags=cv2.INTER_LINEAR, borderValue=0)
     return finish(fr, rng_)
 OVC = None; ROCK = json.load(open(os.path.join(HERE, spec["overlay"]["rock"]["track"])))["move"] if spec.get("overlay") and spec["overlay"].get("rock") else None
@@ -1234,6 +1269,14 @@ if ROCK and spec["overlay"]["rock"].get("track_fix"):                    # "trac
         for c_ in range(6): MS_[k_, c_] = np.polyval(np.polyfit(xs_, MR_[a_:a_ + wf_, c_], 2), 0.0)
     ROCK = {str(k_): MS_[k_].reshape(2, 3).tolist() for k_ in range(nR_)}
 K3_ = np.array([0.114, 0.587, 0.299], np.float32)                         # brightness of a BGR pixel
+def rock_base_ramp(i, xw, yw, raise_px, W, size):
+    """0 on the straight run of the rock's outline below its traced line (see rock_mask), rising to 1 over W px inside it; 1 everywhere else"""
+    c_ = np.array(spec["overlay"]["rock"]["crest"], float); q_ = np.c_[c_[:2], np.ones(2)] @ rockM(i).T - [xw, yw + raise_px]
+    u_ = q_[0] - q_[1]; u_ = u_ / max(float(np.hypot(u_[0], u_[1])), 1e-6); n_ = np.array([-u_[1], u_[0]]); n_ = n_ if n_[1] > 0 else -n_      # (straight below the first traced point lies inside)
+    yy_, xx_ = np.mgrid[0:size[0], 0:size[1]].astype(np.float32); px_, py_ = xx_ - float(q_[0][0]), yy_ - float(q_[0][1])
+    s_ = px_ * float(u_[0]) + py_ * float(u_[1]); d_ = px_ * float(n_[0]) + py_ * float(n_[1]); on_ = np.clip(s_ / 30.0, 0, 1)
+    return (np.clip(d_ / W, 0, 1) * on_ + (1.0 - on_)).astype(np.float32)
+
 def rock_mask(i, xw, yw, raise_px, soft, size):
     """the foreground rock in a picture whose top-left corner is (xw, yw) of the wide one: everything under its traced top line, lifted by raise_px"""
     c_ = np.array(spec["overlay"]["rock"]["crest"], float)
@@ -1760,7 +1803,9 @@ def finish(fr, rng_):
     lum_ = fr.mean(2, keepdims=True); gr = rng_.normal(0, 1.0, (1920, OW, 1)).astype(np.float32)      # grain: mostly brightness, a little colour, a little stronger in the dark
     fr = fr + gr * fp.get("grain", 1.8) * (1.15 - 0.55 * lum_ / 255.0) + rng_.normal(0, 1.0, (1920, OW, 3)).astype(np.float32) * fp.get("grain", 1.8) * 0.28
     if SUNOUT[0] is not None:                                              # "core_white" (sky_clean): the Sun's core is as white as the picture goes, whatever the lens and film did round it. A sensor is filled there many times over;
-        wc_ = SUNOUT[0] * np.clip((fr.mean(2) - 215.0) / 20.0, 0, 1); fr = fr + (255.0 - fr) * wc_[..., None]      # the fall-off toward the corners and the red glow left it 241, 243, 253 at the first sunset (the Sun near the top) and near white at the second
+        wc_ = SUNOUT[0] * np.clip((fr.mean(2) - 215.0) / 20.0, 0, 1); fr = fr + (255.0 - fr) * wc_[..., None]
+    if isinstance(SUNNEU[0], np.ndarray):                                # "disc_neutral" (sky_clean): out to its edge the disc is as neutral as its core. The film's red glow left a faint pink ring at its edge (red 5 to 6 over green and blue, 26 to 28 px out)
+        mx_ = fr.max(2, keepdims=True); wn_ = SUNNEU[0] * np.clip((mx_[..., 0] - 200.0) / 20.0, 0, 1); fr = fr + (mx_ - fr) * wn_[..., None]      # the fall-off toward the corners and the red glow left it 241, 243, 253 at the first sunset (the Sun near the top) and near white at the second
     return np.clip(np.round(fr), 0, 255).astype(np.uint8)      # (rounded: cut down to whole levels, every pixel lost half a level on average)
 total = spec.get("frames", n - START); ON = [[] for _ in L]; OWd = OW if PATH else W
 PART = [int(v) for v in os.environ["PART"].split(",")] if os.environ.get("PART") else [0, total]      # PART=a,b renders output frames a to b-1 only, so a long take can be made by several runs side by side and joined

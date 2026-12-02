@@ -1951,6 +1951,7 @@
     "file": "earth_night_dg_f.npy",
     "limb_fill": 5.0,
     "limb_mirror": true,
+    "limb_squeeze": 10.0,
     "at": [
      825.2,
      236.2
@@ -2731,6 +2732,8 @@
    "in_sun_rim": 26,
    "crest_rough": 3.0,
    "by_disc": true,
+   "base_ramp": [160.0, 16.0],
+   "edge_halo": [9, 10, 0.0, 21.0],
    "lit_fade": [40.0, 10.0],
    "face_extend": {"reach": 80, "dark": 0.5, "join": 31, "ridge": 40.0, "lit": 120.0},
    "in_sun_ref": true,
@@ -2840,7 +2843,7 @@
    "floor": 1.0,
    "focus_px": 6.0,
    "edge_full": 4,
-   "tint_fill": true, "rock_weight": true,
+   "tint_fill": true, "rock_weight": true, "rock_close": 15,
    "rim_px": [
     10,
     65.0
@@ -3131,6 +3134,7 @@
   },
   "disc": 28.0,
   "core_white": true,
+  "disc_neutral": true,
   "core_squeeze": 1.8,
   "bloom_w": 1.2,
   "bloom_amp": 100.0
@@ -3348,7 +3352,9 @@
   "zones": [
    {
     "poly": [[2423, 1327], [2533, 1327], [2541, 1341], [2527, 1357], [2421, 1357]],
-    "rel": 0.6
+    "rel": 0.75,
+    "reach": 4,
+    "gain": 1.04
    },
    {
     "poly": [
@@ -4483,5 +4489,6 @@
   "ground_steady": 8,
   "vp_steady": 2.0,
  "sky_off_terrain": true,
- "figure_turn": 0.6
+ "figure_turn": 0.6,
+ "level_support": {"min": 0.15, "sigmas": [72.0, 200.0]}
 }
