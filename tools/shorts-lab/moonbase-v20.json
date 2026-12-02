@@ -295,7 +295,7 @@
  "maxrate": null,
  "sws": "accurate_rnd+full_chroma_int",
  "bt709": true,
- "grade": "lutrgb=b='clip(val+6*exp(-pow((val-200)/35,2)),0,255)'",
+ "grade": "format=gbrp,geq=r='r(X,Y)':g='g(X,Y)':b='min(b(X,Y)+6*exp(-pow((b(X,Y)-200)/35,2)),max(b(X,Y),g(X,Y)))'",
  "sub_gap": 0.0,
  "subs": {
   "font": "Inter Display Medium",
