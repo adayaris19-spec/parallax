@@ -15,8 +15,8 @@ cuts = plan["cuts"]; N = cuts[-1]; total = N / FPS                      # cuts: 
 parts = []; a = 0
 for k, (shot, b) in enumerate(zip(plan["shots"], cuts)):
     p = f"{W}/p{k}.mp4"; n = b - a
-    run("ffmpeg", "-v", "error", "-y", "-i", f"{CL}/{shot['clip']}.mp4", "-vf", f"trim=start_frame={shot.get('from', 0)}:end_frame={shot.get('from', 0) + n},setpts=PTS-STARTPTS", "-an", "-c:v", "libx264", "-crf", "10", "-preset", "fast", "-bf", "0",
-        "-g", str(max(n, 1)), "-x264-params", "scenecut=0", "-pix_fmt", "yuv420p", "-r", str(FPS), p)      # one keyframe per shot: x264's default one every 250 frames held the night sky's grain 7 to 12% softer for that frame (10.42 and 20.83 s), and the final kept it
+    run("ffmpeg", "-v", "error", "-y", "-i", f"{CL}/{shot['clip']}.mp4", "-vf", f"trim=start_frame={shot.get('from', 0)}:end_frame={shot.get('from', 0) + n},setpts=PTS-STARTPTS", "-an", "-c:v", "libx264", *(["-qp", "0"] if plan.get("picture_lossless") else ["-crf", "10"]), "-preset", "fast", "-bf", "0",
+        "-g", str(max(n, 1)), "-x264-params", "scenecut=0", "-pix_fmt", "yuv420p", "-r", str(FPS), p)      # one keyframe per shot: x264's default one every 250 frames held the night sky's grain 7 to 12% softer for that frame (10.42 and 20.83 s), and the final kept it. "picture_lossless": the joined picture without loss (the final is then the one lossy step)
     parts.append(p); a = b
 open(f"{W}/list.txt", "w").write("".join(f"file '{p}'\n" for p in parts))
 run("ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", f"{W}/list.txt", "-c", "copy", f"{W}/picture.mp4")

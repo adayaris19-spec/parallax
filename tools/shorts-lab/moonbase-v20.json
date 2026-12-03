@@ -291,7 +291,8 @@
  "duck": 0.36,
  "music_lufs": -25.0,
  "lufs": -15.0,
- "crf": 20,
+ "crf": 19,
+ "picture_lossless": true,
  "maxrate": null,
  "sws": "accurate_rnd+full_chroma_int",
  "bt709": true,
@@ -312,6 +313,6 @@
  "fade_out": 0.4,
  "tune": "grain",
  "gop": 600,
- "x264": "aq-mode=3:bframes=0:ipratio=1.3:scenecut=0:mbtree=0:qcomp=0.8:zones=62,94,b=1.18/496,516,b=1.3",
+ "x264": "aq-mode=1:bframes=0:ipratio=1.0:scenecut=0:mbtree=0:qcomp=1.0",
  "sub_bridge": 0.3
 }

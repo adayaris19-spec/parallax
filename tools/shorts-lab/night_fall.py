@@ -1042,8 +1042,9 @@ def frame(j):
                 esm_ = np.clip(m, 0, 1) ** float(spec["earth_shadows"].get("sun_power", 1.0)) if spec["earth_shadows"].get("sun_power") else 1.0      # ("sun_power": the night's picture is mixed in as the sunlight goes; the Earth's light is a ten-thousandth of the Sun's, so its shadows go as soon as any sunlight lands.
                 if spec["earth_shadows"].get("exposure"):                     # "exposure" {day, power}: the Earth's shadows show only in the night's exposure (the stars' level, "star_level", from its daytime value "day" up to 1, to "power").
                     ex7_ = spec["earth_shadows"]["exposure"]; esm_ = esm_ * float(np.clip((key("star_level", t) - float(ex7_.get("day", 0.35))) / (1.0 - float(ex7_.get("day", 0.35))), 0, 1)) ** float(ex7_.get("power", 2.0))      # While any terrain in view is sunlit the frame is exposed for it, and the shaded plain's light is mostly sunlight sent on by that terrain, which casts no Earth shadows: the crescent Earth's light is about a hundred-thousandth of sunlight (they showed at night strength at 3 to 6.5 s and 21 to 25 s)
-                es9_ = (1.0 - float(spec["earth_shadows"].get("strength", 0.45)) * EARTHW[0] * esm_ * ground * (1.0 - np.clip(ob_, 0, 1))).astype(np.float32); night = night * es9_[..., None]; ESF[0] = es9_ if ESF[0] is None else ESF[0] * es9_
-                esw9_ = (EARTHW[0] * esm_ * ground * (1.0 - np.clip(ob_, 0, 1))).astype(np.float32)      # (where they lie, for the dark fill below)      # Faded only with that mix, they showed at a fifth on ground the rising Sun already lit, 16.0 s)
+                obx_ = 0.0 if spec["earth_shadows"].get("others_on_objects") else np.clip(ob_, 0, 1)      # ("others_on_objects": a thing standing in another's shadow is in it too; the map keeps each one's own shadow off it)
+                es9_ = (1.0 - float(spec["earth_shadows"].get("strength", 0.45)) * EARTHW[0] * esm_ * ground * (1.0 - obx_)).astype(np.float32); night = night * es9_[..., None]; ESF[0] = es9_ if ESF[0] is None else ESF[0] * es9_
+                esw9_ = (EARTHW[0] * esm_ * ground * (1.0 - obx_)).astype(np.float32)      # (where they lie, for the dark fill below)      # Faded only with that mix, they showed at a fifth on ground the rising Sun already lit, 16.0 s)
             if spec.get("earth_shadows") and spec["earth_shadows"].get("ridge") and FRONT and FRONT.get("camera_height"):      # the ridge hides the Earth from the plain near its foot (the crest under the Earth stands about as high as under the Sun): from a bit of ground d camera heights out the crest stands at atan(Hc / (D - d)), and the part of the Earth's disc below that is hidden
                 df_, D_, Hc_, ppd_, yf_, yh_, yt_ = cam_model(); eE_ = (float(SUNG[1]) - float(spec["discs"][0][1])) / ppd_; rE_ = 0.5 * float(spec["earth_shadows"].get("disc_deg", 1.9))
                 dp_ = 1.0 / np.tan(np.radians(np.maximum((yy - (float(SUNG[1]) + dy)) / ppd_, 0.05))); ecr_ = np.degrees(np.arctan(Hc_ / np.maximum(D_ - dp_, 1e-3))); ecr_ = np.where(dp_ < D_, ecr_, 90.0)
@@ -1673,7 +1674,7 @@ def earth_shadows():
     ee_ = (vy_ - ey_) / spec["stars"].get("px_per_deg", 105.0); te_ = math.tan(math.radians(ee_)); hd_ = 0.5 * float(es.get("disc_deg", 1.9))
     klo_ = te_ / math.tan(math.radians(ee_ + hd_)); khi_ = te_ / math.tan(math.radians(max(ee_ - hd_, 0.05)))      # full shadow to klo of the length, none past khi
     PE_ = int(es.get("pad", 0)); acc_ = np.zeros((H + 2 * PE_, W + 2 * PE_), np.float32); us_ = np.linspace(0.0, khi_, int(es.get("steps", 64)))      # ("steps": far out the stamps along a long shadow were too far apart and left it striped)      # ("pad": the map reaches that far past the reference frame's edges; it stopped at them, and where a frame shows ground past them a long shadow ended in a straight line)
-    stamps_ = []                                                            # (each stamp drawn over the last, a short module's faint tip drawn after a tall one's full shadow lightened it there: smoky pale blotches in the main cluster's shadow, 7.5 to 10.5 s. Drawn palest first, each pixel keeps the darkest that covers it)
+    OWN_ = [-1]; stamps_ = []                                                            # (each stamp drawn over the last, a short module's faint tip drawn after a tall one's full shadow lightened it there: smoky pale blotches in the main cluster's shadow, 7.5 to 10.5 s. Drawn palest first, each pixel keeps the darkest that covers it)
     def cast_(fx_, fy_, hb_, ht_, w_):                                       # an upright piece at foot (fx, fy) from height hb to ht (px on the picture), half width w
         rF_ = math.hypot(fx_ - vx_, fy_ - vy_); 
         if rF_ < 1.0 or fy_ <= vy_: return
@@ -1685,20 +1686,34 @@ def earth_shadows():
             rr_ = 1.0 / iv_; cov_ = float(np.clip((khi_ - u_) / (khi_ - klo_), 0, 1)) * (float(np.clip((u_ - qb_ * klo_) / max(qb_ * (khi_ - klo_), 1e-6), 0, 1)) if qb_ > 0 else 1.0)
             if cov_ <= 0: continue
             px_, py_ = vx_ + ux_ * rr_, vy_ + uy_ * rr_; ww_ = max(w_ * rr_ / rF_, 0.6)
-            if -PE_ <= px_ < W + PE_ and -PE_ <= py_ < H + PE_: stamps_.append((float(cov_), int(round(px_)) + PE_, int(round(py_)) + PE_, int(math.ceil(ww_))))      # (stamped as the max: one thing's shadow is no darker where its own pieces overlap)
+            if -PE_ <= px_ < W + PE_ and -PE_ <= py_ < H + PE_: stamps_.append((float(cov_), int(round(px_)) + PE_, int(round(py_)) + PE_, int(math.ceil(ww_)), OWN_[0]))      # (stamped as the max: one thing's shadow is no darker where its own pieces overlap)
     hk_ = es.get("height_k", {})                                            # "height_k" {object: k}: that object's height is at most k times its foot's depth under the horizon (on flat ground a thing's height on the picture is its height over the camera's, times that depth).
     for k_, poly_ in enumerate(spec["long_shadows"].get("objects", [])):    # The base's middle cluster is traced as one outline over three rows of modules: its outline stood 0.33 of the depth tall where each module is 0.12 to 0.13, and its shadows ran 2.5 to 4 times too far
         pm_ = np.zeros((H, W), np.uint8); cv2.fillPoly(pm_, [np.round(np.array(poly_, np.float32)).astype(np.int32)], 1); cols_ = np.nonzero(pm_.any(0))[0]
         for x_ in cols_[::2]:
             ys_ = np.nonzero(pm_[:, x_])[0]; ht_ = float(ys_.max() - ys_.min())
             if str(k_) in hk_: ht_ = min(ht_, float(hk_[str(k_)]) * max(float(ys_.max()) - vy_, 0.0))
-            cast_(float(x_), float(ys_.max()), 0.0, ht_, 1.5)
+            OWN_[0] = k_; cast_(float(x_), float(ys_.max()), 0.0, ht_, 1.5)
+    OWN_[0] = -1
     for cs0_ in spec["long_shadows"].get("casters", []):
         fx_, fy_ = cs0_[:2]
         if len(cs0_) > 4 and cs0_[4] is not None: cast_(float(fx_), float(fy_), float(fy_ - cs0_[8]) if len(cs0_) > 8 else 0.0, float(fy_ - cs0_[4]), float(cs0_[5]))
-    for cv_, px_, py_, ww_ in sorted(stamps_): cv2.circle(acc_, (px_, py_), ww_, cv_, -1)
+    for cv_, px_, py_, ww_, _ in sorted(stamps_): cv2.circle(acc_, (px_, py_), ww_, cv_, -1)
     sg_ = es.get("soft_px", [6.0, 18.0]); acc_ = 0.5 * cv2.GaussianBlur(acc_, (0, 0), sg_[0]) + 0.5 * cv2.GaussianBlur(acc_, (0, 0), sg_[1])      # (its sides as soft as the Earth's disc makes them: tens of px out on the plain)
-    ESH[0] = (np.clip(acc_, 0, 1) * (1.0 - np.pad(cv2.dilate(ls_objects(), np.ones((5, 5), np.uint8)).astype(np.float32), PE_))).astype(np.float32); return ESH[0]
+    ESH[0] = (np.clip(acc_, 0, 1) * (1.0 - np.pad(cv2.dilate(ls_objects(), np.ones((5, 5), np.uint8)).astype(np.float32), PE_))).astype(np.float32)
+    if es.get("others_on_objects"):                                         # "others_on_objects": a traced thing is kept out of its own shadow only; the others' shadows fall on it and on the ground its outline takes in.
+        mg_ = int(3 * max(sg_)) + 2                                         # Kept out of every shadow, a rover standing in a module's Earth shadow showed a pale box, its outline's shape, round it all night (15 levels over the ground beside it)
+        for k_, poly_ in enumerate(spec["long_shadows"].get("objects", [])):
+            mk_ = np.zeros((H, W), np.uint8); cv2.fillPoly(mk_, [np.round(np.array(poly_, np.float32) * 8).astype(np.int32)], 1, lineType=cv2.LINE_8, shift=3); mk_ = cv2.dilate(mk_, np.ones((5, 5), np.uint8))
+            ys_, xs_ = np.nonzero(mk_)
+            if not len(ys_): continue
+            ya_, yb_, xa_, xb_ = ys_.min() + PE_ - mg_, ys_.max() + PE_ + mg_ + 1, xs_.min() + PE_ - mg_, xs_.max() + PE_ + mg_ + 1; ac2_ = np.zeros((yb_ - ya_, xb_ - xa_), np.float32)
+            for cv_, px_, py_, ww_, ow_ in sorted(stamps_):
+                if ow_ != k_ and xa_ - ww_ <= px_ < xb_ + ww_ and ya_ - ww_ <= py_ < yb_ + ww_: cv2.circle(ac2_, (px_ - xa_, py_ - ya_), ww_, cv_, -1)
+            ac2_ = 0.5 * cv2.GaussianBlur(ac2_, (0, 0), sg_[0]) + 0.5 * cv2.GaussianBlur(ac2_, (0, 0), sg_[1]);
+            sub_ = ESH[0][ya_:yb_, xa_:xb_]; mm_ = np.pad(mk_, PE_)[ya_:yb_, xa_:xb_] > 0
+            sub_[mm_] = np.maximum(sub_[mm_], np.clip(ac2_[mm_], 0, 1)); print("earth shadows: object %d takes the others' shadows, %.2f on average over it" % (k_, float(np.clip(ac2_[mm_], 0, 1).mean())), flush=True)
+    return ESH[0]
 VMOV = [None]
 def vehicle_moves(cx, cy):
     """"vehicle_track" {objects, pad, reach}: NASA's near rover drives (25 px across the ground beside it from the first source frame to the reference frame, then still); its shadow,
@@ -2053,7 +2068,7 @@ if stills:
     for j in stills: cv2.imwrite(f"{os.path.splitext(out)[0]}_{j:03d}.png", frame(j))
     print("wrote stills", stills)
 else:
-    ff = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OWd}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "8", "-preset", "fast", "-bf", "0", "-sws_flags", "accurate_rnd+full_chroma_int", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)      # (no B-frames: their lower quality made the grain's sharpness pulse every 4th frame, about 6%; rounded accurately: the default conversion from the raw frames took 2.2, 1.3 and 2.5 levels off blue, green and red, and dark blue-grey came out olive)
+    ff = subprocess.Popen(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OWd}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-qp", "0", "-preset", "fast", "-bf", "0", "-sws_flags", "accurate_rnd+full_chroma_int", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)      # (without loss: at "-crf" 8 each chunk's first frame, a keyframe, kept 3% more fine detail than the rest and the frames after it lost it by degrees, a soft-then-sharp pair every 50 frames, 4 to 5%; no B-frames: their lower quality made the grain's sharpness pulse every 4th frame, about 6%; rounded accurately: the default conversion from the raw frames took 2.2, 1.3 and 2.5 levels off blue, green and red, and dark blue-grey came out olive)
     for j in range(PART[0], PART[1]):
         ff.stdin.write(frame(j).tobytes())
         if j % 20 == 0: print("frame", j, flush=True)

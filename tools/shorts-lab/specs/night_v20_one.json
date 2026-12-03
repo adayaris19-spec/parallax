@@ -4451,7 +4451,7 @@
   0.25,
   400
  ],
- "earth_shadows": {
+ "earth_shadows": {"others_on_objects": true, 
   "strength": 0.45,
   "lamps_through": true,
   "disc_deg": 1.9,
