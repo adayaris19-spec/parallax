@@ -277,6 +277,12 @@ def level_of(num_, w_, sig_):
 def blur_big(a, sig):                                                     # a wide blur done on a quarter-size copy: same result to the eye, a fraction of the time
     h_, w_ = a.shape[:2]; return cv2.resize(cv2.GaussianBlur(cv2.resize(a, (max(w_ // 4, 1), max(h_ // 4, 1)), interpolation=cv2.INTER_AREA), (0, 0), sig / 4.0), (w_, h_), interpolation=cv2.INTER_LINEAR)
 
+def near_edge(l, en, reach):
+    """0 to 1: how near a hard edge each pixel is. en [from, full]: the brightness spanning this much over 5 by 5 px is an edge; the weight reaches "reach" px out from it, softly"""
+    l9_ = l.astype(np.float32); rg9_ = cv2.dilate(l9_, np.ones((5, 5), np.uint8)) - cv2.erode(l9_, np.ones((5, 5), np.uint8))
+    w9_ = np.clip((rg9_ - float(en[0])) / (float(en[1]) - float(en[0])), 0, 1); r9_ = max(int(round(reach)), 1)
+    return cv2.GaussianBlur(cv2.dilate(w9_, np.ones((2 * r9_ + 1, 2 * r9_ + 1), np.uint8)), (0, 0), r9_ / 2.0)
+
 def clarity(a, cl):
     """what to add to a picture to draw its own fine detail more firmly: "bands" of [size in px, strength], each band's detail held under "limit" levels.
     Worked on brightness only and added to all three colours alike: done colour by colour it would also draw out the thin coloured rims a lens leaves on hard edges."""
@@ -286,6 +292,9 @@ def clarity(a, cl):
         if ek_ and sg_ < 5: bs_ = cv2.bilateralFilter(l_.astype(np.float32), 0, float(ek_), float(sg_))      # over the plain (the limit holds each size's detail, but three sizes added up), and the near rock its light fringe at night
         elif ek_: q_ = cv2.resize(l_.astype(np.float32), (max(l_.shape[1] // 4, 1), max(l_.shape[0] // 4, 1)), interpolation=cv2.INTER_AREA); bs_ = cv2.resize(cv2.bilateralFilter(q_, 0, float(ek_), sg_ / 4.0), (l_.shape[1], l_.shape[0]), interpolation=cv2.INTER_LINEAR)
         else: bs_ = cv2.GaussianBlur(l_, (0, 0), sg_) if sg_ < 5 else blur_big(l_, sg_)
+        if ek_ and cl.get("edge_near"):                                     # "edge_near" [from, full, reach]: the edge-keeping base only near a hard edge (out to reach x the size); on open ground the plain blur as before.
+            en_ = cl["edge_near"]; bg9_ = cv2.GaussianBlur(l_, (0, 0), sg_) if sg_ < 5 else blur_big(l_, sg_)      # Everywhere, it measured the plain's small stones and grain against a base that follows them a little,
+            bs_ = bg9_ + (bs_ - bg9_) * near_edge(l_, en_, float(en_[2]) * sg_ + 1.0)      # and their relief came out 3 to 6% weaker than before (0.5 to 2.5 s)
         dt9_ = l_ - bs_
         if ek_: dg9_ = l_ - (cv2.GaussianBlur(l_, (0, 0), sg_) if sg_ < 5 else blur_big(l_, sg_)); dt9_ = np.where(dg9_ < 0, dg9_, dt9_)      # (only what is lighter than its surroundings is measured against the edge-keeping base: a dark speck on the plain
         add_ += am_ * lim_ * np.tanh(dt9_ / lim_)                           # is darkened as before, measured against the edge-keeping base it kept none of it and the plain's small stones went soft)
@@ -681,7 +690,9 @@ def frame(j):
     if spec.get("highlight"):                                               # the brightest sunlit ground is brought down a little (above "from", by "slope"): its texture was close to white, where nothing can be seen, and the Sun has to be the brightest thing in the picture
         hl = spec["highlight"]; l_ = (o @ np.array([0.114, 0.587, 0.299], np.float32)).astype(np.float32)
         if hl.get("edge_keep"):                                             # "edge_keep" (levels): the broad brightness leaves out what differs by much more than this (an edge-keeping blur).
-            l_ = cv2.bilateralFilter(l_, 0, float(hl["edge_keep"]), float(hl.get("base_px", 6.0)))      # Read through a plain blur, a dark thing
+            lb9_ = cv2.bilateralFilter(l_, 0, float(hl["edge_keep"]), float(hl.get("base_px", 6.0)))      # Read through a plain blur, a dark thing
+            if hl.get("edge_near"): lg9_ = cv2.GaussianBlur(l_, (0, 0), hl.get("base_px", 6.0)); lb9_ = lg9_ + (lb9_ - lg9_) * near_edge(l_, hl["edge_near"], float(hl["edge_near"][2]))      # ("edge_near" [from, full, px]: only near a hard edge; on open ground the plain blur, which keeps the ground's texture as before)
+            l_ = lb9_
         else: l_ = cv2.GaussianBlur(l_, (0, 0), hl.get("base_px", 6.0))      # pulled it down beside itself, and the plain there was brought down less: a light outline round every mast panel, rock and rover in the sun (15 to 20 levels, 0 to 2.6 s and 16.5 to 20.5 s)
         o = o - (np.clip(l_ - hl["from"], 0, None) * (1 - hl["slope"]) * ground)[..., None]      # taken off the broad brightness only, as the same amount from all three colours: the fine detail on top keeps its full strength
     if spec.get("chroma_soft", 0) > 0:                                      # the Moon's ground is grey: colour that changes from one pixel to the next on it is the source's lens effect (yellow and purple rims on every small ridge, strongest toward the corners).
@@ -1894,7 +1905,10 @@ def finish(fr, rng_):
         else: fr = fr + hv_ * hc_      # film: a strong light spreads a faint red glow round itself inside the film
     if fp.get("sharpen", 0) > 0:
         fr0_ = fr; sh9_ = (fr - cv2.GaussianBlur(fr, (0, 0), 1.1)) * fp["sharpen"]
-        if fp.get("sharpen_limit"): sh9_ = float(fp["sharpen_limit"]) * np.tanh(sh9_ / float(fp["sharpen_limit"]))      # "sharpen_limit" (levels): fine detail is drawn firmer by up to this; at a hard edge (a mast's panel on the sunlit plain) it drew a light line 1 px wide, 10 levels over the plain
+        if fp.get("sharpen_limit"):
+            lm9_ = float(fp["sharpen_limit"]) * np.tanh(sh9_ / float(fp["sharpen_limit"]))
+            if fp.get("sharpen_near"): lm9_ = sh9_ + (lm9_ - sh9_) * near_edge(fr @ np.array([0.114, 0.587, 0.299], np.float32), fp["sharpen_near"], float(fp["sharpen_near"][2]))[..., None]      # ("sharpen_near" [from, full, px]: the limit only near a hard edge; the open ground's grain is sharpened as before)
+            sh9_ = lm9_      # "sharpen_limit" (levels): fine detail is drawn firmer by up to this; at a hard edge (a mast's panel on the sunlit plain) it drew a light line 1 px wide, 10 levels over the plain
         fr = fr + sh9_      # and fine edges are drawn a little more firmly
         if fp.get("halo_floor"): fr = np.maximum(fr, cv2.erode(fr0_, np.ones((3, 3), np.uint8)) * float(fp["halo_floor"]))      # (but not into a dark halo: no pixel goes more than this far under the darkest of its neighbours)
     if EHS[0] is not None: fr = edge_halo_fix(fr, *EHS[0])                 # (overlay.rock.edge_halo "after_sharpen")

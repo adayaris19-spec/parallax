@@ -2567,6 +2567,7 @@
   "soften": 0.0,
   "sharpen": 0.25,
   "sharpen_limit": 4.0,
+  "sharpen_near": [50.0, 80.0, 2.0],
   "halation": 0.22,
   "vignette": 0.12,
   "grain": 1.1,
@@ -2892,6 +2893,7 @@
  "night_detail": 1.0,
  "clarity": {
   "edge_keep": 40.0,
+  "edge_near": [50.0, 80.0, 1.5],
   "edge_range": [50.0, 80.0],
   "bands": [
    [
@@ -3138,6 +3140,7 @@
  "night_detail_limit": 14.0,
  "highlight": {
   "edge_keep": 40.0,
+  "edge_near": [50.0, 80.0, 8.0],
   "from": 190,
   "slope": 0.72
  },
