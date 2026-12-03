@@ -102,8 +102,9 @@ def src(i, ya, yb, xa, xb):
     if spec.get("repair_flow") and 0 < i < n - 1 and "turn_flow" in globals():      # "repair_flow": the broken frame is made from both its neighbours, each moved half way along the measured motion between them, pixel by pixel.
         pa, pb, qa, qb = max(ya - 6, 0), min(yb + 6, H), max(xa - 6, 0), min(xb + 6, W); fl_ = np.asarray(turn_flow(i - 1, i + 1)[pa:pb, qa:qb], np.float32)      # Taken from the frame before alone, moved as the base's lamps move, the ridge's lower rows stood 0.5 to 0.7 px off for that one frame
         gy_, gx_ = np.mgrid[pa:pb, qa:qb].astype(np.float32)      # (a twitch of the ridge at 9.38 and 18.12 s), and the frame before's own small wobble was carried into it
-        a_ = cv2.remap(np.ascontiguousarray(F[i - 1]), gx_ - 0.5 * fl_[..., 0], gy_ - 0.5 * fl_[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
-        b_ = cv2.remap(np.ascontiguousarray(F[i + 1]), gx_ + 0.5 * fl_[..., 0], gy_ + 0.5 * fl_[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
+        rfi_ = cv2.INTER_LANCZOS4 if spec.get("repair_interp") == "lanczos4" else cv2.INTER_CUBIC      # "repair_interp": the neighbours read with Lanczos: with cubic, half a pixel off, the crest's thin lines lost a fifth of their fine detail in the rebuilt frame
+        a_ = cv2.remap(np.ascontiguousarray(F[i - 1]), gx_ - 0.5 * fl_[..., 0], gy_ - 0.5 * fl_[..., 1], rfi_, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
+        b_ = cv2.remap(np.ascontiguousarray(F[i + 1]), gx_ + 0.5 * fl_[..., 0], gy_ + 0.5 * fl_[..., 1], rfi_, borderMode=cv2.BORDER_REPLICATE).astype(np.float32)
         far_ = (0.5 * (a_ + b_))[ya - pa:ya - pa + (yb - ya), xa - qa:xa - qa + (xb - xa)]
         w_ = np.clip((RROWS[1] - np.arange(ya, yb, dtype=np.float32)) / (RROWS[1] - RROWS[0]), 0, 1)[:, None, None]; out_ = far_ * w_ + own * (1 - w_)
         if spec.get("repair_near"):                                         # "repair_near" [from level, dim]: below those rows only what the break dimmed is taken from its neighbours: where they make a pixel brighter than "from" and the frame has it
@@ -568,7 +569,7 @@ def lander_sprite(tilt_deg, side, px=26, lit_part=0.5, flame=0.0):
     for fx in (-1, 1): cv2.circle(im, tuple(P([(13 + fx * 2.9, 16.0)])[0]), int(0.45 * q), (225, 240, 252), -1, cv2.LINE_AA)      # two landing lights under the body
     M = cv2.getRotationMatrix2D((13 * q, 16.5 * q), tilt_deg, 1.0); im = cv2.warpAffine(im, M, (n_, n_), flags=cv2.INTER_LINEAR); al = cv2.warpAffine(al, M, (n_, n_), flags=cv2.INTER_LINEAR)
     return cv2.resize(im, (px, px), interpolation=cv2.INTER_AREA), cv2.resize(al, (px, px), interpolation=cv2.INTER_AREA)
-def person_sprite(step, face, side, lean=0.0, kneel=0.0):
+def person_sprite(step, face, side, lean=0.0, kneel=0.0, hi=False):
     """someone in a pressure suit seen from far off: helmet and visor, a backpack, arms, legs in mid-stride; lit from one side. Returns colour and cover, 16 x 24 px (the figure is 20 px tall).
     Proportions are those measured on a photograph of a suited astronaut standing on the Moon (NASA AS11-40-5903): helmet 0.22 of the body's height, each leg 0.13, shoulders with arms about 0.4 seen from the side.
     lean: degrees the body is bent forward at the hips, arms reaching down (someone working at something on the ground). kneel: 0 standing to 1 down on the knees."""
@@ -587,7 +588,21 @@ def person_sprite(step, face, side, lean=0.0, kneel=0.0):
     hc_ = B((8, 3.9)); cv2.circle(im, tuple(P([hc_])[0]), int(2.35 * q), suit, -1, cv2.LINE_AA); cv2.circle(al, tuple(P([hc_])[0]), int(2.35 * q), 1.0, -1, cv2.LINE_AA)      # helmet
     cv2.ellipse(im, tuple(P([B((8 + face * 1.0, 4.1))])[0]), (int(1.45 * q), int(1.35 * q)), 0, 0, 360, (38, 74, 112), -1, cv2.LINE_AA)                                 # gold visor, turned the way they walk
     ramp = np.clip(0.5 + side * (np.arange(wq, dtype=np.float32) / q - 8.0) / 5.0, 0, 1)[None, :, None]; im = im * (0.55 + 0.45 * ramp) * np.where(ramp > 0.5, 1.0, np.array([1.06, 1.0, 0.94], np.float32))      # the side away from the Sun is dimmer and a little blue
+    if hi: return im, al                                                    # (hi: the drawing itself, 8 times the size)
     return cv2.resize(im, (16, 24), interpolation=cv2.INTER_AREA), cv2.resize(al, (16, 24), interpolation=cv2.INTER_AREA)
+def figure_place(step, face, side, lean_, kneel_, zs, px_, py_, bw_, bh_):
+    """"figure_ss" [times]: a figure placed from its 8-times drawing, drawn at that many times the picture's size and averaged over each pixel's area, so it looks the same wherever it falls
+    between pixels. Its 16 x 24 px sprite placed by reading between pixels (warpAffine takes INTER_AREA as linear) was crisp where it fell on whole pixels and soft or doubled between: a walker
+    a third of a pixel a frame was sharp every third frame (9.25 to 9.9 s). Over a pixel's phase its fine detail now varies 4% (it varied 11%), as crisp as at its best before"""
+    im8_, al8_ = person_sprite(step, face, side, lean_, kneel_, hi=True); ss_, q_ = int(spec["figure_ss"]), 8.0
+    x0_ = max(int(math.floor(px_ - 8.0 * zs)) - 2, 0); x1_ = min(int(math.ceil(px_ + 8.0 * zs)) + 3, bw_); y0_ = max(int(math.floor(py_ - 21.9 * zs)) - 2, 0); y1_ = min(int(math.ceil(py_ + 2.1 * zs)) + 3, bh_)
+    pc_ = np.zeros((bh_, bw_, 3), np.float32); pa_ = np.zeros((bh_, bw_), np.float32)
+    if x1_ <= x0_ or y1_ <= y0_: return pc_, pa_
+    sc_ = zs * ss_ / q_; of_ = (ss_ - 1) / 2.0 + ss_ * zs * (0.5 / q_ - 0.5)      # (pixel centres: the 8-times drawing's at (k + 0.5) / 8 - 0.5 of the sprite's, the picture's at (k + 0.5) * times - 0.5 of the fine grid's)
+    M_ = np.float32([[sc_, 0, ss_ * (px_ - x0_ - 8.0 * zs) + of_], [0, sc_, ss_ * (py_ - y0_ - 21.9 * zs) + of_]]); dw_, dh_ = (x1_ - x0_) * ss_, (y1_ - y0_) * ss_
+    pc_[y0_:y1_, x0_:x1_] = cv2.resize(cv2.warpAffine(im8_, M_, (dw_, dh_), flags=cv2.INTER_LINEAR), (x1_ - x0_, y1_ - y0_), interpolation=cv2.INTER_AREA)
+    pa_[y0_:y1_, x0_:x1_] = cv2.resize(cv2.warpAffine(al8_, M_, (dw_, dh_), flags=cv2.INTER_LINEAR), (x1_ - x0_, y1_ - y0_), interpolation=cv2.INTER_AREA)
+    return pc_, pa_
 SUNG = spec.get("sun_ground") or (FING or {}).get("sun_ground")           # the point on the horizon under the Sun: shadows on the ground point away from it
 ONSET = {}
 def src_index(j):
@@ -600,6 +615,22 @@ def src_pos(j):
     """where in the source output frame j is, as a number that need not be whole"""
     if not EASE or order != "pingpong": return float(src_index(j))
     p_ = 2 * (n - 1); q = (j + START + np.linspace(-EASE / 2, EASE / 2, 41)) % p_; return float(np.where(q < n, q, p_ - q).mean())
+def ksinc_(f_):
+    x_ = np.arange(-11, 13, dtype=np.float64) - f_; k_ = np.sinc(x_) * np.i0(7.0 * np.sqrt(np.clip(1.0 - (x_ / 12.0) ** 2, 0, 1))) / np.i0(7.0); return (k_ / k_.sum()).astype(np.float32)
+def up2_(a_):
+    """a_ at twice the size, its new pixels read half way between the old with the 24-tap sinc (index 2x is a_ at x). In the turn each frame is moved pixel by pixel along the measured motion,
+    by a different fraction in each frame: read with Lanczos, the crest's thin line was 6 to 20% crisper in the frame moved least (19.0 and 19.5 s)"""
+    k_ = ksinc_(0.5); one_ = np.ones(1, np.float32); hh_, ww_ = a_.shape[:2]
+    c_ = np.empty((hh_, 2 * ww_) + a_.shape[2:], np.float32); c_[:, 0::2] = a_; c_[:, 1::2] = cv2.sepFilter2D(a_, -1, k_, one_, anchor=(11, 0), borderType=cv2.BORDER_REPLICATE)
+    d_ = np.empty((2 * hh_, 2 * ww_) + a_.shape[2:], np.float32); d_[0::2] = c_; d_[1::2] = cv2.sepFilter2D(c_, -1, one_, k_, anchor=(0, 11), borderType=cv2.BORDER_REPLICATE); return d_
+def place_frame(a_, sx_, sy_):
+    """the frame the camera sees, a_ read at (x + sx, y + sy). "place_interp" "kaiser12": a 24-tap sinc in a Kaiser window (beta 7), across and then down, and whole pixels taken: at every
+    fraction of a pixel it keeps the detail flat to 0.85 of the finest (0.98 there, 0.86 at 0.9), where Lanczos's 8 taps kept 0.64 and 0.45 at half a pixel and all of it on whole pixels. A thin
+    dark thing (a module's legs, 9.3 to 9.9 s) was crisp only on the frames the pan put on whole pixels: every third frame at 9.67 px a frame. Its ringing at a hard step is Lanczos's (13%)"""
+    if spec.get("place_interp") != "kaiser12": return cv2.warpAffine(a_, np.float32([[1, 0, -sx_], [0, 1, -sy_]]), (OW, 1920), flags=PLACEI, borderMode=cv2.BORDER_REPLICATE)
+    ix_, iy_ = int(math.floor(sx_)), int(math.floor(sy_)); hh_, ww_ = a_.shape[:2]; P_ = 16 + max(0, -iy_, iy_ + 1920 - hh_, -ix_, ix_ + OW - ww_)
+    b_ = cv2.sepFilter2D(cv2.copyMakeBorder(a_, P_, P_, P_, P_, cv2.BORDER_REPLICATE), -1, ksinc_(sx_ - ix_), ksinc_(sy_ - iy_), anchor=(11, 11), borderType=cv2.BORDER_REPLICATE)
+    return np.ascontiguousarray(b_[iy_ + P_:iy_ + P_ + 1920, ix_ + P_:ix_ + P_ + OW])
 def sky_piece(layer, dx, dy, y0r, Hh, c0, c1):
     """the part of a sky layer in view, placed to a fraction of a pixel (placed to whole pixels, the whole sky moved in steps)"""
     fx, fy = 100.0 - dx, 100.0 - dy + EXT + y0r; ix, iy = int(math.floor(fx)), int(math.floor(fy))
@@ -628,7 +659,7 @@ def rockM(i):
     """the foreground rock's place in source frame i (in the turn, where the frame shown lies between two source frames, the place between them, given in frame i's terms)"""
     if ROCKU[0] is not None and ROCKU[0][0] == i: return ROCKU[0][1]
     return np.array(ROCK[str(i)], float)
-PLACEI = cv2.INTER_LANCZOS4 if spec.get("place_interp") == "lanczos4" else cv2.INTER_CUBIC      # "place_interp": the frame placed to a fraction of a pixel with Lanczos (8 by 8) in place of cubic: at half a pixel cubic keeps 80% of the fine detail, Lanczos 91%, and a pan at a third of a pixel a frame made the detail pulse every 3 frames (9.25 to 9.9 s)
+PLACEI = cv2.INTER_LANCZOS4 if spec.get("place_interp") in ("lanczos4", "kaiser12") else cv2.INTER_CUBIC      # "place_interp": the frame placed to a fraction of a pixel with Lanczos (8 by 8) in place of cubic: at half a pixel cubic keeps 80% of the fine detail, Lanczos 91%, and a pan at a third of a pixel a frame made the detail pulse every 3 frames (9.25 to 9.9 s)
 def POOLX(l_, r_):
     """what a lamp's pool adds over the ground: "lamp_exposure" "soft" [share]: a smooth maximum (over a share of the ground's level), so the pool fades out where its light falls under the ground's, not in a line"""
     sf_ = (spec.get("lamp_exposure") or {}).get("soft")
@@ -890,6 +921,7 @@ def frame(j):
             ar0_ = dst[:, cv2.CC_STAT_AREA].astype(np.float32); hh0_ = np.maximum(dst[:, cv2.CC_STAT_HEIGHT], 1).astype(np.float32); ww0_ = dst[:, cv2.CC_STAT_WIDTH].astype(np.float32)
             wfl_ = np.clip((ww0_ / hh0_ - sf.get("flat", 1.6)) / 0.4 + 0.5, 0, 1); bot_ = (dst[:, cv2.CC_STAT_TOP] + dst[:, cv2.CC_STAT_HEIGHT]) >= Hh - 2
             wbt_ = np.where(bot_, np.clip((float(sf.get("bottom_max_h", 0)) - hh0_) / 60.0 + 0.5, 0, 1), 1.0); wok_ = (wsz_ * wfl_ * wbt_).astype(np.float32); wok_[0] = 0.0
+            if sf.get("min_px"): wok_ = (wok_ * np.clip((ar0_ - float(sf["min_px"][0])) / float(sf["min_px"][1]), 0, 1)).astype(np.float32); wok_[0] = 0.0      # "min_px" [from, over]: a patch counts by degrees from that many px over that many more. A fleck of 3 to 10 px beside a module's legs (NASA's noise at the darkness limit) read 0.75 wide for its height in one frame and 2.0 in the next: taken as a flat old shadow and widened by "reach_px", a 25 px blob came and went every third frame there, a dark figure seeming to walk (9.3 to 9.9 s)
             if sf.get("join_px"):                                           # "join_px": a dark patch within that many px of an accepted old shadow is taken with it, whatever its own shape. Where a thin light gap parted them for a frame,
                 ac9_ = (wok_[dl] > 0.9).astype(np.uint8); jp9_ = int(sf["join_px"]); nb9_ = cv2.dilate(ac9_, np.ones((2 * jp9_ + 1, 2 * jp9_ + 1), np.uint8)) > 0      # the patch was judged alone (89 by 60 px: too tall for "flat") and held a module's dark hull
                 tc9_ = np.unique(dl[nb9_ & (ac9_ == 0) & (dl > 0)]); wok_[tc9_] = np.maximum(wok_[tc9_], wsz_[tc9_] * wbt_[tc9_]); wok_[0] = 0.0      # 13% darker than the frames either side, its right side a straight edge (9.875 s)
@@ -1061,13 +1093,16 @@ def frame(j):
     res = o + (night - o) * m[..., None]
     tr9_ = None; tx9_ = None
     if SHADEF:                                                              # terrain the source left black gets the light the sunlit plain sends back (by day) or the Earth's (by night), with ground texture: it is dark, never pitch black
-        sf = SHADEF; tf_, tn_ = shade_tex(); txx_ = (xx - dxr[None] + 200.0).astype(np.float32); tyy_ = (yy - dyr[None] + 200.0).astype(np.float32)
+        sf = SHADEF; tf_, tn_ = shade_tex(); txx_ = (xx - dxr[None] + 200.0).astype(np.float32); tyy_ = (yy - dyr[None] + 200.0).astype(np.float32); wtf_ = None
         if sf.get("tie_foot") and GT_ is not None and spec.get("long_shadows"):      # the far texture moves with the far terrain; from just above the ridge's foot down it moves with the plain (the ground's own motion, from the tracked lamps): at the foot the two are the same ground, and a texture moving with the sky there slid against the plain below it
             ftf_ = (np.interp(xx[0] - dxr, GT_[:, 0], GT_[:, 1]) + dyr)[None]; wt_ = np.clip((yy - ftf_ + float(sf["tie_foot"])) / float(sf["tie_foot"]), 0, 1).astype(np.float32)
             if float(wt_.max()) > 0:
                 xg_, yg_ = ground_to_ref(i, xx, yy)
-                txx_ = (txx_ * (1 - wt_) + (xg_ + 200.0) * wt_).astype(np.float32); tyy_ = (tyy_ * (1 - wt_) + (yg_ + 200.0) * wt_).astype(np.float32)
-        Tw = cv2.remap(tf_, txx_, tyy_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+                txx_ = (txx_ * (1 - wt_) + (xg_ + 200.0) * wt_).astype(np.float32); tyy_ = (tyy_ * (1 - wt_) + (yg_ + 200.0) * wt_).astype(np.float32); wtf_ = wt_
+        if sf.get("exact_shift"):                                           # "exact_shift": the face's texture is moved down each column by the ridge's own motion as an exact shift and read on whole rows. Read between rows (linear), it
+            Tw = shade_place(tf_, xx, yy, dxr, dyr)                         # lost 28% of its fine grain at half a row: the face moves about half a row a frame against the plain at 1.6 to 2.3 s, and its grain went sharp and soft on alternate frames (40%)
+            if wtf_ is not None and float(wtf_.max()) > 0: Tw = np.where(wtf_ > 0, cv2.remap(tf_, txx_, tyy_, cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REFLECT), Tw)      # (from just above the ridge's foot, where it changes over to the plain's motion: Lanczos, 6% at most)
+        else: Tw = cv2.remap(tf_, txx_, tyy_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
         if ROCK:                                                            # the rock by the camera moves as the rock does
             Mi_ = cv2.invertAffineTransform(np.array(ROCK[str(i)], np.float64)); Xr_ = (Mi_[0, 0] * xx + Mi_[0, 1] * yy + Mi_[0, 2] + 200.0).astype(np.float32); Yr_ = (Mi_[1, 0] * xx + Mi_[1, 1] * yy + Mi_[1, 2] + 200.0).astype(np.float32)
             rkw_ = rock_mask(i, c0, y0r, -6.0, 5.0, Tw.shape); rkw_ = (rkw_ + ROCKX[0] * (1.0 - rkw_)) if (ROCKX[0] is not None and np.shape(ROCKX[0]) == rkw_.shape) else rkw_; Tw = Tw * (1 - rkw_) + cv2.remap(tn_, Xr_, Yr_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT) * rkw_
@@ -1165,7 +1200,11 @@ def frame(j):
                 else: sfl_ = sfl_ * (1.0 + gr7_)[..., None]
             lf_ = sfl_.mean(2); lr_ = res.mean(2); sm_ = 0.04 * np.maximum(lf_, 1.0); ln_ = lf_ + sm_ * np.logaddexp(0.0, (lr_ - lf_) / sm_)      # a smooth maximum: never under the floor, and no dip where the Sun's glow fades into it (a blend weighted by how far under it a pixel is left a faint dark ring there)
             a_ = np.clip((lr_ / np.maximum(lf_, 1.0) - 1.2) / 0.8, 0, 1)[..., None]; cu_ = (sfl_ / np.maximum(lf_, 1.0)[..., None]) * (1 - a_) + (res / np.maximum(lr_, 1e-3)[..., None]) * a_      # dim sky takes the floor's colour (the Milky Way's faint warm glow showed as a brown stain); stars, the Sun's glow and the Earth keep their own      # (by brightness, not channel by channel: where the Sun's warm glow met the bluish floor, a channel-wise max drew a purple ring)
-            if spec.get("sky_floor_offset"): cu_ = ln_[..., None] + (sfl_ - lf_[..., None]) * (1 - a_) + (res / np.maximum(lr_, 1e-3)[..., None] - 1.0) * ln_[..., None] * a_      # "sky_floor_offset": the floor's tint is light of its own, so it keeps its own strength and fades out where the glow takes over.
+            kt_ = 1 - a_
+            if spec.get("sky_floor_tint_keep") and SUNPOS[0] is not None:     # "sky_floor_tint_keep" [power, radius, fade]: round the Sun the floor's tint thins as the glare's light is added to it, (floor / level) to the power
+                tk_ = spec["sky_floor_tint_keep"]; ws_ = np.clip((float(tk_[1]) - np.hypot(xx - SUNPOS[0][0], yy - SUNPOS[0][1])) / float(tk_[2]), 0, 1)[..., None]      # (1.22 for levels that follow light to the 0.45), and is not taken off: taken off between 1.2 and 2 times the floor's level,
+                kt_ = kt_ * (1 - ws_) + np.clip(lf_ / np.maximum(ln_, 1e-3), 0, 1)[..., None] ** float(tk_[0]) * ws_      # the glow was exactly neutral out to 120 px from the Sun and its tint turned to the sky's within 50 px (22.5 s). Elsewhere (the Earth, the stars) as before
+            if spec.get("sky_floor_offset"): cu_ = ln_[..., None] + (sfl_ - lf_[..., None]) * kt_ + (res / np.maximum(lr_, 1e-3)[..., None] - 1.0) * ln_[..., None] * a_      # "sky_floor_offset": the floor's tint is light of its own, so it keeps its own strength and fades out where the glow takes over.
             else: cu_ = cu_ * ln_[..., None]                                 # (scaled with the glow's brightness, where the glow was 1.2 to 2 times the floor, it made a ring half again as blue as the night sky round the Sun)
             res = res + (cu_ - res) * skyw[..., None]
             if spec.get("crest_floor") and SKYL is not None and PLAINLIT[0] < 0.1:      # "crest_floor" [depth, share, face band, sigma]: at night (the plain out of the Sun) the strip under the crest, down to depth px, is lifted (multiplied: its texture stays) to at least share of the face's level just under it.
@@ -1216,7 +1255,8 @@ def frame(j):
                     if OUTW[0] is not None and OUTW[0].shape == res.shape[:2]: lv0_ = spec.get("drawn_shadow_level", 0.25); a_sh = a_sh * np.clip((OUTW[0][ya:yb, xa:xb] - lv0_) / (1.0 - lv0_), 0, 1)      # (where it falls inside a mast's or a module's longer shadow it takes no more light away: the ground there has none)
                     res[ya:yb, xa:xb] -= res[ya:yb, xa:xb] * ((1.0 - spec.get("drawn_shadow_level", 0.25)) * a_sh)[..., None]      # the same neutral dark as the source's own shadows, not the night's colour
                 spr, sal = person_sprite(step, face, 1.0 if not SUNG or SUNG[0] + dx > fx + c0 else -1.0, lean_, kneel_); Mp = np.float32([[zs, 0, fx - xa - 8.0 * zs], [0, zs, fy - ya - 21.9 * zs]])
-                pc = cv2.warpAffine(spr, Mp, (xb - xa, yb - ya), flags=cv2.INTER_AREA); pa = (cv2.warpAffine(sal, Mp, (xb - xa, yb - ya), flags=cv2.INTER_AREA) * gfa)[..., None]
+                if spec.get("figure_ss"): pc, pa = figure_place(step, face, 1.0 if not SUNG or SUNG[0] + dx > fx + c0 else -1.0, lean_, kneel_, zs, fx - xa, fy - ya, xb - xa, yb - ya); pa = (pa * gfa)[..., None]
+                else: pc = cv2.warpAffine(spr, Mp, (xb - xa, yb - ya), flags=cv2.INTER_AREA); pa = (cv2.warpAffine(sal, Mp, (xb - xa, yb - ya), flags=cv2.INTER_AREA) * gfa)[..., None]
                 res[ya:yb, xa:xb] = res[ya:yb, xa:xb] * (1 - pa) + pc * (sun + (1 - sun) * K[None, None] * deep * 1.15) * pa
                 if sun < 0.6:                                               # the helmet lamp, and the ground it lights a few steps ahead
                     gl_ = (1 - sun / 0.6) * gfa; ln_ = math.radians(lean_); hx, hy = face * (2.2 * math.cos(ln_) + 8.1 * math.sin(ln_)) * zs, (-8.1 + 4.6 * kneel_ + 2.2 * math.sin(ln_) - 8.1 * math.cos(ln_)) * zs; dot_ = 235.0 * np.exp(-((X - hx) ** 2 + (Y - hy) ** 2) / (2 * (0.5 + 0.045 * hh) ** 2)); pl_ = (0.36 + 0.3 * math.sin(ln_)) * np.exp(-(((X - face * (0.9 - 0.45 * math.sin(ln_)) * hh) / ((0.9 - 0.4 * math.sin(ln_)) * hh)) ** 2 + (Y / (0.26 * hh)) ** 2))      # bent over, the lamp points down: a smaller, brighter pool just ahead of the feet
@@ -1367,11 +1407,12 @@ def frame(j):
             D_[..., 1] = D_[..., 1] * (1 - rk_) + ((Ar_[1, 0] * xx + (Ar_[1, 1] - 1.0) * yy + Ar_[1, 2]) * fq_ - fqp_[1]).astype(np.float32) * rk_
         yo_, xo_ = np.mgrid[0:1920, 0:OW].astype(np.float32); xs_ = xo_ + float(xw - c0); ys_ = yo_ + float(yw - y0r)
         Dx_ = cv2.remap(D_[..., 0], xs_, ys_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); Dy_ = cv2.remap(D_[..., 1], xs_, ys_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
-        fr = np.clip(cv2.remap(np.clip(res, 0, 255).astype(np.float32), xs_ - Dx_, ys_ - Dy_, PLACEI, borderMode=cv2.BORDER_REPLICATE), 0, 255)
+        if spec.get("place_interp") == "kaiser12": fr = np.clip(cv2.remap(up2_(np.clip(res, 0, 255).astype(np.float32)), 2.0 * (xs_ - Dx_), 2.0 * (ys_ - Dy_), cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE), 0, 255)      # (moved pixel by pixel, from a copy at twice the size: there Lanczos is flat over all the picture holds)
+        else: fr = np.clip(cv2.remap(np.clip(res, 0, 255).astype(np.float32), xs_ - Dx_, ys_ - Dy_, PLACEI, borderMode=cv2.BORDER_REPLICATE), 0, 255)
         if ROCK is not None:                                                # the foreground figure and its rock are placed between the two frames too
             Mu_ = np.array(ROCK[str(i)], float) * (1 - fq_) + np.array(ROCK[str(nb_)], float) * fq_; Mu_[:, 2] -= np.asarray(part, float); ROCKU[0] = (i, Mu_)
         if os.environ.get("DEBUG_LS"): print("turn: frame %d at source %.2f, %d moved toward %d by %.2f; largest move %.2f px" % (j, u, i, nb_, fq_, float(np.hypot(Dx_, Dy_).max())), flush=True)
-    else: fr = np.clip(cv2.warpAffine(np.clip(res, 0, 255).astype(np.float32), np.float32([[1, 0, -(xw - c0)], [0, 1, -(yw - y0r)]]), (OW, 1920), flags=PLACEI, borderMode=cv2.BORDER_REPLICATE), 0, 255)      # the frame the camera sees, placed to a fraction of a pixel      # (placed in full precision: rounded to whole levels here and again after the grain, the sky's smooth gradient came out in bands of colour, and as the light changed its colour moved in steps of 1 to 2.5 levels)
+    else: fr = np.clip(place_frame(np.clip(res, 0, 255).astype(np.float32), float(xw - c0), float(yw - y0r)), 0, 255)      # the frame the camera sees, placed to a fraction of a pixel      # (placed in full precision: rounded to whole levels here and again after the grain, the sky's smooth gradient came out in bands of colour, and as the light changed its colour moved in steps of 1 to 2.5 levels)
     Lx_ = abs(cam(t + 1.0 / FPS) - cam(t - 1.0 / FPS)) / 2 * PATH.get("shutter", 0.5); Ly_ = abs(camy(t + 1.0 / FPS) - camy(t - 1.0 / FPS)) / 2 * PATH.get("shutter", 0.5)
     def mbk_(L_):                                                           # a box as long as the pan's travel while the shutter is open, its end cells partly weighted: the blur grows smoothly with speed (switched on whole pixels, it popped on and off as the speed crossed a step)
         n_ = 2 * int(math.ceil(max(L_ - 1.0, 0.0) / 2.0)) + 1; o_ = np.arange(n_) - n_ // 2; k_ = np.clip(L_ / 2.0 + 0.5 - np.abs(o_), 0, 1).astype(np.float32); return k_ / k_.sum()
@@ -1462,6 +1503,14 @@ def shade_tex():
             rel_ = 0.8 * cv2.Sobel(hn_, cv2.CV_32F, 0, 1, ksize=3) - 0.3 * cv2.Sobel(hn_, cv2.CV_32F, 1, 0, ksize=3); rel_ /= rel_.std() + 1e-6
             alb_ = fbm([[1.2, 0.5], [3.0, 0.6]], [1.0])[0]; tr_ = 0.85 * rel_ + 0.35 * alb_; TEXF[1] = (tr_ / (tr_.std() + 1e-6)).astype(np.float32)
     return TEXF
+def shade_place(tf_, xx, yy, dxr, dyr):
+    """the shade texture as the picture reads it at (xx - dxr + 200, yy - dyr + 200): each texture column shifted down by its own amount beyond a whole-row offset, as a phase ramp
+    (exact for the grain at every fraction of a row), then read on whole rows; across, with Lanczos (the move across a frame is 9 to 10 px, so its fraction drifts and does not alternate)"""
+    u_ = (xx[0] - dxr + 200.0).astype(np.float64); S_ = (200.0 - dyr).astype(np.float64); K_ = int(round(float(np.median(S_)))); o_ = np.argsort(u_)
+    ua_ = max(int(math.floor(u_.min())) - 8, 0); ub_ = min(int(math.ceil(u_.max())) + 9, tf_.shape[1]); d_ = np.interp(np.arange(ua_, ub_, dtype=np.float64), u_[o_], S_[o_]) - K_
+    sub_ = np.ascontiguousarray(tf_[:, ua_:ub_], np.float32); w_ = np.fft.rfftfreq(sub_.shape[0])[:, None]
+    sh_ = np.fft.irfft(np.fft.rfft(sub_, axis=0) * np.exp(2j * np.pi * w_ * d_[None]), n=sub_.shape[0], axis=0).astype(np.float32)      # sh_[y, u] = tf_[y + d(u), u]
+    return cv2.remap(sh_, np.ascontiguousarray(np.broadcast_to((u_ - ua_).astype(np.float32)[None], (yy.shape[0], u_.size))), np.ascontiguousarray(np.broadcast_to(yy[:, :1] + float(K_), (yy.shape[0], u_.size))).astype(np.float32), cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REFLECT)
 def ls_to_ref(i):
     """the ground-plane motion from source frame i to the reference frame: a homography fitted to the tracked points (lamps on the ground), so shadows found once on the reference frame move with the ground"""
     if i not in LSH:
