@@ -1226,6 +1226,9 @@ def frame(j):
             for c_ in range(3):
                 rc9_ = res[..., c_]; lfc_ = cv2.GaussianBlur(rc9_ * wf4_, (0, 0), 10.0) / np.maximum(sf9_, 1e-3); lbc_ = cv2.GaussianBlur(rc9_ * wb4_, (0, 0), sigmaX=8.0, sigmaY=0.7) / np.maximum(sb9_, 1e-3)
                 res[..., c_] = rc9_ * (1.0 + (np.clip(lfc_ / np.maximum(lbc_, 1.0), 0.2, 1.0) - 1.0) * wbd_ * mr_)
+        if spec["crest_rim"].get("night_texture") and SHADEF and "Tw" in locals() and tx9_ is not None:      # "night_texture" px: in that many rows under the traced line, where the rim is out of the Sun, the face's drawn texture is added where the source's
+            nt9_ = float(spec["crest_rim"]["night_texture"]); bd9_ = (np.clip(dd_ / 1.5, 0, 1) * np.clip((nt9_ - dd_) / 3.0, 0, 1)).astype(np.float32)      # own pixel was kept (the dimmed lit rim is close to the face's level, so the fill kept it): those rows were a smooth strip with some 40 to 55% of
+            res = res * (1.0 + float(SHADEF.get("amount", 0.28)) * Tw * (bd9_ * mr_ * (1.0 - np.clip(tx9_, 0, 1))))[..., None]      # the face's fine texture (x 130 to 250, 11 to 12.5 s)
     # ---------- the sky: stars and the Milky Way come up as the exposure opens for dark ground, and never through glare or through a planet; then the lights that travel across it
     if STARS is not None or MOVERS:
         skyw = np.maximum(cv2.GaussianBlur(sky.astype(np.float32), (0, 0), 1.2), sky.astype(np.float32))
