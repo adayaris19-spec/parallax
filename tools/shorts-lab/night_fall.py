@@ -36,44 +36,28 @@ CD = os.environ.get("FRAME_CACHE_DIR", "/tmp"); cache = os.path.join(CD, f"nf_{o
 if not os.path.exists(cache):                                            # the source frames are decoded once and shared by every run
     subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", src, "-vf", f"select=between(n\\,{f0}\\,{f1}),crop={W}:{H}:{x0}:{y0}", "-vsync", "0", "-f", "rawvideo", "-pix_fmt", "bgr24", cache + ".part"], check=True); os.replace(cache + ".part", cache)
 F = np.memmap(cache, np.uint8, "r").reshape(-1, H, W, 3); n = len(F); print("source frames", n, "size", W, H, flush=True)
-class EvenFrames:
-    """"detail_even" [sigma, reach, floor]: NASA's file stores one frame in four (its P frames) with more fine detail than the three between, one in eight most of all: on the masts' dark
-    panels and poles that detail stood 4 to 12 levels over the frames either side, a crisp centre line and a light dash on the pole that came and went three times a second (0.1 to 1.8 s;
-    up to 8% more fine detail than its neighbours in NASA's own frames there). Each source frame's fine detail (under "sigma" px) is held, place by place (over "reach" px, on a map at a quarter
-    of the size), to the middle of what the two frames either side of it hold at the same place (each lined up on it by the motion measured between them; without that the near ground,
-    which moves 4 px a frame in NASA's first frames, lost 4% of its fine detail): only taken down, to no less than "floor" of its own"""
-    def __init__(s, base, de):
-        s.b = base; s.de = [float(v) for v in de]; s.c = {}; s.shape = base.shape; s.dtype = base.dtype; s.E = None; s.G = None; s.dis = None
+class MedianRepair:
+    """"repair_median": each frame in "repair_frames" (NASA's keyframes, where its file breaks) is, pixel by pixel, the middle of itself and its two neighbours, each lined up on it by the
+    motion measured between them. A keyframe holds more than the frames round it: its poles' and panels' thin light lines were brighter and its pebbles darker by up to 16 levels, and
+    below the far crest the repair took only what the break dimmed, so the masts flashed sharper for one frame (0.46 and 1.79 s; 13.7 levels at the 95th percentile against the neighbours'
+    blend there, 2 to 3 for the frames round it). The middle of three drops the keyframe's own outliers and keeps it where the motion measured is wrong (the two neighbours then disagree)"""
+    def __init__(s, base, rep):
+        s.b = base; s.rep = set(int(v) for v in rep); s.c = {}; s.shape = base.shape; s.dtype = base.dtype
     def __len__(s): return len(s.b)
-    def band(s, a):
-        a = np.asarray(a, np.float32); return a - cv2.GaussianBlur(a, (0, 0), s.de[0])
-    def maps(s):
-        if s.E is None:
-            p_ = cache[:-4] + "_even_%g_%g.npz" % (s.de[0], s.de[1])
-            if os.path.exists(p_): z_ = np.load(p_); s.E, s.G = z_["E"], z_["G"]
-            else:
-                E_, G_ = [], []
-                for k_ in range(len(s.b)):
-                    g_ = cv2.cvtColor(np.ascontiguousarray(s.b[k_]), cv2.COLOR_BGR2GRAY); e_ = cv2.GaussianBlur(np.abs(s.band(g_)), (0, 0), s.de[1])
-                    E_.append(cv2.resize(e_, (W // 4, H // 4), interpolation=cv2.INTER_AREA)); G_.append(cv2.resize(g_, (W // 4, H // 4), interpolation=cv2.INTER_AREA))
-                s.E, s.G = np.array(E_, np.float32), np.array(G_, np.uint8); tmp_ = p_ + ".%d.npz" % os.getpid(); np.savez(tmp_, E=s.E, G=s.G); os.replace(tmp_, p_)
-        return s.E, s.G
     def frame(s, i):
         i = int(i)
-        if i in s.c: return s.c[i]
-        E_, G_ = s.maps(); ks_ = [k_ for k_ in range(i - 2, i + 3) if 0 <= k_ < len(s.b) and k_ != i]
-        if s.dis is None: s.dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
-        hh_, ww_ = E_[i].shape; gy_, gx_ = np.mgrid[0:hh_, 0:ww_].astype(np.float32); wk_ = []
-        for k_ in ks_:
-            fl_ = s.dis.calc(G_[i], G_[k_], None); wk_.append(cv2.remap(E_[k_], gx_ + fl_[..., 0], gy_ + fl_[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE))
-        kf_ = np.clip(np.median(wk_, 0) / np.maximum(E_[i], 1e-3), s.de[2], 1.0); kf_ = cv2.resize(kf_, (W, H), interpolation=cv2.INTER_LINEAR)
-        a_ = np.asarray(s.b[i], np.float32); out_ = np.clip(np.round(a_ - (1.0 - kf_)[..., None] * s.band(a_)), 0, 255).astype(np.uint8)
-        if len(s.c) >= 8: s.c.pop(next(iter(s.c)))
-        s.c[i] = out_; return out_
+        if i not in s.rep or not (0 < i < len(s.b) - 1): return s.b[i]
+        if i not in s.c:
+            a_ = np.ascontiguousarray(s.b[i]); g_ = cv2.cvtColor(a_, cv2.COLOR_BGR2GRAY); gy_, gx_ = np.mgrid[0:a_.shape[0], 0:a_.shape[1]].astype(np.float32); st_ = [a_]
+            for k_ in (i - 1, i + 1):
+                b_ = np.ascontiguousarray(s.b[k_]); fl_ = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM).calc(g_, cv2.cvtColor(b_, cv2.COLOR_BGR2GRAY), None)
+                st_.append(cv2.remap(b_, gx_ + fl_[..., 0], gy_ + fl_[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE))
+            s.c[i] = np.median(np.stack(st_, 0), 0).astype(np.uint8)
+        return s.c[i]
     def __getitem__(s, key):
         if isinstance(key, tuple): return s.frame(key[0])[key[1:]]
         return s.frame(key)
-if spec.get("detail_even"): F = EvenFrames(F, spec["detail_even"])
+if spec.get("repair_median"): F = MedianRepair(F, spec.get("repair_frames", []))
 def grey(i): return cv2.cvtColor(np.ascontiguousarray(F[i]), cv2.COLOR_BGR2GRAY)
 
 # ---------- follow the lamp places and a few far points through the shot, both ways from the frame each was picked in
