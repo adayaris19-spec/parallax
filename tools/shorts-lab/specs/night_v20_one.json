@@ -3548,7 +3548,8 @@
   90.0
  ],
  "drawn_shadow_scale": 1.0,
- "long_shadows": {"line_projected": true, "line_direct": true, 
+ "long_shadows": {
+    "past_edge": true,"line_projected": true, "line_direct": true, 
   "max_factor": 6.0,
   "fade": "sun",
   "min_px": 6,
@@ -4437,6 +4438,7 @@
    1.12
   ],
   "tie_foot": 30.0,
+    "tie_rows": 1750,
   "smooth_max": true,
   "aspect_blend": 30.0,
   "own_dark_tint": 60.0,
@@ -4542,6 +4544,7 @@
  "repair_flow": true,
   "repair_median": [11, 43, 75],
   "repair_median_every": [4, 3],
+  "old_shadow_black": [16, 3],
  "repair_near": [100.0, 4.0],
  "dip_fill": {"rows": [420, 1050], "from": 50.0, "dim": 10.0},
  "sky_floor_grad_neutral": 0.3,

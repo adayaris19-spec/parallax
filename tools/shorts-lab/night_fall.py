@@ -52,6 +52,7 @@ class MedianRepair:
             for k_ in (i - 1, i + 1):
                 b_ = np.ascontiguousarray(s.b[k_]); fl_ = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM).calc(g_, cv2.cvtColor(b_, cv2.COLOR_BGR2GRAY), None)
                 st_.append(cv2.remap(b_, gx_ + fl_[..., 0], gy_ + fl_[..., 1], cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE))
+            if len(s.c) >= 6: s.c.pop(next(iter(s.c)))
             s.c[i] = np.median(np.stack(st_, 0), 0).astype(np.uint8)
         return s.c[i]
     def __getitem__(s, key):
@@ -943,6 +944,8 @@ def frame(j):
     if spec.get("old_shadow_rel"):                                          # a shadow is dark for where it lies: on the far plain NASA's shadows are lighter (70 of 255 against ground at 170) and were taken for lit ground, which the night then dimmed to black.
         bgl_ = cv2.GaussianBlur(cv2.dilate(cv2.GaussianBlur(lum, (0, 0), 3.0), np.ones((31, 31), np.uint8)), (0, 0), 15.0); rr_ = lb / np.maximum(bgl_, 1.0); r0_ = float(spec["old_shadow_rel"])      # So darkness is also judged against the lit ground close by
         wb = np.minimum(wb, np.clip((rr_ - r0_ + 0.06) / 0.12, 0, 1) * (bgl_ > 90.0) + (bgl_ <= 90.0)); dm = np.maximum(dm, ((rr_ < r0_) & (bgl_ > 90.0)).astype(np.uint8))
+    if spec.get("old_shadow_black"):                                        # "old_shadow_black" [level, px]: NASA's black (the slope by the camera, under "level") and "px" round it are not part of any old shadow. A shadow on the plain
+        ob9_ = spec["old_shadow_black"]; dm = (dm * (cv2.dilate((lb < float(ob9_[0])).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(ob9_[1]) + 1,) * 2)) == 0)).astype(np.uint8)      # touching that black thinly in one frame was judged with it as one huge patch and left unfilled, and filled in the next: a patch at the bottom edge rose 8 to 17 levels in one frame (7.42 s). NASA's black there reads 7 to 14, its shadows 22 to 53
     nc, dl, dst, _ = cv2.connectedComponentsWithStats(dm, connectivity=4); small = np.isin(dl, [c for c in range(1, nc) if dst[c, cv2.CC_STAT_AREA] < SMALL]).astype(np.float32) * ground
     arE_ = dst[:, cv2.CC_STAT_AREA].astype(np.float64)
     if spec.get("old_shadow_whole"):                                        # "old_shadow_whole": a dark patch cut by the edge of the part in view is judged by its size in the whole source frame. Judged by the part in view, the dark slope by the camera
@@ -1169,6 +1172,9 @@ def frame(j):
             ftf_ = (np.interp(xx[0] - dxr, GT_[:, 0], GT_[:, 1]) + dyr)[None]; wt_ = np.clip((yy - ftf_ + float(sf["tie_foot"])) / float(sf["tie_foot"]), 0, 1).astype(np.float32)
             if float(wt_.max()) > 0:
                 xg_, yg_ = ground_to_ref(i, xx, yy)
+                if sf.get("tie_rows"):                                      # "tie_rows" (picture row): below it the texture is carried on from that row, column by column, with that row's own scale and motion. The mound by the camera
+                    yt9_ = float(yw) + float(sf["tie_rows"]); xt9_ = xx[:1]; a9_, b9_ = ground_to_ref(i, xt9_, np.full_like(xt9_, yt9_)); c9_, d9_ = ground_to_ref(i, xt9_, np.full_like(xt9_, yt9_ + 1.0))      # is not on the plain: mapped as plain far below the tracked rows, its bands slid against each other and against its own outline (17 px over half a second, 6.0 to 6.5 s)
+                    bl9_ = (yy > yt9_); xg_ = np.where(bl9_, a9_ + (c9_ - a9_) * (yy - yt9_), xg_).astype(np.float32); yg_ = np.where(bl9_, b9_ + (d9_ - b9_) * (yy - yt9_), yg_).astype(np.float32)
                 txx_ = (txx_ * (1 - wt_) + (xg_ + 200.0) * wt_).astype(np.float32); tyy_ = (tyy_ * (1 - wt_) + (yg_ + 200.0) * wt_).astype(np.float32); wtf_ = wt_
         if sf.get("exact_shift"):                                           # "exact_shift": the face's texture is moved down each column by the ridge's own motion as an exact shift and read on whole rows. Read between rows (linear), it
             Tw = shade_place(tf_, xx, yy, dxr, dyr)                         # lost 28% of its fine grain at half a row: the face moves about half a row a frame against the plain at 1.6 to 2.3 s, and its grain went sharp and soft on alternate frames (40%)
@@ -1975,6 +1981,8 @@ def ls_window(i, f, tipsoft, X, Y):
         OBSOFT[0] = cv2.remap(OBSOFT[1], Xr, Yr, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0)
     rtf_ = cv2.remap(ratio, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0)
     if spec["long_shadows"].get("line_direct") and pen_ and LINES: rtf_ = lines_direct_(rtf_, rr_, aa_, ib_)
+    if spec["long_shadows"].get("past_edge"):                               # "past_edge": where this frame shows ground past the reference frame's edge, the new shadow drawn along its ray is still laid (only darkening: NASA's own
+        ow9_ = np.minimum(cv2.remap(out, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0), 1.0); rtf_ = rtf_ * ib_ + ow9_ * (1.0 - ib_); ib_ = np.ones_like(ib_)      # shadows there are not known). The near mast's shadow stopped in a straight cut where the tilt brought the bank by the camera into view (19.8 to 20.4 s)
     return (1.0 + (rtf_ - 1.0) * ib_, cv2.remap(objm, Xr, Yr, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0))
 def stand_behind(fr, t, xw, yw, i):
     """a figure cut out beforehand (astro_stab.py, astro_cut.py: held still, its sky and ground removed) stands at one place in the wide picture, behind something near that hides
