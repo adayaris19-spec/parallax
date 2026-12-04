@@ -984,7 +984,10 @@ def frame(j):
         om9_ = None
         if sf.get("off_objects") and spec.get("long_shadows", {}).get("objects"):      # "off_objects": the traced things standing on the plain (modules, vehicles, the lander) are not ground, and their dark sides are not old shadows: none of the fill goes on them.
             if OBJM[0] is None: OBJM[0] = ls_objects().astype(np.float32)      # Judged patch by patch in each frame, a module's dark end beside a lamp was taken for an old shadow in single frames and filled lighter (11.42 and 12.08 s: the lamp's glow rose 5 to 10% for a frame)
-            Xg9_, Yg9_ = ground_to_ref(i, xx, yy); om9_ = np.clip(cv2.remap(OBJM[0], Xg9_.astype(np.float32), Yg9_.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0), 0, 1); shm_ = (shm_ * (1.0 - om9_)).astype(np.float32)
+            Xg9_, Yg9_ = ground_to_ref(i, xx, yy); om9_ = np.clip(cv2.remap(OBJM[0], Xg9_.astype(np.float32), Yg9_.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0), 0, 1)
+            if isinstance(sf["off_objects"], list):                        # [from, to]: within the traced outline only what is lighter than these levels in NASA's frame is the thing itself. The outline is drawn loosely round a cluster and takes in the ground under it
+                om9_ = (om9_ * np.clip((cv2.GaussianBlur(lum, (0, 0), 1.0) - float(sf["off_objects"][0])) / (float(sf["off_objects"][1]) - float(sf["off_objects"][0])), 0, 1)).astype(np.float32)      # (the gaps between the legs, the old shadow below them): left unfilled there, that ground kept the Sun's pattern at night, pale gaps ringed with dark lines like a pencil drawing (10 to 14 s, lower left). NASA's hulls in shade are 37 to 57 there, the shadow under them 19 to 23
+            shm_ = (shm_ * (1.0 - om9_)).astype(np.float32)
         sh_ = cv2.GaussianBlur(cv2.dilate(shm_, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(sf.get("reach_px", 3)) + 1,) * 2)).astype(np.float32), (0, 0), 1.5 + 0.3 * sf.get("reach_px", 3)) * ground
         if om9_ is not None: sh_ = (sh_ * (1.0 - np.clip(cv2.GaussianBlur(om9_, (0, 0), 1.0), 0, 1))).astype(np.float32)      # "reach_px": how far past the dark the fill goes (a shadow's soft edge is wider than its dark core)
         if sh_.max() > 0:
