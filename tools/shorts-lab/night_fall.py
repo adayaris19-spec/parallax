@@ -57,7 +57,7 @@ class MedianRepair:
     def __getitem__(s, key):
         if isinstance(key, tuple): return s.frame(key[0])[key[1:]]
         return s.frame(key)
-if spec.get("repair_median"): F = MedianRepair(F, spec.get("repair_frames", []))
+if spec.get("repair_median"): F = MedianRepair(F, list(spec.get("repair_frames", [])) + (list(spec["repair_median"]) if isinstance(spec["repair_median"], list) else []))      # (a list: these frames too. NASA's weaker keyframes, half way between the others: 11, 43, 75 stood 2 to 4 levels over the usual step on the plain)
 def grey(i): return cv2.cvtColor(np.ascontiguousarray(F[i]), cv2.COLOR_BGR2GRAY)
 
 # ---------- follow the lamp places and a few far points through the shot, both ways from the frame each was picked in
