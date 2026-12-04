@@ -3393,7 +3393,7 @@
   }
  },
  "shadow_fill": {
-  "off_objects": [26, 36, 6],
+  "off_objects": [26, 36, 6, 3],
   "min_px": [12, 24],
   "flat": 1.6,
   "join_px": 4,
