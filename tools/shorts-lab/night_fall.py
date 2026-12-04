@@ -623,6 +623,41 @@ def up2_(a_):
     k_ = ksinc_(0.5); one_ = np.ones(1, np.float32); hh_, ww_ = a_.shape[:2]
     c_ = np.empty((hh_, 2 * ww_) + a_.shape[2:], np.float32); c_[:, 0::2] = a_; c_[:, 1::2] = cv2.sepFilter2D(a_, -1, k_, one_, anchor=(11, 0), borderType=cv2.BORDER_REPLICATE)
     d_ = np.empty((2 * hh_, 2 * ww_) + a_.shape[2:], np.float32); d_[0::2] = c_; d_[1::2] = cv2.sepFilter2D(c_, -1, one_, k_, anchor=(0, 11), borderType=cv2.BORDER_REPLICATE); return d_
+def edge_floor_soft_(lm_, ef_, sg_):
+    """the "edge_floor" a dark pixel is held at, from each bright pixel within reach: its share of that level, falling off past 1 px as a Gaussian of width sg_, the shells of equal distance taken in turn"""
+    R_ = int(ef_[1]) + 1; sh_ = {}
+    for dy_ in range(-R_, R_ + 1):
+        for dx_ in range(-R_, R_ + 1):
+            d_ = math.hypot(dx_, dy_)
+            if d_ <= R_ + 1e-6: sh_.setdefault(round(d_, 4), []).append((dy_, dx_))
+    fl_ = np.zeros_like(lm_, dtype=np.float32)
+    for d_, of_ in sh_.items():
+        w_ = 1.0 if d_ <= 1.0 else math.exp(-0.5 * ((d_ - 1.0) / sg_) ** 2)
+        if w_ < 0.02: continue
+        k_ = np.zeros((2 * R_ + 1, 2 * R_ + 1), np.uint8)
+        for dy_, dx_ in of_: k_[R_ + dy_, R_ + dx_] = 1
+        lx_ = cv2.dilate(lm_.astype(np.float32), k_); fl_ = np.maximum(fl_, np.where(lx_ >= float(ef_[0]), lx_ * float(ef_[2]) * w_, 0.0).astype(np.float32))
+    return fl_
+def skyline_level_(fr, sc_, crim_, ox_, yw_):
+    """the rows along the night skyline held to the levels round them: NASA's lit rim, its top 2 to 3 px, stayed a faint line over both the sky and the face at night (green 24 against 22, 11 to 12 s),
+    and in places a row 2 px over the line sat 1.8 levels under the sky. Each row's level along the line (smoothed over some 8 px, stars and lights left out) is brought inside the range of the sky's and the face's
+    levels beside it, colour by colour; what varies about that level, the rock's own texture and any star, is kept"""
+    ab_, bl_, mg_ = int(sc_[0]), int(sc_[1]), float(sc_[2]); _, mr_, skr_ = crim_; wO_ = fr.shape[1]; xs_ = np.arange(wO_)
+    s_ = np.interp(xs_ + ox_, np.arange(np.asarray(skr_).size), np.asarray(skr_, np.float64).ravel()) - yw_; m_ = np.interp(xs_ + ox_, np.arange(np.asarray(mr_).size), np.asarray(mr_, np.float64).ravel())
+    if float(m_.max()) <= 0.02 or s_.max() < 0 or s_.min() > fr.shape[0]: return fr
+    k_ = cv2.getGaussianKernel(49, 8.0).ravel().astype(np.float64); sm_ = lambda v_: np.convolve(np.pad(v_, 24, mode="edge"), k_, mode="valid")
+    def row_(d_): yi_ = np.clip(np.round(s_ + d_).astype(np.int64), 0, fr.shape[0] - 1); return yi_, fr[yi_, xs_].astype(np.float64)
+    def lev_(ds_):
+        vs_ = np.stack([row_(d_)[1] for d_ in ds_]); lm_ = vs_.mean(2); ok_ = (lm_ < np.median(lm_, 0)[None] + 6.0).astype(np.float64)
+        dn_ = sm_(ok_.sum(0)); return np.stack([sm_((vs_[..., c_] * ok_).sum(0)) for c_ in range(3)], 1) / np.maximum(dn_, 1e-3)[:, None], dn_
+    sr_, sn_ = lev_(range(-ab_ - 9, -ab_ - 2)); fc_, fn_ = lev_(range(bl_ + 3, bl_ + 11))
+    hi_ = np.maximum(sr_, fc_) + mg_; lo_ = np.minimum(sr_, fc_) - mg_; w_ = (m_ * np.clip(np.minimum(sn_, fn_) / 2.0, 0, 1))[:, None]
+    fr = fr.copy()
+    for d_ in range(-ab_, bl_ + 1):
+        yi_, v_ = row_(d_); lm_ = v_.mean(1); ok_ = (lm_ < sm_(lm_) + 6.0).astype(np.float64)
+        rl_ = np.stack([sm_(v_[:, c_] * ok_) for c_ in range(3)], 1) / np.maximum(sm_(ok_), 1e-3)[:, None]
+        fr[yi_, xs_] = (v_ - (rl_ - np.clip(rl_, lo_, hi_)) * w_).astype(fr.dtype)
+    return fr
 def place_frame(a_, sx_, sy_):
     """the frame the camera sees, a_ read at (x + sx, y + sy). "place_interp" "kaiser12": a 24-tap sinc in a Kaiser window (beta 7), across and then down, and whole pixels taken: at every
     fraction of a pixel it keeps the detail flat to 0.85 of the finest (0.98 there, 0.86 at 0.9), where Lanczos's 8 taps kept 0.64 and 0.45 at half a pixel and all of it on whole pixels. A thin
@@ -946,7 +981,12 @@ def frame(j):
                 ZRO[0] = np.zeros_like(shm_) if ZRO[0] is None else ZRO[0]; ZRO[0][by0_:by1_, bx0_:bx1_] = np.maximum(ZRO[0][by0_:by1_, bx0_:bx1_], ((zp_ > 0) & ~(cv2.erode(zp0_, np.ones((5, 1), np.uint8)) > 0)).astype(np.float32) if zn_.get("reach_down") else zp_.astype(np.float32))      # lower edge, drawn out, was a light band 2.5 to 3 levels over the plain (22 to 25 s)
             if zn_.get("relief_match"):                                     # "relief_match" [largest gain]: see after the night's relief
                 ZTX[0] = np.zeros_like(shm_) if ZTX[0] is None else ZTX[0]; ZTX[0][by0_:by1_, bx0_:bx1_] = np.maximum(ZTX[0][by0_:by1_, bx0_:bx1_], cv2.GaussianBlur(zp_.astype(np.float32), (0, 0), 1.5)); ZTX.append(float(zn_["relief_match"])) if len(ZTX) < 2 else None
-        sh_ = cv2.GaussianBlur(cv2.dilate(shm_, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(sf.get("reach_px", 3)) + 1,) * 2)).astype(np.float32), (0, 0), 1.5 + 0.3 * sf.get("reach_px", 3)) * ground      # "reach_px": how far past the dark the fill goes (a shadow's soft edge is wider than its dark core)
+        om9_ = None
+        if sf.get("off_objects") and spec.get("long_shadows", {}).get("objects"):      # "off_objects": the traced things standing on the plain (modules, vehicles, the lander) are not ground, and their dark sides are not old shadows: none of the fill goes on them.
+            if OBJM[0] is None: OBJM[0] = ls_objects().astype(np.float32)      # Judged patch by patch in each frame, a module's dark end beside a lamp was taken for an old shadow in single frames and filled lighter (11.42 and 12.08 s: the lamp's glow rose 5 to 10% for a frame)
+            Xg9_, Yg9_ = ground_to_ref(i, xx, yy); om9_ = np.clip(cv2.remap(OBJM[0], Xg9_.astype(np.float32), Yg9_.astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0), 0, 1); shm_ = (shm_ * (1.0 - om9_)).astype(np.float32)
+        sh_ = cv2.GaussianBlur(cv2.dilate(shm_, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(sf.get("reach_px", 3)) + 1,) * 2)).astype(np.float32), (0, 0), 1.5 + 0.3 * sf.get("reach_px", 3)) * ground
+        if om9_ is not None: sh_ = (sh_ * (1.0 - np.clip(cv2.GaussianBlur(om9_, (0, 0), 1.0), 0, 1))).astype(np.float32)      # "reach_px": how far past the dark the fill goes (a shadow's soft edge is wider than its dark core)
         if sh_.max() > 0:
             gm_ = np.hypot(cv2.Sobel(lb, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(lb, cv2.CV_32F, 0, 1, ksize=3)); sh_ = sh_ * np.clip(1.0 - (cv2.GaussianBlur(gm_ * (1 - np.maximum(small, cv2.dilate(shm_, np.ones((9, 9), np.uint8)).astype(np.float32))), (0, 0), 2.0) - 60.0) / 80.0, 0, 1)      # (the shadow's own soft edge is not such an edge)      # (the hard edge of a thing standing in its own shadow is kept)
             hp_ = lum - cv2.GaussianBlur(lum, (0, 0), float(sf.get("texture_px", 3.0))); okl_ = wb * (1 - np.clip(cv2.dilate(small, EL7), 0, 1)) * ground; fh_ = np.zeros_like(lum); got_ = np.zeros_like(lum)
@@ -1442,6 +1482,8 @@ def frame(j):
     if SUNGLW[0] is not None: SUNGLW[0] = cv2.warpAffine(SUNGLW[0][0], np.float32([[1, 0, SUNGLW[0][1] - xw], [0, 1, SUNGLW[0][2] - yw]]), (OW, 1920), flags=cv2.INTER_LINEAR, borderValue=0)
     if SUNNEU[0] is not None: SUNNEU[0] = cv2.warpAffine(SUNNEU[0][0], np.float32([[1, 0, SUNNEU[0][1] - xw], [0, 1, SUNNEU[0][2] - yw]]), (OW, 1920), flags=cv2.INTER_LINEAR, borderValue=0)
     if SUNDISC[0] is not None: SUNOUT[0] = cv2.warpAffine(SUNDISC[0][0], np.float32([[1, 0, SUNDISC[0][1] - xw], [0, 1, SUNDISC[0][2] - yw]]), (OW, 1920), flags=cv2.INTER_LINEAR, borderValue=0)
+    if spec.get("skyline_level") and CRIM[0] is not None:                  # "skyline_level" [above, below, margin] px, px, levels: where the crest is out of the Sun, each row along the skyline (from "above" px over the traced line
+        fr = skyline_level_(fr, spec["skyline_level"], CRIM[0], float(xw - c0), float(yw))      # to "below" under it) keeps its own texture, but its level along the line is held between the sky's just above and the face's just under it
     return finish(fr, rng_)
 OVC = None; ROCK = json.load(open(os.path.join(HERE, spec["overlay"]["rock"]["track"])))["move"] if spec.get("overlay") and spec["overlay"].get("rock") else None
 if ROCK and spec["overlay"]["rock"].get("track_fix"):                    # "track_fix" {outlier_px, window}: the rock's track had single frames off by 0.4 to 1.4 px (the tracker lost the dark rock's edge), where the source's rock moves evenly.
@@ -1475,7 +1517,7 @@ def rock_mask(i, xw, yw, raise_px, soft, size):
     cr = np.c_[c_, np.ones(len(c_))] @ rockM(i).T - [xw, yw + raise_px]
     poly = np.vstack([cr, [[cr[-1, 0] + 4000, cr[-1, 1]], [cr[-1, 0] + 4000, 9000], [cr[0, 0], 9000]]]); mk = np.zeros(size, np.float32); cv2.fillPoly(mk, [np.round(poly * 8).astype(np.int32)], 1.0, lineType=cv2.LINE_AA, shift=3)
     return cv2.GaussianBlur(mk, (0, 0), soft) if soft > 0 else mk
-LSRUNS = {}; LSH = {}; VEHP = [None]; OUTW = [None]; INSUN = [None]; LIFTG = [None]; CRESTH = [None]; OBSOFT = [None, None]
+OBJM = [None]; LSRUNS = {}; LSH = {}; VEHP = [None]; OUTW = [None]; INSUN = [None]; LIFTG = [None]; CRESTH = [None]; OBSOFT = [None, None]
 SHADEF = spec.get("shade_fill"); TEXF = [None, None]; SHF = [None]
 def shade_tex():
     """ground texture for terrain the source left black (the ridge's face turned from the Sun, the band at its foot, the faces of the rocks): there NASA drew no light at all, though the sunlit
@@ -2082,7 +2124,8 @@ def finish(fr, rng_):
     fr = fr * VIG
     if fp.get("black_floor"): bf_ = float(fp["black_floor"]); lmn_ = fr.mean(2, keepdims=True); fr = fr + np.clip(bf_ - lmn_, 0, None)      # nothing in the picture is pitch black: the deepest darks are lifted to a floor, keeping what detail they have
     if fp.get("edge_floor"):                                                # "edge_floor" [bright, reach, share]: dark pixels within reach of a bright one are kept at share of its level. The final encode cuts the dark beside a thin bright line
-        ef_ = fp["edge_floor"]; lm_ = fr.mean(2); lx_ = cv2.dilate(lm_, np.ones((2 * int(ef_[1]) + 1,) * 2, np.uint8)); fl_ = np.where(lx_ >= float(ef_[0]), lx_ * float(ef_[2]), 0.0).astype(np.float32)      # (the crest's lit rim at 215 beside sky at 20) down by 14 levels or more,
+        ef_ = fp["edge_floor"]; lm_ = fr.mean(2); lx_ = cv2.dilate(lm_, np.ones((2 * int(ef_[1]) + 1,) * 2, np.uint8)); fl_ = np.where(lx_ >= float(ef_[0]), lx_ * float(ef_[2]), 0.0).astype(np.float32)
+        if fp.get("edge_floor_soft"): fl_ = edge_floor_soft_(lm_, ef_, float(fp["edge_floor_soft"]))      # "edge_floor_soft" (px): the floor falls off past 1 px from the bright pixel (a Gaussian of that width), round: taken over a square at one level, a bright star sat in a hard 5 by 5 px box at a seventh of its peak      # (the crest's lit rim at 215 beside sky at 20) down by 14 levels or more,
         fr = fr * np.minimum(np.maximum(fl_ / np.maximum(lm_, 1.0), 1.0), 3.0)[..., None]; fr = fr + np.clip(fl_ - fr.mean(2), 0, None)[..., None]      # to 6 and under: a 1 px black line. Held at a seventh of the light beside it, it is a faint glow, as a lens gives
     lum_ = fr.mean(2, keepdims=True); gr = rng_.normal(0, 1.0, (1920, OW, 1)).astype(np.float32)      # grain: mostly brightness, a little colour, a little stronger in the dark
     fr = fr + gr * fp.get("grain", 1.8) * (1.15 - 0.55 * lum_ / 255.0) + rng_.normal(0, 1.0, (1920, OW, 3)).astype(np.float32) * fp.get("grain", 1.8) * 0.28
