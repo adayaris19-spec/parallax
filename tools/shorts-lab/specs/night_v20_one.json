@@ -3549,7 +3549,8 @@
  ],
  "drawn_shadow_scale": 1.0,
  "long_shadows": {
-    "past_edge": true,"line_projected": true, "line_direct": true, 
+    "past_edge": true,
+    "side_soft_max": 6.0,"line_projected": true, "line_direct": true, 
   "max_factor": 6.0,
   "fade": "sun",
   "min_px": 6,
@@ -4340,11 +4341,7 @@
   "zone_copy": 1.0,
   "zone_copy_clear": 10,
   "edge_line": 2,
-  "edge_soft": [
-   1.0,
-   4.0,
-   3
-  ],
+  "edge_soft": [1.0, 6.0, 3],
   "vehicles": [
    [
     4,
