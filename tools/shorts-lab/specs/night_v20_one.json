@@ -17,6 +17,7 @@
  "start": 194,
  "frames": 600,
  "path": {
+    "blur_tent": true,
   "x": [
    [
     -0.15,
@@ -4540,6 +4541,7 @@
  },
  "repair_flow": true,
   "repair_median": [11, 43, 75],
+  "repair_median_every": [4, 3],
  "repair_near": [100.0, 4.0],
  "dip_fill": {"rows": [420, 1050], "from": 50.0, "dim": 10.0},
  "sky_floor_grad_neutral": 0.3,

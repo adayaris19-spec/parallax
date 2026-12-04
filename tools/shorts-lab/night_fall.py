@@ -57,7 +57,7 @@ class MedianRepair:
     def __getitem__(s, key):
         if isinstance(key, tuple): return s.frame(key[0])[key[1:]]
         return s.frame(key)
-if spec.get("repair_median"): F = MedianRepair(F, list(spec.get("repair_frames", [])) + (list(spec["repair_median"]) if isinstance(spec["repair_median"], list) else []))      # (a list: these frames too. NASA's weaker keyframes, half way between the others: 11, 43, 75 stood 2 to 4 levels over the usual step on the plain)
+if spec.get("repair_median"): F = MedianRepair(F, list(spec.get("repair_frames", [])) + (list(spec["repair_median"]) if isinstance(spec["repair_median"], list) else []) + ([k_ for k_ in range(n) if k_ % int(spec["repair_median_every"][0]) == int(spec["repair_median_every"][1])] if spec.get("repair_median_every") else []))      # (a list: these frames too; "repair_median_every" [n, k]: and every n-th frame from k. NASA's file stores one frame in four (its P frames) more sharply than the three between, its keyframes most: frames 115, 127 and 131 still flashed on the masts, 10 to 12% more fine detail than the frames either side, 0.125 to 0.79 s)
 def grey(i): return cv2.cvtColor(np.ascontiguousarray(F[i]), cv2.COLOR_BGR2GRAY)
 
 # ---------- follow the lamp places and a few far points through the shot, both ways from the frame each was picked in
@@ -1491,7 +1491,13 @@ def frame(j):
     Lx_ = abs(cam(t + 1.0 / FPS) - cam(t - 1.0 / FPS)) / 2 * PATH.get("shutter", 0.5); Ly_ = abs(camy(t + 1.0 / FPS) - camy(t - 1.0 / FPS)) / 2 * PATH.get("shutter", 0.5)
     def mbk_(L_):                                                           # a box as long as the pan's travel while the shutter is open, its end cells partly weighted: the blur grows smoothly with speed (switched on whole pixels, it popped on and off as the speed crossed a step)
         n_ = 2 * int(math.ceil(max(L_ - 1.0, 0.0) / 2.0)) + 1; o_ = np.arange(n_) - n_ // 2; k_ = np.clip(L_ / 2.0 + 0.5 - np.abs(o_), 0, 1).astype(np.float32); return k_ / k_.sum()
-    if Lx_ > 1.0 or Ly_ > 1.0: fr = cv2.sepFilter2D(fr, -1, mbk_(max(Lx_, 1.0)), mbk_(max(Ly_, 1.0)), borderType=cv2.BORDER_REPLICATE)
+    def mbt_(L_):                                                           # "blur_tent": the box of the travel taken over the picture's own pixels (the mean of copies shifted along it, read between pixels): the blur starts from none at rest
+        if L_ < 1e-3: return np.ones(1, np.float32)                         # and grows smoothly with the speed. With the box alone, under 2 px a frame of travel there was no blur at all, and it rose to its full softness of the finest
+        h_ = int(math.ceil(L_ / 2.0 + 3.0)); o_ = np.arange(-h_, h_ + 1, dtype=np.float64); s_ = ((np.arange(64) + 0.5) / 64.0 - 0.5) * L_      # detail over the next 2 px: as a tilt slowed through those speeds the near ground's fine detail jumped 25% in one frame (11.21 s, 12.92 s)
+        x_ = o_[:, None] - s_[None]; k_ = (np.sinc(x_) * np.sinc(x_ / 3.0) * (np.abs(x_) < 3.0)).mean(1); return (k_ / k_.sum()).astype(np.float32)      # (each shifted copy read with Lanczos: read as a tent, a slow drift of 1.3 px a frame already took a quarter of the finest detail)
+    if PATH.get("blur_tent"):
+        if Lx_ > 0.02 or Ly_ > 0.02: fr = cv2.sepFilter2D(fr, -1, mbt_(Lx_), mbt_(Ly_), borderType=cv2.BORDER_REPLICATE)
+    elif Lx_ > 1.0 or Ly_ > 1.0: fr = cv2.sepFilter2D(fr, -1, mbk_(max(Lx_, 1.0)), mbk_(max(Ly_, 1.0)), borderType=cv2.BORDER_REPLICATE)
     fr = fr.astype(np.float32)
     if os.environ.get("DUMP_STAGES"): cv2.imwrite(os.environ["DUMP_STAGES"] + "_%03d_pre.png" % j, np.clip(fr, 0, 255).astype(np.uint8))
     if spec.get("overlay") and t >= spec["overlay"].get("show_from", spec["overlay"]["from_t"]) - 1e-6: fr = stand_behind(fr, t, xw, yw, i) if spec["overlay"].get("cut") else stand_in_front(fr, t, xw)
