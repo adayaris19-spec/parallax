@@ -1656,11 +1656,12 @@ def ground_to_ref(i, X, Y):
         ts9_ = float(gf_.get("time_sigma", 0.0))
         if ts9_ > 0:                                                        # "time_sigma" (frames): each frame's field is the mean of its neighbours' (a Gaussian over source frames). Where no feature is near (the slope by the camera,
             if i not in GFS:                                                # reached only by the broad mean) a frame's own field stepped 5 to 10 px from frame to frame (-20.9, -23.6, -25.6, -20.1, -27.3 px down at the bottom left corner, source frames 6 to 10),
-                R9_ = int(math.ceil(2.5 * ts9_)); acx9_ = None; ws9_ = 0.0      # and the drawn texture placed by it there jumped up and down by up to 10 px a frame at 5.9 to 7.5 s
-                for k9_ in range(max(i - R9_, 0), min(i + R9_ + 1, n)):
-                    w9_ = math.exp(-0.5 * ((k9_ - i) / ts9_) ** 2); f9_ = gf_raw_(k9_)
-                    acx9_ = [w9_ * f9_[0], w9_ * f9_[1]] if acx9_ is None else [acx9_[0] + w9_ * f9_[0], acx9_[1] + w9_ * f9_[1]]; ws9_ += w9_
-                GFS[i] = ((acx9_[0] / ws9_).astype(np.float32), (acx9_[1] / ws9_).astype(np.float32))
+                R9_ = int(math.ceil(2.5 * ts9_)); ks9_ = list(range(max(i - R9_, 0), min(i + R9_ + 1, n)))      # and the drawn texture placed by it there jumped up and down by up to 10 px a frame at 5.9 to 7.5 s
+                w9_ = np.array([math.exp(-0.5 * ((k9_ - i) / ts9_) ** 2) for k9_ in ks9_]); t9_ = np.array([float(k9_ - i) for k9_ in ks9_])
+                sw9_, st9_, stt9_ = w9_.sum(), (w9_ * t9_).sum(), (w9_ * t9_ * t9_).sum(); dn9_ = sw9_ * stt9_ - st9_ * st9_
+                c9_ = (stt9_ - st9_ * t9_) * w9_ / dn9_ if dn9_ > 1e-9 else w9_ / sw9_      # a straight line through them, read at this frame: at the clip's two ends, where the neighbours lie on one side only, a plain mean lagged the trend by some 2 px
+                fs9_ = [gf_raw_(k9_) for k9_ in ks9_]
+                GFS[i] = (sum(c_ * f_[0] for c_, f_ in zip(c9_, fs9_)).astype(np.float32), sum(c_ * f_[1] for c_, f_ in zip(c9_, fs9_)).astype(np.float32))
             Dx_, Dy_ = GFS[i]
         else: Dx_, Dy_ = gf_raw_(i)
         X8_ = (np.asarray(X, np.float32) / 8.0).astype(np.float32); Y8_ = (np.asarray(Y, np.float32) / 8.0).astype(np.float32)
