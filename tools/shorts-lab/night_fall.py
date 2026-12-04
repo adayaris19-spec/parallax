@@ -36,6 +36,44 @@ CD = os.environ.get("FRAME_CACHE_DIR", "/tmp"); cache = os.path.join(CD, f"nf_{o
 if not os.path.exists(cache):                                            # the source frames are decoded once and shared by every run
     subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", src, "-vf", f"select=between(n\\,{f0}\\,{f1}),crop={W}:{H}:{x0}:{y0}", "-vsync", "0", "-f", "rawvideo", "-pix_fmt", "bgr24", cache + ".part"], check=True); os.replace(cache + ".part", cache)
 F = np.memmap(cache, np.uint8, "r").reshape(-1, H, W, 3); n = len(F); print("source frames", n, "size", W, H, flush=True)
+class EvenFrames:
+    """"detail_even" [sigma, reach, floor]: NASA's file stores one frame in four (its P frames) with more fine detail than the three between, one in eight most of all: on the masts' dark
+    panels and poles that detail stood 4 to 12 levels over the frames either side, a crisp centre line and a light dash on the pole that came and went three times a second (0.1 to 1.8 s;
+    up to 8% more fine detail than its neighbours in NASA's own frames there). Each source frame's fine detail (under "sigma" px) is held, place by place (over "reach" px, on a map at a quarter
+    of the size), to the middle of what the two frames either side of it hold at the same place (each lined up on it by the motion measured between them; without that the near ground,
+    which moves 4 px a frame in NASA's first frames, lost 4% of its fine detail): only taken down, to no less than "floor" of its own"""
+    def __init__(s, base, de):
+        s.b = base; s.de = [float(v) for v in de]; s.c = {}; s.shape = base.shape; s.dtype = base.dtype; s.E = None; s.G = None; s.dis = None
+    def __len__(s): return len(s.b)
+    def band(s, a):
+        a = np.asarray(a, np.float32); return a - cv2.GaussianBlur(a, (0, 0), s.de[0])
+    def maps(s):
+        if s.E is None:
+            p_ = cache[:-4] + "_even_%g_%g.npz" % (s.de[0], s.de[1])
+            if os.path.exists(p_): z_ = np.load(p_); s.E, s.G = z_["E"], z_["G"]
+            else:
+                E_, G_ = [], []
+                for k_ in range(len(s.b)):
+                    g_ = cv2.cvtColor(np.ascontiguousarray(s.b[k_]), cv2.COLOR_BGR2GRAY); e_ = cv2.GaussianBlur(np.abs(s.band(g_)), (0, 0), s.de[1])
+                    E_.append(cv2.resize(e_, (W // 4, H // 4), interpolation=cv2.INTER_AREA)); G_.append(cv2.resize(g_, (W // 4, H // 4), interpolation=cv2.INTER_AREA))
+                s.E, s.G = np.array(E_, np.float32), np.array(G_, np.uint8); tmp_ = p_ + ".%d.npz" % os.getpid(); np.savez(tmp_, E=s.E, G=s.G); os.replace(tmp_, p_)
+        return s.E, s.G
+    def frame(s, i):
+        i = int(i)
+        if i in s.c: return s.c[i]
+        E_, G_ = s.maps(); ks_ = [k_ for k_ in range(i - 2, i + 3) if 0 <= k_ < len(s.b) and k_ != i]
+        if s.dis is None: s.dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM)
+        hh_, ww_ = E_[i].shape; gy_, gx_ = np.mgrid[0:hh_, 0:ww_].astype(np.float32); wk_ = []
+        for k_ in ks_:
+            fl_ = s.dis.calc(G_[i], G_[k_], None); wk_.append(cv2.remap(E_[k_], gx_ + fl_[..., 0], gy_ + fl_[..., 1], cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE))
+        kf_ = np.clip(np.median(wk_, 0) / np.maximum(E_[i], 1e-3), s.de[2], 1.0); kf_ = cv2.resize(kf_, (W, H), interpolation=cv2.INTER_LINEAR)
+        a_ = np.asarray(s.b[i], np.float32); out_ = np.clip(np.round(a_ - (1.0 - kf_)[..., None] * s.band(a_)), 0, 255).astype(np.uint8)
+        if len(s.c) >= 8: s.c.pop(next(iter(s.c)))
+        s.c[i] = out_; return out_
+    def __getitem__(s, key):
+        if isinstance(key, tuple): return s.frame(key[0])[key[1:]]
+        return s.frame(key)
+if spec.get("detail_even"): F = EvenFrames(F, spec["detail_even"])
 def grey(i): return cv2.cvtColor(np.ascontiguousarray(F[i]), cv2.COLOR_BGR2GRAY)
 
 # ---------- follow the lamp places and a few far points through the shot, both ways from the frame each was picked in
@@ -1586,7 +1624,7 @@ def ls_to_ref(i):
         print("ground_steady: the plain's per-frame fit moved by up to %.1f px (median %.2f)" % (float(np.linalg.norm(Qs_ - Q_, axis=2).max()), float(np.median(np.linalg.norm(Qs_ - Q_, axis=2)))), flush=True)
     if spec.get("ground_steady"): return LSH["steady"][i]
     return LSH[i]
-GFP = [None]; GFLD = {}
+GFP = [None]; GFLD = {}; GFS = {}
 def ground_to_ref(i, X, Y):
     """canvas points (X, Y) of source frame i on the reference frame, as ground. The lamps stand on the base, far off: their homography put the plain by the camera 5 to 8 px
     off at 20 s and up to 25 px at the start (the near rover's shadow was drawn longer beside its own, with a lit gap between). "ground_fit": features on the reference frame's
@@ -1599,19 +1637,33 @@ def ground_to_ref(i, X, Y):
             mk_[cv2.dilate(ls_objects(), np.ones((15, 15), np.uint8)) > 0] = 0
             if ROCK: mk_[rock_mask(r, 0.0, 0.0, 30.0, 0.0, (H, W)) > 0.5] = 0
             GFP[0] = cv2.goodFeaturesToTrack(grey(r), int(gf_.get("points", 1500)), 0.005, int(gf_.get("min_dist", 24)), mask=mk_, blockSize=9)[:, 0]
-        if i not in GFLD:
-            pts_ = GFP[0]; Hi_ = np.linalg.inv(Hm_); wr_ = cv2.warpPerspective(grey(r), Hi_, (W, H)); gi_ = grey(i); lk_ = dict(winSize=(31, 31), maxLevel=3, criteria=(cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 40, 0.01))
-            p_ = cv2.perspectiveTransform(pts_[None].astype(np.float64), Hi_)[0].astype(np.float32); ok_ = (p_[:, 0] > 20) & (p_[:, 0] < W - 20) & (p_[:, 1] > 20) & (p_[:, 1] < H - 20); p_ = p_[ok_]
-            sc_ = 8; h8_, w8_ = H // sc_ + 1, W // sc_ + 1; acc_ = np.zeros((h8_, w8_, 3), np.float32)
-            if len(p_) > 12:
-                q_, s1_, _ = cv2.calcOpticalFlowPyrLK(wr_, gi_, p_.reshape(-1, 1, 2), None, **lk_); b_, s2_, _ = cv2.calcOpticalFlowPyrLK(gi_, wr_, q_, None, **lk_)
-                q_ = q_[:, 0]; ok_ = (s1_[:, 0] == 1) & (s2_[:, 0] == 1) & (np.linalg.norm(b_[:, 0] - p_, axis=1) < 0.5); q_ = q_[ok_]; d_ = q_ - p_[ok_]
-                if len(q_) > 12:
-                    nb_ = np.argsort(((q_[:, None] - q_[None]) ** 2).sum(-1), 1)[:, 1:13]; ok_ = np.linalg.norm(d_ - np.median(d_[nb_], 1), axis=1) < 1.5; q_ = q_[ok_]; d_ = d_[ok_]
-                    xi_ = np.clip(np.round(q_[:, 0] / sc_).astype(int), 0, w8_ - 1); yi_ = np.clip(np.round(q_[:, 1] / sc_).astype(int), 0, h8_ - 1); np.add.at(acc_, (yi_, xi_), np.c_[d_, np.ones(len(d_))].astype(np.float32))
-            sg_ = float(gf_.get("sigma", 48.0)) / sc_; a_ = cv2.GaussianBlur(acc_, (0, 0), sg_); bb_ = cv2.GaussianBlur(acc_, (0, 0), 4.0 * sg_); den_ = a_[..., 2] + 0.05 * bb_[..., 2]      # (far from any point, the broad mean of those round it)
-            GFLD[i] = (np.where(den_ > 1e-6, (a_[..., 0] + 0.05 * bb_[..., 0]) / np.maximum(den_, 1e-6), 0.0).astype(np.float32), np.where(den_ > 1e-6, (a_[..., 1] + 0.05 * bb_[..., 1]) / np.maximum(den_, 1e-6), 0.0).astype(np.float32))
-        Dx_, Dy_ = GFLD[i]; X8_ = (np.asarray(X, np.float32) / 8.0).astype(np.float32); Y8_ = (np.asarray(Y, np.float32) / 8.0).astype(np.float32)
+        def gf_raw_(i):                                                    # one frame's own field
+            if i == r: return (np.zeros((H // 8 + 1, W // 8 + 1), np.float32), np.zeros((H // 8 + 1, W // 8 + 1), np.float32))
+            Hm_ = ls_to_ref(i)
+            if i not in GFLD:
+                pts_ = GFP[0]; Hi_ = np.linalg.inv(Hm_); wr_ = cv2.warpPerspective(grey(r), Hi_, (W, H)); gi_ = grey(i); lk_ = dict(winSize=(31, 31), maxLevel=3, criteria=(cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 40, 0.01))
+                p_ = cv2.perspectiveTransform(pts_[None].astype(np.float64), Hi_)[0].astype(np.float32); ok_ = (p_[:, 0] > 20) & (p_[:, 0] < W - 20) & (p_[:, 1] > 20) & (p_[:, 1] < H - 20); p_ = p_[ok_]
+                sc_ = 8; h8_, w8_ = H // sc_ + 1, W // sc_ + 1; acc_ = np.zeros((h8_, w8_, 3), np.float32)
+                if len(p_) > 12:
+                    q_, s1_, _ = cv2.calcOpticalFlowPyrLK(wr_, gi_, p_.reshape(-1, 1, 2), None, **lk_); b_, s2_, _ = cv2.calcOpticalFlowPyrLK(gi_, wr_, q_, None, **lk_)
+                    q_ = q_[:, 0]; ok_ = (s1_[:, 0] == 1) & (s2_[:, 0] == 1) & (np.linalg.norm(b_[:, 0] - p_, axis=1) < 0.5); q_ = q_[ok_]; d_ = q_ - p_[ok_]
+                    if len(q_) > 12:
+                        nb_ = np.argsort(((q_[:, None] - q_[None]) ** 2).sum(-1), 1)[:, 1:13]; ok_ = np.linalg.norm(d_ - np.median(d_[nb_], 1), axis=1) < 1.5; q_ = q_[ok_]; d_ = d_[ok_]
+                        xi_ = np.clip(np.round(q_[:, 0] / sc_).astype(int), 0, w8_ - 1); yi_ = np.clip(np.round(q_[:, 1] / sc_).astype(int), 0, h8_ - 1); np.add.at(acc_, (yi_, xi_), np.c_[d_, np.ones(len(d_))].astype(np.float32))
+                sg_ = float(gf_.get("sigma", 48.0)) / sc_; a_ = cv2.GaussianBlur(acc_, (0, 0), sg_); bb_ = cv2.GaussianBlur(acc_, (0, 0), 4.0 * sg_); den_ = a_[..., 2] + 0.05 * bb_[..., 2]      # (far from any point, the broad mean of those round it)
+                GFLD[i] = (np.where(den_ > 1e-6, (a_[..., 0] + 0.05 * bb_[..., 0]) / np.maximum(den_, 1e-6), 0.0).astype(np.float32), np.where(den_ > 1e-6, (a_[..., 1] + 0.05 * bb_[..., 1]) / np.maximum(den_, 1e-6), 0.0).astype(np.float32))
+            return GFLD[i]
+        ts9_ = float(gf_.get("time_sigma", 0.0))
+        if ts9_ > 0:                                                        # "time_sigma" (frames): each frame's field is the mean of its neighbours' (a Gaussian over source frames). Where no feature is near (the slope by the camera,
+            if i not in GFS:                                                # reached only by the broad mean) a frame's own field stepped 5 to 10 px from frame to frame (-20.9, -23.6, -25.6, -20.1, -27.3 px down at the bottom left corner, source frames 6 to 10),
+                R9_ = int(math.ceil(2.5 * ts9_)); acx9_ = None; ws9_ = 0.0      # and the drawn texture placed by it there jumped up and down by up to 10 px a frame at 5.9 to 7.5 s
+                for k9_ in range(max(i - R9_, 0), min(i + R9_ + 1, n)):
+                    w9_ = math.exp(-0.5 * ((k9_ - i) / ts9_) ** 2); f9_ = gf_raw_(k9_)
+                    acx9_ = [w9_ * f9_[0], w9_ * f9_[1]] if acx9_ is None else [acx9_[0] + w9_ * f9_[0], acx9_[1] + w9_ * f9_[1]]; ws9_ += w9_
+                GFS[i] = ((acx9_[0] / ws9_).astype(np.float32), (acx9_[1] / ws9_).astype(np.float32))
+            Dx_, Dy_ = GFS[i]
+        else: Dx_, Dy_ = gf_raw_(i)
+        X8_ = (np.asarray(X, np.float32) / 8.0).astype(np.float32); Y8_ = (np.asarray(Y, np.float32) / 8.0).astype(np.float32)
         X = X - cv2.remap(Dx_, X8_, Y8_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE); Y = Y - cv2.remap(Dy_, X8_, Y8_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
     w_ = Hm_[2, 0] * X + Hm_[2, 1] * Y + Hm_[2, 2]; w_ = np.where(np.abs(w_) < 1e-6, 1e-6, w_)
     return ((Hm_[0, 0] * X + Hm_[0, 1] * Y + Hm_[0, 2]) / w_).astype(np.float32), ((Hm_[1, 0] * X + Hm_[1, 1] * Y + Hm_[1, 2]) / w_).astype(np.float32)
