@@ -689,6 +689,11 @@ def skyline_level_(fr, sc_, crim_, ox_, yw_):
             for d_ in range(-6, 7):
                 up_, dn_, v_ = vs9_[d_ - 1], vs9_[d_ + 1], vs9_[d_]; cl_ = np.clip(v_, np.minimum(up_, dn_) - tc9_, np.maximum(up_, dn_) + tc9_)
                 yi_ = row_(d_)[0]; fr[yi_, xs_] = (v_ + (cl_ - v_) * w_).astype(fr.dtype)
+        vs9_ = {d_: row_(d_)[1] for d_ in range(-12, -5)}                   # and 7 to 10 rows over the line (where the rock's edge stands that far over the traced line, at the left of the night view), only light pixels in a run of 3 or more along
+        for d_ in range(-10, -6):                                           # the row: a star is a point, a dash of the rim is a run (render 52 kept 24 to 35 dashed columns at x 0 to 120, 11 to 12 s)
+            up_, dn_, v_ = vs9_[d_ - 1], vs9_[d_ + 1], vs9_[d_]; hi9_ = np.maximum(up_, dn_) + tc9_; ov9_ = (v_.mean(1) > hi9_.mean(1)).astype(np.uint8)
+            rn9_ = cv2.dilate((ov9_ & np.roll(ov9_, 1) & np.roll(ov9_, -1))[None], np.ones((1, 3), np.uint8))[0].astype(np.float32)[:, None]
+            yi_ = row_(d_)[0]; fr[yi_, xs_] = (v_ + (np.minimum(v_, hi9_) - v_) * w_ * rn9_).astype(fr.dtype)
     return fr
 def place_frame(a_, sx_, sy_):
     """the frame the camera sees, a_ read at (x + sx, y + sy). "place_interp" "kaiser12": a 24-tap sinc in a Kaiser window (beta 7), across and then down, and whole pixels taken: at every
@@ -960,6 +965,11 @@ def frame(j):
         wb = np.minimum(wb, np.clip((rr_ - r0_ + 0.06) / 0.12, 0, 1) * (bgl_ > 90.0) + (bgl_ <= 90.0)); dm = np.maximum(dm, ((rr_ < r0_) & (bgl_ > 90.0)).astype(np.uint8))
     if spec.get("old_shadow_black"):                                        # "old_shadow_black" [level, px]: NASA's black (the slope by the camera, under "level") and "px" round it are not part of any old shadow. A shadow on the plain
         ob9_ = spec["old_shadow_black"]; dm = (dm * (cv2.dilate((lb < float(ob9_[0])).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(ob9_[1]) + 1,) * 2)) == 0)).astype(np.uint8)      # touching that black thinly in one frame was judged with it as one huge patch and left unfilled, and filled in the next: a patch at the bottom edge rose 8 to 17 levels in one frame (7.42 s). NASA's black there reads 7 to 14 with a grey rim to about 28, its shadows 22 to 53
+    if spec.get("old_shadow_bottom") and y1r == H:                         # "old_shadow_bottom" [rows, share]: in the last rows of the source, what is darker than that share of the lit ground close by is old shadow too. A shadow
+        osb_ = spec["old_shadow_bottom"]; bgb_ = cv2.GaussianBlur(cv2.dilate(cv2.GaussianBlur(lum, (0, 0), 3.0), np.ones((31, 31), np.uint8)), (0, 0), 15.0)      # leaving the picture leaves by its dark core first: its half-lit rim (70 to 108 against
+        rwb_ = np.zeros_like(dm); rwb_[-int(osb_[0]):] = 1
+        if spec.get("old_shadow_black"): ob8_ = spec["old_shadow_black"]; rwb_ = rwb_ * (cv2.dilate((lb < float(ob8_[0])).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(ob8_[1]) + 1,) * 2)) == 0)      # (NASA's black kept out, as above)
+        dm = np.maximum(dm, ((lb < float(osb_[1]) * bgb_) & (bgb_ > 90.0) & (rwb_ > 0)).astype(np.uint8))      # ground at 186) was over the dark limit and within reach of no filled core, and stayed dark for one frame: 10 to 19 levels in the last rows, 6.9 to 8.2 s
     nc, dl, dst, _ = cv2.connectedComponentsWithStats(dm, connectivity=4); small = np.isin(dl, [c for c in range(1, nc) if dst[c, cv2.CC_STAT_AREA] < SMALL]).astype(np.float32) * ground
     arE_ = dst[:, cv2.CC_STAT_AREA].astype(np.float64)
     if spec.get("old_shadow_whole"):                                        # "old_shadow_whole": a dark patch cut by the edge of the part in view is judged by its size in the whole source frame. Judged by the part in view, the dark slope by the camera

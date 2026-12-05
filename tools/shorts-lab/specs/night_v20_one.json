@@ -2758,7 +2758,7 @@
    ]
   },
   "lamp_max_px": 170,
-    "highlight_cap": {"ratio": 1.2, "sigma": 30.0, "from": 1.3},
+    "highlight_cap": {"ratio": 1.1, "sigma": 25.0, "from": 1.3},
   "sun_rim": {
    "dir": "sun",
    "width": 5.0,
@@ -4517,6 +4517,7 @@
   25
  ],
  "old_shadow_band": 0.4,
+ "old_shadow_bottom": [10, 0.65],
  "old_shadow_whole": true,
  "repair_ridge_rows": [
   760,
