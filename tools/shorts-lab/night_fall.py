@@ -1921,10 +1921,12 @@ def ls_window(i, f, tipsoft, X, Y):
             covv_ = np.clip(Fd_(yt_) - Fd_(yb_), 0, 1); pj_ = line_pj_(af_, r_); w0_ = hw_ * r_ / rf0 * pj_; pw_ = 0.00925 * fpxl_ * (r_ / rf0 - 1.0) * pj_
             a_ = np.abs(w0_ - pw_ / 2); b_ = w0_ + pw_ / 2; pk_ = np.minimum(1.0, 2 * w0_ / np.maximum(pw_, 1e-6))
             dl9_[sel_] += ((1.0 - d0_) * covv_ * pk_ * (Gt_(t_ + 0.5, a_, b_) - Gt_(t_ - 0.5, a_, b_))).astype(np.float32)      # (each pixel's share of the profile across its own width)
-        Lf_ = np.clip(np.maximum(Lf_, dl9_), 0, 1) * ibf_
+        Lf_ = np.clip(np.maximum(Lf_, dl9_), 0, 1) * (1.0 if spec["long_shadows"].get("past_edge") else ibf_)      # (with "past_edge", laid past the reference frame's edge too)
         if float(Lf_.max()) <= 1e-3: return rtf_
         o0_ = cv2.remap(out, rrf_, aaf_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0); s0_ = cv2.remap(osh_, rrf_, aaf_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0)
-        dp0_ = cv2.remap(Dp, rrf_, aaf_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0); cf0_ = cv2.remap(np.asarray(CFp, np.float32), rrf_, aaf_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0) > 0.5
+        dp0_ = cv2.remap(Dp, rrf_, aaf_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0)
+        if spec["long_shadows"].get("past_edge"): dp0_ = dp0_ * ibf_ + (1.0 - ibf_)      # (past the edge NASA's own shadow is not known: none)
+        cf0_ = cv2.remap(np.asarray(CFp, np.float32), rrf_, aaf_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0) > 0.5
         o1_ = np.minimum(o0_, 1.0 - Lf_); s1_ = np.minimum(s0_, 1.0 - Lf_); lm9_ = np.where(cf0_, float(spec["long_shadows"].get("lift_max", 1.6)), 1.0)
         if spec["long_shadows"].get("penumbra_full"): r1_ = np.clip(s1_ / np.maximum(dp0_, 0.05), 0.05, lm9_) * np.clip(o1_ / np.maximum(s1_, 0.05), 0.2, 3.0)
         else: r1_ = np.clip(o1_ / np.maximum(dp0_, 0.05), 0.05, lm9_)
@@ -1985,9 +1987,10 @@ def ls_window(i, f, tipsoft, X, Y):
             for k9_ in spec["long_shadows"]["night_edge_soft"][0]: cv2.fillPoly(OBSOFT[1], [np.round(np.array(spec["long_shadows"]["objects"][k9_], np.float32) * 8).astype(np.int32)], 1.0, lineType=cv2.LINE_8, shift=3)
         OBSOFT[0] = cv2.remap(OBSOFT[1], Xr, Yr, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0)
     rtf_ = cv2.remap(ratio, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0)
+    if spec["long_shadows"].get("past_edge"):                               # "past_edge": where this frame shows ground past the reference frame's edge, the new shadows drawn along their rays are still laid there (only darkening:
+        rtf_ = rtf_ * ib_ + np.minimum(cv2.remap(out, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0), 1.0) * (1.0 - ib_)      # NASA's own shadows there are not known, and are taken as none). The near mast's shadow stopped in a straight cut where the tilt brought the bank by the camera into view (19.8 to 20.4 s)
     if spec["long_shadows"].get("line_direct") and pen_ and LINES: rtf_ = lines_direct_(rtf_, rr_, aa_, ib_)
-    if spec["long_shadows"].get("past_edge"):                               # "past_edge": where this frame shows ground past the reference frame's edge, the new shadow drawn along its ray is still laid (only darkening: NASA's own
-        ow9_ = np.minimum(cv2.remap(out, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0), 1.0); rtf_ = rtf_ * ib_ + ow9_ * (1.0 - ib_); ib_ = np.ones_like(ib_)      # shadows there are not known). The near mast's shadow stopped in a straight cut where the tilt brought the bank by the camera into view (19.8 to 20.4 s)
+    if spec["long_shadows"].get("past_edge"): ib_ = np.ones_like(ib_)
     return (1.0 + (rtf_ - 1.0) * ib_, cv2.remap(objm, Xr, Yr, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0))
 def stand_behind(fr, t, xw, yw, i):
     """a figure cut out beforehand (astro_stab.py, astro_cut.py: held still, its sky and ground removed) stands at one place in the wide picture, behind something near that hides
