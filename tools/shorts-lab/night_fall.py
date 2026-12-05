@@ -1978,7 +1978,7 @@ def ls_window(i, f, tipsoft, X, Y):
         o1_ = np.minimum(o0_, 1.0 - Lf_); s1_ = np.minimum(s0_, 1.0 - Lf_); lm9_ = np.where(cf0_, float(spec["long_shadows"].get("lift_max", 1.6)), 1.0)
         if spec["long_shadows"].get("penumbra_full"): r1_ = np.clip(s1_ / np.maximum(dp0_, 0.05), 0.05, lm9_) * np.clip(o1_ / np.maximum(s1_, 0.05), 0.2, 3.0)
         else: r1_ = np.clip(o1_ / np.maximum(dp0_, 0.05), 0.05, lm9_)
-        wl_ = np.clip(Lf_ / 0.02, 0, 1); OUTW[0] = (OUTW[0] * (1 - wl_) + (1.0 + (o1_ - 1.0) * (1.0 if spec["long_shadows"].get("past_edge") else ibf_)) * wl_).astype(np.float32)      # (with "past_edge", the level past the edge too: the cap below held the near mast's shadow at its level up to the edge and not past it, and its tip rose 0.3 in 5 px at the bank's crease, 19.9 to 20.1 s)
+        wl_ = np.clip(Lf_ / 0.02, 0, 1); OUTW[0] = (OUTW[0] * (1 - wl_) + (1.0 + (o1_ - 1.0) * ibf_) * wl_).astype(np.float32)
         return (rtf_ * (1 - wl_) + r1_ * wl_).astype(np.float32)
     for rf0, af_, q_, hw_, d0_, hp_, q0_ in ([] if spec["long_shadows"].get("line_direct") and pen_ else sorted(LINES, key=lambda l_: (round(l_[0], 3), round(l_[1], 6)))):      # (one caster's pole and panel cover different parts of the Sun's disc, so their darks add; two casters' shadows that overlap are no darker than the darker of them)
         if pen_ and prev_ is not None and (round(rf0, 3), round(af_, 6)) != prev_: DLA_ = np.maximum(DLA_, DL_); DL_[:] = 0.0
@@ -2021,7 +2021,7 @@ def ls_window(i, f, tipsoft, X, Y):
     rr_ = np.hypot(Xr - cx, Yr - cy).astype(np.float32); aa_ = (np.mod(np.arctan2(Yr - cy, Xr - cx), 2 * np.pi) * (NA / (2 * np.pi))).astype(np.float32)
     if os.environ.get("DUMP_LS"): np.savez_compressed(os.environ["DUMP_LS"] + ".polar.npz", Dp=cv2.remap(Dp, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0), out=cv2.remap(out, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0), Xr=Xr, Yr=Yr, rr=rr_)
     inside_ = ((Xr >= 0) & (Xr <= W - 1) & (Yr >= 0) & (Yr <= H - 1)).astype(np.float32)      # where this frame shows ground the reference frame does not (past its edge), nothing was found and nothing is changed (the maps read 0 there: a black band)
-    ib_ = cv2.GaussianBlur(inside_, (0, 0), 1.0); OUTW[0] = 1.0 + (cv2.remap(out, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0) - 1.0) * (1.0 if spec["long_shadows"].get("past_edge") else ib_)      # (the new shadow's own level, for the frame)
+    ib_ = cv2.GaussianBlur(inside_, (0, 0), 1.0); OUTW[0] = 1.0 + (cv2.remap(out, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0) - 1.0) * ib_      # (the new shadow's own level, for the frame)
     DPW[0] = cv2.remap(Dp, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0)      # (the source's own shadows, in this frame)
     SGW[0] = cv2.remap(SGP[0], rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0) * ib_ if SGP[0] is not None else None
     if spec.get("earth_shadows"):
