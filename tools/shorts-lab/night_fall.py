@@ -1174,9 +1174,9 @@ def frame(j):
             ftf_ = (np.interp(xx[0] - dxr, GT_[:, 0], GT_[:, 1]) + dyr)[None]; wt_ = np.clip((yy - ftf_ + float(sf["tie_foot"])) / float(sf["tie_foot"]), 0, 1).astype(np.float32)
             if float(wt_.max()) > 0:
                 xg_, yg_ = ground_to_ref(i, xx, yy)
-                if sf.get("tie_rows"):                                      # "tie_rows" (picture row): below it the texture is carried on from that row, column by column, with that row's own scale and motion. The mound by the camera
-                    yt9_ = float(yw) + float(sf["tie_rows"]); xt9_ = xx[:1]; a9_, b9_ = ground_to_ref(i, xt9_, np.full_like(xt9_, yt9_)); c9_, d9_ = ground_to_ref(i, xt9_, np.full_like(xt9_, yt9_ + 1.0))      # is not on the plain: mapped as plain far below the tracked rows, its bands slid against each other and against its own outline (17 px over half a second, 6.0 to 6.5 s)
-                    bl9_ = (yy > yt9_); xg_ = np.where(bl9_, a9_ + (c9_ - a9_) * (yy - yt9_), xg_).astype(np.float32); yg_ = np.where(bl9_, b9_ + (d9_ - b9_) * (yy - yt9_), yg_).astype(np.float32)
+                if sf.get("tie_near") and sf.get("near_track"):             # "tie_near" [row, over] (picture rows): below that row (eased in over "over") the texture moves as one piece with NASA's near ground (see near_track). The mound by the
+                    tn9_ = sf["tie_near"]; NT9_ = near_track(); ya9_ = float(yw) + float(tn9_[0]); bl9_ = np.clip((yy - ya9_ + float(tn9_[1])) / float(tn9_[1]), 0, 1).astype(np.float32)      # camera: mapped as plain, its texture moved 1 px a frame where NASA's camera carried the plain and the mound's outline 3 to 3.5 (6.0 to 6.7 s), its bands sliding against each other
+                    xg_ = (xg_ * (1 - bl9_) + (xx - float(NT9_[i, 0])) * bl9_).astype(np.float32); yg_ = (yg_ * (1 - bl9_) + (yy - float(NT9_[i, 1])) * bl9_).astype(np.float32)
                 txx_ = (txx_ * (1 - wt_) + (xg_ + 200.0) * wt_).astype(np.float32); tyy_ = (tyy_ * (1 - wt_) + (yg_ + 200.0) * wt_).astype(np.float32); wtf_ = wt_
         if sf.get("exact_shift"):                                           # "exact_shift": the face's texture is moved down each column by the ridge's own motion as an exact shift and read on whole rows. Read between rows (linear), it
             Tw = shade_place(tf_, xx, yy, dxr, dyr)                         # lost 28% of its fine grain at half a row: the face moves about half a row a frame against the plain at 1.6 to 2.3 s, and its grain went sharp and soft on alternate frames (40%)
@@ -1622,7 +1622,21 @@ def ls_to_ref(i):
         print("ground_steady: the plain's per-frame fit moved by up to %.1f px (median %.2f)" % (float(np.linalg.norm(Qs_ - Q_, axis=2).max()), float(np.median(np.linalg.norm(Qs_ - Q_, axis=2)))), flush=True)
     if spec.get("ground_steady"): return LSH["steady"][i]
     return LSH[i]
-GFP = [None]; GFLD = {}; GFS = {}
+GFP = [None]; GFLD = {}; GFS = {}; NEART = [None]
+def near_track():
+    """NASA's near ground, its place in each source frame against the reference frame (canvas px): the step between neighbouring frames, measured by phase correlation over a wide band
+    of the plain near the bottom ("near_track" [row from, row to, col from, col to] on the canvas), added up from the reference frame. The ground's own mapping (the lamps' homography and its
+    correction) follows the far plain, and where no feature is tracked it lagged NASA's camera near the bottom by half or more (1 to 1.5 px a frame against 3 to 3.5 at 6 to 6.7 s)"""
+    if NEART[0] is None:
+        b_ = spec["shade_fill"]["near_track"]; p_ = cache[:-4] + "_near_%d_%d_%d_%d.npy" % tuple(int(v) for v in b_)
+        if os.path.exists(p_): NEART[0] = np.load(p_)
+        else:
+            y0_, y1_, x0_, x1_ = [int(v) for v in b_]; hw_ = cv2.createHanningWindow((x1_ - x0_, y1_ - y0_), cv2.CV_32F); st_ = np.zeros((n, 2))
+            for k_ in range(n - 1):
+                a_ = cv2.GaussianBlur(grey(k_)[y0_:y1_, x0_:x1_].astype(np.float32), (0, 0), 1.0); c_ = cv2.GaussianBlur(grey(k_ + 1)[y0_:y1_, x0_:x1_].astype(np.float32), (0, 0), 1.0)
+                (dx_, dy_), _ = cv2.phaseCorrelate(a_ - a_.mean(), c_ - c_.mean(), hw_); st_[k_ + 1] = (dx_, dy_)
+            cum_ = np.cumsum(st_, 0); NEART[0] = (cum_ - cum_[r]).astype(np.float32); tmp_ = p_ + ".%d.npy" % os.getpid(); np.save(tmp_, NEART[0]); os.replace(tmp_, p_)
+    return NEART[0]
 def ground_to_ref(i, X, Y):
     """canvas points (X, Y) of source frame i on the reference frame, as ground. The lamps stand on the base, far off: their homography put the plain by the camera 5 to 8 px
     off at 20 s and up to 25 px at the start (the near rover's shadow was drawn longer beside its own, with a lit gap between). "ground_fit": features on the reference frame's

@@ -4435,7 +4435,8 @@
    1.12
   ],
   "tie_foot": 30.0,
-    "tie_rows": 1750,
+    "tie_near": [1700, 20],
+    "near_track": [1600, 1880, 600, 2600],
   "smooth_max": true,
   "aspect_blend": 30.0,
   "own_dark_tint": 60.0,
