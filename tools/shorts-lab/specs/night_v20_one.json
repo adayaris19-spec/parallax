@@ -3541,6 +3541,7 @@
   "reach_px": 6,
   "bottom_max_h": 390,
   "bottom_any_shape": true,
+  "level_any": 0.03,
   "colour": true,
   "level_robust": 0.8
  },

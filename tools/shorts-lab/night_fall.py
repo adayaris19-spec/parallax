@@ -1034,7 +1034,11 @@ def frame(j):
                 tk_ = (1 - got_) * shift_x(okl_, off_); fh_ += shift_x(hp_, off_) * tk_; got_ += tk_      # (shifted, not wrapped round: a wrap brought texture from the other end of the picture and left a seam)
             fh_ = fh_ * np.clip(got_, 0, 1); kk_ = float(K.mean()); FILL = (sh_, fh_, gl, kk_)
             if os.environ.get("DUMP_FILL"): np.savez_compressed(os.environ["DUMP_FILL"], sh=sh_, shm=shm_, c0=c0, y0r=y0r, dx=dx, dy=dy, lum=lum, small=small, got=got_, fh=fh_, okl=okl_)
-            nl_ = night.mean(2); out_ = (1.0 - np.clip(sh_ * 3.0, 0, 1)) * ground; lev_ = level_of(nl_ * out_, out_, 18.0)      # at the level of the night's ground round it, as it actually is there
+            nl_ = night.mean(2); out_ = (1.0 - np.clip(sh_ * 3.0, 0, 1)) * ground
+            if sf.get("level_any"):                                         # "level_any" (weight): the ground round an old shadow is judged without any patch that counts as one by that much or more, whatever its own share.
+                rp9_ = int(sf.get("reach_px", 3)); ex9_ = cv2.GaussianBlur(cv2.dilate(np.clip(shm_ / float(sf["level_any"]), 0, 1).astype(np.float32), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * rp9_ + 1,) * 2)), (0, 0), 1.5 + 0.3 * rp9_) * ground      # Left out by
+                out_ = (out_ * (1.0 - np.clip(ex9_ * 3.0, 0, 1))).astype(np.float32)      # three times its share, the band in front of the mound (filled by 0.30 in one source frame, 0.35 in the next) still counted as its own ground in one and not in the other: its fill's level rose 12 and the band 4 levels in one frame (5.38, 5.83 s)
+            lev_ = level_of(nl_ * out_, out_, 18.0)      # at the level of the night's ground round it, as it actually is there
             if sf.get("level_robust"):                                    # "level_robust": what is darker than that share of the level round it (a vehicle's body, a module's hull) does not count toward it.
                 out_ = out_ * np.clip((nl_ - float(sf["level_robust"]) * lev_) / np.maximum(0.1 * lev_, 1e-3), 0, 1); lev_ = level_of(nl_ * out_, out_, 18.0)      # The far rover's old shadow was filled from ground that took in its dark body, and stayed 10% under the plain (22 s)
             if zg9_ is not None: lev_ = lev_ * zg9_
