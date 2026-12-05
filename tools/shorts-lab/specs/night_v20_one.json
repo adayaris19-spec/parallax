@@ -3539,7 +3539,8 @@
    }
   ],
   "reach_px": 6,
-  "bottom_max_h": 300,
+  "bottom_max_h": 390,
+  "bottom_any_shape": true,
   "colour": true,
   "level_robust": 0.8
  },
@@ -4437,6 +4438,7 @@
   "tie_foot": 30.0,
     "tie_near": [1700, 20],
     "near_track": [1600, 1880, 600, 2600],
+    "near_edge": [1400, 1920, 0, 1700, 20, 20, 4.0, 1700, 200, 40],
   "smooth_max": true,
   "aspect_blend": 30.0,
   "own_dark_tint": 60.0,

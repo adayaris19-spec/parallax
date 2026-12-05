@@ -982,7 +982,9 @@ def frame(j):
         if spec.get("old_shadow_band"):                                     # the same by degrees: size, flatness, and the height of a patch cut by the bottom edge
             ar0_ = dst[:, cv2.CC_STAT_AREA].astype(np.float32); hh0_ = np.maximum(dst[:, cv2.CC_STAT_HEIGHT], 1).astype(np.float32); ww0_ = dst[:, cv2.CC_STAT_WIDTH].astype(np.float32)
             wfl_ = np.clip((ww0_ / hh0_ - sf.get("flat", 1.6)) / 0.4 + 0.5, 0, 1); bot_ = (dst[:, cv2.CC_STAT_TOP] + dst[:, cv2.CC_STAT_HEIGHT]) >= Hh - 2
-            wbt_ = np.where(bot_, np.clip((float(sf.get("bottom_max_h", 0)) - hh0_) / 60.0 + 0.5, 0, 1), 1.0); wok_ = (wsz_ * wfl_ * wbt_).astype(np.float32); wok_[0] = 0.0
+            wbt_ = np.where(bot_, np.clip((float(sf.get("bottom_max_h", 0)) - hh0_) / 60.0 + 0.5, 0, 1), 1.0)
+            if sf.get("bottom_any_shape"): wfl_ = np.where(bot_, 1.0, wfl_)      # "bottom_any_shape": a patch cut by the picture's bottom edge is not judged by its shape: what is left in view of a shadow leaving the picture is any shape (one
+            wok_ = (wsz_ * wfl_ * wbt_).astype(np.float32); wok_[0] = 0.0       # 162 px across left as pieces of 67, 23 and 15 px, too tall for "flat", and the bottom rows darkened 8 levels in one frame, 7.63 s; again 4.6 levels at 7.83 s)
             if sf.get("min_px"): wok_ = (wok_ * np.clip((ar0_ - float(sf["min_px"][0])) / float(sf["min_px"][1]), 0, 1)).astype(np.float32); wok_[0] = 0.0      # "min_px" [from, over]: a patch counts by degrees from that many px over that many more. A fleck of 3 to 10 px beside a module's legs (NASA's noise at the darkness limit) read 0.75 wide for its height in one frame and 2.0 in the next: taken as a flat old shadow and widened by "reach_px", a 25 px blob came and went every third frame there, a dark figure seeming to walk (9.3 to 9.9 s)
             if sf.get("join_px"):                                           # "join_px": a dark patch within that many px of an accepted old shadow is taken with it, whatever its own shape. Where a thin light gap parted them for a frame,
                 ac9_ = (wok_[dl] > 0.9).astype(np.uint8); jp9_ = int(sf["join_px"]); nb9_ = cv2.dilate(ac9_, np.ones((2 * jp9_ + 1, 2 * jp9_ + 1), np.uint8)) > 0      # the patch was judged alone (89 by 60 px: too tall for "flat") and held a module's dark hull
@@ -1631,6 +1633,37 @@ def near_track():
     """NASA's near ground, its place in each source frame against the reference frame (canvas px): the step between neighbouring frames, measured by phase correlation over a wide band
     of the plain near the bottom ("near_track" [row from, row to, col from, col to] on the canvas), added up from the reference frame. The ground's own mapping (the lamps' homography and its
     correction) follows the far plain, and where no feature is tracked it lagged NASA's camera near the bottom by half or more (1 to 1.5 px a frame against 3 to 3.5 at 6 to 6.7 s)"""
+    if NEART[0] is None and spec["shade_fill"].get("near_edge"):          # "near_edge" [row from, row to, col from, col to, black, band, sigma, rows from, lit reach, lit level]: the near mound itself, by its own outline. NASA's near ground does
+        ne_ = spec["shade_fill"]["near_edge"]; y0_, y1_, x0_, x1_, bk_, bd_ = [int(v) for v in ne_[:6]]; rf_, lr_, ll_ = (int(ne_[7]), int(ne_[8]), float(ne_[9])) if len(ne_) > 9 else (y0_, 0, 0.0)      # not move as one piece: by the mound (left) it
+        p_ = cache[:-4] + "_nearedge_%d_%d_%d_%d_%d_%d%s.npy" % (y0_, y1_, x0_, x1_, bk_, bd_, "_%d_%d_%d" % (rf_, lr_, int(ll_)) if len(ne_) > 9 else "")      # moves twice as fast as on the plain to the right, and the wide band's one step fell to 1.4 px a frame while
+        if os.path.exists(p_): st_ = np.load(p_)                            # the mound's outline still moved 2.2 (its texture's lower bands lagged its upper ones 1 px a frame, 7 to 8 s). Only the outline's rows where the mound is seen ("rows from") count, with the lit ground
+        # within "lit reach" px of it (over "lit level"): the outline higher up is further off and moves slower (all rows: 3.25 to 2.71 px a frame at source frames 16 to 58; from row 1700: 3.89 to 3.02, the lit ground beside it 3.94 to 2.89)
+        else:
+            st_ = np.zeros((n, 2)); R7_ = 7; k9_ = np.ones((2 * bd_ + 1, 2 * bd_ + 1), np.uint8)
+            def gq_(k_): return cv2.GaussianBlur(grey(k_)[y0_:y1_, x0_:x1_].astype(np.float32), (0, 0), 1.0)
+            a_ = gq_(0)
+            for k_ in range(n - 1):
+                c_ = gq_(k_ + 1); bl_ = (cv2.GaussianBlur(a_, (0, 0), 2.0) < float(bk_)).astype(np.uint8); nl_, lb_, ls_, _ = cv2.connectedComponentsWithStats(bl_, connectivity=8)
+                if nl_ < 2: a_ = c_; continue
+                mb_ = (lb_ == 1 + int(np.argmax(ls_[1:, cv2.CC_STAT_AREA]))).astype(np.uint8); w_ = (cv2.dilate(mb_, k9_) - cv2.erode(mb_, k9_)).astype(np.float32)      # a band round the largest black patch's outline
+                if len(ne_) > 9:
+                    rw_ = (np.arange(y0_, y1_) >= rf_).astype(np.float32)[:, None]; lt_ = ((cv2.dilate(mb_, np.ones((2 * lr_ + 1, 2 * lr_ + 1), np.uint8)) > 0) & (mb_ == 0) & (cv2.GaussianBlur(a_, (0, 0), 2.0) > ll_)).astype(np.float32)
+                    w_ = np.maximum(w_, lt_) * rw_
+                ys_, xs_ = np.nonzero(w_[R7_:-R7_, R7_:-R7_]); ys_ += R7_; xs_ += R7_; av_ = a_[ys_, xs_]; E_ = np.zeros((2 * R7_ + 1, 2 * R7_ + 1))
+                for dy_ in range(-R7_, R7_ + 1):
+                    for dx_ in range(-R7_, R7_ + 1): E_[dy_ + R7_, dx_ + R7_] = float(((av_ - c_[ys_ + dy_, xs_ + dx_]) ** 2).mean())
+                iy_, ix_ = np.unravel_index(int(np.argmin(E_)), E_.shape)
+                def pq_(m_, o_, q_): d_ = m_ - 2 * o_ + q_; return 0.0 if d_ <= 0 else 0.5 * (m_ - q_) / d_
+                st_[k_ + 1] = (ix_ - R7_ + (pq_(E_[iy_, ix_ - 1], E_[iy_, ix_], E_[iy_, ix_ + 1]) if 0 < ix_ < 2 * R7_ else 0.0), iy_ - R7_ + (pq_(E_[iy_ - 1, ix_], E_[iy_, ix_], E_[iy_ + 1, ix_]) if 0 < iy_ < 2 * R7_ else 0.0))
+                a_ = c_
+            tmp_ = p_ + ".%d.npy" % os.getpid(); np.save(tmp_, st_); os.replace(tmp_, p_)
+        sg_ = float(ne_[6]) if len(ne_) > 6 else 0.0                       # the camera moves smoothly: the steps are smoothed over the source frames (where the black patch splits or joins, the step along its outline jumped 0.5 px)
+        if sg_ > 0:
+            ks_ = np.arange(-int(3 * sg_), int(3 * sg_) + 1); kw_ = np.exp(-0.5 * (ks_ / sg_) ** 2); sm_ = np.zeros_like(st_)
+            for k_ in range(1, n):
+                ix9_ = np.clip(k_ + ks_, 1, n - 1); sm_[k_] = (st_[ix9_] * kw_[:, None]).sum(0) / kw_.sum()
+            st_ = sm_
+        cum_ = np.cumsum(st_, 0); NEART[0] = (cum_ - cum_[r]).astype(np.float32)
     if NEART[0] is None:
         b_ = spec["shade_fill"]["near_track"]; p_ = cache[:-4] + "_near_%d_%d_%d_%d.npy" % tuple(int(v) for v in b_)
         if os.path.exists(p_): NEART[0] = np.load(p_)
@@ -1945,7 +1978,7 @@ def ls_window(i, f, tipsoft, X, Y):
         o1_ = np.minimum(o0_, 1.0 - Lf_); s1_ = np.minimum(s0_, 1.0 - Lf_); lm9_ = np.where(cf0_, float(spec["long_shadows"].get("lift_max", 1.6)), 1.0)
         if spec["long_shadows"].get("penumbra_full"): r1_ = np.clip(s1_ / np.maximum(dp0_, 0.05), 0.05, lm9_) * np.clip(o1_ / np.maximum(s1_, 0.05), 0.2, 3.0)
         else: r1_ = np.clip(o1_ / np.maximum(dp0_, 0.05), 0.05, lm9_)
-        wl_ = np.clip(Lf_ / 0.02, 0, 1); OUTW[0] = (OUTW[0] * (1 - wl_) + (1.0 + (o1_ - 1.0) * ibf_) * wl_).astype(np.float32)
+        wl_ = np.clip(Lf_ / 0.02, 0, 1); OUTW[0] = (OUTW[0] * (1 - wl_) + (1.0 + (o1_ - 1.0) * (1.0 if spec["long_shadows"].get("past_edge") else ibf_)) * wl_).astype(np.float32)      # (with "past_edge", the level past the edge too: the cap below held the near mast's shadow at its level up to the edge and not past it, and its tip rose 0.3 in 5 px at the bank's crease, 19.9 to 20.1 s)
         return (rtf_ * (1 - wl_) + r1_ * wl_).astype(np.float32)
     for rf0, af_, q_, hw_, d0_, hp_, q0_ in ([] if spec["long_shadows"].get("line_direct") and pen_ else sorted(LINES, key=lambda l_: (round(l_[0], 3), round(l_[1], 6)))):      # (one caster's pole and panel cover different parts of the Sun's disc, so their darks add; two casters' shadows that overlap are no darker than the darker of them)
         if pen_ and prev_ is not None and (round(rf0, 3), round(af_, 6)) != prev_: DLA_ = np.maximum(DLA_, DL_); DL_[:] = 0.0
@@ -1988,7 +2021,7 @@ def ls_window(i, f, tipsoft, X, Y):
     rr_ = np.hypot(Xr - cx, Yr - cy).astype(np.float32); aa_ = (np.mod(np.arctan2(Yr - cy, Xr - cx), 2 * np.pi) * (NA / (2 * np.pi))).astype(np.float32)
     if os.environ.get("DUMP_LS"): np.savez_compressed(os.environ["DUMP_LS"] + ".polar.npz", Dp=cv2.remap(Dp, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0), out=cv2.remap(out, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0), Xr=Xr, Yr=Yr, rr=rr_)
     inside_ = ((Xr >= 0) & (Xr <= W - 1) & (Yr >= 0) & (Yr <= H - 1)).astype(np.float32)      # where this frame shows ground the reference frame does not (past its edge), nothing was found and nothing is changed (the maps read 0 there: a black band)
-    ib_ = cv2.GaussianBlur(inside_, (0, 0), 1.0); OUTW[0] = 1.0 + (cv2.remap(out, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0) - 1.0) * ib_      # (the new shadow's own level, for the frame)
+    ib_ = cv2.GaussianBlur(inside_, (0, 0), 1.0); OUTW[0] = 1.0 + (cv2.remap(out, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0) - 1.0) * (1.0 if spec["long_shadows"].get("past_edge") else ib_)      # (the new shadow's own level, for the frame)
     DPW[0] = cv2.remap(Dp, rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=1.0)      # (the source's own shadows, in this frame)
     SGW[0] = cv2.remap(SGP[0], rr_, aa_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0.0) * ib_ if SGP[0] is not None else None
     if spec.get("earth_shadows"):
