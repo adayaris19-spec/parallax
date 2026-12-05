@@ -682,6 +682,13 @@ def skyline_level_(fr, sc_, crim_, ox_, yw_):
         if len(sc_) > 3 and float(sc_[3]) > 0 and d_ >= -3:                 # a 4th number: how far over its row's level a pixel there may stand, as the face's own grain does (softly, levels; from 3 px over the traced line down,
             dl_ = float(sc_[3]); dv_ = np.maximum(v_ - rl_, 0.0); v_ = v_ - (dv_ - dl_ * np.tanh(dv_ / dl_)) * w_      # so the stars above keep theirs). NASA's dimmed rim left single pixels and dashes 10 to 25 levels over the row (31 to 53 against the sky's 21 and the face's 22 to 27, 11 to 12.5 s): a faint dashed line
         fr[yi_, xs_] = (v_ - (rl_ - np.clip(rl_, lo_, hi_)) * w_).astype(fr.dtype)
+    if len(sc_) > 4 and float(sc_[4]) > 0:                                  # a 5th number (levels): then, column by column, no pixel within 6 rows of the line stands more than that over the lighter of the pixels just above and under it, or
+        tc9_ = float(sc_[4])                                                # under the darker (a smooth edge, each pixel between its neighbours, is left as it is; twice, so a light line and the dark one beside it both go). NASA's rim
+        for _ in range(2):                                                  # left a light line one pixel high along the night skyline, a darker one just over it, broken into dashes where the slanting line steps a row
+            vs9_ = {d_: row_(d_)[1] for d_ in range(-7, 8)}                 # (in 54 to 61% of the columns against 37 to 39% inside the face; 11 to 12.5 s)
+            for d_ in range(-6, 7):
+                up_, dn_, v_ = vs9_[d_ - 1], vs9_[d_ + 1], vs9_[d_]; cl_ = np.clip(v_, np.minimum(up_, dn_) - tc9_, np.maximum(up_, dn_) + tc9_)
+                yi_ = row_(d_)[0]; fr[yi_, xs_] = (v_ + (cl_ - v_) * w_).astype(fr.dtype)
     return fr
 def place_frame(a_, sx_, sy_):
     """the frame the camera sees, a_ read at (x + sx, y + sy). "place_interp" "kaiser12": a 24-tap sinc in a Kaiser window (beta 7), across and then down, and whole pixels taken: at every
@@ -1216,7 +1223,9 @@ def frame(j):
             wf9_ = ((yy - tl9_ > 2.0) & (yy - tl9_ < 14.0)).astype(np.float32); fl9_ = cv2.GaussianBlur(lm9_ * wf9_, (0, 0), 8.0) / np.maximum(cv2.GaussianBlur(wf9_, (0, 0), 8.0), 1e-3)      # and the sky's floor and tint over the rock's own light made a band
             ex9_ = ((1.0 - np.clip(sky.astype(np.float32), 0, 1)) * np.clip((yy - (tl9_ - ts9_)) / 2.0, 0, 1) * (yy < tl9_ + 1.0) * np.clip((50.0 - lm9_) / 15.0, 0, 1) * np.clip((lm9_ / np.maximum(fl9_, 1.0) - 0.9) / 0.1, 0, 1)).astype(np.float32); ex9_[1:] = np.minimum(ex9_[1:], ex9_[:-1]); terr_ = np.maximum(terr_, ex9_)      # in the sky's colour along the night skyline, 2 to 3 levels over it. (NASA's own edge, part black sky, stays sky: the top row is left out)
         if sf.get("lit_out"):                                               # "lit_out" [full, none]: only terrain the source shows dark (its level under "full", easing out to "none"). NASA's sunlit plain, dimmed for the night, came
-            lo9_ = sf["lit_out"]; terr_ = (terr_ * np.clip((float(lo9_[1]) - cv2.GaussianBlur(lum, (0, 0), 2.0)) / (float(lo9_[1]) - float(lo9_[0])), 0, 1)).astype(np.float32)      # close to the fill's level after the second sunset, and the drawn texture's light blotches rose through it: soft bluish patches 30 px across, +7 levels in blue (21.5 to 25 s)
+            lo9_ = sf["lit_out"]; lf9_ = np.clip((float(lo9_[1]) - cv2.GaussianBlur(lum, (0, 0), 2.0)) / (float(lo9_[1]) - float(lo9_[0])), 0, 1)      # close to the fill's level after the second sunset, and the drawn texture's light blotches rose through it: soft bluish patches 30 px across, +7 levels in blue (21.5 to 25 s).
+            if GT_ is not None: lf9_ = 1.0 - (1.0 - lf9_) * np.clip((yy - ((np.interp(xx[0] - dxr, GT_[:, 0], GT_[:, 1]) + dyr)[None] + 10.0)) / 20.0, 0, 1)      # Below the ridge's foot only: the face keeps its fill where NASA lit it (without it the face went 6 to 20 levels darker at night)
+            terr_ = (terr_ * lf9_).astype(np.float32)
         tl_ = tgt_.mean(2); rl_ = res.mean(2); wsf_ = np.clip((tl_ - rl_) / np.maximum(tl_, 1.0), 0, 1) * terr_
         if SKYL is not None: tr9_ = terr_.astype(np.float32)
         if sf.get("smooth_max"):                                            # a smooth maximum: what is darker than the level is brought to it with the texture's colour, what is lit keeps its own (blended by how far under it a pixel was, faces the source left faintly lit by its glare stayed at about two thirds of the level)
