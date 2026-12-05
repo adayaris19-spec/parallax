@@ -1481,6 +1481,10 @@ def frame(j):
             if spec["turn_flow"].get("ground_texture") and tx9_ is not None:  # "ground_texture": below the ridge's foot, where the drawn texture shows (the source black: the slope by the camera), it is moved as it is placed, by the ground's own
                 gxi_, gyi_ = ground_to_ref(i, xx, yy); gxn_, gyn_ = ground_to_ref(nb_, xx, yy)      # mapping in the two frames: the motion measured on black there was noise, and the near slope jumped up to 1 px in the turn at 18.9 to 19.7 s
                 Dg9_ = np.stack([-(gxn_ - gxi_) * fq_ - float(part[0]), -(gyn_ - gyi_) * fq_ - float(part[1])], -1).astype(np.float32); wg9_ = (np.clip(tx9_, 0, 1) * (1 - wr9_[..., 0]) * ec9_)[..., None]
+                if SHADEF and SHADEF.get("tie_near") and SHADEF.get("near_track"):      # (below the tie row, by the near ground's own track, as the texture is placed: by the mapping, between two source frames it moved 3 px a frame while the plain moved 0 to 2, 5.9 to 6.1 s)
+                    NT9_ = near_track(); tn9_ = SHADEF["tie_near"]; bn9_ = np.clip((yy - (float(yw) + float(tn9_[0])) + float(tn9_[1])) / float(tn9_[1]), 0, 1).astype(np.float32)[..., None]
+                    Dn9_ = np.stack([np.full_like(yy, (float(NT9_[nb_, 0]) - float(NT9_[i, 0])) * fq_ - float(part[0])), np.full_like(yy, (float(NT9_[nb_, 1]) - float(NT9_[i, 1])) * fq_ - float(part[1]))], -1).astype(np.float32)
+                    Dg9_ = (Dg9_ * (1 - bn9_) + Dn9_ * bn9_).astype(np.float32)
                 D_ = D_ * (1 - wg9_) + Dg9_ * wg9_
         if SKYL is not None: D_ *= np.clip((yy - (np.interp(xx[0] - dxr, SKYL[:, 0], SKYL[:, 1]) + dyr)[None] - 4.0) / 12.0, 0, 1)[..., None]      # the ground only: the sky has its own tracks
         if ROCK is not None and spec["turn_flow"].get("rock_pose"):          # "rock_pose": the rock by the camera is moved by its own tracked place in the two frames, not by the measured motion: the source is black over most of it (its texture is drawn
