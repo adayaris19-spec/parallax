@@ -709,8 +709,8 @@ def skyline_level_(fr, sc_, crim_, ox_, yw_, spk_=None):
             for _ in range(2):                                              # of the 2 under it (twice). A dark line 2 px tall under the crest's faded rim dashes left of the Sun read 14 to 20 against the sky's 24 and the face's
                 vs9_ = {d_: row_(d_)[1] for d_ in range(-8, 9)}             # 26 to 36 (22.75 to 24.25 s): the rule for single pixels left it, each of its pixels lying between its neighbours
                 for d_ in range(-6, 7):
-                    lb9_ = np.minimum(np.maximum(vs9_[d_ - 1], vs9_[d_ - 2]), np.maximum(vs9_[d_ + 1], vs9_[d_ + 2])) - float(sc_[7]); v_ = vs9_[d_]
-                    yi_ = row_(d_)[0]; fr[yi_, xs_] = (v_ + (np.maximum(v_, lb9_) - v_) * w_ * (1.0 - ex_(yi_))[:, None]).astype(fr.dtype)
+                    lb9_ = np.minimum(np.maximum(vs9_[d_ - 1], vs9_[d_ - 2]), np.maximum(vs9_[d_ + 1], vs9_[d_ + 2])) - float(sc_[7]); v_ = vs9_[d_]      # (in the Sun's spike's rows too: it only raises,
+                    yi_ = row_(d_)[0]; fr[yi_, xs_] = (v_ + (np.maximum(v_, lb9_) - v_) * w_).astype(fr.dtype)      # and the dark dashes left of the Sun lay within 6 rows of the spike, 15 to 19 against 28 to 32, 22.5 to 25 s)
         if len(sc_) > 6 and float(sc_[6]) > 0:                              # a 7th number (levels): 7 to 10 rows over the line, a pixel with the face within 3 rows under it (a row there that much over the sky's level) is held
             rf9_ = int(sc_[8]) if len(sc_) > 8 else 3; dt9_ = int(sc_[9]) if len(sc_) > 9 else 10      # (a 9th number: how many rows under it the face is looked for; a 10th: how far over the line, rows)
             vs9_ = {d_: row_(d_)[1] for d_ in range(-dt9_ - 2, -6 + rf9_ + 1)}  # as within 6 rows: no more than the 5th number over the lighter of the pixels just above and under it. At the left of the night view the rock's real
@@ -718,6 +718,14 @@ def skyline_level_(fr, sc_, crim_, ox_, yw_, spk_=None):
                 up_, dn_, v_ = vs9_[d_ - 1], vs9_[d_ + 1], vs9_[d_]; fb9_ = (np.max(np.stack([vs9_[d_ + k_].mean(1) for k_ in range(1, rf9_ + 1)]), 0) > sr_.mean(1) + float(sc_[6])).astype(np.float32)[:, None]      # gap of 3 to 6 rows
                                                                             # under them (render 54: 31 to 41 against the sky's 18 to 22, 3 to 5 dots a frame at x 0 to 80, 11 to 13 s), 12 rows over the line and the face 8 under. A star has sky under it
                 cl_ = np.clip(v_, np.minimum(up_, dn_) - tc9_, np.maximum(up_, dn_) + tc9_); yi_ = row_(d_)[0]; fr[yi_, xs_] = (v_ + (cl_ - v_) * w_ * fb9_ * (1.0 - ex_(yi_))[:, None]).astype(fr.dtype)
+    if len(sc_) > 12 and float(sc_[12]) > 0 and KEEPSKY[0] is not None:     # a 12th number (rows) and a 13th (levels): from 7 rows to that many over the line, a light dot or dash 1 to 2 px tall whose neighbours 2 rows
+        ks9_, ky9_ = KEEPSKY[0]; ra9_ = int(sc_[11]); t13_ = float(sc_[12])  # above and under are at the sky's level (within 3) is brought to them, unless a star, planet or craft of ours lies within 3 px. Where the rock's
+        for _ in range(2):                                                  # real edge stands 15 to 20 rows over the traced line (left of the night view), NASA's rim left a dashed light line there, single pixels 29 to
+            vs9_ = {d_: row_(d_)[1] for d_ in range(-ra9_ - 2, -4)}         # 38 against the sky's 17 to 21 (11.1 to 12.9 s, x 0 to 200); a star has the same shape, so ours are known by where we drew them
+            for d_ in range(-ra9_, -6):
+                nb9_ = np.maximum(np.minimum(vs9_[d_ - 1], vs9_[d_ - 2]), np.minimum(vs9_[d_ + 1], vs9_[d_ + 2])); v_ = vs9_[d_]; yi_ = row_(d_)[0]
+                sk9_ = (nb9_.mean(1) < sr_.mean(1) + 3.0).astype(np.float64); kp9_ = ks9_[np.clip(yi_ + int(round(yw_)) - int(ky9_), 0, ks9_.shape[0] - 1), np.clip(xs_ + int(round(ox_)), 0, ks9_.shape[1] - 1)].astype(np.float64)
+                fr[yi_, xs_] = (v_ + (np.minimum(v_, nb9_ + t13_) - v_) * w_ * (sk9_ * (1.0 - kp9_) * (1.0 - ex_(yi_)))[:, None]).astype(fr.dtype)
     return fr
 def place_frame(a_, sx_, sy_):
     """the frame the camera sees, a_ read at (x + sx, y + sy). "place_interp" "kaiser12": a 24-tap sinc in a Kaiser window (beta 7), across and then down, and whole pixels taken: at every
@@ -788,7 +796,7 @@ def POOLX(l_, r_):
     sf_ = (spec.get("lamp_exposure") or {}).get("soft")
     if not sf_: return np.maximum(l_ - r_, 0)
     s_ = float(sf_) * np.maximum(r_, 1.0); return s_ * (np.logaddexp(0.0, (l_ - r_) / s_) - np.logaddexp(0.0, -r_ / s_))
-ESF = [None]; RC7 = [None]; ZONEW = [None]; TZW = [None]; DPW = [None]; SGP = [None]; SGW = [None]; EARTHW = [None]; ECR = [None]; FLANK = [None]; FLANKN = [None]; CRIM = [None]; SUNSPK = [None]; LENSB = [None]; SUNVIS = [1.0]; SUNPOS = [None]; PLAINLIT = [1.0]
+KEEPSKY = [None]; ESF = [None]; RC7 = [None]; ZONEW = [None]; TZW = [None]; DPW = [None]; SGP = [None]; SGW = [None]; EARTHW = [None]; ECR = [None]; FLANK = [None]; FLANKN = [None]; CRIM = [None]; SUNSPK = [None]; LENSB = [None]; SUNVIS = [1.0]; SUNPOS = [None]; PLAINLIT = [1.0]
 def sky_screen(j):
     """where a point of the sky shows on output frame j, less where it was picked (the stars' layer offset less the window's place)"""
     u = src_pos(j); i = int(min(max(round(u), 0), n - 1)); t = j / FPS; i0_ = int(min(max(math.floor(u), 0), n - 2)); part = (vp[i0_] * (1 - (u - i0_)) + vp[i0_ + 1] * (u - i0_)) - vp[i]
@@ -799,7 +807,7 @@ def sky_motion(j):
 WIDE9 = [None]
 def frame(j):
     """j: output frame number"""
-    ECR[0] = None                                                           # (the Earth drawn in this frame: left over from an earlier frame, its crescent was drawn again where the Earth is not)
+    KEEPSKY[0] = None; ECR[0] = None                                        # (the Earth drawn in this frame: left over from an earlier frame, its crescent was drawn again where the Earth is not)
     ESF[0] = None; FLANK[0] = None; FLANKN[0] = None; LENSB[0] = None; SUNSPK[0] = None; ROCKU[0] = None; ROCKX[0] = None; RKW9[0] = None; SUNDISC[0] = None; SUNOUT[0] = None; SUNNEU[0] = None; SUNGLW[0] = None; SUNHAL[0] = None; OVALPHA[0] = None; ZRO[0] = None; EHS[0] = None
     u = src_pos(j); i = int(min(max(round(u), 0), n - 1)); t = j / FPS; dx, dy = float(vp[i, 0] - vp[r, 0]), float(vp[i, 1] - vp[r, 1])
     global SKYL
@@ -1312,6 +1320,11 @@ def frame(j):
             cu2_ = (tgt_ / np.maximum(tl_, 1.0)[..., None]) * (1 - a2_) + (res / np.maximum(rl_, 1e-3)[..., None]) * a2_; res = res + (cu2_ * ln2_[..., None] - res) * terr_[..., None]      # and the fill's own texture took the ground's place wherever it rose over it: smoky pale blotches with no ripples, 7.5 to 10.5 s. The shadow is the ground's, a little darker
             tx9_ = ((1.0 - a2_[..., 0]) * terr_).astype(np.float32)          # (the share of the drawn texture in each pixel, for the turns below)
         else: res = res + (tgt_ - res) * wsf_[..., None]
+        if sf.get("old_colour") and FILL is not None and np.shape(FILL[0]) == terr_.shape:      # "old_colour": NASA's old shadows take the colour of the bare ground round them (each pixel keeps its own brightness and texture). Brought to the
+            fo8_ = np.clip(FILL[0], 0, 1).astype(np.float32) * np.clip(terr_ * 4.0, 0, 1); lm8_ = res.mean(2); nf8_ = ((1.0 - np.clip(FILL[0] * 2.0, 0, 1)) * terr_).astype(np.float32)      # night ground's level, they kept the fill's own blue
+            if float(fo8_.max()) > 0.01:                                    # where this fill lifts the ground round them too, 2.6 to 4.7 in blue minus red over bare ground as bright (7.5 to 13 s)
+                dn8_ = level_of(lm8_ * nf8_, nf8_, 18.0); cr8_ = np.stack([level_of(res[..., c_] * nf8_, nf8_, 18.0) for c_ in range(3)], 2) / np.maximum(dn8_, 1e-3)[..., None]
+                res = res + (lm8_[..., None] * cr8_ - res) * fo8_[..., None]
         SHF[0] = (lev_, tint_)
         if ROCK and sf.get("rock_relief"):                                  # and the rest of that rock (its top, which the source draws smooth) has the same relief, a little, on the light it has
             res = res * (1.0 + float(sf["rock_relief"]) * cv2.remap(tn_, Xr_, Yr_, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT) * rkw_ * (1.0 - wsf_))[..., None]
@@ -1345,6 +1358,7 @@ def frame(j):
                     cv2.line(ker_, (int(round((cc_ - 2 * L_ * ux_) * 1)), int(round(cc_ - 2 * L_ * uy_))), (int(round(cc_ + 2 * L_ * ux_)), int(round(cc_ + 2 * L_ * uy_))), 1.0, 1, cv2.LINE_AA)
                     ker_ = cv2.resize(ker_, (kn_, kn_), interpolation=cv2.INTER_AREA); stp_ = cv2.filter2D(stp_, -1, ker_ / max(float(ker_.sum()), 1e-6))
             res = res + stp_ * sw_[..., None]
+            KEEPSKY[0] = (cv2.dilate(((stp_.mean(2) * sw_) > 1.0).astype(np.uint8), np.ones((7, 7), np.uint8)), y0r)      # where a star or planet of ours is drawn (within 3 px): the skyline's rules leave it
             ex_ = key("sky_exposure", t) if spec.get("sky_exposure") else 1.0     # the faint sky comes up as the camera leaves the lamps and its exposure opens, and goes down again when it returns to them
             if MILKY is not None:
                 sdf_ = 1.0
@@ -1461,6 +1475,7 @@ def frame(j):
             R_ = {"dust": 300, "lander": 420, "station": 60}.get(mv["type"], 40)
             xa, xb, ya, yb = int(max(px - R_ - c0, 0)), int(min(px + R_ - c0, cw)), int(max(py - R_ - y0r, 0)), int(min(py + R_ - y0r, Hh))
             if xb <= xa or yb <= ya: continue
+            if KEEPSKY[0] is not None: cv2.circle(KEEPSKY[0][0], (int(round(px - c0)), int(round(py - y0r))), 8, 1, -1)      # (and a craft in the sky)
             X, Y = xx[ya:yb, xa:xb] - px, yy[ya:yb, xa:xb] - py; g_ = mv.get("gain", 1.0) * min(1.0, (t - pth[0, 0]) / 0.3, (pth[-1, 0] - t) / 0.3); on_sky = skyw[ya:yb, xa:xb]
             if mv["type"] in ("orbiter", "station") and spec.get("star_level"): g_ *= float(np.clip(key("star_level", t) / 0.5, 0, 1))      # a spacecraft in orbit is a point like a star: an exposure for sunlit ground does not show it
             if mv["type"] == "lander":
@@ -2186,7 +2201,7 @@ def stand_behind(fr, t, xw, yw, i):
             mk9_ = ((rt9_ > float(ip9_[0])) & (znc_ > 0.5) & zi9_).astype(np.uint8)      # fabric round it, (all of it in the ellipse: kept to solid parts, its last thin sliver came back for 4 frames, 24.04 to 24.21 s)
             if mk9_.any():                                                  # it kept its flat inside and hard outline, 1.3 to 1.4 times the fabric beside it (22 to 24 s). It moves little in his shot (x 691 to 735,
                 wf9_ = cv2.GaussianBlur(cv2.dilate(mk9_, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(ip9_[1]) + 1,) * 2)).astype(np.float32), (0, 0), 1.0)[..., None]      # y 591 to 637). Filled by
-                hp9_ = sub - cv2.GaussianBlur(sub, (0, 0), 2.0); hp9_ = cv2.warpAffine(hp9_, np.float32([[1, 0, -float(ip9_[4])], [0, 1, 0]]), (sub.shape[1], sub.shape[0]), borderMode=cv2.BORDER_REFLECT)      # (with the fabric's weave
+                hp9_ = (sub - cv2.GaussianBlur(sub, (0, 0), 2.0)) * (float(ip9_[6]) if len(ip9_) > 6 else 1.0); hp9_ = cv2.warpAffine(hp9_, np.float32([[1, 0, -float(ip9_[4])], [0, 1, 0]]), (sub.shape[1], sub.shape[0]), borderMode=cv2.BORDER_REFLECT)      # (with the fabric's weave
                 sub = (cv2.inpaint(np.clip(sub, 0, 255).astype(np.uint8), (wf9_[..., 0] > 0.02).astype(np.uint8), 5, cv2.INPAINT_TELEA).astype(np.float32) + hp9_) * wf9_ + sub * (1 - wf9_); luc_ = sub.mean(2)      # brightness alone, (from just beside it: filled smooth, it read as a soft grey blob, its fine detail 1.56 against the fabric's 3.37)
                                                                             # the suit's other light parts went too, and the chest panel's corner smeared
         fc_ = 1.0 - (1.0 - np.clip(float(hc_.get("ratio", 1.2)) * bsc_ / np.maximum(cv2.GaussianBlur(luc_, (0, 0), 3.0), 1.0), 0, 1)) * znc_; sub = sub * fc_[..., None]      # (its fine texture kept)
