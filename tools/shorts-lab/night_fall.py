@@ -1288,7 +1288,13 @@ def frame(j):
             if GT_ is not None: lf9_ = 1.0 - (1.0 - lf9_) * np.clip((yy - ((np.interp(xx[0] - dxr, GT_[:, 0], GT_[:, 1]) + dyr)[None] + 10.0)) / 20.0, 0, 1)      # Below the ridge's foot only: the face keeps its fill where NASA lit it (without it the face went 6 to 20 levels darker at night)
             terr_ = (terr_ * lf9_).astype(np.float32)
         if sf.get("old_out") and FILL is not None and np.shape(FILL[0]) == terr_.shape:      # "old_out": not on NASA's old shadows, which the fill above has already brought to the night ground round them in its colour. NASA shows
-            terr_ = (terr_ * (1.0 - np.clip(FILL[0], 0, 1))).astype(np.float32)      # them dark, so this fill laid its own fixed tint over them too: bluer than the bare ground by 2 to 5 in blue minus red, the shapes of the old shadows showing (7.5 to 13 s)
+            fo9_ = np.clip(FILL[0], 0, 1).astype(np.float32); go9_ = np.zeros_like(fo9_)      # them dark, so this fill laid its own fixed tint over them too: bluer than the bare ground by 2 to 5 in blue minus red, the shapes of the old shadows showing (7.5 to 13 s)
+            if isinstance(sf["old_out"], list):                             # [from, to]: only where the ground round the old shadow is not itself being lifted by this fill (its lift, a share of the level, under "from"; fully
+                ol9_ = sf["old_out"]; tl9_ = tgt_.mean(2); rl9_ = res.mean(2); sm9_ = 0.06 * np.maximum(tl9_, 1.0)      # kept at "to"). On the ridge's face and the slope by the camera the whole face is lifted; its old shadows left out stayed at the plain's
+                lf9_ = ((tl9_ + sm9_ * np.logaddexp(0.0, (rl9_ - tl9_) / sm9_) - rl9_) / np.maximum(tl9_, 1.0) * terr_).astype(np.float32); nf9_ = ((1.0 - fo9_) * terr_).astype(np.float32)      # night level and showed as near-black streaks
+                su9_ = level_of(lf9_ * nf9_, nf9_, 18.0); go9_ = np.clip((su9_ - float(ol9_[0])) / (float(ol9_[1]) - float(ol9_[0])), 0, 1).astype(np.float32)      # along its foot, by day too (1 to 3.5 s, 19 to 20 s; 20 to 90 levels)
+                if os.environ.get("DUMP_OLDOUT"): np.savez_compressed(os.environ["DUMP_OLDOUT"] + "_%d.npz" % j, fo=fo9_, su=su9_, lf=lf9_, terr=terr_)
+            terr_ = (terr_ * (1.0 - fo9_ * (1.0 - go9_))).astype(np.float32)
         tl_ = tgt_.mean(2); rl_ = res.mean(2); wsf_ = np.clip((tl_ - rl_) / np.maximum(tl_, 1.0), 0, 1) * terr_
         if SKYL is not None: tr9_ = terr_.astype(np.float32)
         if sf.get("smooth_max"):                                            # a smooth maximum: what is darker than the level is brought to it with the texture's colour, what is lit keeps its own (blended by how far under it a pixel was, faces the source left faintly lit by its glare stayed at about two thirds of the level)

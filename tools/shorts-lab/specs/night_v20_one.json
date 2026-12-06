@@ -4451,7 +4451,7 @@
     "near_track": [1600, 1880, 600, 2600],
     "near_edge": [1400, 1920, 0, 1700, 20, 20, 4.0, 1700, 200, 40],
     "lit_out": [90.0, 130.0],
-    "old_out": true,
+    "old_out": [0.04, 0.12],
   "smooth_max": true,
   "aspect_blend": 30.0,
   "own_dark_tint": 60.0,
