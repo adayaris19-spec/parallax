@@ -2204,6 +2204,9 @@ def stand_behind(fr, t, xw, yw, i):
                 hp9_ = (sub - cv2.GaussianBlur(sub, (0, 0), 2.0)) * (float(ip9_[6]) if len(ip9_) > 6 else 1.0); hp9_ = cv2.warpAffine(hp9_, np.float32([[1, 0, -float(ip9_[4])], [0, 1, 0]]), (sub.shape[1], sub.shape[0]), borderMode=cv2.BORDER_REFLECT)      # (with the fabric's weave
                 sub = (cv2.inpaint(np.clip(sub, 0, 255).astype(np.uint8), (wf9_[..., 0] > 0.02).astype(np.uint8), 5, cv2.INPAINT_TELEA).astype(np.float32) + hp9_) * wf9_ + sub * (1 - wf9_); luc_ = sub.mean(2)      # brightness alone, (from just beside it: filled smooth, it read as a soft grey blob, its fine detail 1.56 against the fabric's 3.37)
                                                                             # the suit's other light parts went too, and the chest panel's corner smeared
+            if len(ip9_) > 7 and float(ip9_[7]) > 0:                        # an 8th number: and in the ellipse no single pixel stands more than that over the median of the 5 by 5 round it. The fabric's own sparkle
+                md9_ = cv2.medianBlur(np.clip(luc_, 0, 255).astype(np.uint8), 5).astype(np.float32) * float(ip9_[7])      # (short white dashes 1 to 2 px wide, 107 to 127 against the suit's 70, 23.25 to 23.67 s) is too thin for
+                sk9_ = np.where(zi9_ & (znc_ > 0.5) & (luc_ > md9_), md9_ / np.maximum(luc_, 1.0), 1.0).astype(np.float32); sub = sub * sk9_[..., None]; luc_ = luc_ * sk9_      # the patch test, which reads it blurred
         fc_ = 1.0 - (1.0 - np.clip(float(hc_.get("ratio", 1.2)) * bsc_ / np.maximum(cv2.GaussianBlur(luc_, (0, 0), 3.0), 1.0), 0, 1)) * znc_; sub = sub * fc_[..., None]      # (its fine texture kept)
     lit_ = np.array(ov.get("shade", [1.0, 1.0, 1.0]), np.float32)[::-1][None, None]
     if os.environ.get("DEBUG_LS"): print("astronaut t %.2f: lit plain %.2f, Sun shown %.2f" % (t, PLAINLIT[0], SUNVIS[0]), flush=True)
