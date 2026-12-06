@@ -761,10 +761,13 @@ def ovc_(k_):
         p_, q_ = np.asarray(OVC[k_ - 1], np.float32), np.asarray(OVC[k_ + 1], np.float32); mn_ = np.minimum(p_[..., 3], q_[..., 3])
         h_ = np.clip((mn_ - a_[..., 3] - float(mf_)) / 20.0, 0, 1)[..., None]
         if float(h_.max()) > 0: a_ = a_.copy(); a_[..., :3] = a_[..., :3] * (1 - h_) + 0.5 * (p_[..., :3] + q_[..., :3]) * h_; a_[..., 3:] = a_[..., 3:] + (mn_[..., None] - a_[..., 3:]) * h_
-    for me9_ in spec["overlay"].get("matte_ease", []):                     # "matte_ease" [[x0, y0, x1, y1, half], ...]: in that box of his shot, each frame is the mean of the frames "half" either side. The cut's matte at the
-        ha9_ = int(me9_[4])                                                 # backpack's lower edge takes in more of it from frame 48 on, all at once: the edge's pale end jumped 21 px in one frame (22.58 to 22.63 s)
-        if ha9_ <= k_ <= len(OVC) - 1 - ha9_:
-            x09_, y09_, x19_, y19_ = int(me9_[0]), int(me9_[1]), int(me9_[2]), int(me9_[3]); mb9_ = np.mean([np.asarray(OVC[q_][y09_:y19_, x09_:x19_], np.float32) for q_ in range(k_ - ha9_, k_ + ha9_ + 1)], 0)
+    for me9_ in spec["overlay"].get("matte_ease", []):                     # "matte_ease" [[x0, y0, x1, y1, half, k0, k1], ...]: in that box of his shot, frames k0 to k1 are each the mean of the frames "half" either side
+        ha9_ = int(me9_[4])                                                 # (the colour weighted by the matte). The cut's matte at the backpack's lower edge takes in more of it from frame 48 on, all at once: the edge's
+        k09_, k19_ = (int(me9_[5]), int(me9_[6])) if len(me9_) > 6 else (ha9_, len(OVC) - 1 - ha9_)   # pale end jumped 21 px in one frame (22.58 to 22.63 s). Only the frames either side of the step: eased in every frame,
+        if max(ha9_, k09_) <= k_ <= min(len(OVC) - 1 - ha9_, k19_):         # the small knob on the arm's edge, whose outline changes from frame to frame, was left half see-through (22.75 to 23.04 s)
+            x09_, y09_, x19_, y19_ = int(me9_[0]), int(me9_[1]), int(me9_[2]), int(me9_[3]); wb9_ = [np.asarray(OVC[q_][y09_:y19_, x09_:x19_], np.float32) for q_ in range(k_ - ha9_, k_ + ha9_ + 1)]
+            sa9_ = np.sum([w_[..., 3:] for w_ in wb9_], 0); mb9_ = np.concatenate([np.sum([w_[..., :3] * w_[..., 3:] for w_ in wb9_], 0) / np.maximum(sa9_, 1e-3), sa9_ / len(wb9_)], 2)
+            mb9_[..., :3] = np.where(sa9_ > 1e-3, mb9_[..., :3], np.asarray(a_[y09_:y19_, x09_:x19_, :3], np.float32))
             fe9_ = np.zeros((y19_ - y09_, x19_ - x09_), np.float32); fe9_[4:-4, 4:-4] = 1.0; fe9_ = cv2.GaussianBlur(fe9_, (0, 0), 2.0)[..., None]
             a_ = a_.copy() if a_.base is not None or not a_.flags.writeable else a_; a_[y09_:y19_, x09_:x19_] = a_[y09_:y19_, x09_:x19_] * (1 - fe9_) + mb9_ * fe9_
     if len(OVFIX) > 6: OVFIX.clear()
