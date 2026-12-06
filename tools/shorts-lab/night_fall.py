@@ -1293,6 +1293,7 @@ def frame(j):
                 ol9_ = sf["old_out"]; tl9_ = tgt_.mean(2); rl9_ = res.mean(2); sm9_ = 0.06 * np.maximum(tl9_, 1.0)      # kept at "to"). On the ridge's face and the slope by the camera the whole face is lifted; its old shadows left out stayed at the plain's
                 lf9_ = ((tl9_ + sm9_ * np.logaddexp(0.0, (rl9_ - tl9_) / sm9_) - rl9_) / np.maximum(tl9_, 1.0) * terr_).astype(np.float32); nf9_ = ((1.0 - fo9_) * terr_).astype(np.float32)      # night level and showed as near-black streaks
                 su9_ = level_of(lf9_ * nf9_, nf9_, 18.0); go9_ = np.clip((su9_ - float(ol9_[0])) / (float(ol9_[1]) - float(ol9_[0])), 0, 1).astype(np.float32)      # along its foot, by day too (1 to 3.5 s, 19 to 20 s; 20 to 90 levels)
+                if GT_ is not None: go9_ = np.maximum(go9_, 1.0 - np.clip((yy - ((np.interp(xx[0] - dxr, GT_[:, 0], GT_[:, 1]) + dyr)[None] + 10.0)) / 20.0, 0, 1)).astype(np.float32)      # and never above the ridge's foot (the plain's own lift at night, 0.11 to 0.19, is near the face's lowest)
                 if os.environ.get("DUMP_OLDOUT"): np.savez_compressed(os.environ["DUMP_OLDOUT"] + "_%d.npz" % j, fo=fo9_, su=su9_, lf=lf9_, terr=terr_)
             terr_ = (terr_ * (1.0 - fo9_ * (1.0 - go9_))).astype(np.float32)
         tl_ = tgt_.mean(2); rl_ = res.mean(2); wsf_ = np.clip((tl_ - rl_) / np.maximum(tl_, 1.0), 0, 1) * terr_
