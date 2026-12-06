@@ -711,6 +711,12 @@ def skyline_level_(fr, sc_, crim_, ox_, yw_, spk_=None):
                 for d_ in range(-6, 7):
                     lb9_ = np.minimum(np.maximum(vs9_[d_ - 1], vs9_[d_ - 2]), np.maximum(vs9_[d_ + 1], vs9_[d_ + 2])) - float(sc_[7]); v_ = vs9_[d_]      # (in the Sun's spike's rows too: it only raises,
                     yi_ = row_(d_)[0]; fr[yi_, xs_] = (v_ + (np.maximum(v_, lb9_) - v_) * w_).astype(fr.dtype)      # and the dark dashes left of the Sun lay within 6 rows of the spike, 15 to 19 against 28 to 32, 22.5 to 25 s)
+        if len(sc_) > 14 and float(sc_[14]) > 0:                            # a 14th number (rows) and a 15th (levels): from 7 rows under the line to that many, a dip deeper than the 15th number under the lower of the
+            for _ in range(2):                                              # lightest of the 2 pixels above it and of the 2 under it is raised to that (the face's own grain troughs, 1.5 to 3 levels, are left).
+                vs9_ = {d_: row_(d_)[1] for d_ in range(5, int(sc_[13]) + 3)}      # A dark line under the crest's faded rim dashes left of the Sun lay 7 rows under the line: 15 to 19 against 28 to 32 (22.5 to 25 s)
+                for d_ in range(7, int(sc_[13]) + 1):
+                    lb9_ = np.minimum(np.maximum(vs9_[d_ - 1], vs9_[d_ - 2]), np.maximum(vs9_[d_ + 1], vs9_[d_ + 2])) - float(sc_[14]); v_ = vs9_[d_]
+                    yi_ = row_(d_)[0]; fr[yi_, xs_] = (v_ + (np.maximum(v_, lb9_) - v_) * w_ * (lb9_ < 40.0)).astype(fr.dtype)      # (only where the ground round it is dark: by day a sunlit facet's dark gaps are its own)
         if len(sc_) > 6 and float(sc_[6]) > 0:                              # a 7th number (levels): 7 to 10 rows over the line, a pixel with the face within 3 rows under it (a row there that much over the sky's level) is held
             rf9_ = int(sc_[8]) if len(sc_) > 8 else 3; dt9_ = int(sc_[9]) if len(sc_) > 9 else 10      # (a 9th number: how many rows under it the face is looked for; a 10th: how far over the line, rows)
             vs9_ = {d_: row_(d_)[1] for d_ in range(-dt9_ - 2, -6 + rf9_ + 1)}  # as within 6 rows: no more than the 5th number over the lighter of the pixels just above and under it. At the left of the night view the rock's real
@@ -1308,6 +1314,7 @@ def frame(j):
                 ol9_ = sf["old_out"]; tl9_ = tgt_.mean(2); rl9_ = res.mean(2); sm9_ = 0.06 * np.maximum(tl9_, 1.0)      # kept at "to"). On the ridge's face and the slope by the camera the whole face is lifted; its old shadows left out stayed at the plain's
                 lf9_ = ((tl9_ + sm9_ * np.logaddexp(0.0, (rl9_ - tl9_) / sm9_) - rl9_) / np.maximum(tl9_, 1.0) * terr_).astype(np.float32); nf9_ = ((1.0 - fo9_) * terr_).astype(np.float32)      # night level and showed as near-black streaks
                 su9_ = level_of(lf9_ * nf9_, nf9_, 18.0); go9_ = np.clip((su9_ - float(ol9_[0])) / (float(ol9_[1]) - float(ol9_[0])), 0, 1).astype(np.float32)      # along its foot, by day too (1 to 3.5 s, 19 to 20 s; 20 to 90 levels)
+                go9_ = np.maximum(go9_, pl_).astype(np.float32)               # and only at night (by day NASA's shadows are real, and the fill lifted them; left out, the shaded slope by the camera fell 37 to 30, 18.29 s)
                 if GT_ is not None: go9_ = np.maximum(go9_, 1.0 - np.clip((yy - ((np.interp(xx[0] - dxr, GT_[:, 0], GT_[:, 1]) + dyr)[None] + 10.0)) / 20.0, 0, 1)).astype(np.float32)      # and never above the ridge's foot (the plain's own lift at night, 0.11 to 0.19, is near the face's lowest)
                 if os.environ.get("DUMP_OLDOUT"): np.savez_compressed(os.environ["DUMP_OLDOUT"] + "_%d.npz" % j, fo=fo9_, su=su9_, lf=lf9_, terr=terr_)
             terr_ = (terr_ * (1.0 - fo9_ * (1.0 - go9_))).astype(np.float32)
@@ -1322,7 +1329,7 @@ def frame(j):
             tx9_ = ((1.0 - a2_[..., 0]) * terr_).astype(np.float32)          # (the share of the drawn texture in each pixel, for the turns below)
         else: res = res + (tgt_ - res) * wsf_[..., None]
         if sf.get("old_colour") and FILL is not None and np.shape(FILL[0]) == terr_.shape:      # "old_colour": NASA's old shadows take the colour of the bare ground round them (each pixel keeps its own brightness and texture). Brought to the
-            fo8_ = np.clip(FILL[0], 0, 1).astype(np.float32) * np.clip(terr_ * 4.0, 0, 1); lm8_ = res.mean(2); nf8_ = ((1.0 - np.clip(FILL[0] * 2.0, 0, 1)) * terr_).astype(np.float32)      # night ground's level, they kept the fill's own blue
+            fo8_ = np.clip(FILL[0], 0, 1).astype(np.float32) * np.clip(terr_ * 4.0, 0, 1) * (1.0 - pl_); lm8_ = res.mean(2); nf8_ = ((1.0 - np.clip(FILL[0] * 2.0, 0, 1)) * terr_).astype(np.float32)      # night ground's level, they kept the fill's own blue
             if float(fo8_.max()) > 0.01:                                    # where this fill lifts the ground round them too, 2.6 to 4.7 in blue minus red over bare ground as bright (7.5 to 13 s)
                 dn8_ = level_of(lm8_ * nf8_, nf8_, 18.0); cr8_ = np.stack([level_of(res[..., c_] * nf8_, nf8_, 18.0) for c_ in range(3)], 2) / np.maximum(dn8_, 1e-3)[..., None]
                 res = res + (lm8_[..., None] * cr8_ - res) * fo8_[..., None]
