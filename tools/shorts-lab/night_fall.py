@@ -699,6 +699,12 @@ def skyline_level_(fr, sc_, crim_, ox_, yw_, spk_=None):
             up_, dn_, v_ = vs9_[d_ - 1], vs9_[d_ + 1], vs9_[d_]; hi9_ = np.maximum(up_, dn_) + tc9_; ov9_ = (v_.mean(1) > hi9_.mean(1)).astype(np.uint8)
             rn9_ = cv2.dilate((ov9_ & np.roll(ov9_, 1) & np.roll(ov9_, -1))[None], np.ones((1, 3), np.uint8))[0].astype(np.float32)[:, None]
             yi_ = row_(d_)[0]; fr[yi_, xs_] = (v_ + (np.minimum(v_, hi9_) - v_) * w_ * rn9_ * (1.0 - ex_(yi_))[:, None]).astype(fr.dtype)
+        if len(sc_) > 10 and float(sc_[10]) > 0:                            # an 11th number (levels): within 6 rows of the line no pixel stands more than that over the lighter of the darker of the 2 pixels above it and of the 2 under it
+            for _ in range(2):                                              # (twice): a light dash 2 px tall, each of its pixels beside the other, stayed 16 to 20 levels over the sky and the face (12.67 s, x 110 to 160) where the rule for single pixels
+                vs9_ = {d_: row_(d_)[1] for d_ in range(-8, 9)}             # left it
+                for d_ in range(-6, 7):
+                    hb9_ = np.maximum(np.minimum(vs9_[d_ - 1], vs9_[d_ - 2]), np.minimum(vs9_[d_ + 1], vs9_[d_ + 2])) + float(sc_[10]); v_ = vs9_[d_]
+                    yi_ = row_(d_)[0]; fr[yi_, xs_] = (v_ + (np.minimum(v_, hb9_) - v_) * w_ * (1.0 - ex_(yi_))[:, None]).astype(fr.dtype)
         if len(sc_) > 7 and float(sc_[7]) > 0:                              # an 8th number (levels): within 6 rows of the line no pixel stands more than that under the lower of the lightest of the 2 pixels above it and
             for _ in range(2):                                              # of the 2 under it (twice). A dark line 2 px tall under the crest's faded rim dashes left of the Sun read 14 to 20 against the sky's 24 and the face's
                 vs9_ = {d_: row_(d_)[1] for d_ in range(-8, 9)}             # 26 to 36 (22.75 to 24.25 s): the rule for single pixels left it, each of its pixels lying between its neighbours
@@ -706,9 +712,11 @@ def skyline_level_(fr, sc_, crim_, ox_, yw_, spk_=None):
                     lb9_ = np.minimum(np.maximum(vs9_[d_ - 1], vs9_[d_ - 2]), np.maximum(vs9_[d_ + 1], vs9_[d_ + 2])) - float(sc_[7]); v_ = vs9_[d_]
                     yi_ = row_(d_)[0]; fr[yi_, xs_] = (v_ + (np.maximum(v_, lb9_) - v_) * w_ * (1.0 - ex_(yi_))[:, None]).astype(fr.dtype)
         if len(sc_) > 6 and float(sc_[6]) > 0:                              # a 7th number (levels): 7 to 10 rows over the line, a pixel with the face within 3 rows under it (a row there that much over the sky's level) is held
-            vs9_ = {d_: row_(d_)[1] for d_ in range(-12, -3)}               # as within 6 rows: no more than the 5th number over the lighter of the pixels just above and under it. At the left of the night view the rock's real
-            for d_ in range(-10, -6):                                       # edge stands 7 to 9 rows over the traced line, and the rim's 1 to 2 px dashes there kept 10 to 21 levels over both neighbours (12 s, x 0 to 20). A star has sky under it
-                up_, dn_, v_ = vs9_[d_ - 1], vs9_[d_ + 1], vs9_[d_]; fb9_ = (np.maximum(np.maximum(vs9_[d_ + 1].mean(1), vs9_[d_ + 2].mean(1)), vs9_[d_ + 3].mean(1)) > sr_.mean(1) + float(sc_[6])).astype(np.float32)[:, None]
+            rf9_ = int(sc_[8]) if len(sc_) > 8 else 3; dt9_ = int(sc_[9]) if len(sc_) > 9 else 10      # (a 9th number: how many rows under it the face is looked for; a 10th: how far over the line, rows)
+            vs9_ = {d_: row_(d_)[1] for d_ in range(-dt9_ - 2, -6 + rf9_ + 1)}  # as within 6 rows: no more than the 5th number over the lighter of the pixels just above and under it. At the left of the night view the rock's real
+            for d_ in range(-dt9_, -6):                                     # edge stands 7 to 12 rows over the traced line, and the rim's 1 to 2 px dashes there kept 10 to 21 levels over both neighbours (12 s, x 0 to 20); with a dark
+                up_, dn_, v_ = vs9_[d_ - 1], vs9_[d_ + 1], vs9_[d_]; fb9_ = (np.max(np.stack([vs9_[d_ + k_].mean(1) for k_ in range(1, rf9_ + 1)]), 0) > sr_.mean(1) + float(sc_[6])).astype(np.float32)[:, None]      # gap of 3 to 6 rows
+                                                                            # under them (render 54: 31 to 41 against the sky's 18 to 22, 3 to 5 dots a frame at x 0 to 80, 11 to 13 s), 12 rows over the line and the face 8 under. A star has sky under it
                 cl_ = np.clip(v_, np.minimum(up_, dn_) - tc9_, np.maximum(up_, dn_) + tc9_); yi_ = row_(d_)[0]; fr[yi_, xs_] = (v_ + (cl_ - v_) * w_ * fb9_ * (1.0 - ex_(yi_))[:, None]).astype(fr.dtype)
     return fr
 def place_frame(a_, sx_, sy_):
@@ -753,6 +761,12 @@ def ovc_(k_):
         p_, q_ = np.asarray(OVC[k_ - 1], np.float32), np.asarray(OVC[k_ + 1], np.float32); mn_ = np.minimum(p_[..., 3], q_[..., 3])
         h_ = np.clip((mn_ - a_[..., 3] - float(mf_)) / 20.0, 0, 1)[..., None]
         if float(h_.max()) > 0: a_ = a_.copy(); a_[..., :3] = a_[..., :3] * (1 - h_) + 0.5 * (p_[..., :3] + q_[..., :3]) * h_; a_[..., 3:] = a_[..., 3:] + (mn_[..., None] - a_[..., 3:]) * h_
+    for me9_ in spec["overlay"].get("matte_ease", []):                     # "matte_ease" [[x0, y0, x1, y1, half], ...]: in that box of his shot, each frame is the mean of the frames "half" either side. The cut's matte at the
+        ha9_ = int(me9_[4])                                                 # backpack's lower edge takes in more of it from frame 48 on, all at once: the edge's pale end jumped 21 px in one frame (22.58 to 22.63 s)
+        if ha9_ <= k_ <= len(OVC) - 1 - ha9_:
+            x09_, y09_, x19_, y19_ = int(me9_[0]), int(me9_[1]), int(me9_[2]), int(me9_[3]); mb9_ = np.mean([np.asarray(OVC[q_][y09_:y19_, x09_:x19_], np.float32) for q_ in range(k_ - ha9_, k_ + ha9_ + 1)], 0)
+            fe9_ = np.zeros((y19_ - y09_, x19_ - x09_), np.float32); fe9_[4:-4, 4:-4] = 1.0; fe9_ = cv2.GaussianBlur(fe9_, (0, 0), 2.0)[..., None]
+            a_ = a_.copy() if a_.base is not None or not a_.flags.writeable else a_; a_[y09_:y19_, x09_:x19_] = a_[y09_:y19_, x09_:x19_] * (1 - fe9_) + mb9_ * fe9_
     if len(OVFIX) > 6: OVFIX.clear()
     OVFIX[k_] = a_; return a_
 def rockM(i):
@@ -784,7 +798,7 @@ def frame(j):
     i0_ = int(min(max(math.floor(u), 0), n - 2)); part = (vp[i0_] * (1 - (u - i0_)) + vp[i0_ + 1] * (u - i0_)) - vp[i]      # between two source frames: the nearer one is used, moved by the part of the camera's move that is missing
     if PATH: xw = cam(t) - float(part[0]); yw = camy(t) - float(part[1]); c0 = int(max(0, math.floor(xw) - PAD)); c1 = int(min(W, math.floor(xw) + OW + PAD + 1))
     else: xw = yw = 0.0; c0, c1 = 0, W
-    y0r = max(-EXT, int(math.floor(yw)) - 2) if yw < 0 else 0; y1r = min(H, y0r + 1920 + 5) if yw < 0 else H; Hh = y1r - y0r      # the rows in view: some may lie above the source, in the made sky
+    y0r = max(-EXT, int(math.floor(yw)) - 2) if yw < 0 else 0; y1r = min(H, y0r + 1920 + int(spec.get("rows_margin", 5))) if yw < 0 else H; Hh = y1r - y0r      # ("rows_margin": rows read past the view's bottom when it tilts up: the turn's pixel-by-pixel move reads up to a few rows under the view, and with 5 the last 2 rows read the border and flickered 5 levels frame to frame, 12.08 to 12.75 s) the rows in view: some may lie above the source, in the made sky
     cw = c1 - c0; xx = XX[EXT + y0r:EXT + y1r, c0:c1]; yy = YY[EXT + y0r:EXT + y1r, c0:c1]; rng_ = np.random.default_rng(1000 + j)
     dxr = np.full(cw, dx, np.float32); dyr = np.full(cw, dy, np.float32)
     if SKYTR is not None and spec.get("ridge_track"):                      # the ridge's own motion across the picture: as the tracked base point (on the ridge's face) on its side, as the crest by the Sun on the other, in between in proportion
@@ -1270,6 +1284,8 @@ def frame(j):
             lo9_ = sf["lit_out"]; lf9_ = np.clip((float(lo9_[1]) - cv2.GaussianBlur(lum, (0, 0), 2.0)) / (float(lo9_[1]) - float(lo9_[0])), 0, 1)      # close to the fill's level after the second sunset, and the drawn texture's light blotches rose through it: soft bluish patches 30 px across, +7 levels in blue (21.5 to 25 s).
             if GT_ is not None: lf9_ = 1.0 - (1.0 - lf9_) * np.clip((yy - ((np.interp(xx[0] - dxr, GT_[:, 0], GT_[:, 1]) + dyr)[None] + 10.0)) / 20.0, 0, 1)      # Below the ridge's foot only: the face keeps its fill where NASA lit it (without it the face went 6 to 20 levels darker at night)
             terr_ = (terr_ * lf9_).astype(np.float32)
+        if sf.get("old_out") and FILL is not None and np.shape(FILL[0]) == terr_.shape:      # "old_out": not on NASA's old shadows, which the fill above has already brought to the night ground round them in its colour. NASA shows
+            terr_ = (terr_ * (1.0 - np.clip(FILL[0], 0, 1))).astype(np.float32)      # them dark, so this fill laid its own fixed tint over them too: bluer than the bare ground by 2 to 5 in blue minus red, the shapes of the old shadows showing (7.5 to 13 s)
         tl_ = tgt_.mean(2); rl_ = res.mean(2); wsf_ = np.clip((tl_ - rl_) / np.maximum(tl_, 1.0), 0, 1) * terr_
         if SKYL is not None: tr9_ = terr_.astype(np.float32)
         if sf.get("smooth_max"):                                            # a smooth maximum: what is darker than the level is brought to it with the texture's colour, what is lit keeps its own (blended by how far under it a pixel was, faces the source left faintly lit by its glare stayed at about two thirds of the level)
@@ -2151,10 +2167,11 @@ def stand_behind(fr, t, xw, yw, i):
         if hc_.get("inpaint"):                                              # "inpaint" [ratio, px, x, y, rx, ry]: in that ellipse of his own shot, a solid patch (what survives 3 px taken off all round) over "ratio" of the
             ip9_ = hc_["inpaint"]; rt9_ = cv2.GaussianBlur(luc_, (0, 0), 1.5) / np.maximum(bsc_, 1.0)      # fabric round it is filled from the fabric round it (and "px" round it). His own shot's light left a glint on a smooth
             zi9_ = (((hx_ - float(ip9_[2])) / float(ip9_[4])) ** 2 + ((hy_ - float(ip9_[3])) / float(ip9_[5])) ** 2 < 1.0)      # patch by his right shoulder, clipped near white in his shot (224 against the fabric's 75): held to 1.1 times the
-            mk9_ = ((rt9_ > float(ip9_[0])) & (znc_ > 0.5) & zi9_).astype(np.uint8); k79_ = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)); mk9_ = cv2.dilate(cv2.erode(mk9_, k79_), k79_) * mk9_      # fabric round it,
+            mk9_ = ((rt9_ > float(ip9_[0])) & (znc_ > 0.5) & zi9_).astype(np.uint8)      # fabric round it, (all of it in the ellipse: kept to solid parts, its last thin sliver came back for 4 frames, 24.04 to 24.21 s)
             if mk9_.any():                                                  # it kept its flat inside and hard outline, 1.3 to 1.4 times the fabric beside it (22 to 24 s). It moves little in his shot (x 691 to 735,
                 wf9_ = cv2.GaussianBlur(cv2.dilate(mk9_, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(ip9_[1]) + 1,) * 2)).astype(np.float32), (0, 0), 1.0)[..., None]      # y 591 to 637). Filled by
-                sub = cv2.inpaint(np.clip(sub, 0, 255).astype(np.uint8), (wf9_[..., 0] > 0.02).astype(np.uint8), 5, cv2.INPAINT_TELEA).astype(np.float32) * wf9_ + sub * (1 - wf9_); luc_ = sub.mean(2)      # brightness alone,
+                hp9_ = sub - cv2.GaussianBlur(sub, (0, 0), 2.0); hp9_ = cv2.warpAffine(hp9_, np.float32([[1, 0, -float(ip9_[4])], [0, 1, 0]]), (sub.shape[1], sub.shape[0]), borderMode=cv2.BORDER_REFLECT)      # (with the fabric's weave
+                sub = (cv2.inpaint(np.clip(sub, 0, 255).astype(np.uint8), (wf9_[..., 0] > 0.02).astype(np.uint8), 5, cv2.INPAINT_TELEA).astype(np.float32) + hp9_) * wf9_ + sub * (1 - wf9_); luc_ = sub.mean(2)      # brightness alone, (from just beside it: filled smooth, it read as a soft grey blob, its fine detail 1.56 against the fabric's 3.37)
                                                                             # the suit's other light parts went too, and the chest panel's corner smeared
         fc_ = 1.0 - (1.0 - np.clip(float(hc_.get("ratio", 1.2)) * bsc_ / np.maximum(cv2.GaussianBlur(luc_, (0, 0), 3.0), 1.0), 0, 1)) * znc_; sub = sub * fc_[..., None]      # (its fine texture kept)
     lit_ = np.array(ov.get("shade", [1.0, 1.0, 1.0]), np.float32)[::-1][None, None]

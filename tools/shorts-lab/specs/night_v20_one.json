@@ -2855,7 +2855,8 @@
    "start_soft": 6.0,
    "mismatch": [40.0, 80.0]
   },
-  "matte_fill": 80.0
+  "matte_fill": 80.0,
+  "matte_ease": [[245, 565, 285, 630, 2]]
  },
  "sky_exposure": [
   [
@@ -4115,7 +4116,9 @@
      2245,
      984
     ]
-   ]
+   ],
+   [[2548, 1307], [2557, 1307], [2557, 1327], [2548, 1327]],
+   [[2566, 1313], [2575, 1313], [2575, 1327], [2566, 1327]]
   ],
   "casters": [
    [
@@ -4448,6 +4451,7 @@
     "near_track": [1600, 1880, 600, 2600],
     "near_edge": [1400, 1920, 0, 1700, 20, 20, 4.0, 1700, 200, 40],
     "lit_out": [90.0, 130.0],
+    "old_out": true,
   "smooth_max": true,
   "aspect_blend": 30.0,
   "own_dark_tint": 60.0,
@@ -4572,6 +4576,7 @@
   "ground_steady": 8,
   "vp_steady": 2.0,
  "sky_off_terrain": true, "terrain_to_sky": 14,
+ "rows_margin": 16,
  "skyline_level": [
   8,
   5,
@@ -4580,6 +4585,9 @@
   1.5,
   6,
   5.0,
+  1.5,
+  8,
+  12,
   1.5
  ],
  "figure_turn": 0.6,
