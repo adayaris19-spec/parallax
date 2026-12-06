@@ -757,6 +757,12 @@ def ovc_(k_):
     lower edge in frames 52 and 54 (213 and 243 px), and its pale end vanished for a frame and came back below (22.83 and 22.96 s)"""
     if k_ in OVFIX: return OVFIX[k_]
     a_ = np.asarray(OVC[k_], np.float32); mf_ = spec["overlay"].get("matte_fill")
+    for mg9_ in spec["overlay"].get("matte_grow", []):                     # "matte_grow" [[x0, y0, x1, y1, from, to], ...]: in that box of his shot, what is lighter than "from" (fully at "to") and touches his matte is taken in.
+        x09_, y09_, x19_, y19_ = int(mg9_[0]), int(mg9_[1]), int(mg9_[2]), int(mg9_[3]); lo9_, hi9_ = float(mg9_[4]), float(mg9_[5])      # The backpack's edge is a white strip 10 px wide (lum 226 to 236) beside the dark ground: the cut's matte ran
+        lb9_ = a_[y09_:y19_, x09_:x19_, :3].mean(2); nc9_, lc9_ = cv2.connectedComponents((lb9_ > lo9_).astype(np.uint8), connectivity=8)      # through it, taking a different piece of it in each frame (a pale knob that came and went, and the arm's
+        tc9_ = np.unique(lc9_[(cv2.dilate((a_[y09_:y19_, x09_:x19_, 3] > 128).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0) & (lc9_ > 0)])      # light edge jumping 35 px when its frame 48 took in more of it, 22.6 s)
+        ad9_ = np.clip((lb9_ - lo9_) / (hi9_ - lo9_), 0, 1) * np.isin(lc9_, tc9_) * 255.0
+        if float(ad9_.max()) > 0: a_ = a_.copy(); a_[y09_:y19_, x09_:x19_, 3] = np.maximum(a_[y09_:y19_, x09_:x19_, 3], ad9_)
     if mf_ and 0 < k_ < len(OVC) - 1:
         p_, q_ = np.asarray(OVC[k_ - 1], np.float32), np.asarray(OVC[k_ + 1], np.float32); mn_ = np.minimum(p_[..., 3], q_[..., 3])
         h_ = np.clip((mn_ - a_[..., 3] - float(mf_)) / 20.0, 0, 1)[..., None]
