@@ -1,0 +1,131 @@
+# Renders whole short videos from their plans (tools/shorts, docs/shorts/SCALE_PLAN.md): one video per job, many jobs at once,
+# on GitHub's free machines. Free on a public repository; uses no secrets. Nothing is published: each video, its footage sheet,
+# contact sheet and gate results are kept as a run artifact for 14 days.
+# Start it by listing plan files in tools/shorts/queue.json on the working branch, or by hand (workflow_dispatch).
+name: Shorts render
+on:
+  push:
+    branches: [claude/shorts-pipeline]
+    paths: ["tools/shorts/queue.json"]
+  workflow_dispatch:
+    inputs:
+      plans:
+        description: "Plan files, space-separated (default: tools/shorts/queue.json)"
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: shorts-render-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
+jobs:
+  queue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: List the videos
+        id: m
+        env:
+          PLANS: ${{ github.event.inputs.plans }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, re
+          plans = os.environ.get("PLANS", "").split() or json.load(open("tools/shorts/queue.json"))["plans"]
+          inc = []
+          for p in plans:
+              assert re.fullmatch(r"tools/shorts/plans/[a-z0-9-]+/[a-z0-9-]+\.json", p), f"bad plan path {p}"
+              d = json.load(open(p)); assert re.fullmatch(r"[a-z0-9-]{3,60}", d["id"])
+              inc.append({"plan": p, "id": d["id"], "goal": d["goal"]})
+          assert 0 < len(inc) <= 60, "1 to 60 videos per run"
+          print("matrix=" + json.dumps({"include": inc}))
+          PY
+  render:
+    needs: queue
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJson(needs.queue.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: tools/shorts/requirements.txt
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter fonts-dejavu-core >/dev/null
+          if ! fc-list | grep -q "Inter Display"; then
+            curl -sSfL -o /tmp/inter.zip https://github.com/rsms/inter/releases/download/v4.0/Inter-4.0.zip
+            mkdir -p ~/.fonts/inter /tmp/inter && unzip -q -o /tmp/inter.zip -d /tmp/inter
+            find /tmp/inter -name "InterDisplay-Medium.otf" -o -name "Inter-Regular.otf" -o -name "Inter-SemiBold.otf" -o -name "InterDisplay-Medium.ttf" | xargs -I{} cp {} ~/.fonts/inter/
+            sudo mkdir -p /usr/share/fonts/opentype/inter && sudo cp ~/.fonts/inter/* /usr/share/fonts/opentype/inter/ && fc-cache -f >/dev/null
+          fi
+          fc-list | grep -c "Inter Display" ; pip install -q -r tools/shorts/requirements.txt
+      - name: Voice and speech-check models (kept between runs)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/kokoro
+            ~/.cache/huggingface
+          key: shorts-models-v1
+      - name: Footage (kept between runs, per video)
+        uses: actions/cache@v4
+        with:
+          path: footage
+          key: shorts-footage-${{ matrix.id }}-${{ hashFiles(matrix.plan) }}
+          restore-keys: shorts-footage-${{ matrix.id }}-
+      - name: Render ${{ matrix.id }}
+        run: |
+          mkdir -p out/${{ matrix.id }}
+          python tools/shorts/run.py "${{ matrix.plan }}" "out/${{ matrix.id }}" --footage "$PWD/footage" 2>&1 | grep -v -E "UserWarning|warnings.warn" | tee out/${{ matrix.id }}/log.txt
+          exit ${PIPESTATUS[0]}
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ matrix.id }}
+          path: |
+            out/${{ matrix.id }}/*.mp4
+            out/${{ matrix.id }}/*.png
+            out/${{ matrix.id }}/*.json
+            out/${{ matrix.id }}/log.txt
+            out/${{ matrix.id }}/*_work/subs.ass
+          retention-days: 14
+  goal:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: video-*
+          path: results
+      - name: Repeats across each goal, and a summary
+        run: |
+          python3 - <<'PY'
+          import json, glob, os
+          rows, by_goal = [], {}
+          for pg in sorted(glob.glob("results/*/postgate.json")):
+              r = json.load(open(pg)); by_goal.setdefault(r.get("goal"), []).append(r)
+          for goal, vids in by_goal.items():
+              for i, a in enumerate(vids):
+                  for b in vids[i + 1:]:
+                      for ta, ha in a["hashes"].items():
+                          for tb, hb in b["hashes"].items():
+                              if bin(int(ha) ^ int(hb)).count("1") <= 8: a["fails"].append(f"repeated picture: {ta} s looks like {b['id']} at {tb} s")
+          out = ["| video | length | loudness | fails | warnings |", "|---|---|---|---|---|"]
+          for goal, vids in by_goal.items():
+              for r in vids: out.append(f"| {r['id']} | {r['length']} s | {r['lufs']} LUFS | {len(r['fails'])}: {'; '.join(r['fails'])[:300]} | {len(r['warns'])} |")
+          for s in sorted(glob.glob("results/*/summary.json")):
+              d = json.load(open(s))
+              if not os.path.exists(os.path.join(os.path.dirname(s), "postgate.json")): out.append(f"| {d['id']} | stopped | | stages: {d['stages']} | |")
+          open(os.environ["GITHUB_STEP_SUMMARY"], "a").write("\n".join(out) + "\n")
+          print("\n".join(out))
+          PY

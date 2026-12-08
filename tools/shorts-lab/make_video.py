@@ -9,6 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.jo
 import score3, pyloudnorm, sfx
 plan = json.load(open(sys.argv[1])); CL, VO, OUT = sys.argv[2], sys.argv[3], sys.argv[4]; W = os.path.splitext(OUT)[0] + "_work"; os.makedirs(W, exist_ok=True)
 FPS, SR = 24, 48000; run = lambda *a: subprocess.run(a, check=True)
+if "cuts" not in plan: plan["cuts"] = [int(x) for x in __import__("numpy").cumsum([s["frames"] for s in plan["shots"]])]      # format-2 plans (tools/shorts) may give each shot's length in frames instead
 cuts = plan["cuts"]; N = cuts[-1]; total = N / FPS                      # cuts: the frame each shot ends on
 
 # ---------- picture: each shot trimmed to its frames, then joined

@@ -1,0 +1,59 @@
+{
+  "_note": "The locked look and the gate limits for every narrated short. A video plan may not change these (see SKILL.md); a fault found in a pilot is fixed here, once, for every video. Sources of each limit: docs/shorts/RULES.md and SUMMARY.md section 5.",
+  "fps": 24,
+  "size": [1080, 1920],
+  "voice": {"engine": "kokoro-onnx v1.0", "voice": "am_michael", "speed": 1.12, "lang": "en-us", "check_model": "small.en"},
+  "timing": {
+    "first_at": 0.2,
+    "line_gap": 0.32,
+    "cut_lead": 0.12,
+    "end_tail": 1.0,
+    "length": [20.0, 25.0],
+    "shots": [7, 9],
+    "shot_len": [2.0, 3.5],
+    "last_shot_max": 4.5,
+    "hook_start_by": 1.0,
+    "hook_end_by": 3.0,
+    "peak_window": [0.5, 0.7],
+    "tail": [0.5, 1.5]
+  },
+  "words": {"hook_max": 10, "sentence_max": 12, "phrase_chars": 30},
+  "picture": {
+    "max_scale": 1.0,
+    "ease": "linear",
+    "grade": "eq=contrast=1.04:saturation=0.96:gamma=0.98,vignette=angle=PI/6:mode=forward,noise=alls=3:allf=t",
+    "shot_crf": 10
+  },
+  "make_video": {
+    "score": {"style": "space", "clock": false, "key": 50, "prog": [[0, "m"], [8, "M"], [3, "M"], [5, "m"], [10, "M"], [8, "M"], [0, "m9"], [3, "M"]], "seed": 11},
+    "duck": 0.36, "music_lufs": -26.0, "lufs": -15.0, "fade_out": 0.5,
+    "crf": 16, "maxrate": "16M", "bufsize": "32M", "tune": "grain",
+    "bt709": true, "sws": "bicubic+accurate_rnd+full_chroma_int",
+    "sub_tail": 0.30, "sub_bridge": 0.35, "sub_gap": 0.04,
+    "subs": {"font": "Inter Display Medium", "size": 58, "left": 80, "right": 170, "bottom": 420, "outline": 3.6, "shadow": 2.4}
+  },
+  "gates": {
+    "black_level": 6,
+    "black_warn": 0.02,
+    "black_fail": 0.15,
+    "dark_frame_mean": 14,
+    "first_frame_mean": 35,
+    "flat_cell_std": 2.0,
+    "flat_warn": 0.15,
+    "flat_fail": 0.40,
+    "cut_diff": 28.0,
+    "look_corr": 0.35,
+    "look_sat": 40,
+    "fade_ratio": 1.8,
+    "light_match": 2.0,
+    "ocr_score": 0.6,
+    "ocr_every": 1.0,
+    "lufs": [-16.0, -14.0],
+    "true_peak": -1.0,
+    "sub_min": 1.2,
+    "sub_cps": 22,
+    "sub_width": 830,
+    "flash_delta": 40.0,
+    "repeat_hamming": 8
+  }
+}

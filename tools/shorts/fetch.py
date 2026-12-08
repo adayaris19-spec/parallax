@@ -1,0 +1,97 @@
+# Downloads the exact originals a plan names, at full resolution, and records what each one really is.
+# usage: python fetch.py PLAN.json FOOTAGE_DIR [--max-full-mb 1500]
+#   sources: {"kind": "svs", "id": 4619, "file": "moontour_notitle_2160p30.mp4"}   NASA Scientific Visualization Studio (its API lists every file)
+#            {"kind": "nasa_image", "nasa_id": "...", "file": optional exact name}   NASA image and video library; takes the ~orig file
+#            {"kind": "url", "url": "https://..."}                                    NOAA, USGS, NPS, Wikimedia Commons originals
+# A file larger than --max-full-mb is not downloaded whole: only the span of each shot that uses it ("in" to "out", plus a margin),
+# decoded from the original and stored near-losslessly (x264 crf 12, same size and frame rate). The lock file says which.
+# Writes FOOTAGE_DIR/sources.lock.json: per source the URL, local file, width, height, fps, duration and, for a span, where it starts.
+import json, os, sys, urllib.request
+from common import load_plan, probe, run, url_key
+
+UA = {"User-Agent": "parallax-shorts-fetch/1.0 (public-domain footage fetcher)"}
+
+
+def get_json(url):
+    return json.load(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60))
+
+
+def resolve(src):
+    k = src["kind"]
+    if k == "svs":
+        d = get_json(f"https://svs.gsfc.nasa.gov/api/{int(src['id'])}")
+        items = [it["instance"] for g in d.get("media_groups", []) for it in g.get("items", []) if it.get("instance")]
+        if src.get("file"):
+            items = [i for i in items if i.get("filename") == src["file"]]
+            assert items, f"SVS {src['id']}: no file named {src['file']}"
+        else:
+            items = sorted([i for i in items if i.get("media_type") == "Movie"], key=lambda i: (i.get("height") or 0) * (i.get("width") or 0), reverse=True)
+            assert items, f"SVS {src['id']}: no movie files"
+        return items[0]["url"].replace("http://", "https://")
+    if k == "nasa_image":
+        d = get_json(f"https://images-api.nasa.gov/asset/{urllib.request.quote(src['nasa_id'])}")
+        hrefs = [i["href"].replace("http://", "https://") for i in d["collection"]["items"]]
+        if src.get("file"):
+            hrefs = [h for h in hrefs if h.rsplit("/", 1)[-1] == src["file"] or urllib.request.unquote(h.rsplit("/", 1)[-1]) == src["file"]]
+        else:
+            hrefs = [h for h in hrefs if "~orig." in h and not h.endswith((".srt", ".vtt", ".json", ".txt"))]
+        assert hrefs, f"NASA image library {src['nasa_id']}: no original file"
+        return hrefs[0].replace(" ", "%20")
+    if k == "url":
+        return src["url"]
+    raise ValueError(f"unknown source kind {k}")
+
+
+def size_mb(url):
+    try:
+        r = urllib.request.urlopen(urllib.request.Request(url, method="HEAD", headers=UA), timeout=60)
+        return int(r.headers.get("Content-Length") or 0) / 1e6
+    except Exception:
+        return 0.0
+
+
+def main():
+    plan = load_plan(sys.argv[1]); out = sys.argv[2]; os.makedirs(out, exist_ok=True)
+    max_full = float(sys.argv[sys.argv.index("--max-full-mb") + 1]) if "--max-full-mb" in sys.argv else 1500.0
+    lockp = os.path.join(out, "sources.lock.json"); lock = json.load(open(lockp)) if os.path.exists(lockp) else {}
+    used = {}
+    for s in plan["shots"]: used.setdefault(s["source"], []).append(s)
+    for sid, shots in used.items():
+        src = plan["sources"][sid]; url = resolve(src); mb = size_mb(url)
+        ext = os.path.splitext(url.split("?")[0])[1].lower() or ".mp4"
+        entry = {"url": url, "credit": src.get("credit"), "page": src.get("page"), "size_mb": round(mb, 1)}
+        if mb and mb > max_full and ext in (".mp4", ".mov", ".m4v", ".mxf", ".webm"):
+            entry["spans"] = []
+            for s in shots:
+                a = max(0.0, float(s["in"]) - 0.25); b = float(s.get("out", s["in"] + 8)) + 0.25
+                f = os.path.join(out, f"{sid}__{a:.2f}-{b:.2f}.mp4")
+                if not os.path.exists(f):
+                    print(f"[fetch] {sid}: span {a:.2f}-{b:.2f} s of {mb:.0f} MB original", flush=True)
+                    run("ffmpeg", "-v", "error", "-y", "-user_agent", UA["User-Agent"], "-ss", f"{a:.3f}", "-i", url, "-t", f"{b - a:.3f}", "-map", "0:v:0", "-an",
+                        "-c:v", "libx264", "-crf", "12", "-preset", "fast", "-pix_fmt", "yuv420p", f + ".part.mp4")
+                    os.replace(f + ".part.mp4", f)
+                entry["spans"].append({"shot": s["id"], "start": a, "file": f, **probe(f)})
+            entry.update({k: v for k, v in probe(url).items()})
+        else:
+            f = os.path.join(out, f"{sid}{ext}")
+            if not os.path.exists(f):
+                print(f"[fetch] {sid}: {mb:.0f} MB original from {url}", flush=True)
+                run("curl", "-sSfL", "--retry", "4", "--retry-delay", "5", "-A", UA["User-Agent"], "-o", f + ".part", url)
+                os.replace(f + ".part", f)
+            entry.update({"file": f, **probe(f)})
+        lock[sid] = entry
+        print(f"[fetch] {sid}: {entry['width']}x{entry['height']} {entry['kind']} {entry['fps']} fps {entry['duration']:.1f} s", flush=True)
+    json.dump(lock, open(lockp, "w"), indent=1)
+
+
+def local(lock, sid, shot_id, t):
+    """the local file holding source time t for this shot, and the time within that file"""
+    e = lock[sid]
+    if "spans" in e:
+        sp = next(x for x in e["spans"] if x["shot"] == shot_id)
+        return sp["file"], t - sp["start"], sp
+    return e["file"], t, e
+
+
+if __name__ == "__main__":
+    main()

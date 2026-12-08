@@ -1,0 +1,168 @@
+# Narration, its check, and the timing of the whole video.
+# usage: python voice.py PLAN.json OUT_DIR
+# 1. Each line's "say" is spoken by Kokoro (template voice) into OUT_DIR/voice/<line>.wav.
+# 2. A speech recogniser (faster-whisper, numerals suppressed so numbers come back as words) transcribes each file;
+#    every script word must come back (RULES.md: "crewed" came back as "crude"). Word timings go to voice/words.json.
+# 3. Layout: lines are placed one after another; each line's shots share the time until the next line starts; cuts land
+#    a moment before a line's first word. Writes OUT_DIR/plan.resolved.json (make_video.py's plan) and OUT_DIR/voice_report.json.
+# Exit code 1 if a hard check fails (a word not recognised, the length outside 20-25 s, the hook too late).
+import json, os, re, sys, difflib, urllib.request
+import numpy as np, soundfile as sf
+from common import load_plan, load_template, resolved_path
+
+KOKORO_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+
+
+def models_dir():
+    d = os.environ.get("KOKORO_DIR") or os.path.expanduser("~/.cache/kokoro"); os.makedirs(d, exist_ok=True)
+    for f in ("kokoro-v1.0.onnx", "voices-v1.0.bin"):
+        p = os.path.join(d, f)
+        if not os.path.exists(p):
+            print("[voice] downloading", f, flush=True); urllib.request.urlretrieve(KOKORO_URL + f, p + ".part"); os.replace(p + ".part", p)
+    return d
+
+
+ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+
+
+def norm_tokens(text):
+    text = text.replace("|", " ").replace("’", "'").lower()
+    text = re.sub(r"[-–—/]", " ", text)
+    return [t for t in (re.sub(r"[^a-z0-9']", "", w).strip("'") for w in text.split()) if t]
+
+
+def same(a, b):
+    if a == b: return True
+    if len(a) > 3 and len(b) > 3 and difflib.SequenceMatcher(None, a, b).ratio() >= 0.85: return True   # metres / meters
+    return {a, b} in ({"ok", "okay"},)
+
+
+def phrases_of(say, max_chars):
+    """split a line into subtitle phrases: at '|' if given, else into balanced halves (or thirds) under max_chars"""
+    if "|" in say: return [p.strip() for p in say.split("|") if p.strip()]
+    words = say.split()
+    if len(say) <= max_chars: return [say]
+    best = None
+    for n in (2, 3):
+        if best: break
+        for cut in __import__("itertools").combinations(range(1, len(words)), n - 1):
+            parts = [" ".join(words[a:b]) for a, b in zip((0,) + cut, cut + (len(words),))]
+            if max(len(p) for p in parts) > max_chars: continue
+            score = max(len(p) for p in parts) - 6 * sum(p.endswith(",") for p in parts[:-1]) + 4 * sum(p.split()[-1].lower() in ("the", "a", "an", "of", "to", "and", "in", "on", "by", "for", "its") for p in parts[:-1])
+            if best is None or score < best[0]: best = (score, parts)
+    return best[1] if best else [say]
+
+
+def main():
+    plan = load_plan(sys.argv[1]); out = sys.argv[2]; T = load_template()
+    vdir = os.path.join(out, "voice"); os.makedirs(vdir, exist_ok=True)
+    V, TM, WD = T["voice"], T["timing"], T["words"]
+    from kokoro_onnx import Kokoro
+    from faster_whisper import WhisperModel
+    md = models_dir(); tts = Kokoro(os.path.join(md, "kokoro-v1.0.onnx"), os.path.join(md, "voices-v1.0.bin"))
+    asr = WhisperModel(V["check_model"], device="cpu", compute_type="int8")
+    vocab = asr.hf_tokenizer.get_vocab()
+    suppress = [-1] + sorted(i for t, i in vocab.items() if re.search(r"[0-9%$£€]", t))       # numbers must come back as words
+    words_json, report, fails, warns = {}, {"lines": []}, [], []
+    for ln in plan["lines"]:
+        say = ln["say"].replace("|", " "); say = re.sub(r"\s+", " ", say).strip()
+        wav = os.path.join(vdir, f"{ln['id']}.wav")
+        x, sr = tts.create(say, voice=V["voice"], speed=V["speed"], lang=V["lang"]); sf.write(wav, x, sr)
+        from scipy.signal import resample_poly
+        a16 = resample_poly(np.asarray(x, np.float64), 16000, sr).astype(np.float32)          # the recogniser takes 16 kHz samples (no audio decoder needed)
+        segs, _ = asr.transcribe(a16, language="en", word_timestamps=True, beam_size=5, condition_on_previous_text=False, suppress_tokens=suppress)
+        hw = [(w.word, w.start, w.end) for s in segs for w in s.words]
+        heard = []                                                          # one token per normalised word, with its time
+        for w, a, b in hw:
+            toks = norm_tokens(w)
+            for j, t in enumerate(toks): heard.append((t, a + (b - a) * j / len(toks), a + (b - a) * (j + 1) / len(toks)))
+        swords = say.split(); stoks, owner = [], []
+        for i, w in enumerate(swords):
+            for t in norm_tokens(w): stoks.append(t); owner.append(i)
+        sm = difflib.SequenceMatcher(None, stoks, [h[0] for h in heard], autojunk=False)
+        tmap, missing = {}, []
+        for op, a0, a1, b0, b1 in sm.get_opcodes():
+            if op == "equal" or (op == "replace" and a1 - a0 == b1 - b0 and all(same(stoks[a0 + k], heard[b0 + k][0]) for k in range(a1 - a0))):
+                for k in range(a1 - a0): tmap[a0 + k] = heard[b0 + k][1:]
+            elif op in ("replace", "delete"):
+                missing.append(" ".join(stoks[a0:a1]) + (" -> heard '" + " ".join(h[0] for h in heard[b0:b1]) + "'" if b1 > b0 else " -> not heard"))
+            elif op == "insert":
+                missing.append("extra word heard: '" + " ".join(h[0] for h in heard[b0:b1]) + "'")
+        dur = len(x) / sr
+        # word times for every script word: matched tokens give times; gaps are filled evenly
+        known = sorted(tmap); per_word = []
+        for i in range(len(swords)):
+            ts = [tmap[k] for k in range(len(stoks)) if owner[k] == i and k in tmap]
+            per_word.append([swords[i], ts[0][0], ts[-1][1]] if ts else [swords[i], None, None])
+        for i, w in enumerate(per_word):
+            if w[1] is None:
+                prev = next((per_word[j][2] for j in range(i - 1, -1, -1) if per_word[j][2] is not None), 0.0)
+                nxt = next((per_word[j][1] for j in range(i + 1, len(per_word)) if per_word[j][1] is not None), dur)
+                w[1], w[2] = prev, max(prev, nxt)
+        words_json[ln["id"]] = [[w, round(a, 3), round(b, 3)] for w, a, b in per_word]
+        r = {"id": ln["id"], "say": say, "heard": " ".join(h[0] for h in heard), "missing": missing, "speech_start": per_word[0][1], "speech_end": per_word[-1][2], "wav": round(dur, 3), "words": len(swords)}
+        report["lines"].append(r)
+        if missing: fails.append(f"line {ln['id']}: not recognised as written: {missing}")
+        if len(swords) > WD["sentence_max"]: warns.append(f"line {ln['id']}: {len(swords)} words (rule: at most {WD['sentence_max']})")
+        print(f"[voice] {ln['id']}: {dur:.2f} s, speech {r['speech_start']:.2f}-{r['speech_end']:.2f}, {'OK' if not missing else 'MISMATCH ' + str(missing)}", flush=True)
+    json.dump(words_json, open(os.path.join(vdir, "words.json"), "w"))
+
+    # ---------- layout
+    fps = T["fps"]; at = TM["first_at"]; starts = []
+    for ln, r in zip(plan["lines"], report["lines"]):
+        at += ln.get("pause_before", 0.0) if starts else 0.0
+        ln["at"] = round(at, 3); starts.append(at + r["speech_start"]); at = at + r["speech_end"] + TM["line_gap"]
+    last = report["lines"][-1]; total = plan["lines"][-1]["at"] + last["speech_end"] + TM["end_tail"]
+    N = int(round(total * fps)); total = N / fps
+    bounds = [0] + [int(round((s - TM["cut_lead"]) * fps)) for s in starts[1:]] + [N]
+    cuts, shots = [], []
+    for i, ln in enumerate(plan["lines"]):
+        mine = [s for s in plan["shots"] if s["line"] == ln["id"]]
+        if not mine: fails.append(f"line {ln['id']}: no shot"); continue
+        a, b = bounds[i], bounds[i + 1]; wsum = sum(s.get("weight", 1.0) for s in mine); acc = 0.0
+        for j, s in enumerate(mine):
+            acc += s.get("weight", 1.0); e = b if j == len(mine) - 1 else a + int(round((b - a) * acc / wsum))
+            s2 = dict(s); s2["clip"] = s["id"]; s2["from"] = 0; s2["frames"] = e - (cuts[-1] if cuts else 0); s2["dur"] = round(s2["frames"] / fps, 3)
+            s2["start"] = round((cuts[-1] if cuts else 0) / fps, 3); shots.append(s2); cuts.append(e)
+    # subtitles: phrases and the word each starts on
+    for ln in plan["lines"]:
+        ph = phrases_of(ln["say"], WD["phrase_chars"]); show = {**plan.get("show", {}), **ln.get("show", {})}
+        counts = [len(p.split()) for p in ph]; ln["split"] = list(np.cumsum(counts)[:-1].astype(int).tolist())
+        def disp(p):
+            for k, v in show.items(): p = re.sub(re.escape(k), v, p, flags=re.I) if k.lower() in p.lower() else p
+            return p
+        ln["text"] = [disp(p) for p in ph]
+    # ---------- timing checks
+    lo, hi = TM["length"]
+    if not lo <= total <= hi: fails.append(f"length {total:.2f} s (rule {lo}-{hi} s): {'shorten' if total > hi else 'lengthen'} the script by {abs(total - (hi if total > hi else lo)):.1f} s")
+    h0 = plan["lines"][0]["at"] + report["lines"][0]["speech_start"]; h1 = plan["lines"][0]["at"] + report["lines"][0]["speech_end"]
+    if h0 > TM["hook_start_by"]: fails.append(f"hook starts at {h0:.2f} s (rule: by {TM['hook_start_by']} s)")
+    if h1 > TM["hook_end_by"]: warns.append(f"hook ends at {h1:.2f} s (rule: by {TM['hook_end_by']} s)")
+    if report["lines"][0]["words"] > WD["hook_max"]: warns.append(f"hook has {report['lines'][0]['words']} words (rule: at most {WD['hook_max']})")
+    pk = [i for i, l in enumerate(plan["lines"]) if l.get("beat") == "peak"]
+    if pk:
+        u = starts[pk[0]] / total; a, b = TM["peak_window"]
+        if not a <= u <= b: warns.append(f"peak starts at {u * 100:.0f}% of the video (rule {a * 100:.0f}-{b * 100:.0f}%)")
+    else: warns.append("no line marked beat: peak")
+    n0, n1 = TM["shots"]
+    if not n0 <= len(shots) <= n1: warns.append(f"{len(shots)} shots (rule {n0}-{n1})")
+    for k, s in enumerate(shots):
+        lo_, hi_ = TM["shot_len"]; hi_ = TM["last_shot_max"] if k == len(shots) - 1 else hi_
+        if not lo_ - 1e-6 <= s["dur"] <= hi_ + 1e-6: (fails if s["dur"] < lo_ else warns).append(f"shot {s['id']}: {s['dur']:.2f} s (rule {lo_}-{hi_} s)")
+    res = {k: v for k, v in plan.items() if k not in ("shots", "lines")}
+    res.update(T["make_video"]); res["grade"] = T["picture"]["grade"]
+    prog = T["make_video"]["score"]["prog"]; res["score"] = dict(T["make_video"]["score"], **plan.get("score", {}))
+    res["score"]["prog"] = [prog[i % len(prog)] for i in range(len(shots))] if "prog" not in plan.get("score", {}) else plan["score"]["prog"]
+    res.update({"cuts": cuts, "shots": shots, "lines": plan["lines"], "total": total, "fps": fps})
+    json.dump(res, open(resolved_path(out), "w"), indent=1)
+    report.update({"total": total, "cuts_s": [round(c / fps, 3) for c in cuts], "fails": fails, "warns": warns})
+    json.dump(report, open(os.path.join(out, "voice_report.json"), "w"), indent=1)
+    print(f"[voice] length {total:.2f} s, {len(shots)} shots; cuts at " + ", ".join(f"{c / fps:.2f}" for c in cuts[:-1]))
+    for w in warns: print("[voice] WARN", w)
+    for f in fails: print("[voice] FAIL", f)
+    sys.exit(1 if fails else 0)
+
+
+if __name__ == "__main__":
+    main()
