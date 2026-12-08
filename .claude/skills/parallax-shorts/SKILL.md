@@ -1,0 +1,71 @@
+---
+name: parallax-shorts
+description: Make Parallax's narrated short videos (the Watch tab) from real agency footage, right the first time. Use for any work on a goal's short videos - research a goal's footage, write its scripts, write video plans, run the gates, render on GitHub's free runners, and hand the owner a contact sheet. Encodes the owner's rules (docs/shorts/RULES.md, SUMMARY.md section 5) and the Dec 8 scale plan.
+---
+
+# Parallax shorts
+
+Narrated vertical videos, 20–25 s, one per story, six per goal. Real agency footage (NASA, NOAA, USGS, ESA, NIH...) is the default. The look is fixed in `tools/shorts/template.json`; a video only fills it. Nothing goes live without the owner's go-ahead.
+
+Read before starting: `CLAUDE.md` (standing rules), `docs/shorts/SCALE_PLAN.md` (the method). Detail lives one level down:
+
+- `references/rules.md`: the owner's rules, condensed, with where each came from.
+- `references/plan-format.md`: the plan JSON, field by field, with an example.
+- `references/gates.md`: every gate, its limit, and what to do when it fails.
+
+## The work, in order (one goal at a time)
+
+1. **Research once per goal.** Pull the goal's facts and posts with their sources (Supabase `goals`, `posts`; `setup/goal-why.json`). Find the goal's footage once: exact original files at ≥ 2160 px tall (or vertical ≥ 1080 wide), public domain or clearly licensed, with the agency's own description and credit. Save the list as `tools/shorts/plans/<goal>/sources.json`. Look at candidates with `scan.py` (a frame every few seconds, and where the cuts are), never by downloading whole files by hand.
+2. **Write the goal's 6 scripts together**, so no two share a story, an angle or a clip. Each claim traces to a fact or a cited source; qualifiers stay. Shape: hook → build → peak → end (see `references/rules.md`).
+3. **Write the plans** (`tools/shorts/plans/<goal>/<nn>-<slug>.json`): lines with their claims and sources, shots with exact source, in and out points, window and move, and a one-sentence job each. No shot serves two lines; no clip appears in two plans; nothing the owner has already seen (`plans/<goal>/seen.json`).
+4. **Pre-render gates, locally, before any render:**
+   `python tools/shorts/run.py PLAN OUT --footage FOOTAGE --pre-only`
+   It speaks the lines, checks every word comes back from a speech recogniser, lays out the timing, fetches the originals, and runs the footage gates. Read `OUT/pregate.json`; look once at `OUT/footage_sheet.png` only to confirm each picture shows what its line says. Fix the plan until it passes. A FAIL never goes to render.
+5. **Render on GitHub's free machines:** list the plans in `tools/shorts/queue.json` and push. `.github/workflows/shorts-render.yml` renders one video per job, up to 20 at once, runs the post-render gate, and checks repeats across each goal. Results are run artifacts (`video-<id>`): the mp4, `contact_sheet.png`, `footage_sheet.png`, and the gate JSON. Do not keep a session waiting on a render; come back when it is done.
+6. **Post-render gate:** read `postgate.json` (the workflow's summary table shows all videos). One review of the contact sheet for faults visible on a phone. Then the owner gets one sheet per goal with its videos.
+
+## Hard limits on effort (the owner's priority)
+
+- At most **one re-render per video**. If a video would need a second, stop and report why.
+- **Fix the template or a gate, not the video.** If a fault could recur, the fix goes in `template.json`, a gate script, or this skill, so the next video doesn't need it.
+- **Scripts measure; you don't inspect pixels.** Look at a footage sheet once, at a contact sheet once.
+- **Research and scripts per goal, not per video.**
+- Small AI costs only from the existing budget, and report them. No new paid services.
+
+## Writing rules that the gates cannot check
+
+- Every claim from the goal's facts, a post's sources, or the footage owner's own description. Keep qualifiers ("fake Moon soil", "in mice", "planned", "in a lab").
+- A picture of something not yet real needs its line to say so in the same shot ("would", "plans to", "concept").
+- Footage of a different experiment never sits under a line about a specific study unless the line is also true of that footage (for example "labs are melting fake Moon soil" over NASA's own melt test).
+- Hook: one concrete fact (a number anyone can picture, a date, a named thing), at most 10 words, bold but true, makes sense to a stranger.
+- No sentence over 12 words. Say the reason. "It" and "there" have their noun in the sentence before.
+- The end is forward-looking and fits the goal; the catch may come before it, never after. No ask of any kind (donate, follow, share).
+- Numbers in `say` are written as words (the recogniser must hear them as written); use `show` to display digits in the subtitles.
+- Credits: each source's credit as the agency states it; the plan lists them (placement in the app is still an open decision).
+
+## Footage rules that the gates enforce
+
+- Real resolution: the 9:16 window is at least 1920 source pixels tall at every point of its move (never enlarged). 1080p landscape footage cannot be used.
+- No cut, dissolve or overlay change inside a shot's span; no logos or burned-in text; no black or flat frames; a bright full first frame.
+- Stills only for made pictures (renderings), always with a move.
+- Light matches across a cut (mean brightness within ×2), a warning.
+- Lengths: 20–25 s; 7–9 shots of 2.0–3.5 s (the last up to 4.5 s); the hook spoken by 1.0 s and finished by 3.0 s; the peak starts at 50–70%; the last word ends 0.5–1.5 s before the end.
+
+## Tools (all in `tools/shorts/`)
+
+| Script | Does |
+|---|---|
+| `run.py PLAN OUT [--footage DIR] [--goal-dir DIR] [--pre-only]` | the whole chain for one video |
+| `voice.py PLAN OUT` | Kokoro voice, speech check, word timings, layout → `plan.resolved.json` |
+| `fetch.py PLAN FOOTAGE` | exact originals (SVS API, NASA library `~orig`, direct URLs); spans of very large files |
+| `pregate.py PLAN OUT FOOTAGE` | footage gates and `footage_sheet.png` |
+| `shots.py OUT FOOTAGE` | each shot cut from its original, window and move, 1080×1920 at 24 fps |
+| `../shorts-lab/make_video.py` | assembly: cuts, narration, subtitles, score, loudness (unchanged look) |
+| `postgate.py VIDEO OUT [--goal-dir DIR]` | final checks and `contact_sheet.png` |
+| `scan.py URL OUT.png [--every S]` | a candidate's frames and cut times, read over the network |
+
+Local setup: `pip install -r tools/shorts/requirements.txt`, plus `ffmpeg` and the Inter fonts (`fonts-inter`). The voice and speech models download on first use (`~/.cache/kokoro`, `~/.cache/huggingface`).
+
+## Handing over
+
+Send the owner, per goal: the contact sheets and the videos (`SendUserFile`), and say plainly what is still wrong, including warnings you chose to accept. Update `docs/shorts/PROGRESS.md` with what was made and measured. Nothing is published, and no video goes to R2 or the app, until the owner says so.
