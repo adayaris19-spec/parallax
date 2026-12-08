@@ -84,6 +84,10 @@ def main():
     vrep = json.load(open(os.path.join(out, "voice_report.json")))
     fails, warns, rows = list(vrep["fails"]), list(vrep["warns"]), []
     lines = {l["id"]: l for l in res["lines"]}
+    byid = {s["id"]: s for s in plan["shots"]}
+    for s in res["shots"]:                                                  # the plan's footage fields win (edited since voice.py ran); timing stays from voice.py
+        s.update({k: v for k, v in byid[s["id"]].items() if k not in ("frames", "dur", "start", "clip", "from")})
+    json.dump(res, open(resolved_path(out), "w"), indent=1)
     edges = []
     for k, s in enumerate(res["shots"]):
         src = plan["sources"][s["source"]]; e = lock[s["source"]]; W, H = e["width"], e["height"]; kind = e["kind"]
@@ -107,20 +111,24 @@ def main():
             if jumps: r["fails"].append(f"cut inside the span at +{', +'.join(f'{j:.2f}' for j in jumps)} s")
             if means and max(means) / max(min(means), 1.0) > G["fade_ratio"]: r["warns"].append(f"brightness swings {min(means):.0f}-{max(means):.0f} inside the shot (fade?)")
         # frames: in, middle, out, and every ocr_every seconds for text
-        us = sorted(set([0.0, 0.5, 1.0] + [min(1.0, i * G["ocr_every"] / max(s["dur"], 1e-3)) for i in range(1, int(s["dur"] / G["ocr_every"]) + 1)]))
-        thumbs, texts, stats = {}, [], []
+        us = sorted(set([0.0, 0.5, 1.0] + [min(1.0, i * G["sim_every"] / max(s["dur"], 1e-3)) for i in range(1, int(s["dur"] / G["sim_every"]) + 1)]))
+        ocr_at = {0.0, 0.5, 1.0} | {u for u in us if abs((u * s["dur"] / G["ocr_every"]) - round(u * s["dur"] / G["ocr_every"])) < 1e-6}
+        thumbs, texts, stats, views = {}, [], [], []
         for u in us:
             img = grab(path, kind, t0 + u * used - (1.0 / FPS if u == 1.0 and kind != "image" else 0), W, H)
             if img is None: r["fails"].append(f"no frame at +{u * used:.2f} s"); continue
             v = view(img, s, W, H, u); st = frame_stats(v); stats.append(st)
             if u in (0.0, 0.5, 1.0): thumbs[u] = v
-            for t in text_in(v):
+            views.append((u, v))
+            for t in (text_in(v) if u in ocr_at else []):
                 if t not in texts: texts.append(t)
-        if 0.0 in thumbs and 1.0 in thumbs and kind != "image":          # the picture itself changes (a dissolve, a switch to a data overlay or false colour)
-            ha, hb = (cv2.calcHist([cv2.cvtColor(thumbs[u], cv2.COLOR_RGB2HSV)], [0, 1], None, [24, 16], [0, 180, 0, 256]) for u in (0.0, 1.0))
-            corr = cv2.compareHist(cv2.normalize(ha, None).flatten(), cv2.normalize(hb, None).flatten(), cv2.HISTCMP_CORREL)
-            sat = [float(cv2.cvtColor(thumbs[u], cv2.COLOR_RGB2HSV)[..., 1].mean()) for u in (0.0, 1.0)]
-            if corr < G["look_corr"] or abs(sat[0] - sat[1]) > G["look_sat"]: r["fails"].append(f"the picture changes look inside the shot (colour match {corr:.2f}, saturation {sat[0]:.0f}->{sat[1]:.0f}): a dissolve or overlay")
+        if kind != "image" and len(views) > 1:                             # the picture itself changes (a dissolve, a switch to an overlay): structure similarity of samples half a second apart
+            def sig(v):
+                g = cv2.GaussianBlur(cv2.cvtColor(cv2.resize(v, (54, 96), interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2GRAY).astype(np.float32), (0, 0), 1.5); return (g - g.mean()) / (g.std() + 1e-6)
+            sims = [(ua, ub, float((sig(va) * sig(vb)).mean())) for (ua, va), (ub, vb) in zip(views, views[1:])]
+            r["sim_min"] = round(min(x[2] for x in sims), 2)
+            for ua, ub, sm in sims:
+                if sm < G["struct_min"]: r["fails"].append(f"the picture changes between +{ua * used:.1f} and +{ub * used:.1f} s (structure match {sm:.2f}): a dissolve, cut or overlay"); break
         if texts and not s.get("allow_text"): r["fails"].append(f"text or logo in frame: {texts[:4]}")
         elif texts: r["warns"].append(f"text allowed ({s['allow_text']}): {texts[:3]}")
         if stats:

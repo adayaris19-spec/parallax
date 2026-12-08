@@ -1,0 +1,308 @@
+{
+ "format": 2,
+ "id": "moon-base-02-around",
+ "goal": "moon-base",
+ "title": "Moon base: back around the Moon",
+ "show": {
+  "nineteen seventy-two": "1972",
+  "two thousand nine": "2009",
+  "twenty eighteen": "2018",
+  "twenty ten": "2010",
+  "twenty twenty-six": "2026",
+  "Artemis two": "Artemis II"
+ },
+ "sources": {
+  "a2-fullmoon-pad-vertical": {
+   "kind": "url",
+   "url": "https://images-assets.nasa.gov/video/KSC-02012026-Artemis%20II_Full%20Moonst_Timelapse/KSC-02012026-Artemis%20II_Full%20Moonst_Timelapse~orig.mp4",
+   "credit": "NASA/Brandon Hancock",
+   "page": "https://images.nasa.gov/details/KSC-02012026-Artemis%20II_Full%20Moonst_Timelapse",
+   "describes": "\"A full Moon is seen shining over NASA\u2019s SLS (Space Launch System) and Orion spacecraft, atop the mobile launcher in the early hours of February 1, 2026. The rocket is currently at Launch Pad 39B at NASA\u2019s Kennedy Space Center in Florida, as teams are preparing for a wet dress rehearsal to practice timelines and procedures for the launch of Artemis II.\""
+  },
+  "svs4619-tour-notitle": {
+   "kind": "url",
+   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004600/a004619/moontour_notitle_2160p30.mp4",
+   "credit": "NASA's Scientific Visualization Studio",
+   "page": "https://svs.gsfc.nasa.gov/4619/",
+   "describes": "\"The tour as rendered, without titles. The frames contain an alpha channel.\""
+  },
+  "svs4655-copernicus": {
+   "kind": "url",
+   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004600/a004655/copernicus_2160p30.mp4",
+   "credit": "NASA's Scientific Visualization Studio",
+   "page": "https://svs.gsfc.nasa.gov/4655/",
+   "describes": "\"Scene 4. Copernicus crater, sunrise.\""
+  },
+  "a2-liftoff-slomo": {
+   "kind": "url",
+   "url": "https://images-assets.nasa.gov/video/KSC-20260401-MH-FMX01-Artemis_II_Liftoff_Slowmotion_WON_M19827_1/KSC-20260401-MH-FMX01-Artemis_II_Liftoff_Slowmotion_WON_M19827_1~orig.mp4",
+   "credit": "NASA/Frank Michaux",
+   "page": "https://images.nasa.gov/details/KSC-20260401-MH-FMX01-Artemis_II_Liftoff_Slowmotion_WON_M19827_1",
+   "describes": "\"NASA\u2019s SLS (Space Launch System) rocket with the Orion spacecraft at 6:35 p.m. EDT on Wednesday, April 1, 2026, from Launch Complex 39B at NASA Kennedy.\""
+  },
+  "a2-cessna-8k": {
+   "kind": "url",
+   "url": "https://images-assets.nasa.gov/video/KSC-20260401-MH-JBP01-0001-Artemis_II_Launch_Cessna_GSS_8k_60fps-M19183/KSC-20260401-MH-JBP01-0001-Artemis_II_Launch_Cessna_GSS_8k_60fps-M19183~orig.mp4",
+   "credit": "NASA/Jamie Peer",
+   "page": "https://images.nasa.gov/details/KSC-20260401-MH-JBP01-0001-Artemis_II_Launch_Cessna_GSS_8k_60fps-M19183",
+   "describes": "\"NASA\u2019s SLS (Space Launch System) rocket with the Orion spacecraft carrying Artemis II Commander Reid Wiseman, Pilot Victor Glover, and Mission Specialist Christina Koch from NASA, along with Mission Specialist Jeremy Hansen from the CSA (Canadian Space Agency), lifts off at 6:35 p.m. EDT on Wednesday, April 1, 2026, from Launch Complex 39B at NASA Kennedy.\""
+  },
+  "a2-goodnight-earth-4k": {
+   "kind": "url",
+   "url": "https://images-assets.nasa.gov/video/art002m1200962241_Goodnight-Earth/art002m1200962241_Goodnight-Earth~orig.MOV",
+   "credit": "NASA",
+   "page": "https://images.nasa.gov/details/art002m1200962241_Goodnight-Earth",
+   "describes": "\"The Artemis II crew captures the exact moment of Earth set from windows on the Orion capsule, on the sixth day of their mission, as they fly behind the Moon. In the background, Commander Reid Wiseman can be heard commenting, \u201cDude.\""
+  },
+  "moonbase-update-landers-aug2026": {
+   "kind": "url",
+   "url": "https://images-assets.nasa.gov/video/Moon_Base_Update-Lunar_Landers-Aug_2026/Moon_Base_Update-Lunar_Landers-Aug_2026~orig.mp4",
+   "credit": "NASA",
+   "page": "https://images.nasa.gov/details/Moon_Base_Update-Lunar_Landers-Aug_2026",
+   "describes": "\"A permanent human presence on the Moon may sound like science fiction, but it's already taking shape. Over a series of Moon landings, we'll deliver the science, tech, and equipment needed to build a base where astronauts will live, work, and conduct science.\""
+  }
+ },
+ "lines": [
+  {
+   "id": "l1",
+   "beat": "hook",
+   "say": "No one has stood on the Moon since nineteen seventy-two.",
+   "claims": [
+    {
+     "text": "No one has been on the Moon since 1972",
+     "source": "goal facts (moon-base)"
+    }
+   ]
+  },
+  {
+   "id": "l2",
+   "beat": "build",
+   "say": "In two thousand nine, experts expected a return by twenty eighteen.",
+   "claims": [
+    {
+     "text": "In 2009, experts expected NASA back on the Moon to stay by 2018",
+     "source": "http://hdl.handle.net/1807/17148 (2009); Parallax post 'In 2009, experts expected...'"
+    }
+   ]
+  },
+  {
+   "id": "l3",
+   "beat": "build",
+   "say": "That plan was cancelled in twenty ten.",
+   "claims": [
+    {
+     "text": "The 2018 plan, Constellation, was cancelled in 2010",
+     "source": "Parallax post; https://doi.org/10.1063/pt.3.4245"
+    }
+   ]
+  },
+  {
+   "id": "l4",
+   "beat": "build",
+   "say": "On April first, twenty twenty-six, Artemis two lifted off.",
+   "claims": [
+    {
+     "text": "Artemis II lifted off at 6:35 p.m. EDT on April 1, 2026, from Launch Complex 39B",
+     "source": "NASA image library, Artemis II launch Cessna footage description"
+    }
+   ]
+  },
+  {
+   "id": "l5",
+   "beat": "peak",
+   "say": "Four astronauts flew around the Moon.",
+   "claims": [
+    {
+     "text": "Wiseman, Glover, Koch and Hansen flew on Artemis II; it circled the Moon without landing",
+     "source": "NASA image library description; Parallax post on Orion"
+    }
+   ]
+  },
+  {
+   "id": "l6",
+   "beat": "build",
+   "say": "On day six, they watched Earth set behind it.",
+   "claims": [
+    {
+     "text": "The Artemis II crew captured Earth set from Orion's windows on the sixth day of the mission, as they flew behind the Moon",
+     "source": "NASA image library, 'Goodnight Earth'"
+    }
+   ]
+  },
+  {
+   "id": "l7",
+   "beat": "build",
+   "say": "They did not land.",
+   "claims": [
+    {
+     "text": "Artemis II circled the Moon without landing",
+     "source": "Parallax post (Orion, 2010 forecast)"
+    }
+   ]
+  },
+  {
+   "id": "l8",
+   "beat": "end",
+   "say": "This time, the plan is to stay.",
+   "claims": [
+    {
+     "text": "Artemis aims for a lasting presence",
+     "source": "Parallax post (2009 forecast)"
+    }
+   ]
+  }
+ ],
+ "shots": [
+  {
+   "id": "s1",
+   "line": "l1",
+   "source": "a2-fullmoon-pad-vertical",
+   "in": 6.0,
+   "out": 20.0,
+   "crop": {
+    "cx": 0.5,
+    "cy": 0.42,
+    "h": 0.62
+   },
+   "job": "This shot shows the Moon rising beside the Artemis II rocket so the viewer sees the goal and the means at once.",
+   "to": {
+    "cx": 0.52,
+    "cy": 0.44,
+    "h": 0.54
+   },
+   "allow_text": "NASA lettering on the rocket's boosters (real hardware, not a caption)"
+  },
+  {
+   "id": "s2",
+   "line": "l2",
+   "source": "svs4619-tour-notitle",
+   "in": 17.5,
+   "out": 29.0,
+   "crop": {
+    "cx": 0.5,
+    "h": 1.0
+   },
+   "job": "This shot shows the Moon's surface from orbit so the viewer sees the place the forecast promised.",
+   "to": {
+    "cx": 0.56,
+    "h": 0.92
+   }
+  },
+  {
+   "id": "s3",
+   "line": "l3",
+   "source": "svs4655-copernicus",
+   "in": 18.0,
+   "out": 29.5,
+   "crop": {
+    "cx": 0.66,
+    "h": 1.0
+   },
+   "job": "This shot shows the Moon going on without us so the viewer feels the cancelled plan.",
+   "to": {
+    "cx": 0.7,
+    "h": 0.93
+   }
+  },
+  {
+   "id": "s4",
+   "line": "l4",
+   "source": "a2-liftoff-slomo",
+   "in": 37.0,
+   "out": 49.0,
+   "crop": {
+    "cx": 0.44,
+    "h": 0.95
+   },
+   "job": "This shot shows Artemis II's engines lighting so the viewer feels the launch.",
+   "to": {
+    "cx": 0.45,
+    "h": 0.89
+   }
+  },
+  {
+   "id": "s5",
+   "line": "l4",
+   "source": "a2-cessna-8k",
+   "in": 22.0,
+   "out": 36.0,
+   "crop": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "h": 0.7
+   },
+   "job": "This shot shows the rocket leaving the pad from the air so the viewer sees it go.",
+   "to": {
+    "cx": 0.5,
+    "cy": 0.42,
+    "h": 0.6
+   }
+  },
+  {
+   "id": "s6",
+   "line": "l5",
+   "source": "a2-cessna-8k",
+   "in": 44.0,
+   "out": 58.0,
+   "crop": {
+    "cx": 0.5,
+    "cy": 0.5,
+    "h": 0.62
+   },
+   "job": "This shot shows the crewed rocket climbing into the blue so the viewer feels four people leaving Earth.",
+   "to": {
+    "cx": 0.5,
+    "cy": 0.45,
+    "h": 0.55
+   }
+  },
+  {
+   "id": "s7",
+   "line": "l6",
+   "source": "a2-goodnight-earth-4k",
+   "in": 9.0,
+   "out": 30.0,
+   "crop": {
+    "cx": 0.6,
+    "h": 1.0
+   },
+   "job": "This shot shows the crew's own view of Earth setting behind the Moon so the viewer sees what they saw.",
+   "to": {
+    "cx": 0.62,
+    "h": 0.9
+   }
+  },
+  {
+   "id": "s8",
+   "line": "l7",
+   "source": "svs4619-tour-notitle",
+   "in": 121.0,
+   "out": 133.5,
+   "crop": {
+    "cx": 0.5,
+    "h": 1.0
+   },
+   "job": "This shot shows the cratered ground close up so the viewer feels how near they came.",
+   "to": {
+    "cx": 0.46,
+    "h": 0.92
+   }
+  },
+  {
+   "id": "s9",
+   "line": "l8",
+   "source": "moonbase-update-landers-aug2026",
+   "in": 11.3,
+   "out": 15.0,
+   "crop": {
+    "cx": 0.5,
+    "h": 1.0
+   },
+   "job": "This shot shows NASA's concept of a base on the Moon so the viewer sees what 'stay' means (a concept, which the line calls a plan).",
+   "to": {
+    "cx": 0.53,
+    "h": 0.92
+   }
+  }
+ ]
+}

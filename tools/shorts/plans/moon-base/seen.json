@@ -1,4 +1,12 @@
 [
- {"source": "nasa_image:Moon_Base_Trailer-4K", "all": true, "where": "the Nov 23 NASA-footage reel used NASA's May 2026 Moon Base concept animation (we cannot tell which shots, so none is reused)"},
- {"source": "nasa_image:NASA_Moon_Base-First_Six_Months", "all": true, "where": "the Nov 23 NASA-footage reel (shots s2, s3, s6, s7)"}
+ {
+  "source": "url:https://images-assets.nasa.gov/video/Moon_Base_Trailer-4K/Moon_Base_Trailer-4K~orig.mp4",
+  "all": true,
+  "where": "the Nov 23 NASA-footage reel used NASA's May 2026 Moon Base concept animation (which shots is not recorded, so none is reused)"
+ },
+ {
+  "source": "url:https://images-assets.nasa.gov/video/NASA_Moon_Base-First_Six_Months/NASA_Moon_Base-First_Six_Months~orig.mp4",
+  "all": true,
+  "where": "the Nov 23 NASA-footage reel (shots s2, s3, s6, s7)"
+ }
 ]

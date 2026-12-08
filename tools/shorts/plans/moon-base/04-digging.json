@@ -1,0 +1,226 @@
+{
+ "format": 2,
+ "id": "moon-base-04-digging",
+ "goal": "moon-base",
+ "title": "Moon base: shields made of soil",
+ "show": {},
+ "sources": {
+  "svs5074-tilt": {
+   "kind": "url",
+   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a005000/a005074/mouton_tilt_2160p30.mp4",
+   "credit": "NASA's Scientific Visualization Studio",
+   "page": "https://svs.gsfc.nasa.gov/5074/",
+   "describes": "\"The camera tilts down while aimed at Mons Mouton. The large crater in the lower right is Nobile.\""
+  },
+  "rassor-timelapse-2025": {
+   "kind": "url",
+   "url": "https://images-assets.nasa.gov/video/KSC-20250616-RV-FMX01-RASSOR_Excavation_Testing_Timelapse_WON_M14153/KSC-20250616-RV-FMX01-RASSOR_Excavation_Testing_Timelapse_WON_M14153~orig.mp4",
+   "credit": "NASA/Frank Michaux",
+   "page": "https://images.nasa.gov/details/KSC-20250616-RV-FMX01-RASSOR_Excavation_Testing_Timelapse_WON_M14153",
+   "describes": "\"RASSOR_Excavation_Testing_Timelapse\""
+  },
+  "svs5074-nadir-plain": {
+   "kind": "url",
+   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a005000/a005074/mouton_nadir_plain_2160p30.mp4",
+   "credit": "NASA's Scientific Visualization Studio",
+   "page": "https://svs.gsfc.nasa.gov/5074/",
+   "describes": "\"A zooming overhead view of Mons Mouton in natural color.\""
+  },
+  "ipex-excavator-2022": {
+   "kind": "url",
+   "url": "https://images-assets.nasa.gov/video/KSC-20220728-MH-ILW02-0001-ISRU_Pilot_Excavator-3309859/KSC-20220728-MH-ILW02-0001-ISRU_Pilot_Excavator-3309859~orig.mp4",
+   "credit": "NASA/Isaac Watson",
+   "page": "https://images.nasa.gov/details/KSC-20220728-MH-ILW02-0001-ISRU_Pilot_Excavator-3309859",
+   "describes": "\"ISRU Pilot Excavator\""
+  },
+  "pilot-excavator-gmro-2021": {
+   "kind": "url",
+   "url": "https://images-assets.nasa.gov/video/KSC-20210717-MH-CSH01-0001-Pilot_Excavator_Testing-3280918/KSC-20210717-MH-CSH01-0001-Pilot_Excavator_Testing-3280918~orig.mp4",
+   "credit": "NASA/Cory S Huston",
+   "page": "https://images.nasa.gov/details/KSC-20210717-MH-CSH01-0001-Pilot_Excavator_Testing-3280918",
+   "describes": "\"Pilot Excavator Testing in GMRO\""
+  }
+ },
+ "lines": [
+  {
+   "id": "l1",
+   "beat": "hook",
+   "say": "Moon soil could shield a base from radiation.",
+   "claims": [
+    {
+     "text": "Models show a few metres of piled soil cut radiation a lot",
+     "source": "https://doi.org/10.1016/j.pss.2025.106116; https://doi.org/10.3390/app11093853"
+    }
+   ]
+  },
+  {
+   "id": "l2",
+   "beat": "build",
+   "say": "An old NASA study imagined robots throwing soil over habitats.",
+   "claims": [
+    {
+     "text": "An undated NASA and USRA study compared self-driving soil-throwing machines with ordinary digging",
+     "source": "http://hdl.handle.net/2060/19930008617"
+    }
+   ]
+  },
+  {
+   "id": "l3",
+   "beat": "build",
+   "say": "But nobody has moved that much soil on the Moon.",
+   "claims": [
+    {
+     "text": "nobody has moved that much on the Moon",
+     "source": "Parallax post (forgotten)"
+    }
+   ]
+  },
+  {
+   "id": "l4",
+   "beat": "peak",
+   "say": "Now NASA is testing digging robots in fake Moon soil.",
+   "claims": [
+    {
+     "text": "NASA tests the RASSOR and ISRU Pilot Excavator robots in regolith simulant at Kennedy",
+     "source": "NASA image library: 'RASSOR Excavation Testing Timelapse' (2025), 'ISRU Pilot Excavator' (2022)"
+    }
+   ]
+  },
+  {
+   "id": "l5",
+   "beat": "build",
+   "say": "Their drums spin, bite and carry the soil away.",
+   "claims": [
+    {
+     "text": "describes the footage: bucket drums digging simulant",
+     "source": "NASA footage"
+    }
+   ]
+  },
+  {
+   "id": "l6",
+   "beat": "end",
+   "say": "Robots like these could bury a base in its own ground.",
+   "claims": [
+    {
+     "text": "piled Moon soil as shielding; robots throwing soil over habitats",
+     "source": "the two sources of l1 and l2"
+    }
+   ]
+  }
+ ],
+ "shots": [
+  {
+   "id": "s1",
+   "line": "l1",
+   "source": "svs5074-tilt",
+   "in": 0.0,
+   "out": 11.5,
+   "crop": {
+    "cx": 0.6,
+    "h": 1.0
+   },
+   "job": "This shot shows raw lunar ground near the south pole so the viewer sees the material a base would hide under.",
+   "to": {
+    "cx": 0.64,
+    "h": 0.9
+   }
+  },
+  {
+   "id": "s2",
+   "line": "l2",
+   "source": "rassor-timelapse-2025",
+   "in": 45.4,
+   "out": 52.9,
+   "crop": {
+    "cx": 0.55,
+    "h": 1.0
+   },
+   "job": "This shot shows a digging robot throwing up simulant so the viewer pictures the old study's idea.",
+   "to": {
+    "cx": 0.58,
+    "h": 0.92
+   }
+  },
+  {
+   "id": "s3",
+   "line": "l2",
+   "source": "rassor-timelapse-2025",
+   "in": 100.7,
+   "out": 109.8,
+   "crop": {
+    "cx": 0.5,
+    "h": 1.0
+   },
+   "job": "This shot shows the robots churning a test bin so the viewer sees soil being moved.",
+   "to": {
+    "cx": 0.53,
+    "h": 0.92
+   }
+  },
+  {
+   "id": "s4",
+   "line": "l3",
+   "source": "svs5074-nadir-plain",
+   "in": 9.0,
+   "out": 19.5,
+   "crop": {
+    "cx": 0.68,
+    "h": 1.0
+   },
+   "job": "This shot shows untouched lunar ground from above so the viewer sees nothing has been dug there.",
+   "to": {
+    "cx": 0.7,
+    "h": 0.9
+   }
+  },
+  {
+   "id": "s5",
+   "line": "l4",
+   "source": "ipex-excavator-2022",
+   "in": 35.5,
+   "out": 43.0,
+   "crop": {
+    "cx": 0.45,
+    "h": 1.0
+   },
+   "job": "This shot shows NASA's excavator robot digging close up so the viewer sees the test is real.",
+   "to": {
+    "cx": 0.5,
+    "h": 0.9
+   }
+  },
+  {
+   "id": "s6",
+   "line": "l5",
+   "source": "pilot-excavator-gmro-2021",
+   "in": 72.0,
+   "out": 83.3,
+   "crop": {
+    "cx": 0.45,
+    "h": 1.0
+   },
+   "job": "This shot shows a digging drum carrying soil so the viewer sees how the machines work.",
+   "to": {
+    "cx": 0.5,
+    "h": 0.92
+   }
+  },
+  {
+   "id": "s7",
+   "line": "l6",
+   "source": "ipex-excavator-2022",
+   "in": 54.0,
+   "out": 64.0,
+   "crop": {
+    "cx": 0.5,
+    "h": 1.0
+   },
+   "job": "This shot shows the excavator driving off with its load so the viewer ends on the machine at work.",
+   "to": {
+    "cx": 0.53,
+    "h": 0.92
+   }
+  }
+ ]
+}

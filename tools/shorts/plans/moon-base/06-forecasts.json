@@ -1,0 +1,235 @@
+{
+ "format": 2,
+ "id": "moon-base-06-forecasts",
+ "goal": "moon-base",
+ "title": "Moon base: the forecasts that missed",
+ "show": {
+  "nineteen ninety": "1990",
+  "two thousand five": "2005",
+  "twenty twenty": "2020",
+  "twenty thirteen": "2013",
+  "two thousand": "2000"
+ },
+ "sources": {
+  "svs4619-tour-notitle": {
+   "kind": "url",
+   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004600/a004619/moontour_notitle_2160p30.mp4",
+   "credit": "NASA's Scientific Visualization Studio",
+   "page": "https://svs.gsfc.nasa.gov/4619/",
+   "describes": "\"The tour as rendered, without titles. The frames contain an alpha channel.\""
+  },
+  "moonbase-update-rovers-oct2026": {
+   "kind": "url",
+   "url": "https://images-assets.nasa.gov/video/Moon_Base_Update-Oct-Lunar_Rovers/Moon_Base_Update-Oct-Lunar_Rovers~orig.mp4",
+   "credit": "NASA",
+   "page": "https://images.nasa.gov/details/Moon_Base_Update-Oct-Lunar_Rovers",
+   "describes": "\"There's a lot of ground to cover when you're building a Moon Base. From robotic rovers exploring the rugged lunar landscape to lunar terrain vehicles carrying Artemis astronauts across the surface, mobility will play a crucial role in establishing an enduring human presence on the Moon.\""
+  },
+  "moonbase-update-landers-aug2026": {
+   "kind": "url",
+   "url": "https://images-assets.nasa.gov/video/Moon_Base_Update-Lunar_Landers-Aug_2026/Moon_Base_Update-Lunar_Landers-Aug_2026~orig.mp4",
+   "credit": "NASA",
+   "page": "https://images.nasa.gov/details/Moon_Base_Update-Lunar_Landers-Aug_2026",
+   "describes": "\"A permanent human presence on the Moon may sound like science fiction, but it's already taking shape. Over a series of Moon landings, we'll deliver the science, tech, and equipment needed to build a base where astronauts will live, work, and conduct science.\""
+  }
+ },
+ "lines": [
+  {
+   "id": "l1",
+   "beat": "hook",
+   "say": "A nineteen ninety study pictured a Moon habitat by two thousand.",
+   "claims": [
+    {
+     "text": "1990 forecast of a Shuttle-tank Moon habitat by 2000",
+     "source": "http://hdl.handle.net/2060/19910004938"
+    }
+   ]
+  },
+  {
+   "id": "l2",
+   "beat": "build",
+   "say": "A two thousand five forecast had astronauts back by twenty twenty.",
+   "claims": [
+    {
+     "text": "A 2005 forecast put astronauts back on the Moon by 2020",
+     "source": "https://doi.org/10.1016/j.ijsu.2005.10.001"
+    }
+   ]
+  },
+  {
+   "id": "l3",
+   "beat": "build",
+   "say": "In twenty thirteen, an ice-drilling rover by twenty twenty.",
+   "claims": [
+    {
+     "text": "2013 forecast: NASA ice-drilling Moon rover by 2020; it never flew",
+     "source": "http://hdl.handle.net/2060/20150022136"
+    }
+   ]
+  },
+  {
+   "id": "l4",
+   "beat": "build",
+   "say": "None of it happened.",
+   "claims": [
+    {
+     "text": "No habitat; no astronauts by 2020; the rover never flew",
+     "source": "Parallax posts"
+    }
+   ]
+  },
+  {
+   "id": "l5",
+   "beat": "peak",
+   "say": "Now rovers and landers for a Moon base are in testing.",
+   "claims": [
+    {
+     "text": "NASA's Moon Base updates show rovers and landers in testing",
+     "source": "NASA Moon Base updates, Aug and Oct 2026"
+    }
+   ]
+  },
+  {
+   "id": "l6",
+   "beat": "end",
+   "say": "This time, the goal is a base that never shuts down.",
+   "claims": [
+    {
+     "text": "a base that never shuts down",
+     "source": "goal summary"
+    }
+   ]
+  }
+ ],
+ "shots": [
+  {
+   "id": "s1",
+   "line": "l1",
+   "source": "svs4619-tour-notitle",
+   "in": 11.0,
+   "out": 16.5,
+   "crop": {
+    "cx": 0.5,
+    "h": 1.0
+   },
+   "job": "This shot shows the Moon filling the frame so the viewer meets the goal first.",
+   "to": {
+    "cx": 0.53,
+    "h": 0.9
+   }
+  },
+  {
+   "id": "s2",
+   "line": "l1",
+   "source": "svs4619-tour-notitle",
+   "in": 41.0,
+   "out": 47.0,
+   "crop": {
+    "cx": 0.4,
+    "h": 1.0
+   },
+   "job": "This shot shows the lunar limb so the viewer feels the distance of the promise.",
+   "to": {
+    "cx": 0.44,
+    "h": 0.92
+   }
+  },
+  {
+   "id": "s3",
+   "line": "l2",
+   "source": "svs4619-tour-notitle",
+   "in": 226.0,
+   "out": 236.0,
+   "crop": {
+    "cx": 0.5,
+    "h": 1.0
+   },
+   "job": "This shot shows the lunar surface passing below so the viewer sees where astronauts were meant to be.",
+   "to": {
+    "cx": 0.55,
+    "h": 0.92
+   }
+  },
+  {
+   "id": "s4",
+   "line": "l3",
+   "source": "svs4619-tour-notitle",
+   "in": 147.0,
+   "out": 155.0,
+   "crop": {
+    "cx": 0.6,
+    "h": 1.0
+   },
+   "job": "This shot shows polar-looking terrain in low light so the viewer pictures where the rover would have drilled.",
+   "to": {
+    "cx": 0.64,
+    "h": 0.92
+   }
+  },
+  {
+   "id": "s5",
+   "line": "l4",
+   "source": "svs4619-tour-notitle",
+   "in": 186.0,
+   "out": 196.0,
+   "crop": {
+    "cx": 0.5,
+    "h": 1.0
+   },
+   "job": "This shot shows empty ground so the viewer feels nothing came.",
+   "to": {
+    "cx": 0.5,
+    "h": 0.9
+   }
+  },
+  {
+   "id": "s6",
+   "line": "l5",
+   "source": "moonbase-update-rovers-oct2026",
+   "in": 465.9,
+   "out": 476.5,
+   "crop": {
+    "cx": 0.5,
+    "h": 1.0
+   },
+   "job": "This shot shows rover wheels on a NASA test rig so the viewer sees real hardware being tested.",
+   "to": {
+    "cx": 0.54,
+    "h": 0.92
+   }
+  },
+  {
+   "id": "s7",
+   "line": "l5",
+   "source": "moonbase-update-rovers-oct2026",
+   "in": 185.2,
+   "out": 194.2,
+   "crop": {
+    "cx": 0.5,
+    "h": 1.0
+   },
+   "job": "This shot shows a rover in a NASA test chamber so the viewer sees the work is under way.",
+   "to": {
+    "cx": 0.53,
+    "h": 0.93
+   },
+   "allow_text": "NASA lettering on the test hardware"
+  },
+  {
+   "id": "s8",
+   "line": "l6",
+   "source": "moonbase-update-landers-aug2026",
+   "in": 561.2,
+   "out": 565.4,
+   "crop": {
+    "cx": 0.5,
+    "h": 1.0
+   },
+   "job": "This shot shows a concept of a lit base on the Moon so the viewer ends on the goal.",
+   "to": {
+    "cx": 0.53,
+    "h": 0.92
+   }
+  }
+ ]
+}

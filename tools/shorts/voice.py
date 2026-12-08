@@ -85,6 +85,9 @@ def main():
         for op, a0, a1, b0, b1 in sm.get_opcodes():
             if op == "equal" or (op == "replace" and a1 - a0 == b1 - b0 and all(same(stoks[a0 + k], heard[b0 + k][0]) for k in range(a1 - a0))):
                 for k in range(a1 - a0): tmap[a0 + k] = heard[b0 + k][1:]
+            elif op == "replace" and same("".join(stoks[a0:a1]), "".join(h[0] for h in heard[b0:b1])):     # "heatwaves" heard as "heat waves", or the reverse
+                t0, t1 = heard[b0][1], heard[b1 - 1][2]
+                for k in range(a1 - a0): tmap[a0 + k] = (t0 + (t1 - t0) * k / (a1 - a0), t0 + (t1 - t0) * (k + 1) / (a1 - a0))
             elif op in ("replace", "delete"):
                 missing.append(" ".join(stoks[a0:a1]) + (" -> heard '" + " ".join(h[0] for h in heard[b0:b1]) + "'" if b1 > b0 else " -> not heard"))
             elif op == "insert":

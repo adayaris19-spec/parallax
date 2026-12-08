@@ -1,0 +1,239 @@
+{
+ "format": 2,
+ "id": "coral-01-bleaching-heat",
+ "goal": "restore-coral-reefs",
+ "title": "Coral reefs: the heat, and the corals that take it",
+ "show": {
+  "eighty-four percent": "84%",
+  "twenty twenty-three": "2023",
+  "one percent": "1%"
+ },
+ "sources": {
+  "noaa24": {
+   "kind": "url",
+   "url": "https://nesdis-prod.s3.amazonaws.com/2024-04/2024_04_26_Coral-Bleaching-Event-NO-TEXT.mp4",
+   "credit": "NOAA (coral footage: NOAA Fisheries, NOAA AOML, NOAA/Andrew Ibarra)",
+   "page": "https://www.nesdis.noaa.gov/",
+   "licence": "public domain (US government work)",
+   "describes": "The world is currently experiencing a global coral bleaching event, according to NOAA scientists. This is the fourth global event on record and the second in the last 10 years."
+  },
+  "noaa23": {
+   "kind": "url",
+   "url": "https://nesdis-prod.s3.amazonaws.com/2023-08/2023_08_17_Record_Breaking_Ocean_Tempon_FL_Coral_Reef_NO_TEXT.mp4",
+   "credit": "NOAA (coral footage: NOAA Fisheries)",
+   "page": "https://www.nesdis.noaa.gov/",
+   "licence": "public domain (US government work)",
+   "describes": "Record-breaking warm ocean temperatures have stressed, bleached, and in some cases, killed corals within the 3,800 square miles of the Florida Keys National Marine Sanctuary (Aug 2023)."
+  },
+  "oceanos": {
+   "kind": "svs",
+   "id": 14668,
+   "file": "14668_INSTAGRAM_CALM_OCEANOS.mp4",
+   "credit": "NASA's Goddard Space Flight Center",
+   "page": "https://svs.gsfc.nasa.gov/14668/",
+   "describes": "Snorkel footage of a Puerto Rico reef from NASA's OCEANOS programme (vertical original; its music is not used)."
+  }
+ },
+ "lines": [
+  {
+   "id": "l1",
+   "beat": "hook",
+   "say": "Bleaching heat has hit about eighty-four percent of reefs.",
+   "claims": [
+    {
+     "text": "Since 2023, heat stress strong enough to bleach coral has hit about 84% of the world's reefs",
+     "source": "goal facts (restore-coral-reefs why.today), NOAA Coral Reef Watch, 2025"
+    }
+   ]
+  },
+  {
+   "id": "l2",
+   "say": "All of that since twenty twenty-three.",
+   "claims": [
+    {
+     "text": "since 2023",
+     "source": "NOAA Coral Reef Watch, 2025"
+    }
+   ]
+  },
+  {
+   "id": "l3",
+   "say": "Reefs cover less than one percent of the ocean floor.",
+   "claims": [
+    {
+     "text": "Reefs cover less than 1% of the ocean floor",
+     "source": "goal facts (why.today)"
+    }
+   ]
+  },
+  {
+   "id": "l4",
+   "say": "Yet they shelter about a quarter of all marine species.",
+   "claims": [
+    {
+     "text": "about a quarter of all marine species",
+     "source": "goal facts (why.today)"
+    }
+   ]
+  },
+  {
+   "id": "l5",
+   "beat": "peak",
+   "say": "In tests, corals bred from heat-tolerant parents | handled heatwaves better.",
+   "claims": [
+    {
+     "text": "Offspring of heat-tolerant corals handled simulated one-week and one-month heatwaves better as adults",
+     "source": "https://doi.org/10.1038/s41467-024-52895-1 (Nature Communications, 2024)",
+     "qualifier": "simulated heatwaves: 'in tests'"
+    }
+   ]
+  },
+  {
+   "id": "l6",
+   "say": "In Komodo, cheap rock piles grew living reef | on dead rubble.",
+   "claims": [
+    {
+     "text": "Rock piles lifted coral cover on blast-fished rubble from 0% (2002) to about 45% (2016); untreated rubble stayed near 3%",
+     "source": "https://doi.org/10.1111/rec.12935 (Restoration Ecology, 2019)"
+    }
+   ]
+  },
+  {
+   "id": "l7",
+   "beat": "end",
+   "say": "Reefs can come back, where people help them.",
+   "claims": [
+    {
+     "text": "Long-term proof that cheap methods can last (Komodo); heat tolerance can be passed on by breeding",
+     "source": "the two studies above"
+    }
+   ]
+  }
+ ],
+ "shots": [
+  {
+   "id": "s1",
+   "line": "l1",
+   "source": "noaa24",
+   "in": 49.0,
+   "out": 52.9,
+   "crop": {
+    "cx": 0.45,
+    "h": 1.0
+   },
+   "to": {
+    "cx": 0.5,
+    "h": 0.92
+   },
+   "job": "This shot shows a coral bleached white so the viewer sees what the heat does."
+  },
+  {
+   "id": "s2",
+   "line": "l2",
+   "source": "noaa23",
+   "in": 118.2,
+   "out": 121.4,
+   "crop": {
+    "cx": 0.42,
+    "h": 1.0
+   },
+   "to": {
+    "cx": 0.46,
+    "h": 0.93
+   },
+   "job": "This shot shows a bleached brain coral in Florida, 2023, so the viewer sees it is recent."
+  },
+  {
+   "id": "s3",
+   "line": "l3",
+   "source": "noaa24",
+   "in": 121.0,
+   "out": 127.5,
+   "crop": {
+    "cx": 0.45,
+    "h": 1.0
+   },
+   "to": {
+    "cx": 0.52,
+    "h": 1.0
+   },
+   "job": "This shot shows a reef thick with fish so the viewer sees how much lives on a small area."
+  },
+  {
+   "id": "s4",
+   "line": "l4",
+   "source": "oceanos",
+   "in": 2.0,
+   "out": 12.0,
+   "crop": {
+    "cx": 0.5,
+    "h": 1.0
+   },
+   "job": "This shot shows fish all over a shallow reef so the viewer feels the quarter of ocean life."
+  },
+  {
+   "id": "s5",
+   "line": "l5",
+   "source": "noaa24",
+   "in": 15.4,
+   "out": 18.2,
+   "crop": {
+    "cx": 0.4,
+    "h": 1.0
+   },
+   "to": {
+    "cx": 0.45,
+    "h": 0.9
+   },
+   "job": "This shot shows living branching coral up close so the viewer sees what tougher corals would keep."
+  },
+  {
+   "id": "s6",
+   "line": "l5",
+   "source": "noaa24",
+   "in": 78.6,
+   "out": 85.5,
+   "crop": {
+    "cx": 0.42,
+    "h": 1.0
+   },
+   "to": {
+    "cx": 0.48,
+    "h": 0.92
+   },
+   "job": "This shot shows healthy brain coral so the viewer sees the pay-off of heat tolerance."
+  },
+  {
+   "id": "s7",
+   "line": "l6",
+   "source": "noaa24",
+   "in": 31.5,
+   "out": 38.6,
+   "crop": {
+    "cx": 0.45,
+    "h": 1.0
+   },
+   "to": {
+    "cx": 0.52,
+    "h": 0.92
+   },
+   "job": "This shot shows a broad living coral spreading over the reef so the viewer pictures rubble turned back into reef (footage is NOAA reef footage, not Komodo)."
+  },
+  {
+   "id": "s9",
+   "line": "l7",
+   "source": "noaa24",
+   "in": 128.5,
+   "out": 136.5,
+   "crop": {
+    "cx": 0.5,
+    "h": 1.0
+   },
+   "to": {
+    "cx": 0.55,
+    "h": 1.0
+   },
+   "job": "This shot shows a school of fish over a reef so the last picture is full and alive."
+  }
+ ]
+}

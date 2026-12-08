@@ -81,7 +81,8 @@ def main():
             entry.update({"file": f, **probe(f)})
         lock[sid] = entry
         print(f"[fetch] {sid}: {entry['width']}x{entry['height']} {entry['kind']} {entry['fps']} fps {entry['duration']:.1f} s", flush=True)
-    json.dump(lock, open(lockp, "w"), indent=1)
+    now = json.load(open(lockp)) if os.path.exists(lockp) else {}           # another plan may have written meanwhile: merge, then replace atomically
+    now.update({k: lock[k] for k in used}); json.dump(now, open(lockp + ".tmp", "w"), indent=1); os.replace(lockp + ".tmp", lockp)
 
 
 def local(lock, sid, shot_id, t):
