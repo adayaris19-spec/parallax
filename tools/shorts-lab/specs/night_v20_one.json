@@ -2757,6 +2757,8 @@
    ]
   },
   "lamp_max_px": 170,
+  "lamp_min": 240.0,
+  "lamp_core": 248.0,
     "highlight_cap": {"ratio": 10.0, "sigma": 25.0, "from": 1.3, "inpaint": [1.5, 2, 713, 614, 40, 38, 1.4, 1.3]},
   "sun_rim": {
    "dir": "sun",
@@ -2801,8 +2803,7 @@
     "sky_detail": 0.35
    },
    "lamps_below": 0.9,
-   "lamps_from": 1.02,
-   "lamps_at": [[486, 366, 10]]
+   "lamps_from": 1.02
   },
   "edge_in": 1,
   "clarity": {
