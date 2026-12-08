@@ -2801,7 +2801,8 @@
     "sky_detail": 0.35
    },
    "lamps_below": 0.9,
-   "lamps_from": 1.02
+   "lamps_from": 1.02,
+   "lamps_at": [[486, 366, 10]]
   },
   "edge_in": 1,
   "clarity": {
