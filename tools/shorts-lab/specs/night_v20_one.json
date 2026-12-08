@@ -2852,7 +2852,8 @@
   "between": {
    "sigma": 2.0,
    "start_soft": 6.0,
-   "mismatch": [40.0, 80.0]
+   "mismatch": [40.0, 80.0],
+   "lamp_nearest": 220.0
   },
   "matte_fill": 80.0,
   "matte_grow": [[232, 530, 300, 660, 110.0, 170.0]]
@@ -4584,7 +4585,7 @@
   1.5,
   22,
   1.5,
-  9,
+  12,
   6.0
  ],
  "figure_turn": 0.6,

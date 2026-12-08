@@ -1021,7 +1021,7 @@ def frame(j):
         an_ = ab_(math.radians(el9_)); a0_ = ab_(math.radians((float(FRONT["camera_height"]["h_src"]) + FRONT["crest_px"]) / ppd_))      # the Sun's height over that plane now, and NASA's (whose light the source's rim shows)
         fr_ = np.where(a0_ > 0.05, np.clip((1.0 - disc_hidden(an_ / 0.265)) * np.maximum(an_, 0.1) / np.maximum(a0_, 0.1), 0, 1), 1.0) * (1.0 - disc_hidden((el9_ + float(cr_.get("far_dip", 0.0))) / 0.265))      # (and only the part of the disc above the
         # ground beyond the crest, which falls away from it no lower than "far_dip" degrees under the horizon)      # its light: the part of the disc above that plane, at the slant it falls at (as the sine of its height), against NASA's
-        SUNDOWN[0] = float(np.clip(disc_hidden((el9_ + float(cr_.get("far_dip", 0.0))) / 0.265), 0, 1))      # (the share of the Sun's disc under the far ground: 1 all night)
+        SUNDOWN[0] = float(np.clip(2.0 * disc_hidden((el9_ + float(cr_.get("far_dip", 0.0))) / 0.265), 0, 1))      # (1 all night, until half the Sun's disc is over the far ground: with the share itself the rim's dots came back at 12.79 s, before the rim relit)
         mr_ = in_light(np.float32(1.0) - fr_.astype(np.float32))[None]; ab2_, bl2_ = float(cr_.get("above", 16.0)), float(cr_.get("below", 5.0))
         wbd_ = (np.clip((yy - (skr_[None] - ab2_)) / 2.0, 0, 1) * np.clip((skr_[None] + bl2_ - yy) / 2.0, 0, 1) * (1.0 - sky.astype(np.float32))).astype(np.float32)      # the crest's own pixels round the traced line (the source's rim stands up to 16 px above it in places; the sky is left out)
         wbd_ = wbd_ * (np.hypot(xx - SUNPOS[0][0], yy - SUNPOS[0][1]) > float(spec["sky_clean"].get("disc", 28.0)) + 4.0)
@@ -2182,6 +2182,10 @@ def stand_behind(fr, t, xw, yw, i):
                 mm9_ = ov["between"]["mismatch"]; dd9_ = cv2.GaussianBlur(np.abs(w09_ - w19_)[..., :3].mean(2), (0, 0), 1.0)      # it is. The motion between them was wrong at the backpack's lower edge against his shot's dark ground: the two copies,
                 mw9_ = np.clip((dd9_ - float(mm9_[0])) / (float(mm9_[1]) - float(mm9_[0])), 0, 1)[..., None]      # 150 to 175 levels apart there, blended into a smear, and the edge's pale end vanished for a frame and came back (22.83 and 22.96 s)
                 if float(mw9_.max()) > 0: a8 = a8 * (1 - mw9_) + (a80_ if fq_ < 0.5 else ovc_(k0_ + 1)) * mw9_
+            if ov["between"].get("lamp_nearest"):                           # "lamp_nearest" (level): where a lamp's core (all channels over that) is in either of his two frames, the nearer frame is shown as it is.
+                hm9_ = (np.maximum(w09_[..., :3].min(2), w19_[..., :3].min(2)) > float(ov["between"]["lamp_nearest"])).astype(np.uint8)      # Blended, a small lamp moved a little wrong halved its core, which then fell under the lamps' own
+                if hm9_.any():                                              # level and was shaded like the suit: the helmet's side lamp blinked for 2 to 3 frames (22.33 and 23.92 s)
+                    lw9_ = cv2.GaussianBlur(cv2.dilate(hm9_, np.ones((7, 7), np.uint8)).astype(np.float32), (0, 0), 1.5)[..., None]; a8 = a8 * (1 - lw9_) + (a80_ if fq_ < 0.5 else ovc_(k0_ + 1)) * lw9_
     else: a8 = ovc_(int(np.clip(round(kf_), 0, nC - 1))) if ov.get("matte_fill") else np.ascontiguousarray(OVC[int(np.clip(round(kf_), 0, nC - 1))])
     sub = a8[..., :3].astype(np.float32); alpha = a8[..., 3].astype(np.float32) / 255.0
     hot = np.clip((cv2.GaussianBlur(sub.min(2), (0, 0), 1.2) - ov.get("lamp_min", 246.0)) / 6.0, 0, 1)      # its own lamps stay as bright as they are
