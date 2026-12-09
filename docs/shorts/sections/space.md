@@ -1,0 +1,69 @@
+# Section: Space
+
+Shared memory for this section's chats. Only this section's chats edit this file. Read `docs/shorts/HANDBOOK.md` first.
+
+- **Goals:** A permanent human base on the Moon, Humans living on Mars.
+- **Likely sources:** NASA, ESA, JAXA. Check rights for each item.
+- **Chat now:** Shorts · Space · Moon base (started Dec 9).
+
+## Videos
+
+Status: planned → gates passed → sent, waiting for the owner → approved and saved, or changes asked (one re-render) → stopped and reported.
+
+### A permanent human base on the Moon (`moon-base`)
+
+| # | Title | Status | Sent (UTC+1) | Owner's verdict | Saved as |
+|---|---|---|---|---|---|
+| 1 | The night (one-take reel) | final version (render 58) in progress in the coordinator chat; not saved yet |  |  |  |
+| 2 | Around the Moon | v2 planned Dec 9: counter (years since 1972), 2009 study clipping, timeline, light fill; Artemis II crew footage kept untouched. Waits for graphics, light |  |  |  |
+| 3 | Polar ice | v2 planned Dec 9 (first to render): SVS 4770 year-of-light plate with never-lit floors lifted by scattered light, 2026 study and LUWEX clippings, 3-step timeline, VIPER concept. Waits for light, graphics |  |  |  |
+| 4 | Digging | v2 planned Dec 9: NASA/USRA study clipping, light fill, IPEx excavator composited on lunar ground (one sample to the owner first). Waits for graphics, light, composite |  |  |  |
+| 5 | The plan | v2 planned Dec 9: day-to-night on lunar ground for the never-shuts-down line, light fill. Waits for light |  |  |  |
+| 6 | Forecasts | v2 planned Dec 9: clippings of the 1990, 2005 and 2013 forecasts, night falling over empty ground. Waits for graphics, light |  |  |  |
+
+### Humans living on Mars (`mars`)
+
+| # | Title | Status | Sent (UTC+1) | Owner's verdict | Saved as |
+|---|---|---|---|---|---|
+| 1–6 | | not started | | | |
+
+## Footage and sources found
+
+(Per goal: exact originals with their rights, so the next chat doesn't search again.)
+
+### Moon base (Dec 9)
+
+All NASA items are US government works (public domain); credit as given.
+
+| Source | Size | Use | Notes |
+|---|---|---|---|
+| SVS 4770 `southpole_2deg_2160p30.mp4` (147.4 s, a year of 2024 light within 2° of the south pole) | 3840×2160 | video 3 | The plain version still shows a faint graticule (a circle and cross lines). Never-lit floors are pure black. |
+| SVS 4770 `sp_illum_2deg.tif` | 1920×1080, 8-bit | mask only | Share of 2024 each pixel was sunlit, same view as the 2deg film. 12.2% of the frame is 0 (never lit): the permanently shadowed floors. |
+| SVS 5074 Mons Mouton (`horizon`, `flyin`, `tilt` 12 s, `nadir_plain`, `nadir_lola`, `telescope`, `earthview` 7 s, `earthrise` 10 s) | 3840×2160 | videos 3, 4 | `earthview`/`earthrise` show Earth on the polar horizon but the sky is about 45% of a vertical window: fails the 15% black limit. |
+| NASA Moon Base update, Oct 2026 (rovers), 158.4–167.4 s | 4K | video 3 end | VIPER concept; black about 0.55 before the light fill. |
+| VIPER real hardware: `VIPERMoonRoverEgressTest`, `GRC-2023-CM-0119`, `GRC-2022-CM-0102` | 1920×1080 | not usable | Below the 1920-px-tall window rule. |
+| Henderson et al., EPSC 2026, doi 10.5194/epsc2026-1186 | text | video 3 clipping | Exact words: "the physical form, abundance, and spatial distribution of lunar volatiles remain poorly constrained." |
+| LUWEX, Kiewiet & Zabel (DLR), 2025, elib.dlr.de/215973 | slides | video 3 clipping | Title: "A Complete Process Chain Demonstration of Lunar Water Extraction and Purification". The PDF is mostly images; the process claim comes from the Parallax post. |
+
+## What worked and what didn't
+
+- Dec 9: the year-integrated illumination map (SVS 4770 `sp_illum_2deg.tif`) marks exactly the never-lit ground, so the light recipe can lift only those floors and stay true to the data.
+- Open (ours): the clippings in videos 2 and 6 use the papers' titles; before render, swap in each paper's own sentence with the target year, or keep the title if none says it.
+- Dec 9: real VIPER footage exists only at 1080p; Earth-on-the-horizon shots at the pole fail on black sky.
+
+
+## Needs from the pipeline chat
+
+(A recipe, gate or template change this section needs. The pipeline chat reads this.)
+
+Asked Dec 9 by Shorts · Space · Moon base. The plans in `tools/shorts/plans/moon-base/` name these as a `recipes` list on each shot and a top-level `graphics` dictionary; rename fields freely, and tell us here.
+
+1. **Plan hook:** `shots.py` reads `shot.recipes` (a list of `{name, ...params}`, applied in order) and top-level `graphics` (keyed items a shot names with `use`).
+2. **`light`, mode `scatter_fill`** (video 3 first; also 2, 4, 5, 6): lift only pure-black ground to a never-black floor.
+   - `mask`: an optional data image marking never-lit pixels (SVS 4770 `sp_illum_2deg.tif`, 1920×1080, same view as the 2160p film, so scale ×2).
+   - `fill_from`: `plate_year_max` (each pixel's brightest look across the whole plate, for pixels ever lit) or `plate_own_shadows` (the colour of the plate's own shadows).
+   - Never-lit floors have no detail in the source (the handbook's flat-grey risk). Please test s1 of video 3 first; if it reads flat, a LOLA-based relief for the fill is the next idea, or keep the lift very low.
+3. **`light`, mode `day_to_night`** (videos 5 and 6): a travelling shadow edge along the plate's Sun direction, never-black fill.
+4. **`graphics`**: kinds `clipping` (quote, cite), `timeline` (items), `counter` (from, to, unit). Thin type over moving footage.
+5. **`composite`** (video 4, l6): the IPEx excavator from NASA's 2022 test footage onto sunlit lunar ground, lit to match. One sample to the owner before the video uses it.
+6. **Graticule on SVS 4770's plain 2deg film:** a faint circle and cross lines are burned in. Either a static thin-line cleanup in `light` (the lines don't move; the terrain under them does) or a gate exception. Please say which.

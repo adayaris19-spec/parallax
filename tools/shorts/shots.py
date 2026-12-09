@@ -68,6 +68,7 @@ def main():
     out, footage = sys.argv[1], sys.argv[2]; only = set(sys.argv[3:])
     plan = json.load(open(resolved_path(out))); lock = json.load(open(os.path.join(footage, "sources.lock.json")))
     for s in plan["shots"]:
+        s["_graphics"] = plan.get("graphics", {})
         if not only or s["id"] in only: render_shot(s, lock, footage, out)
 
 

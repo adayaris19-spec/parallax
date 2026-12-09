@@ -1,0 +1,17 @@
+[
+ {
+  "source": "url:https://nesdis-prod.s3.amazonaws.com/2024-04/2024_04_26_Coral-Bleaching-Event-NO-TEXT.mp4",
+  "spans": [[15.4, 18.2], [31.5, 38.6], [49.0, 52.9], [78.6, 85.5], [121.0, 127.5], [128.5, 136.5]],
+  "where": "pilot 1 coral video (Dec 9), shots s1, s3, s5, s6, s7, s9"
+ },
+ {
+  "source": "url:https://nesdis-prod.s3.amazonaws.com/2023-08/2023_08_17_Record_Breaking_Ocean_Tempon_FL_Coral_Reef_NO_TEXT.mp4",
+  "spans": [[118.2, 121.4]],
+  "where": "pilot 1 coral video (Dec 9), shot s2"
+ },
+ {
+  "source": "svs:14668:14668_INSTAGRAM_CALM_OCEANOS.mp4",
+  "spans": [[2.0, 12.0]],
+  "where": "pilot 1 coral video (Dec 9), shot s4"
+ }
+]

@@ -2,13 +2,41 @@
  "format": 2,
  "id": "coral-01-bleaching-heat",
  "goal": "restore-coral-reefs",
- "title": "Coral reefs: the heat, and the corals that take it",
+ "title": "Coral reefs: the heat, and why a bleached coral is not lost yet",
+ "status": "v2 draft, Dec 9: new mix (NOAA heat data over NASA imagery, graphics, NOAA reef footage). Voice timing passes (20.25 s). Agency spans checked with scan.py (no cuts inside). Waits for the data and graphics recipes (sections/pipeline.md).",
  "show": {
   "eighty-four percent": "84%",
-  "twenty twenty-three": "2023",
-  "one percent": "1%"
+  "sixty-eight percent": "68%"
  },
  "sources": {
+  "crw-baa": {
+   "kind": "data",
+   "url": "https://coastwatch.noaa.gov/erddap/griddap/noaacrwbaa7dDaily",
+   "variable": "bleaching_alert_area",
+   "credit": "NOAA Coral Reef Watch",
+   "licence": "available for use without restriction; credit NOAA Coral Reef Watch (dataset metadata)",
+   "use": "data only: daily 5 km Bleaching Alert Area (7-day max), 1 Jan 2023 to 30 Sep 2025, for the data recipe"
+  },
+  "crw-dhw": {
+   "kind": "data",
+   "url": "https://coastwatch.noaa.gov/erddap/griddap/noaacrwdhwDaily",
+   "variable": "degree_heating_week",
+   "credit": "NOAA Coral Reef Watch",
+   "licence": "available for use without restriction; credit NOAA Coral Reef Watch (dataset metadata)",
+   "use": "data only: daily 5 km Degree Heating Weeks over the Florida Keys, Jun 2023 to Feb 2024"
+  },
+  "gibs-bluemarble": {
+   "kind": "data",
+   "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?LAYERS=BlueMarble_ShadedRelief_Bathymetry",
+   "credit": "NASA Earth Observatory (Blue Marble), via NASA GIBS",
+   "use": "plate for s1: NASA's Earth imagery under the heat data"
+  },
+  "gibs-truecolor": {
+   "kind": "data",
+   "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi",
+   "credit": "NASA (Landsat/Sentinel-2 HLS or the sharpest cloud-free true-colour layer), via NASA GIBS",
+   "use": "plate for s6: the Florida Keys from orbit, cloud-free, sharp enough for a 1920 px tall window"
+  },
   "noaa24": {
    "kind": "url",
    "url": "https://nesdis-prod.s3.amazonaws.com/2024-04/2024_04_26_Coral-Bleaching-Event-NO-TEXT.mp4",
@@ -24,39 +52,40 @@
    "page": "https://www.nesdis.noaa.gov/",
    "licence": "public domain (US government work)",
    "describes": "Record-breaking warm ocean temperatures have stressed, bleached, and in some cases, killed corals within the 3,800 square miles of the Florida Keys National Marine Sanctuary (Aug 2023)."
+  }
+ },
+ "graphics": {
+  "count-84": {
+   "kind": "counter",
+   "from": 0,
+   "to": 84,
+   "unit": "%",
+   "source": "https://coralreefwatch.noaa.gov/satellite/research/coral_bleaching_report.php (updated June 2, 2026): ~84.4% of the world's coral reef area, 1 Jan 2023 to 30 Sep 2025"
   },
-  "oceanos": {
-   "kind": "svs",
-   "id": 14668,
-   "file": "14668_INSTAGRAM_CALM_OCEANOS.mp4",
-   "credit": "NASA's Goddard Space Flight Center",
-   "page": "https://svs.gsfc.nasa.gov/14668/",
-   "describes": "Snorkel footage of a Puerto Rico reef from NASA's OCEANOS programme (vertical original; its music is not used)."
+  "record-chart": {
+   "kind": "chart",
+   "type": "bars",
+   "items": [
+    [
+     "2014–17",
+     68
+    ],
+    [
+     "2023–25",
+     84
+    ]
+   ],
+   "unit": "% of reef area",
+   "source": "same NOAA Coral Reef Watch page: 68.2% in the third global event (2014–2017), ~84.4% in the fourth"
   },
-  "reefheat": {
-   "kind": "made",
-   "recipe": "reefheat",
-   "years": [
-    2023,
-    2024,
-    2025
+  "years": {
+   "kind": "timeline",
+   "items": [
+    "Jan 2023",
+    "Sep 2025"
    ],
-   "lat": -15.0,
-   "lon": [
-    144.0,
-    147.0
-   ],
-   "height_km": 4200,
-   "ppd": 200,
-   "seconds": 2.1,
-   "hold": [
-    0.04,
-    0.12
-   ],
-   "glow": 1.2,
-   "credit": "NOAA Coral Reef Watch (Bleaching Alert Area annual composites 2023–2025, reef mask); NASA Blue Marble shaded relief and bathymetry via NASA GIBS",
-   "page": "https://coralreefwatch.noaa.gov/product/5km/index.php",
-   "describes": "Our own plate: NOAA's bleaching-level heat stress (Alert Level 1 and above) on reef pixels, revealed on the date each was reached, over NASA's Blue Marble on the true curved Earth."
+   "mode": "ticker",
+   "source": "the CRW period of the 84.4% figure"
   }
  },
  "lines": [
@@ -66,71 +95,73 @@
    "say": "Bleaching heat has hit eighty-four percent of reefs.",
    "claims": [
     {
-     "text": "Since 2023, heat stress strong enough to bleach coral has hit about 84% of the world's reefs",
-     "source": "goal facts (restore-coral-reefs why.today), NOAA Coral Reef Watch, 2025"
+     "text": "From 1 January 2023 to 30 September 2025, bleaching-level heat stress impacted ~84.4% of the world's coral reef area",
+     "source": "https://coralreefwatch.noaa.gov/satellite/research/coral_bleaching_report.php (NOAA Coral Reef Watch, updated June 2, 2026); goal facts (why.today)",
+     "qualifier": "reef area, not number of reefs; heat stress, not confirmed bleaching everywhere; the period (Jan 2023 to Sep 2025) is shown by the date ticker on s1"
     }
    ]
   },
   {
    "id": "l2",
-   "say": "All of that since twenty twenty-three.",
+   "say": "The record before was sixty-eight percent.",
    "claims": [
     {
-     "text": "since 2023",
-     "source": "NOAA Coral Reef Watch, 2025"
+     "text": "The previous record was the third global bleaching event, 2014-2017, when 68.2% of reef area had bleaching-level heat stress",
+     "source": "https://coralreefwatch.noaa.gov/satellite/research/coral_bleaching_report.php"
     }
    ]
   },
   {
    "id": "l3",
-   "say": "Reefs cover less than one percent of the ocean floor.",
+   "say": "Heat makes corals expel the algae that feed them.",
    "claims": [
     {
-     "text": "Reefs cover less than 1% of the ocean floor",
-     "source": "goal facts (why.today)"
+     "text": "When water is too warm, corals expel the algae (zooxanthellae) living in their tissues; without them the coral loses its major source of food",
+     "source": "https://oceanservice.noaa.gov/facts/coral_bleach.html (NOAA Ocean Service)"
     }
    ]
   },
   {
    "id": "l4",
-   "say": "Yet they shelter about a quarter of all marine species.",
+   "say": "Without them, they turn white and get sick more easily.",
    "claims": [
     {
-     "text": "about a quarter of all marine species",
-     "source": "goal facts (why.today)"
+     "text": "Without the algae, the coral loses its major source of food, turns white or very pale, and is more susceptible to disease",
+     "source": "https://oceanservice.noaa.gov/facts/coral_bleach.html (NOAA Ocean Service)"
     }
    ]
   },
   {
    "id": "l5",
    "beat": "peak",
-   "say": "In tests, corals bred from heat-tolerant parents | handled heatwaves better.",
+   "pause_before": 0.2,
+   "say": "But a bleached coral is not dead yet.",
    "claims": [
     {
-     "text": "Offspring of heat-tolerant corals handled simulated one-week and one-month heatwaves better as adults",
-     "source": "https://doi.org/10.1038/s41467-024-52895-1 (Nature Communications, 2024)",
-     "qualifier": "simulated heatwaves: 'in tests'"
+     "text": "When a coral first bleaches, it is not dead yet",
+     "source": "https://oceanservice.noaa.gov/podcast/dec23/nop71-coral-bleaching.html (NOAA Ocean Podcast 71)"
     }
    ]
   },
   {
    "id": "l6",
-   "say": "In Komodo, cheap rock piles grew living reef | on dead rubble.",
+   "say": "If the heat eases in time, it can recover.",
    "claims": [
     {
-     "text": "Rock piles lifted coral cover on blast-fished rubble from 0% (2002) to about 45% (2016); untreated rubble stayed near 3%",
-     "source": "https://doi.org/10.1111/rec.12935 (Restoration Ecology, 2019)"
+     "text": "Corals can recover from short bleaching events; severe or prolonged stress lowers recovery and can kill them",
+     "source": "https://oceanservice.noaa.gov/facts/coral_bleach.html; NOAA Ocean Podcast 71",
+     "qualifier": "'in time' carries the short-event condition"
     }
    ]
   },
   {
    "id": "l7",
    "beat": "end",
-   "say": "Reefs can come back, where people help them.",
+   "say": "Satellites now track the heat over reefs every day.",
    "claims": [
     {
-     "text": "Long-term proof that cheap methods can last (Komodo); heat tolerance can be passed on by breeding",
-     "source": "the two studies above"
+     "text": "NOAA Coral Reef Watch publishes daily global 5 km satellite heat-stress products for reefs",
+     "source": "https://coralreefwatch.noaa.gov/product/5km/ (NOAA Coral Reef Watch); the daily datasets above"
     }
    ]
   }
@@ -139,174 +170,127 @@
   {
    "id": "s1",
    "line": "l1",
-   "source": "noaa24",
-   "in": 49.0,
-   "out": 52.9,
-   "crop": {
-    "cx": 0.45,
-    "h": 1.0
-   },
-   "to": {
-    "cx": 0.5,
-    "h": 0.92
-   },
-   "job": "This shot shows a coral bleached white with NOAA's 84% counting up so the viewer sees what the heat does and how far it reached.",
+   "source": "gibs-bluemarble",
+   "kind": "made",
    "recipes": [
     {
-     "kind": "graphics",
-     "type": "counter",
-     "to": 84,
-     "suffix": "%",
-     "note": "of reef area · NOAA Coral Reef Watch",
-     "y": 0.14
+     "name": "data",
+     "data": "crw-baa",
+     "plate": "gibs-bluemarble",
+     "region": "tropics, 35S-35N, centred on the Indo-Pacific (lon 40E to 200E), drifting east",
+     "show": "reef pixels where the running maximum Bleaching Alert Area since 1 Jan 2023 reaches Alert Level 1 or higher (heat stress strong enough to bleach), accumulating from 1 Jan 2023 to 30 Sep 2025 over the shot",
+     "palette": "CRW alert colours (orange to dark red), reef pixels only, dilated just enough to read on a phone",
+     "move": "slow push-in, about 8% over the shot"
+    },
+    {
+     "name": "graphics",
+     "use": "count-84"
+    },
+    {
+     "name": "graphics",
+     "use": "years"
     }
-   ]
+   ],
+   "job": "This shot shows NOAA's measured bleaching heat spreading over NASA's Earth, reef by reef, while the count climbs to 84% and the dates run from 2023 to 2025, so the viewer sees how much of the world's reefs it reached."
   },
   {
    "id": "s2",
    "line": "l2",
-   "source": "reefheat",
-   "in": 0.0,
-   "out": 2.1,
+   "source": "noaa23",
+   "in": 122.4,
+   "out": 124.8,
    "crop": {
-    "cx": 0.5,
-    "cy": 0.5,
-    "h": 1.0
+    "auto": true,
+    "target": "the pale reef field"
    },
    "to": {
-    "cx": 0.5,
-    "cy": 0.5,
-    "h": 0.9
+    "h": 0.92
    },
    "recipes": [
     {
-     "kind": "graphics",
-     "type": "date",
-     "y": 0.1
+     "name": "graphics",
+     "use": "record-chart"
     }
    ],
-   "job": "This shot shows Australia's reefs turning red on the dates NOAA measured bleaching-level heat, 2023 to 2025, so the viewer sees it happen in under three years."
+   "job": "This shot shows a pale Florida reef in 2023 under the two bars, 68% then 84%, so the viewer sees this event broke the last record."
   },
   {
    "id": "s3",
    "line": "l3",
-   "source": "noaa24",
-   "in": 121.0,
-   "out": 127.5,
+   "source": "noaa23",
+   "in": 131.7,
+   "out": 135.8,
    "crop": {
-    "cx": 0.45,
-    "h": 1.0
+    "auto": true,
+    "target": "the plate corals"
    },
    "to": {
-    "cx": 0.52,
-    "h": 1.0
+    "h": 0.92
    },
-   "job": "This shot shows a reef thick with fish so the viewer sees how much lives on a small area."
+   "job": "This shot shows plate corals losing their colour so the viewer sees what the heat is doing to the coral itself."
   },
   {
    "id": "s4",
    "line": "l4",
-   "source": "oceanos",
-   "in": 2.0,
-   "out": 12.0,
+   "source": "noaa24",
+   "in": 45.1,
+   "out": 48.5,
    "crop": {
-    "cx": 0.5,
-    "h": 1.0
+    "auto": true,
+    "target": "the whitest boulder coral"
    },
-   "job": "This shot shows fish all over a shallow reef so the viewer feels the quarter of ocean life."
+   "to": {
+    "h": 0.92
+   },
+   "job": "This shot shows a boulder coral gone white so the viewer sees the word 'white' literally."
   },
   {
    "id": "s5",
    "line": "l5",
    "source": "noaa24",
-   "in": 15.4,
-   "out": 18.2,
+   "in": 40.1,
+   "out": 44.2,
    "crop": {
-    "cx": 0.4,
-    "h": 1.0
+    "auto": true,
+    "target": "boulder corals, part pale, part still coloured"
    },
    "to": {
-    "cx": 0.45,
-    "h": 0.9
+    "h": 0.92
    },
-   "job": "This shot shows living coral under the breeding study's own title so the viewer knows the result is a published test.",
-   "recipes": [
-    {
-     "kind": "graphics",
-     "type": "clipping",
-     "venue": "Nature Communications · 2024",
-     "title": "Selective breeding enhances coral heat tolerance to marine heatwaves",
-     "authors": "Humanes et al.",
-     "mark": "enhances coral heat tolerance",
-     "y": 0.12
-    }
-   ]
+   "job": "This shot shows bleached corals still standing, some still coloured, so the viewer sees they are hurt but not gone."
   },
   {
    "id": "s6",
-   "line": "l5",
-   "source": "noaa24",
-   "in": 78.6,
-   "out": 85.5,
-   "crop": {
-    "cx": 0.42,
-    "h": 1.0
-   },
-   "to": {
-    "cx": 0.48,
-    "h": 0.92
-   },
-   "job": "This shot shows healthy brain coral so the viewer sees the pay-off of heat tolerance."
+   "line": "l6",
+   "source": "gibs-truecolor",
+   "kind": "made",
+   "recipes": [
+    {
+     "name": "data",
+     "data": "crw-dhw",
+     "plate": "gibs-truecolor",
+     "region": "Florida Keys, 24.3N-25.4N, 80.1W-82.0W",
+     "show": "Degree Heating Weeks over the reef tract from Jun 2023 rising to the Aug-Sep 2023 peak, then falling back to zero by early 2024: the heat building, then easing",
+     "palette": "CRW DHW colours, faded out where DHW is 0 so NASA's own sea and reef show through",
+     "move": "slow drift along the reef tract"
+    }
+   ],
+   "job": "This shot shows NOAA's measured heat over the Florida Keys building in 2023 and then draining away so the viewer sees what 'the heat eases' looks like."
   },
   {
    "id": "s7",
-   "line": "l6",
-   "source": "noaa24",
-   "in": 31.5,
-   "out": 38.6,
+   "line": "l7",
+   "source": "noaa23",
+   "in": 11.2,
+   "out": 21.6,
    "crop": {
-    "cx": 0.45,
-    "h": 1.0
+    "auto": true,
+    "target": "clouds and sea over the Caribbean"
    },
    "to": {
-    "cx": 0.52,
     "h": 0.92
    },
-   "job": "This shot shows coral spreading over a reef while the Komodo study's coral cover climbs from 0% to about 45%, so the viewer sees rubble turned back into reef (NOAA footage, not Komodo).",
-   "recipes": [
-    {
-     "kind": "graphics",
-     "type": "chart",
-     "x": [
-      "2002",
-      "2016"
-     ],
-     "v": [
-      0,
-      45
-     ],
-     "suffix": "%",
-     "max": 50,
-     "note": "coral cover on rock piles, Komodo",
-     "y": 0.1
-    }
-   ]
-  },
-  {
-   "id": "s9",
-   "line": "l7",
-   "source": "noaa24",
-   "in": 128.5,
-   "out": 136.5,
-   "crop": {
-    "cx": 0.5,
-    "h": 1.0
-   },
-   "to": {
-    "cx": 0.55,
-    "h": 1.0
-   },
-   "job": "This shot shows a school of fish over a reef so the last picture is full and alive."
+   "job": "This shot shows NOAA's satellite view moving over the warm Caribbean so the last picture is the eye in orbit the line names."
   }
  ]
 }

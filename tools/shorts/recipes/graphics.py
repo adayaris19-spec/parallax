@@ -39,10 +39,20 @@ def shadowed(layer, r=10, a=0.55):
     return Image.alpha_composite(sh, layer)
 
 
+def _month(x):
+    """'Jan 2023' or '2023-01-01' -> '2023-01-01'"""
+    m = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    p = x.split()
+    return f"{p[1]}-{m.index(p[0][:3]) + 1:02d}-01" if len(p) == 2 and p[0][:3] in m else x
+
+
 class Graphics:
     def __init__(self, spec, n, plate_t0=None):
         self.s = spec; self.n = n; self.t0 = plate_t0
-        if spec["type"] == "date":
+        if spec["type"] == "date" and spec.get("range"):          # a date running evenly from the first to the last through the shot
+            a, b = [np.datetime64(_month(x)) for x in spec["range"]]; m = max(1, n - 1)
+            self.dates = [str(a + int(round((b - a).astype(int) * i / m))) for i in range(n)]; self.t0 = 0
+        elif spec["type"] == "date":
             self.dates = open(spec["dates"]).read().split()
 
     def layer(self, i):
@@ -61,6 +71,16 @@ class Graphics:
             d.text((x0, y0), f"{mon} {str(dt)[:4]}", font=font("Inter-Light", 92), fill=WHITE)
             if s.get("note"): d.text((x0 + 4 * S, y0 + int(118 * S)), s["note"], font=font("Inter-Regular", 36), fill=(255, 255, 255, 235))
             L = shadowed(L)
+        elif typ == "timeline" and not any(p[0] for p in s["points"]):      # steps with no dates: a short vertical list, one after another
+            fw = font("Inter-Light", 58); span = max(0.8, dur * 0.7); n_ = len(s["points"])
+            for k, (_, word) in enumerate(s["points"]):
+                a = ease((t - 0.2 - k * span / n_) / 0.4)
+                if a <= 0: continue
+                c = (255, 255, 255, int(255 * a)); yy = y0 + k * int(110 * S); xx = x0 + int((1 - a) * 30 * S)
+                d.ellipse([xx, yy + 26 * S, xx + 20 * S, yy + 46 * S], outline=c, width=int(3 * S))
+                if k: d.line([(xx + 10 * S, yy - 56 * S), (xx + 10 * S, yy + 20 * S)], fill=c, width=int(2 * S))
+                d.text((xx + 50 * S, yy), word, font=fw, fill=c)
+            L = shadowed(L)
         elif typ == "timeline":
             pts = s["points"]; xa, xb = 230 * S, (W - 230) * S; yl = y0 + int(120 * S)
             span = max(0.8, dur * 0.7)
@@ -71,7 +91,8 @@ class Graphics:
                 if k > 0:
                     xp = xa + (xb - xa) * ((k - 1) / max(1, len(pts) - 1)); d.line([(xp + 18 * S, yl), (xp + 18 * S + (x - xp - 36 * S) * a, yl)], fill=c, width=int(3 * S))
                 d.ellipse([x - 12 * S, yl - 12 * S, x + 12 * S, yl + 12 * S], outline=c, width=int(3 * S))
-                fy = font("Inter-Light", 84); tw = d.textlength(yr, font=fy); d.text((x - tw / 2, y0 - 20 * S), yr, font=fy, fill=c)
+                fy = font("Inter-Light", 84)
+                if yr: tw = d.textlength(yr, font=fy); d.text((x - tw / 2, y0 - 20 * S), yr, font=fy, fill=c)
                 fw = font("Inter-Regular", 40); tw = d.textlength(word, font=fw); d.text((x - tw / 2, yl + 34 * S), word, font=fw, fill=c)
             L = shadowed(L)
         elif typ == "chart":
@@ -92,16 +113,33 @@ class Graphics:
             if s.get("note"):
                 for j, ln in enumerate(wrap(d, s["note"], fx, xb - xa)): d.text((xa, ya + 80 * S + j * 52 * S), ln, font=fx, fill=(255, 255, 255, 235))
             L = shadowed(L)
+        elif typ == "bars":
+            items = s["items"]; top = max(v for _, v in items) * 1.15; xa, xb = x0 + 40 * S, (W - 130) * S; ya = y0 + int(560 * S); hmax = int(420 * S)
+            bw = (xb - xa) / len(items) * 0.55; fl, fv = font("Inter-Regular", 40), font("Inter-Light", 96)
+            d.line([(xa, ya), (xb, ya)], fill=(255, 255, 255, 170), width=int(2 * S))
+            for k, (lab, val) in enumerate(items):
+                u = ease((t - 0.2 - k * 0.5) / 0.7)
+                if u <= 0: continue
+                cx = xa + (xb - xa) * (k + 0.5) / len(items); h = hmax * val / top * u
+                d.rectangle([cx - bw / 2, ya - h, cx + bw / 2, ya], fill=(255, 255, 255, int(70 + 150 * (k == len(items) - 1))))
+                txt = f"{val * u:.0f}%" if s.get("unit", "").startswith("%") else f"{val * u:.0f}"; tw = d.textlength(txt, font=fv)
+                d.text((cx - tw / 2, ya - h - 120 * S), txt, font=fv, fill=WHITE)
+                tw = d.textlength(lab, font=fl); d.text((cx - tw / 2, ya + 20 * S), lab, font=fl, fill=WHITE)
+            if s.get("note"): d.text((xa, ya + 80 * S), s["note"], font=fl, fill=(255, 255, 255, 235))
+            L = shadowed(L)
         elif typ == "clipping":
             # the real page: paper, the venue and title as published, the key sentence highlighted as it is read
             cw = int(880 * S); pad = int(48 * S); fv, ft, fa, fb = font("Inter-Medium", 30), font("Inter-SemiBold", 46), font("Inter-Regular", 30), font("Inter-Regular", 38)
             tl = wrap(d, s["title"], ft, cw - 2 * pad); bl = wrap(d, s.get("text", ""), fb, cw - 2 * pad)
+            vl = wrap(d, s["venue"].upper(), fv, cw - 2 * pad)
             body_is_title = not s.get("text")                     # a page whose own words are only its title: the mark goes on the title
             if body_is_title: bl, tl, fb = tl, [], ft
-            ch = pad * 2 + int(40 * S) + len(tl) * int(58 * S) + int(52 * S) + int(26 * S) + len(bl) * int(58 * S)
+            ch = pad * 2 + len(vl) * int(40 * S) + len(tl) * int(58 * S) + int(52 * S) + int(26 * S) + len(bl) * int(58 * S)
             card = Image.new("RGBA", (cw, ch), (0, 0, 0, 0)); cd = ImageDraw.Draw(card)
             cd.rounded_rectangle([0, 0, cw - 1, ch - 1], radius=int(6 * S), fill=(247, 245, 240, 255))
-            y = pad; cd.text((pad, y), s["venue"].upper(), font=fv, fill=(120, 116, 110)); y += int(52 * S)
+            y = pad
+            for ln in vl: cd.text((pad, y), ln, font=fv, fill=(120, 116, 110)); y += int(40 * S)
+            y += int(12 * S)
             for ln in tl: cd.text((pad, y), ln, font=ft, fill=(25, 25, 28)); y += int(58 * S)
             if not body_is_title: cd.text((pad, y + 6 * S), s.get("authors", ""), font=fa, fill=(110, 106, 100)); y += int(52 * S) + int(26 * S)
             # highlight sweeps along the marked words

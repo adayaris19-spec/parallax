@@ -1,0 +1,339 @@
+{
+ "format": 2,
+ "id": "moon-base-03-ice",
+ "goal": "moon-base",
+ "title": "Moon base: the ice nobody has measured",
+ "show": {
+  "twenty twenty-seven": "2027"
+ },
+ "sources": {
+  "svs4770-southpole2deg": {
+   "kind": "url",
+   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004770/southpole_2deg_2160p30.mp4",
+   "credit": "NASA's Scientific Visualization Studio",
+   "page": "https://svs.gsfc.nasa.gov/4770/",
+   "describes": "\"Illumination at the South Pole of the Moon for the year 2024, showing an area within 2 degrees of the pole. Available with and without annotations.\""
+  },
+  "moonbase-update-rovers-oct2026": {
+   "kind": "url",
+   "url": "https://images-assets.nasa.gov/video/Moon_Base_Update-Oct-Lunar_Rovers/Moon_Base_Update-Oct-Lunar_Rovers~orig.mp4",
+   "credit": "NASA",
+   "page": "https://images.nasa.gov/details/Moon_Base_Update-Oct-Lunar_Rovers",
+   "describes": "\"There's a lot of ground to cover when you're building a Moon Base. From robotic rovers exploring the rugged lunar landscape to lunar terrain vehicles carrying Artemis astronauts across the surface, mobility will play a crucial role in establishing an enduring human presence on the Moon.\""
+  }
+ },
+ "lines": [
+  {
+   "id": "l1",
+   "beat": "hook",
+   "say": "The Moon's shadowed craters hold water ice.",
+   "claims": [
+    {
+     "text": "Orbiters and LCROSS found water in shadowed craters",
+     "source": "Parallax post; https://doi.org/10.1029/2020gl088920"
+    }
+   ]
+  },
+  {
+   "id": "l2",
+   "beat": "build",
+   "say": "But no one knows how much is there, or in what form.",
+   "claims": [
+    {
+     "text": "the physical form, abundance, and spatial distribution of lunar volatiles remain poorly constrained",
+     "source": "https://doi.org/10.5194/epsc2026-1186 (Henderson et al., EPSC Abstracts 2026)"
+    }
+   ]
+  },
+  {
+   "id": "l3",
+   "beat": "build",
+   "say": "Without it, planners can't size water mining for a base.",
+   "claims": [
+    {
+     "text": "Without this, planners can't size a base's water mining",
+     "source": "Parallax post (setback)"
+    }
+   ]
+  },
+  {
+   "id": "l4",
+   "beat": "peak",
+   "say": "A European lab pulled clean water from fake icy Moon soil.",
+   "claims": [
+    {
+     "text": "LUWEX heated kilograms of simulated icy soil, captured the vapour and purified it in one process",
+     "source": "https://elib.dlr.de/215973/1/Day-01-Kiewiet-SRW25.pdf"
+    }
+   ]
+  },
+  {
+   "id": "l5",
+   "beat": "build",
+   "say": "It heated the soil, caught the vapour and purified it.",
+   "claims": [
+    {
+     "text": "as above",
+     "source": "LUWEX, 2025"
+    }
+   ]
+  },
+  {
+   "id": "l6",
+   "beat": "build",
+   "say": "It's a lab prototype, not yet tested on the Moon.",
+   "claims": [
+    {
+     "text": "a working lab prototype, not yet tested on the Moon",
+     "source": "Parallax post (LUWEX)"
+    }
+   ]
+  },
+  {
+   "id": "l7",
+   "beat": "end",
+   "say": "NASA plans to land its ice rover, VIPER, in late twenty twenty-seven.",
+   "claims": [
+    {
+     "text": "VIPER cancelled in 2024; Blue Origin selected Sept 2025 to deliver it to the south pole in late 2027 (delivery is an option NASA has yet to exercise)",
+     "source": "https://www.nasa.gov/news-release/nasa-selects-blue-origin-to-deliver-viper-rover-to-moons-south-pole/",
+     "qualifier": "plans"
+    }
+   ]
+  }
+ ],
+ "shots": [
+  {
+   "id": "s1",
+   "line": "l1",
+   "source": "svs4770-southpole2deg",
+   "in": 124.0,
+   "out": 129.0,
+   "crop": {
+    "cx": 0.53,
+    "cy": 0.5,
+    "h": 1.0
+   },
+   "job": "This shot shows the south pole through a year of sunlight, with the crater floors the Sun never reaches still faintly lit by scattered light and Earthshine, so the viewer sees where the ice hides.",
+   "to": {
+    "cx": 0.53,
+    "cy": 0.52,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.373,
+    "flat": 0.033,
+    "text": 0
+   },
+   "recipes": [
+    {
+     "kind": "light",
+     "clean": "graticule"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "line": "l2",
+   "source": "svs4770-southpole2deg",
+   "in": 2.0,
+   "out": 7.0,
+   "crop": {
+    "cx": 0.3,
+    "cy": 0.5,
+    "h": 0.95
+   },
+   "to": {
+    "cx": 0.33,
+    "cy": 0.5,
+    "h": 0.9
+   },
+   "recipes": [
+    {
+     "kind": "light",
+     "clean": "graticule"
+    },
+    {
+     "kind": "graphics",
+     "type": "clipping",
+     "venue": "EPSC Abstracts · 2026",
+     "title": "Investigating the Detectability of Subsurface Lunar Water-Ice Beneath Regolith Dust Using Infrared Reflectance Spectroscopy",
+     "authors": "Henderson et al., University of Oxford",
+     "text": "Hydration on the lunar surface has been widely identified in orbital datasets (e.g., M³, LCROSS, LAMP), yet the physical form, abundance, and spatial distribution of lunar volatiles remain poorly constrained.",
+     "mark": "the physical form, abundance, and spatial distribution of lunar volatiles remain poorly constrained",
+     "y": 0.12
+    }
+   ],
+   "job": "This shot lays the 2026 study's own sentence over the shadowed craters so the viewer reads that the amount and form are unknown."
+  },
+  {
+   "id": "s3",
+   "line": "l3",
+   "source": "moonbase-update-rovers-oct2026",
+   "in": 146.0,
+   "out": 149.3,
+   "crop": {
+    "cx": 0.521,
+    "cy": 0.5,
+    "h": 1.0
+   },
+   "job": "This shot shows NASA's animation of ice grains hidden in the polar soil so the viewer sees what planners need to measure.",
+   "to": {
+    "cx": 0.541,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.0,
+    "flat": 0.0,
+    "text": 0
+   }
+  },
+  {
+   "id": "s4",
+   "line": "l4",
+   "source": "svs4770-southpole2deg",
+   "in": 96.0,
+   "out": 102.0,
+   "crop": {
+    "cx": 0.75,
+    "cy": 0.5,
+    "h": 1.0
+   },
+   "to": {
+    "cx": 0.72,
+    "cy": 0.5,
+    "h": 0.93
+   },
+   "recipes": [
+    {
+     "kind": "light",
+     "clean": "graticule"
+    },
+    {
+     "kind": "graphics",
+     "type": "clipping",
+     "venue": "Space Resources Week · 2025",
+     "title": "LUWEX Highlights: A Complete Process Chain Demonstration of Lunar Water Extraction and Purification",
+     "authors": "Kiewiet & Zabel, German Aerospace Center",
+     "mark": "Lunar Water Extraction and Purification",
+     "y": 0.14
+    }
+   ],
+   "job": "This shot shows the European lab's own title over the polar ground its fake soil copies so the viewer sees the result and where it points."
+  },
+  {
+   "id": "s5",
+   "line": "l5",
+   "source": "moonbase-update-rovers-oct2026",
+   "in": 0.6,
+   "out": 6.0,
+   "crop": {
+    "cx": 0.776,
+    "cy": 0.5,
+    "h": 1.0
+   },
+   "job": "This shot shows NASA's concept of a lit base on the polar ground so the viewer pictures where such a plant would one day run.",
+   "to": {
+    "cx": 0.796,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.089,
+    "flat": 0.2,
+    "text": 0
+   }
+  },
+  {
+   "id": "s6",
+   "line": "l6",
+   "source": "moonbase-update-rovers-oct2026",
+   "in": 180.5,
+   "out": 184.6,
+   "crop": {
+    "cx": 0.288,
+    "cy": 0.5,
+    "h": 1.0
+   },
+   "job": "This shot shows the real lunar surface from above so the viewer sees it has not been tried there yet.",
+   "to": {
+    "cx": 0.308,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.0,
+    "flat": 0.0,
+    "text": 0
+   }
+  },
+  {
+   "id": "s7",
+   "line": "l7",
+   "source": "moonbase-update-rovers-oct2026",
+   "in": 105.25,
+   "out": 108.4,
+   "crop": {
+    "cx": 0.373,
+    "cy": 0.5,
+    "h": 1.0
+   },
+   "job": "This shot shows the real VIPER rover's hardware in a NASA test chamber so the viewer sees the machine exists.",
+   "to": {
+    "cx": 0.393,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.014,
+    "flat": 0.017,
+    "text": 0
+   },
+   "allow_text": "stencilled markings on VIPER's own hardware, not a caption or logo"
+  },
+  {
+   "id": "s8",
+   "line": "l7",
+   "source": "moonbase-update-rovers-oct2026",
+   "in": 136.6,
+   "out": 140.1,
+   "crop": {
+    "cx": 0.47,
+    "cy": 0.5,
+    "h": 0.95
+   },
+   "recipes": [
+    {
+     "kind": "graphics",
+     "type": "timeline",
+     "points": [
+      [
+       "2024",
+       "cancelled"
+      ],
+      [
+       "2027",
+       "landing planned"
+      ]
+     ],
+     "y": 0.14
+    }
+   ],
+   "job": "This shot shows NASA's VIPER concept on the Moon with its dates, cancelled in 2024 and planned for late 2027, so the viewer ends on what comes next.",
+   "to": {
+    "cx": 0.45,
+    "cy": 0.52,
+    "h": 0.9
+   },
+   "framed": {
+    "black": 0.006,
+    "flat": 0.033,
+    "text": 0
+   },
+   "accept": {
+    "black": "real black space sky above NASA's VIPER concept on the lunar surface (open owner decision since pilot 1)"
+   }
+  }
+ ]
+}

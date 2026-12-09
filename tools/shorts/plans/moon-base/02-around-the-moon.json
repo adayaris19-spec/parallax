@@ -31,21 +31,21 @@
    "url": "https://images-assets.nasa.gov/video/KSC-20260401-MH-FMX01-Artemis_II_Liftoff_Slowmotion_WON_M19827_1/KSC-20260401-MH-FMX01-Artemis_II_Liftoff_Slowmotion_WON_M19827_1~orig.mp4",
    "credit": "NASA/Frank Michaux",
    "page": "https://images.nasa.gov/details/KSC-20260401-MH-FMX01-Artemis_II_Liftoff_Slowmotion_WON_M19827_1",
-   "describes": "\"NASA\u2019s SLS (Space Launch System) rocket with the Orion spacecraft at 6:35 p.m. EDT on Wednesday, April 1, 2026, from Launch Complex 39B at NASA Kennedy.\""
+   "describes": "\"NASA’s SLS (Space Launch System) rocket with the Orion spacecraft at 6:35 p.m. EDT on Wednesday, April 1, 2026, from Launch Complex 39B at NASA Kennedy.\""
   },
   "a2-cessna-8k": {
    "kind": "url",
    "url": "https://images-assets.nasa.gov/video/KSC-20260401-MH-JBP01-0001-Artemis_II_Launch_Cessna_GSS_8k_60fps-M19183/KSC-20260401-MH-JBP01-0001-Artemis_II_Launch_Cessna_GSS_8k_60fps-M19183~orig.mp4",
    "credit": "NASA/Jamie Peer",
    "page": "https://images.nasa.gov/details/KSC-20260401-MH-JBP01-0001-Artemis_II_Launch_Cessna_GSS_8k_60fps-M19183",
-   "describes": "\"NASA\u2019s SLS (Space Launch System) rocket with the Orion spacecraft carrying Artemis II Commander Reid Wiseman, Pilot Victor Glover, and Mission Specialist Christina Koch from NASA, along with Mission Specialist Jeremy Hansen from the CSA (Canadian Space Agency), lifts off at 6:35 p.m. EDT on Wednesday, April 1, 2026, from Launch Complex 39B at NASA Kennedy.\""
+   "describes": "\"NASA’s SLS (Space Launch System) rocket with the Orion spacecraft carrying Artemis II Commander Reid Wiseman, Pilot Victor Glover, and Mission Specialist Christina Koch from NASA, along with Mission Specialist Jeremy Hansen from the CSA (Canadian Space Agency), lifts off at 6:35 p.m. EDT on Wednesday, April 1, 2026, from Launch Complex 39B at NASA Kennedy.\""
   },
   "a2-goodnight-earth-4k": {
    "kind": "url",
    "url": "https://images-assets.nasa.gov/video/art002m1200962241_Goodnight-Earth/art002m1200962241_Goodnight-Earth~orig.MOV",
    "credit": "NASA",
    "page": "https://images.nasa.gov/details/art002m1200962241_Goodnight-Earth",
-   "describes": "\"The Artemis II crew captures the exact moment of Earth set from windows on the Orion capsule, on the sixth day of their mission, as they fly behind the Moon. In the background, Commander Reid Wiseman can be heard commenting, \u201cDude.\""
+   "describes": "\"The Artemis II crew captures the exact moment of Earth set from windows on the Orion capsule, on the sixth day of their mission, as they fly behind the Moon. In the background, Commander Reid Wiseman can be heard commenting, “Dude.\""
   },
   "moonbase-update-rovers-oct2026": {
    "kind": "url",
@@ -146,7 +146,7 @@
     "cy": 0.5,
     "h": 1.0
    },
-   "job": "This shot shows the Moon's surface from orbit so the viewer sees the place the forecast promised.",
+   "job": "This shot shows the Moon's surface from orbit while a counter runs from 1972 so the viewer feels how long it has been empty.",
    "framed": {
     "black": 0.0,
     "flat": 0.0,
@@ -156,7 +156,18 @@
     "cx": 0.18,
     "cy": 0.5,
     "h": 0.92
-   }
+   },
+   "recipes": [
+    {
+     "name": "graphics",
+     "use": "years"
+    },
+    {
+     "name": "light",
+     "mode": "scatter_fill",
+     "fill_from": "plate_own_shadows"
+    }
+   ]
   },
   {
    "id": "s3",
@@ -169,7 +180,7 @@
     "cy": 0.5,
     "h": 1.0
    },
-   "job": "This shot shows the Moon going on without us so the viewer feels the cancelled plan.",
+   "job": "This shot shows the Moon going on without us under the 2009 study's own words so the viewer sees the promise that was made.",
    "to": {
     "cx": 0.541,
     "cy": 0.5,
@@ -179,7 +190,13 @@
     "black": 0.003,
     "flat": 0.0,
     "text": 0
-   }
+   },
+   "recipes": [
+    {
+     "name": "graphics",
+     "use": "forecast-clip"
+    }
+   ]
   },
   {
    "id": "s3b",
@@ -202,7 +219,13 @@
     "cx": 0.545,
     "cy": 0.5,
     "h": 0.552
-   }
+   },
+   "recipes": [
+    {
+     "name": "graphics",
+     "use": "cancelled"
+    }
+   ]
   },
   {
    "id": "s4",
@@ -294,7 +317,38 @@
     "cx": 0.308,
     "cy": 0.5,
     "h": 0.92
-   }
+   },
+   "recipes": [
+    {
+     "name": "light",
+     "mode": "scatter_fill",
+     "fill_from": "plate_own_shadows"
+    }
+   ]
   }
- ]
+ ],
+ "status": "v2 draft, Dec 9: redo with the new mix; waits for the recipes it names (sections/pipeline.md)",
+ "graphics": {
+  "years": {
+   "kind": "counter",
+   "from": 1972,
+   "to": 2026,
+   "unit": "years since anyone stood on the Moon",
+   "source": "goal facts (moon-base today); Parallax post (promise, Nov 24 2026)"
+  },
+  "forecast-clip": {
+   "kind": "clipping",
+   "quote": "Infrastructure Robotics: A Trade-off Study Examining both Autonomously and Manually Controlled Approaches to Lunar Excavation and Construction",
+   "cite": "University of Toronto, 2009",
+   "source": "http://hdl.handle.net/1807/17148"
+  },
+  "cancelled": {
+   "kind": "timeline",
+   "items": [
+    "2009: return expected by 2018",
+    "2010: plan cancelled"
+   ],
+   "source": "Parallax post (promise, Nov 24 2026)"
+  }
+ }
 }

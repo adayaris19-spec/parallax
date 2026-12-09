@@ -7,7 +7,7 @@ description: Make Parallax's narrated short videos (the Watch tab) from real age
 
 Narrated vertical videos, 20–25 s, one per story, six per goal. Real agency footage (NASA, NOAA, USGS, ESA, NIH...) is the default. The look is fixed in `tools/shorts/template.json`; a video only fills it. Nothing goes live without the owner's go-ahead.
 
-Read before starting: `CLAUDE.md` (standing rules), `docs/shorts/SCALE_PLAN.md` (the method). Detail lives one level down:
+Read before starting: `docs/shorts/HANDBOOK.md` (overrides older docs where they differ), the board `docs/shorts/sections/README.md` and your section's file, `CLAUDE.md` (standing rules), and `docs/shorts/SCALE_PLAN.md` (the method). A finished video goes to the owner straight away and is saved only after the owner says it's good (handbook section 8). Detail lives one level down:
 
 - `references/rules.md`: the owner's rules, condensed, with where each came from.
 - `references/plan-format.md`: the plan JSON, field by field, with an example.
