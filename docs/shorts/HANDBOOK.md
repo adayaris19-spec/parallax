@@ -7,7 +7,7 @@ For any chat working on Parallax's short videos. Read this first, then the board
 - **Moon base video 1** (the one-take night reel):
   - Locked at render 57 on Dec 8.
   - Owner, Dec 9: "Overall its good just needs to realism earlier videos had along with attention to detail."
-  - A final version (render 58) is being made in the original video chat ("Parallax short-form video"), on that chat's own machine. Its NASA source, astronaut cut, caches and star catalogue exist only there.
+  - A final version (render 58) is being made in the coordinator chat ("Shorts · Coordinator", formerly "Parallax short-form video"), on that chat's own machine. Its NASA source, astronaut cut, caches and star catalogue exist only there.
   - No other chat works on this video or edits its files (`tools/shorts-lab/night_fall.py`, `tools/shorts-lab/specs/night_v20_one.json`).
 - **Pipeline** (branch `claude/shorts-pipeline`, skill `.claude/skills/parallax-shorts/`):
   - What's built: plan format, footage fetcher, voice with word check, auto-framing, pre-render gates and footage sheet, shot renderer, post-render gate and contact sheet, and the GitHub render workflow (up to 20 videos at once, free).
@@ -142,7 +142,7 @@ The owner: "dedicate chats to maybe similar goals vids", "organize it neatly in 
   - Owns the shared code: template, gates, recipes, workflows, skill.
   - Makes no goal videos.
   - Section chats ask it for changes in their section file.
-- **Coordinator** ("Parallax short-form video"):
+- **Coordinator** ("Shorts · Coordinator"):
   - Keeps this handbook and the board, and starts chats.
   - Lifts lessons that apply to everyone from the section files into this handbook.
 - **Shared memory, in the repo, on `claude/shorts-pipeline`:**
@@ -161,6 +161,7 @@ The owner: "once a video finishes i get notfied and if i say its good then we ca
    - the MP4 and its contact sheet, with `SendUserFile` and status `proactive` (so it reaches the phone);
    - one line: goal, video number and title, length, and anything a gate flagged;
    - a push notification as well, if the chat has the `PushNotification` tool.
+   - if the chat can't send files, the link to the render run (its video artifact and contact sheet) in its reply, so the app notifies the owner.
 
    Then it sets the video to "sent, waiting for the owner" in its section file.
 2. **Nothing is saved before the owner says it's good.** Not stored as final, not counted as done, not published.

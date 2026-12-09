@@ -1,6 +1,6 @@
 # Shorts: sections and chats (the board)
 
-Every chat working on the short videos reads `docs/shorts/HANDBOOK.md`, then this board, then its own section file. The coordinator chat keeps this board. Times are UTC+1.
+Every chat working on the short videos reads `docs/shorts/HANDBOOK.md`, then this board, then its own section file. The coordinator chat keeps this board. In the Claude app, every shorts chat's name starts with "Shorts ·" and carries the tag `parallax-shorts`, plus a section tag (`shorts-space`, `shorts-earth`, ...). Times are UTC+1.
 
 ## Sections (similar goals share sources and skills)
 
@@ -19,10 +19,10 @@ Sections without a chat start once the owner approves the first videos of Space 
 
 | Chat | Job | Edits |
 |---|---|---|
-| Parallax short-form video (coordinator) | This board, the handbook, starting chats; Moon base video 1 | `HANDBOOK.md`, `sections/README.md` |
-| Shorts · Pipeline | Shared code: template, gates, recipes, render and save workflows. Makes no goal videos | `sections/pipeline.md`, `tools/shorts/` core, workflows, skill |
-| Shorts · Space · Moon base | Moon base videos 2–6 | `sections/space.md`, `tools/shorts/plans/moon-base/` |
-| Shorts · Earth · Coral reefs | Coral reef videos 1–6 | `sections/earth.md`, `tools/shorts/plans/restore-coral-reefs/` |
-| Parallax shorts: build the video pipeline and pilot | Retired Dec 9 (history too long); its work is on this branch | nothing |
+| Shorts · Coordinator (`session_011LtQFGpxiVmpk3NdnWbNfF`) | This board, the handbook, starting chats; Moon base video 1 | `HANDBOOK.md`, `sections/README.md` |
+| Shorts · Pipeline (`session_011LtQFFqjpfeBZNxnJBkoik`) | Shared code: template, gates, recipes, render and save workflows. Makes no goal videos | `sections/pipeline.md`, `tools/shorts/` core, workflows, skill |
+| Shorts · Space · Moon base (`session_011LtQFGm4KSXJsQ1GbXCB7z`) | Moon base videos 2–6 | `sections/space.md`, `tools/shorts/plans/moon-base/` |
+| Shorts · Earth · Coral reefs (`session_011LtQFGFeVQXNWkNvJYmKZK`) | Coral reef videos 1–6 | `sections/earth.md`, `tools/shorts/plans/restore-coral-reefs/` |
+| Shorts · Old pipeline chat (retired) | Retired Dec 9 (history too long); its work is on this branch | nothing |
 
 One chat works on one goal: its 6 videos are written together so they don't repeat clips or angles. When a goal is done, its section's next goal starts in a fresh chat that reads the section file.
