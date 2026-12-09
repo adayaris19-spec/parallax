@@ -42,20 +42,33 @@ def same(a, b):
     return {a, b} in ({"ok", "okay"},)
 
 
-def phrases_of(say, max_chars):
-    """split a line into subtitle phrases: at '|' if given, else into balanced halves (or thirds) under max_chars"""
-    if "|" in say: return [p.strip() for p in say.split("|") if p.strip()]
-    words = say.split()
-    if len(say) <= max_chars: return [say]
-    best = None
-    for n in (2, 3):
-        if best: break
-        for cut in __import__("itertools").combinations(range(1, len(words)), n - 1):
-            parts = [" ".join(words[a:b]) for a, b in zip((0,) + cut, cut + (len(words),))]
-            if max(len(p) for p in parts) > max_chars: continue
-            score = max(len(p) for p in parts) - 6 * sum(p.endswith(",") for p in parts[:-1]) + 4 * sum(p.split()[-1].lower() in ("the", "a", "an", "of", "to", "and", "in", "on", "by", "for", "its") for p in parts[:-1])
+def phrases_of(say, max_chars, times, min_dur, tail, show=None):
+    """subtitle phrases for one line, chosen with the real word timings: each phrase fits one line (max_chars) and stays on screen
+    at least min_dur; breaks after a comma are preferred, breaks after a small word avoided; a '|' in the script is a preferred break."""
+    hints = set(); words = []
+    for part in say.split("|"):
+        words += part.split(); hints.add(len(words))
+    hints.discard(len(words))
+    n = len(words); best = None; locked = set()
+    low = [w.lower().strip(",.;:!?") for w in words]
+    for key in (show or {}):                                                 # never split inside words that are shown as one thing ("twenty twenty-three" -> 2023)
+        kw = key.lower().split()
+        for i in range(n - len(kw) + 1):
+            if low[i:i + len(kw)] == kw: locked |= set(range(i + 1, i + len(kw)))
+    def shown(p):
+        for k, v in (show or {}).items(): p = re.sub(re.escape(k), v, p, flags=re.I)
+        return p
+    for k in range(0, min(3, n)):
+        for cut in __import__("itertools").combinations([c for c in range(1, n) if c not in locked], k):
+            b = (0,) + cut + (n,)
+            parts = [" ".join(words[x:y]) for x, y in zip(b, b[1:])]
+            durs = [(times[y][1] if y < n else times[-1][2] + tail) - times[x][1] for x, y in zip(b, b[1:])]
+            score = sum(40 * max(0, len(shown(p)) - max_chars) for p in parts) + sum(60 * max(0.0, min_dur - d) for d in durs)
+            score += 0.2 * max(len(p) for p in parts) + 3 * (len(parts) - 1)
+            score -= sum(6 for p in parts[:-1] if p.endswith(",")) + sum(4 for c in cut if c in hints)
+            score += sum(8 for p in parts[:-1] if p.split()[-1].lower().strip(",") in ("the", "a", "an", "of", "to", "and", "in", "on", "by", "for", "its", "their", "his", "her"))
             if best is None or score < best[0]: best = (score, parts)
-    return best[1] if best else [say]
+    return best[1]
 
 
 def main():
@@ -134,7 +147,8 @@ def main():
             s2["start"] = round((cuts[-1] if cuts else 0) / fps, 3); shots.append(s2); cuts.append(e)
     # subtitles: phrases and the word each starts on
     for ln in plan["lines"]:
-        ph = phrases_of(ln["say"], WD["phrase_chars"]); show = {**plan.get("show", {}), **ln.get("show", {})}
+        show = {**plan.get("show", {}), **ln.get("show", {})}
+        ph = phrases_of(re.sub(r"\s+", " ", ln["say"]).strip(), WD["phrase_chars"], words_json[ln["id"]], T["gates"]["sub_min"], T["make_video"]["sub_tail"], show)
         counts = [len(p.split()) for p in ph]; ln["split"] = list(np.cumsum(counts)[:-1].astype(int).tolist())
         def disp(p):
             for k, v in show.items(): p = re.sub(re.escape(k), v, p, flags=re.I) if k.lower() in p.lower() else p

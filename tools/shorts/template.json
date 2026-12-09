@@ -21,7 +21,7 @@
   "picture": {
     "max_scale": 1.0,
     "ease": "linear",
-    "grade": "eq=contrast=1.04:saturation=0.96:gamma=0.98,vignette=angle=PI/6:mode=forward,noise=alls=3:allf=t",
+    "grade": "eq=contrast=1.04:saturation=0.96:gamma=0.98,noise=alls=3:allf=t",
     "shot_crf": 10
   },
   "make_video": {

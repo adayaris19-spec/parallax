@@ -92,7 +92,7 @@
   {
    "id": "l6",
    "beat": "end",
-   "say": "This time, the goal is a base that never shuts down.",
+   "say": "The next target is a base that never shuts down.",
    "claims": [
     {
      "text": "a base that never shuts down",
@@ -109,20 +109,21 @@
    "in": 11.0,
    "out": 16.5,
    "crop": {
-    "auto": true
+    "cx": 0.521,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows the Moon filling the frame so the viewer meets the goal first."
-  },
-  {
-   "id": "s2",
-   "line": "l1",
-   "source": "svs4619-tour-notitle",
-   "in": 41.0,
-   "out": 47.0,
-   "crop": {
-    "auto": true
+   "job": "This shot shows the Moon filling the frame so the viewer meets the goal first.",
+   "to": {
+    "cx": 0.541,
+    "cy": 0.5,
+    "h": 0.92
    },
-   "job": "This shot shows the lunar limb so the viewer feels the distance of the promise."
+   "framed": {
+    "black": 0.001,
+    "flat": 0.0,
+    "text": 0
+   }
   },
   {
    "id": "s3",
@@ -131,9 +132,21 @@
    "in": 236.5,
    "out": 243.2,
    "crop": {
-    "auto": true
+    "cx": 0.16,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows the lunar surface passing below so the viewer sees where astronauts were meant to be."
+   "job": "This shot shows the lunar surface passing below so the viewer sees where astronauts were meant to be.",
+   "to": {
+    "cx": 0.18,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.06,
+    "flat": 0.017,
+    "text": 0
+   }
   },
   {
    "id": "s4",
@@ -142,9 +155,21 @@
    "in": 147.0,
    "out": 155.0,
    "crop": {
-    "auto": true
+    "cx": 0.819,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows polar-looking terrain in low light so the viewer pictures where the rover would have drilled."
+   "job": "This shot shows polar-looking terrain in low light so the viewer pictures where the rover would have drilled.",
+   "to": {
+    "cx": 0.839,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.0,
+    "flat": 0.0,
+    "text": 0
+   }
   },
   {
    "id": "s5",
@@ -153,9 +178,21 @@
    "in": 186.0,
    "out": 196.0,
    "crop": {
-    "auto": true
+    "cx": 0.542,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows empty ground so the viewer feels nothing came."
+   "job": "This shot shows empty ground so the viewer feels nothing came.",
+   "to": {
+    "cx": 0.562,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.0,
+    "flat": 0.0,
+    "text": 0
+   }
   },
   {
    "id": "s7",
@@ -164,21 +201,38 @@
    "in": 185.2,
    "out": 194.2,
    "crop": {
-    "auto": true
+    "cx": 0.521,
+    "cy": 0.5,
+    "h": 1.0
    },
    "job": "This shot shows a rover in a NASA test chamber so the viewer sees the work is under way.",
-   "allow_text": "NASA lettering on the test hardware"
+   "allow_text": "NASA lettering on the test hardware",
+   "to": {
+    "cx": 0.541,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.003,
+    "flat": 0.0,
+    "text": 5
+   }
   },
   {
    "id": "s8",
    "line": "l6",
    "source": "moonbase-update-landers-aug2026",
-   "in": 229.6,
-   "out": 233.1,
+   "in": 484.4,
+   "out": 495.0,
    "crop": {
     "auto": true
    },
-   "job": "This shot shows the whole Moon from orbit so the viewer ends on the place the base would stand."
+   "job": "This shot shows the real lunar surface up close so the viewer ends on the ground the base would stand on.",
+   "framed": {
+    "black": 0.187,
+    "flat": 0.117,
+    "text": 0
+   }
   }
  ]
 }

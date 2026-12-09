@@ -149,13 +149,20 @@
    "in": 17.5,
    "out": 29.0,
    "crop": {
-    "auto": true
+    "cx": 0.16,
+    "cy": 0.5,
+    "h": 1.0
    },
    "job": "This shot shows the Moon's surface from orbit so the viewer sees the place the forecast promised.",
    "framed": {
     "black": 0.0,
     "flat": 0.0,
     "text": 0
+   },
+   "to": {
+    "cx": 0.18,
+    "cy": 0.5,
+    "h": 0.92
    }
   },
   {
@@ -188,17 +195,19 @@
    "in": 1.0,
    "out": 15.5,
    "crop": {
-    "auto": true
+    "cx": 0.606,
+    "cy": 0.5,
+    "h": 1.0
    },
    "job": "This shot shows the Moon's surface with no one on it so the viewer feels the cancelled plan.",
    "to": {
-    "cx": 0.755,
+    "cx": 0.626,
     "cy": 0.5,
     "h": 0.92
    },
    "framed": {
-    "black": 0.002,
-    "flat": 0.0,
+    "black": 0.996,
+    "flat": 0.917,
     "text": 0
    }
   },
@@ -256,13 +265,20 @@
    "in": 9.0,
    "out": 30.0,
    "crop": {
-    "auto": true
+    "cx": 0.84,
+    "cy": 0.5,
+    "h": 1.0
    },
    "job": "This shot shows the crew's own view of Earth setting behind the Moon so the viewer sees what they saw.",
    "framed": {
     "black": 0.005,
     "flat": 0.0,
     "text": 0
+   },
+   "to": {
+    "cx": 0.852,
+    "cy": 0.5,
+    "h": 0.92
    }
   },
   {
