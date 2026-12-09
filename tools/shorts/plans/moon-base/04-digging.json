@@ -118,13 +118,20 @@
    "in": 180.5,
    "out": 185.8,
    "crop": {
-    "auto": true
+    "cx": 0.181,
+    "cy": 0.5,
+    "h": 1.0
    },
    "job": "This shot shows the Moon's bare soil passing below so the viewer sees the material a base would hide under.",
    "framed": {
-    "black": 0.201,
-    "flat": 0.05,
+    "black": 0.0,
+    "flat": 0.0,
     "text": 0
+   },
+   "to": {
+    "cx": 0.201,
+    "cy": 0.5,
+    "h": 0.92
    }
   },
   {
@@ -203,13 +210,20 @@
    "in": 38.3,
    "out": 44.5,
    "crop": {
-    "auto": true
+    "cx": 0.16,
+    "cy": 0.5,
+    "h": 1.0
    },
    "job": "This shot shows NASA's excavator robot digging close up so the viewer sees the test is real.",
    "framed": {
     "black": 0.0,
-    "flat": 0.017,
+    "flat": 0.067,
     "text": 0
+   },
+   "to": {
+    "cx": 0.18,
+    "cy": 0.5,
+    "h": 0.92
    }
   },
   {
