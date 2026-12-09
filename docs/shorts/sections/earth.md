@@ -14,7 +14,48 @@ Status: planned → gates passed → sent, waiting for the owner → approved an
 
 | # | Title | Status | Sent (UTC+1) | Owner's verdict | Saved as |
 |---|---|---|---|---|---|
-| 1 | Bleaching heat | pilot 1 made with agency footage only; redo with the new mix |  |  |  |
+| 1 | Bleaching heat | v2 plan written Dec 9 (new mix); voice timing passes, 20.25 s; waits for the `data` and `graphics` recipes |  |  |  |
+| 2 | Bred for heat | script drafted; footage short (see below) |  |  |  |
+| 3 | Rock piles (Komodo) | script drafted; footage short |  |  |  |
+| 4 | Baby corals | script drafted; footage short |  |  |  |
+| 5 | Reading reefs from above | script drafted; footage short |  |  |  |
+| 6 | The reef as a sea wall | script drafted; footage short |  |  |  |
+
+**Video 1 (`01-bleaching-heat.json`):** 7 shots. Our own: s1 is NOAA Coral Reef Watch bleaching heat accumulating Jan 2023 to Sep 2025 over NASA's Blue Marble, with an 84% counter and a date ticker. s6 is NOAA Degree Heating Weeks over the Florida Keys, building in 2023 and then easing, over NASA true colour. s2 has a 68% vs 84% chart over NOAA footage. Agency: four NOAA reef spans and NOAA's satellite view of the Caribbean. The pilot's clips are in `seen.json` and are not reused.
+
+**Scripts for videos 2–6** (Dec 9 drafts; facts from the goal's posts, each source checked on Crossref or the agency page):
+- **2 Bred for heat:**
+  - Hook: "Some reef corals are already evolving after bleaching." (Science Advances 2026, doi 10.1126/sciadv.aeh7301: 903 corals, 2003–2019, signals in one species.)
+  - Build: "Scientists traced nine hundred and three corals over sixteen years." / "The biggest genetic shifts came after bleaching."
+  - Peak: "In tests, corals bred from heat-tolerant parents handled heatwaves better." (Nature Communications 2024, simulated heatwaves.)
+  - Catch: "But a quick test for picking parents did not work." (Ecological Solutions and Evidence 2026.)
+  - End: "Finding tough parents faster is the next step."
+  - Ours: a study clipping, a 903 counter, a 2003→2019 timeline with NOAA heat peaks for the Great Barrier Reef (`data`).
+- **3 Rock piles:**
+  - Hook: "Blast fishing left Komodo's reefs as loose rubble."
+  - Build: "Without help, coral there stayed near three percent."
+  - Peak: "In two thousand two, teams piled cheap rocks on it." / "By twenty sixteen, coral covered about forty-five percent." (Restoration Ecology 2019, doi 10.1111/rec.12935: 0% → 44.5% ±21.9 SD; untreated about 3%, 1999–2016.)
+  - Catch: "Elsewhere, pinning rubble failed where soft corals had taken over." (Restoration Ecology 2026, doi 10.1111/rec.70557.)
+  - End: "Cheap fixes can last, on the right reef."
+  - Ours: a 0 → 45 vs 3 chart, a globe zoom to Komodo, and Komodo's reefs in sharp NASA/USGS Landsat imagery.
+- **4 Baby corals:**
+  - Hook: "Teams can now raise millions of baby corals."
+  - Build: "But most die within months of settling." / "Grazing fish, algae, sediment and heat kill them." / "Experts call this the biggest hurdle to scaling up." (Banaszak 2025; Restoration Ecology 2023.)
+  - Peak: "On 3D-printed reef, planted staghorn corals survived better." / "They grew no faster, but more of them lasted." (Restoration Ecology 2026, doi 10.1111/rec.70607: two years, several disturbances.)
+  - End: "Keeping young corals alive is the race now."
+- **5 Reading reefs from above:**
+  - Hook: "Divers logged two thousand six hundred thirty-four light signatures."
+  - Build: "Coral, algae and sand each reflect light differently." / "That helps satellites and drones tell live coral from algae." (UQ 2026, doi 10.48610/892f8e2: 229 targets, 3 Australian reefs.)
+  - Peak: "And AI now scores reef photos about as well as experts." (Marine Biology 2026.)
+  - End: "That could make checking every reef faster and cheaper."
+  - Ours: reefs in sharp satellite imagery; NASA's 4K film of its planned reef-watching mission (SVS 12482, picture only).
+- **6 The reef as a sea wall:**
+  - Hook: "On average, reefs strip ninety-seven percent of a wave's energy." (Ferrario et al. 2014, Nature Communications, doi 10.1038/ncomms4794; USGS.)
+  - Build: "About a hundred and ninety-seven million people live behind them." (same study: people who can receive risk reduction from reefs.)
+  - Peak: "They cover under one percent of the seafloor, yet shelter a quarter of sea life." (goal facts; split into two lines.)
+  - Catch: "Yet thirty-four of a hundred and five reef places have no pollution rules." (Research Square 2026, a preprint: say "a first global check".)
+  - End: "A restored reef keeps shielding the coast behind it."
+  - Ours: reef crests and surf lines in sharp satellite imagery, a 97% counter.
 
 ### Clean drinking water for everyone (`clean-water`)
 
@@ -50,9 +91,42 @@ Status: planned → gates passed → sent, waiting for the owner → approved an
 
 (Per goal: exact originals with their rights, so the next chat doesn't search again.)
 
+**Coral reefs (searched Dec 9):**
+- **The 4K underwater coral footage we have:** only two NOAA NESDIS files, both 3840×2160 at 30 fps, public domain, credit NOAA (coral footage: NOAA Fisheries, NOAA AOML, NOAA/Andrew Ibarra):
+  - `2024_04_26_Coral-Bleaching-Event-NO-TEXT.mp4` (140 s)
+  - `2023_08_17_Record_Breaking_Ocean_Tempon_FL_Coral_Reef_NO_TEXT.mp4` (136 s)
+  - Corner bugs ("NOAA Fisheries", "Coral Footage: NOAA Fisheries"); centred windows avoid them.
+  - Unseen spans left after video 1:
+    - 2024 file: 18.4–23.1 (elkhorn and a diver), 23.3–31.0 (elkhorn on a pink reef), 136.6–139.6 (fish).
+    - 2023 file: 125.0–127.4 (pink coral), 127.6–131.4 (sea fan).
+    - 2024 file, 73.5–78.4: the same take as a clip the owner saw; avoid it.
+- **No other 4K underwater coral footage that's public domain was found.** Checked NOAA Fisheries (720p), Mission: Iconic Reefs b-roll (2048×1080, `sanctuaries.noaa.gov/media/mission-iconic-reefs/broll-*.mp4`), Flower Garden Banks spawning (1920×1080), USGS (1080p, part Envato/Epidemic Sound), Ocean Today (720p), Wikimedia Commons, DVIDS (blocked), NPS (no files).
+- **4K agency data animations** (NASA SVS, credit "NOAA Coral Reef Watch"):
+  - SVS 30728: 2015 DHW and alert, 4096×2304.
+  - SVS 30490: 2014 global DHW, alert, hotspot and SST, 4104×2304.
+- **NASA SVS 12482** `EarthEx2.mov`: 3840×2160, 59.5 s, narrated (picture only), includes its reef mission.
+- **Data**, all reachable from here; free with credit "NOAA Coral Reef Watch":
+  - NOAA CRW ERDDAP: `coastwatch.noaa.gov/erddap/griddap/noaacrwdhwDaily` (DHW) and `noaacrwbaa7dDaily` (alert area). Also PacIOOS `dhw_5km`.
+  - NASA GIBS WMS (Blue Marble, true colour) returns 200.
+- **The 84% figure:** `coralreefwatch.noaa.gov/satellite/research/coral_bleaching_report.php` (updated June 2, 2026): ~84.4% of reef area, 1 Jan 2023 – 30 Sep 2025; the previous record was 68.2% (2014–2017). NOAA says the fourth event likely ended mid-2025.
+
 ## What worked and what didn't
+
+- Coral video 1's first hook ("Since twenty twenty-three, …", 10 words) ended at 4.1 s. The date moved into a ticker on the heat map, so the spoken hook is 7 words and ends at 2.5 s.
 
 
 ## Needs from the pipeline chat
 
 (A recipe, gate or template change this section needs. The pipeline chat reads this.)
+
+Asked Dec 9 by Shorts · Earth · Coral reefs. Plans use the Space chat's format: `shot.recipes` (a list) and a top-level `graphics` dictionary. Sources of `"kind": "data"` are data or plates that the recipe fetches, not footage. A shot with `"kind": "made"` has no `in`/`out`; its length comes from the narration.
+1. **`data`** (coral video 1, s1 and s6): gridded NOAA Coral Reef Watch data from ERDDAP over a NASA GIBS plate.
+   - s1: the running maximum of the alert area over 2023–2025, accumulating over the shot, on the Blue Marble, reef pixels only.
+   - s6: Florida Keys DHW over time (Jun 2023 → early 2024), on sharp true colour.
+   - Never black, no flicker, and the colours fade to nothing where the value is 0.
+2. **`graphics`** kinds: `counter` (from, to, unit), `chart` (bars: items as [label, value], unit), `timeline` with `"mode": "ticker"` (a date running through the shot), and `clipping`.
+3. **A sharp satellite plate** for coral videos 3, 5 and 6 (reefs seen from orbit: Komodo, reef crests and surf). Is Landsat 8/9 or HLS through GIBS sharp enough for a 1920 px tall window on a ~60 km area? If a recipe can make these, our own imagery fills the gap in underwater footage.
+4. **A decision for the owner, through the coordinator:** there is no 4K public-domain underwater footage of nurseries, outplanting, spawning or larvae. The best is NOAA's Mission: Iconic Reefs b-roll at 2048×1080, which is under the 1920 px rule. Videos 2 and 4 need such pictures. Options:
+   - (a) Allow these 1080-tall NOAA clips for those videos only.
+   - (b) Make those videos from our own imagery and graphics over the few 4K spans left.
+   - (c) Hold videos 2 and 4.
