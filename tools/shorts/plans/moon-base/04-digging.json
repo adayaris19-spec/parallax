@@ -5,13 +5,6 @@
  "title": "Moon base: shields made of soil",
  "show": {},
  "sources": {
-  "svs5074-tilt": {
-   "kind": "url",
-   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a005000/a005074/mouton_tilt_2160p30.mp4",
-   "credit": "NASA's Scientific Visualization Studio",
-   "page": "https://svs.gsfc.nasa.gov/5074/",
-   "describes": "\"The camera tilts down while aimed at Mons Mouton. The large crater in the lower right is Nobile.\""
-  },
   "rassor-timelapse-2025": {
    "kind": "url",
    "url": "https://images-assets.nasa.gov/video/KSC-20250616-RV-FMX01-RASSOR_Excavation_Testing_Timelapse_WON_M14153/KSC-20250616-RV-FMX01-RASSOR_Excavation_Testing_Timelapse_WON_M14153~orig.mp4",
@@ -39,6 +32,13 @@
    "credit": "NASA/Cory S Huston",
    "page": "https://images.nasa.gov/details/KSC-20210717-MH-CSH01-0001-Pilot_Excavator_Testing-3280918",
    "describes": "\"Pilot Excavator Testing in GMRO\""
+  },
+  "svs4619-tour-notitle": {
+   "kind": "url",
+   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004600/a004619/moontour_notitle_2160p30.mp4",
+   "credit": "NASA's Scientific Visualization Studio",
+   "page": "https://svs.gsfc.nasa.gov/4619/",
+   "describes": "\"The tour as rendered, without titles. The frames contain an alpha channel.\""
   }
  },
  "lines": [
@@ -114,13 +114,18 @@
   {
    "id": "s1",
    "line": "l1",
-   "source": "svs5074-tilt",
-   "in": 0.0,
-   "out": 11.5,
+   "source": "svs4619-tour-notitle",
+   "in": 180.5,
+   "out": 185.8,
    "crop": {
     "auto": true
    },
-   "job": "This shot shows raw lunar ground near the south pole so the viewer sees the material a base would hide under."
+   "job": "This shot shows the Moon's bare soil passing below so the viewer sees the material a base would hide under.",
+   "framed": {
+    "black": 0.201,
+    "flat": 0.05,
+    "text": 0
+   }
   },
   {
    "id": "s2",
@@ -129,9 +134,21 @@
    "in": 45.4,
    "out": 52.9,
    "crop": {
-    "auto": true
+    "cx": 0.627,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows a digging robot throwing up simulant so the viewer pictures the old study's idea."
+   "job": "This shot shows a digging robot throwing up simulant so the viewer pictures the old study's idea.",
+   "to": {
+    "cx": 0.647,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.0,
+    "flat": 0.0,
+    "text": 0
+   }
   },
   {
    "id": "s3",
@@ -140,9 +157,21 @@
    "in": 100.7,
    "out": 109.8,
    "crop": {
-    "auto": true
+    "cx": 0.585,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows the robots churning a test bin so the viewer sees soil being moved."
+   "job": "This shot shows the robots churning a test bin so the viewer sees soil being moved.",
+   "to": {
+    "cx": 0.605,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.0,
+    "flat": 0.0,
+    "text": 0
+   }
   },
   {
    "id": "s4",
@@ -151,20 +180,37 @@
    "in": 9.0,
    "out": 19.5,
    "crop": {
-    "auto": true
+    "cx": 0.84,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows untouched lunar ground from above so the viewer sees nothing has been dug there."
+   "job": "This shot shows untouched lunar ground from above so the viewer sees nothing has been dug there.",
+   "to": {
+    "cx": 0.852,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.036,
+    "flat": 0.0,
+    "text": 0
+   }
   },
   {
    "id": "s5",
    "line": "l4",
    "source": "ipex-excavator-2022",
-   "in": 35.5,
-   "out": 43.0,
+   "in": 38.3,
+   "out": 44.5,
    "crop": {
     "auto": true
    },
-   "job": "This shot shows NASA's excavator robot digging close up so the viewer sees the test is real."
+   "job": "This shot shows NASA's excavator robot digging close up so the viewer sees the test is real.",
+   "framed": {
+    "black": 0.0,
+    "flat": 0.017,
+    "text": 0
+   }
   },
   {
    "id": "s6",
@@ -173,9 +219,21 @@
    "in": 72.0,
    "out": 83.3,
    "crop": {
-    "auto": true
+    "cx": 0.84,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows a digging drum carrying soil so the viewer sees how the machines work."
+   "job": "This shot shows a digging drum carrying soil so the viewer sees how the machines work.",
+   "to": {
+    "cx": 0.852,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.001,
+    "flat": 0.0,
+    "text": 0
+   }
   },
   {
    "id": "s7",
@@ -184,9 +242,21 @@
    "in": 54.0,
    "out": 64.0,
    "crop": {
-    "auto": true
+    "cx": 0.585,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows the excavator driving off with its load so the viewer ends on the machine at work."
+   "job": "This shot shows the excavator driving off with its load so the viewer ends on the machine at work.",
+   "to": {
+    "cx": 0.605,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.0,
+    "flat": 0.0,
+    "text": 0
+   }
   }
  ]
 }
