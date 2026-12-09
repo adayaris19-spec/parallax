@@ -36,6 +36,7 @@
     "black_level": 6,
     "black_warn": 0.02,
     "black_fail": 0.15,
+    "pre_margin": 0.04,
     "dark_frame_mean": 14,
     "first_frame_mean": 35,
     "flat_cell_std": 2.0,

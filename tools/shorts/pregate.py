@@ -140,7 +140,7 @@ def main():
         if stats:
             bl, fl, mn = max(x["black"] for x in stats), max(x["flat"] for x in stats), min(x["mean"] for x in stats)
             r.update({"black": round(bl, 3), "flat": round(fl, 3), "mean_min": round(mn, 1)})
-            if bl > G["black_fail"]: r["fails"].append(f"{bl * 100:.0f}% of the frame black (limit {G['black_fail'] * 100:.0f}%)")
+            if bl > G["black_fail"] - G["pre_margin"]: r["fails"].append(f"{bl * 100:.0f}% of the frame black (limit {G['black_fail'] * 100:.0f}%, less a {G['pre_margin'] * 100:.0f}-point margin for the grade's grain)")
             elif bl > G["black_warn"]: r["warns"].append(f"{bl * 100:.1f}% black (space sky? limit {G['black_warn'] * 100:.0f}% elsewhere)")
             if fl > G["flat_fail"]: r["fails"].append(f"{fl * 100:.0f}% of the frame flat (limit {G['flat_fail'] * 100:.0f}%)")
             elif fl > G["flat_warn"]: r["warns"].append(f"{fl * 100:.0f}% flat (draft limit {G['flat_warn'] * 100:.0f}%)")
