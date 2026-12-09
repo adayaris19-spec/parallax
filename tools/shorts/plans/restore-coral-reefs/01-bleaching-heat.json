@@ -32,13 +32,38 @@
    "credit": "NASA's Goddard Space Flight Center",
    "page": "https://svs.gsfc.nasa.gov/14668/",
    "describes": "Snorkel footage of a Puerto Rico reef from NASA's OCEANOS programme (vertical original; its music is not used)."
+  },
+  "reefheat": {
+   "kind": "made",
+   "recipe": "reefheat",
+   "years": [
+    2023,
+    2024,
+    2025
+   ],
+   "lat": -15.0,
+   "lon": [
+    144.0,
+    147.0
+   ],
+   "height_km": 4200,
+   "ppd": 200,
+   "seconds": 2.1,
+   "hold": [
+    0.04,
+    0.12
+   ],
+   "glow": 1.2,
+   "credit": "NOAA Coral Reef Watch (Bleaching Alert Area annual composites 2023–2025, reef mask); NASA Blue Marble shaded relief and bathymetry via NASA GIBS",
+   "page": "https://coralreefwatch.noaa.gov/product/5km/index.php",
+   "describes": "Our own plate: NOAA's bleaching-level heat stress (Alert Level 1 and above) on reef pixels, revealed on the date each was reached, over NASA's Blue Marble on the true curved Earth."
   }
  },
  "lines": [
   {
    "id": "l1",
    "beat": "hook",
-   "say": "Bleaching heat has hit about eighty-four percent of reefs.",
+   "say": "Bleaching heat has hit eighty-four percent of reefs.",
    "claims": [
     {
      "text": "Since 2023, heat stress strong enough to bleach coral has hit about 84% of the world's reefs",
@@ -125,23 +150,42 @@
     "cx": 0.5,
     "h": 0.92
    },
-   "job": "This shot shows a coral bleached white so the viewer sees what the heat does."
+   "job": "This shot shows a coral bleached white with NOAA's 84% counting up so the viewer sees what the heat does and how far it reached.",
+   "recipes": [
+    {
+     "kind": "graphics",
+     "type": "counter",
+     "to": 84,
+     "suffix": "%",
+     "note": "of reef area · NOAA Coral Reef Watch",
+     "y": 0.14
+    }
+   ]
   },
   {
    "id": "s2",
    "line": "l2",
-   "source": "noaa23",
-   "in": 118.2,
-   "out": 121.4,
+   "source": "reefheat",
+   "in": 0.0,
+   "out": 2.1,
    "crop": {
-    "cx": 0.42,
+    "cx": 0.5,
+    "cy": 0.5,
     "h": 1.0
    },
    "to": {
-    "cx": 0.46,
-    "h": 0.93
+    "cx": 0.5,
+    "cy": 0.5,
+    "h": 0.9
    },
-   "job": "This shot shows a bleached brain coral in Florida, 2023, so the viewer sees it is recent."
+   "recipes": [
+    {
+     "kind": "graphics",
+     "type": "date",
+     "y": 0.1
+    }
+   ],
+   "job": "This shot shows Australia's reefs turning red on the dates NOAA measured bleaching-level heat, 2023 to 2025, so the viewer sees it happen in under three years."
   },
   {
    "id": "s3",
@@ -185,7 +229,18 @@
     "cx": 0.45,
     "h": 0.9
    },
-   "job": "This shot shows living branching coral up close so the viewer sees what tougher corals would keep."
+   "job": "This shot shows living coral under the breeding study's own title so the viewer knows the result is a published test.",
+   "recipes": [
+    {
+     "kind": "graphics",
+     "type": "clipping",
+     "venue": "Nature Communications · 2024",
+     "title": "Selective breeding enhances coral heat tolerance to marine heatwaves",
+     "authors": "Humanes et al.",
+     "mark": "enhances coral heat tolerance",
+     "y": 0.12
+    }
+   ]
   },
   {
    "id": "s6",
@@ -217,7 +272,25 @@
     "cx": 0.52,
     "h": 0.92
    },
-   "job": "This shot shows a broad living coral spreading over the reef so the viewer pictures rubble turned back into reef (footage is NOAA reef footage, not Komodo)."
+   "job": "This shot shows coral spreading over a reef while the Komodo study's coral cover climbs from 0% to about 45%, so the viewer sees rubble turned back into reef (NOAA footage, not Komodo).",
+   "recipes": [
+    {
+     "kind": "graphics",
+     "type": "chart",
+     "x": [
+      "2002",
+      "2016"
+     ],
+     "v": [
+      0,
+      45
+     ],
+     "suffix": "%",
+     "max": 50,
+     "note": "coral cover on rock piles, Komodo",
+     "y": 0.1
+    }
+   ]
   },
   {
    "id": "s9",

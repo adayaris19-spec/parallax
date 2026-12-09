@@ -7,6 +7,7 @@ import json, os, subprocess, sys
 import numpy as np, cv2
 from common import load_template, rect_at, resolved_path
 from fetch import local
+import recipes
 
 T = load_template(); OW, OH = T["size"]; FPS = T["fps"]
 
@@ -46,14 +47,20 @@ def render_shot(s, lock, footage, out_dir):
     if meta["kind"] == "image":                                         # a large still is first brought near the size the move needs (area filter: no aliasing)
         smax = max(OH / rect_at(s, W, H, u, T["picture"]["ease"])[3] for u in (0, 0.5, 1))
         pre = min(1.0, smax / 0.9)
+    rsrc, rout = recipes.prepare(s, path, meta, footage, t0); meter = recipes.Meter()
     for i, fr in enumerate(frames_from(path, meta["kind"], t0, n, speed, meta["fps"])):
-        if pre < 1.0 and i == 0: small = cv2.resize(fr, (int(W * pre), int(H * pre)), interpolation=cv2.INTER_AREA)
+        raw = fr
+        for r in rsrc: fr = r.source(fr, i)
+        if rsrc and i % 6 == 0: meter.add(s["id"], i, raw, fr)
+        if pre < 1.0 and (i == 0 or rsrc): small = cv2.resize(fr, (int(W * pre), int(H * pre)), interpolation=cv2.INTER_AREA)
         img = small if pre < 1.0 else fr
         u = i / max(1, n - 1); x, y, w, h = rect_at(s, W, H, u, T["picture"]["ease"]); x, y, w, h = x * pre, y * pre, w * pre, h * pre
         k = OW / w; M = np.array([[k, 0, -x * k], [0, OH / h, -y * OH / h]], np.float64)
         o = cv2.warpAffine(img, M, (OW, OH), flags=cv2.INTER_LANCZOS4 if k > 0.75 else cv2.INTER_AREA, borderMode=cv2.BORDER_REFLECT)
+        for r in rout: o = r.output(o, i)
         enc.stdin.write(np.ascontiguousarray(o).tobytes())
     enc.stdin.close(); enc.wait()
+    if rsrc: meter.save(os.path.join(out_dir, "recipes.json"))
     print(f"[shots] {s['id']}: {n} frames from {os.path.basename(path)} at {t0:.2f} s", flush=True)
 
 

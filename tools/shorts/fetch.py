@@ -57,7 +57,14 @@ def main():
     used = {}
     for s in plan["shots"]: used.setdefault(s["source"], []).append(s)
     for sid, shots in used.items():
-        src = plan["sources"][sid]; url = resolve(src); mb = size_mb(url)
+        src = plan["sources"][sid]
+        if src["kind"] == "made":                                         # our own plate, built here from agency data (tools/shorts/recipes)
+            import recipes
+            key = url_key(json.dumps(src, sort_keys=True)); f = os.path.join(out, f"{sid}__{key}.mp4")
+            if not os.path.exists(f): print(f"[fetch] {sid}: building made plate ({src['recipe']})", flush=True); recipes.build_made(src, f, out)
+            lock[sid] = {"url": None, "made": src["recipe"], "credit": src.get("credit"), "file": f, **probe(f)}
+            print(f"[fetch] {sid}: made {lock[sid]['width']}x{lock[sid]['height']} {lock[sid]['duration']:.1f} s", flush=True); continue
+        url = resolve(src); mb = size_mb(url)
         ext = os.path.splitext(url.split("?")[0])[1].lower() or ".mp4"
         entry = {"url": url, "credit": src.get("credit"), "page": src.get("page"), "size_mb": round(mb, 1)}
         if mb and mb > max_full and ext in (".mp4", ".mov", ".m4v", ".mxf", ".webm"):

@@ -30,6 +30,7 @@ def main():
     pre = done("pregate", step("pre-render gates", "pregate.py", plan_p, out, footage))
     if not (v and pre) or "--pre-only" in sys.argv: sys.exit(0 if (v and pre) else 1)
     if not done("shots", step("shots", "shots.py", out, footage)): sys.exit(1)
+    if not done("recipes", step("recipe gates", os.path.join("recipes", "gate.py"), out)): sys.exit(1)
     video = os.path.join(out, f"{plan['id']}.mp4")
     if not done("assemble", step("assembly", os.path.join("..", "shorts-lab", "make_video.py"), resolved_path(out), os.path.join(out, "clips"), os.path.join(out, "voice"), video)): sys.exit(1)
     post = done("postgate", step("post-render gate", "postgate.py", video, out, *(["--goal-dir", goal_dir] if goal_dir else [])))

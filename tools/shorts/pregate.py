@@ -16,6 +16,7 @@ import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
 from common import load_plan, load_template, rect_at, max_scale, in_bounds, resolved_path, HERE, probe
 from fetch import local
+import recipes
 
 T = load_template(); G = T["gates"]; OW, OH = T["size"]; FPS = T["fps"]; EASE = T["picture"]["ease"]
 
@@ -120,9 +121,12 @@ def main():
         us = sorted(set([0.0, 0.5, 1.0] + [min(1.0, i * G["sim_every"] / max(s["dur"], 1e-3)) for i in range(1, int(s["dur"] / G["sim_every"]) + 1)]))
         ocr_at = {0.0, 0.5, 1.0} | {u for u in us if abs((u * s["dur"] / G["ocr_every"]) - round(u * s["dur"] / G["ocr_every"])) < 1e-6}
         thumbs, texts, stats, views = {}, [], [], []
+        rsrc, _ = recipes.prepare(s, path, meta, footage, t0, source_only=True)   # our own changes to the plate are measured too (graphics are not: they are ours by design)
+        if s.get("recipes"): r["recipes"] = [x["kind"] + (":" + x["type"] if x.get("type") else "") for x in s["recipes"]]
         for u in us:
             img = grab(path, kind, t0 + u * used - (1.0 / FPS if u == 1.0 and kind != "image" else 0), W, H)
             if img is None: r["fails"].append(f"no frame at +{u * used:.2f} s"); continue
+            for rc in rsrc: img = rc.source(img, int(u * s["dur"] * FPS))
             v = view(img, s, W, H, u); st = frame_stats(v); stats.append(st)
             if u in (0.0, 0.5, 1.0): thumbs[u] = v
             views.append((u, v))
