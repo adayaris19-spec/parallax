@@ -111,6 +111,7 @@ def main():
             avail = min(float(s.get("out", 1e9)), (e["duration"] or 1e9))
             if t_out > avail + 1e-3: r["fails"].append(f"needs {used:.2f} s of source from {t_in:.2f} s; only {avail - t_in:.2f} s before out/end ({avail:.2f} s)")
         path, t0, meta = local(lock, s["source"], s["id"], t_in)
+        W, H = meta["width"], meta["height"]
         if kind != "image":
             means, dmax, jumps = span_scan(path, t0, used)
             if jumps: r["fails"].append(f"cut inside the span at +{', +'.join(f'{j:.2f}' for j in jumps)} s")
@@ -168,6 +169,10 @@ def main():
             if oid == me_id and (r["kind"] == "image" or overlaps(span, osp)): r["fails"].append(f"same clip as {pid} ({osp[0]:.1f}-{osp[1]:.1f} s)")
         for sn in seen:
             if sn["source"] == me_id and (sn.get("all") or any(overlaps(span, tuple(x)) for x in sn.get("spans", []))): r["fails"].append(f"the owner has seen this clip ({sn.get('where', 'earlier reel')})")
+    for r, s in zip(rows, res["shots"]):                                    # "accept": {"black": "reason"}: a named gate the owner must rule on is shown, not hidden
+        for key, why in (s.get("accept") or {}).items():
+            keep = [x for x in r["fails"] if key not in x]; moved = [x for x in r["fails"] if key in x]
+            r["fails"] = keep; r["warns"] += [f"OWNER DECISION NEEDED ({why}): {x}" for x in moved]
     for r in rows:
         fails += [f"shot {r['id']}: {x}" for x in r["fails"]]; warns += [f"shot {r['id']}: {x}" for x in r["warns"]]
     sheet(res, rows, os.path.join(out, "footage_sheet.png"), fails, warns)

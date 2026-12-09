@@ -30,13 +30,15 @@ def run(*a, capture=False):
 
 def probe(path):
     """width, height, fps, duration, kind ('video' or 'image') of a local file or URL"""
-    out = run("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,r_frame_rate,nb_frames,codec_name:format=duration,format_name",
+    out = run("ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,r_frame_rate,nb_frames,codec_name:stream_side_data=rotation:format=duration,format_name",
               "-of", "json", path, capture=True)
     d = json.loads(out); s = d["streams"][0]; f = d.get("format", {})
     num, den = (s.get("r_frame_rate") or "0/1").split("/")
     fps = float(num) / float(den) if float(den) else 0.0
     image = s.get("codec_name") in ("mjpeg", "png", "tiff", "webp", "bmp") and (f.get("format_name", "").startswith("image2") or f.get("format_name") in ("png_pipe", "jpeg_pipe", "tiff_pipe", "webp_pipe"))
-    return {"width": int(s["width"]), "height": int(s["height"]), "fps": round(fps, 3), "duration": float(f.get("duration") or 0), "kind": "image" if image else "video"}
+    rot = next((abs(int(float(x.get("rotation", 0)))) for x in s.get("side_data_list", []) if "rotation" in x), 0)
+    w, h = (int(s["height"]), int(s["width"])) if rot in (90, 270) else (int(s["width"]), int(s["height"]))      # a phone clip filmed upright is stored on its side; ffmpeg turns it when decoding
+    return {"width": w, "height": h, "fps": round(fps, 3), "duration": float(f.get("duration") or 0), "kind": "image" if image else "video"}
 
 
 def slug(text):

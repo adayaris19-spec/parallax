@@ -188,14 +188,20 @@
    "in": 1.0,
    "out": 14.5,
    "crop": {
-    "auto": true,
+    "cx": 0.525,
+    "cy": 0.5,
     "h": 0.6
    },
    "job": "This shot shows the next rocket waiting on its pad from the air so the viewer feels the years between the cancelled plan and the launch.",
    "framed": {
     "black": 0.0,
-    "flat": 0.417,
+    "flat": 0.0,
     "text": 0
+   },
+   "to": {
+    "cx": 0.545,
+    "cy": 0.5,
+    "h": 0.552
    }
   },
   {
@@ -252,20 +258,19 @@
    "in": 9.0,
    "out": 30.0,
    "crop": {
-    "cx": 0.84,
-    "cy": 0.5,
-    "h": 1.0
+    "cx": 0.56,
+    "cy": 0.45,
+    "h": 0.55
    },
    "job": "This shot shows the crew's own view of Earth setting behind the Moon so the viewer sees what they saw.",
-   "framed": {
-    "black": 0.005,
-    "flat": 0.0,
-    "text": 0
-   },
    "to": {
-    "cx": 0.852,
-    "cy": 0.5,
-    "h": 0.92
+    "cx": 0.56,
+    "cy": 0.46,
+    "h": 0.5
+   },
+   "accept": {
+    "black": "real Artemis II crew footage of Earth setting behind the Moon; space is black in it",
+    "flat": "the same black sky"
    }
   },
   {

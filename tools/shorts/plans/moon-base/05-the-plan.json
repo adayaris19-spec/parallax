@@ -159,21 +159,51 @@
    "id": "s4",
    "line": "l4",
    "source": "moonbase-update-rovers-oct2026",
-   "in": 150.5,
-   "out": 158.2,
+   "in": 468.6,
+   "out": 471.3,
    "crop": {
-    "auto": true
+    "cx": 0.521,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows NASA's VIPER rover concept driving over rough ground so the viewer sees how robots would cover it.",
+   "job": "This shot shows a rover concept driving with its lights on over rough ground so the viewer sees how robots would get around.",
+   "framed": {
+    "black": 0.005,
+    "flat": 0.017,
+    "text": 0
+   },
+   "to": {
+    "cx": 0.541,
+    "cy": 0.5,
+    "h": 0.92
+   }
+  },
+  {
+   "id": "s7",
+   "line": "l5",
+   "source": "moonbase-update-rovers-oct2026",
+   "in": 522.9,
+   "out": 529.9,
+   "crop": {
+    "cx": 0.288,
+    "cy": 0.5,
+    "h": 1.0
+   },
+   "job": "This shot shows a rover as the Sun comes up so the viewer feels a base that keeps going.",
    "framed": {
     "black": 0.0,
-    "flat": 0.0,
+    "flat": 0.183,
     "text": 0
+   },
+   "to": {
+    "cx": 0.308,
+    "cy": 0.5,
+    "h": 0.92
    }
   },
   {
    "id": "s5",
-   "line": "l5",
+   "line": "l6",
    "source": "moonbase-update-rovers-oct2026",
    "in": 21.8,
    "out": 26.1,
@@ -182,7 +212,7 @@
     "cy": 0.5,
     "h": 1.0
    },
-   "job": "This shot shows an astronaut stepping down onto the surface so the viewer sees people arrive.",
+   "job": "This shot shows an astronaut stepping onto the surface so the viewer sees people living and working there (a concept).",
    "to": {
     "cx": 0.711,
     "cy": 0.5,
@@ -191,22 +221,6 @@
    "framed": {
     "black": 0.0,
     "flat": 0.0,
-    "text": 0
-   }
-  },
-  {
-   "id": "s7",
-   "line": "l6",
-   "source": "moonbase-update-rovers-oct2026",
-   "in": 368.8,
-   "out": 373.4,
-   "crop": {
-    "auto": true
-   },
-   "job": "This shot shows astronauts with a terrain vehicle concept so the viewer sees people working there.",
-   "framed": {
-    "black": 0.0,
-    "flat": 0.233,
     "text": 0
    }
   },
@@ -240,13 +254,20 @@
    "in": 9.0,
    "out": 13.7,
    "crop": {
-    "auto": true
+    "cx": 0.373,
+    "cy": 0.5,
+    "h": 1.0
    },
    "job": "This shot shows a base's lights on the Moon so the viewer ends on the goal reached (a concept).",
    "framed": {
-    "black": 0.0,
-    "flat": 0.183,
+    "black": 0.042,
+    "flat": 0.1,
     "text": 0
+   },
+   "to": {
+    "cx": 0.393,
+    "cy": 0.5,
+    "h": 0.92
    }
   }
  ]

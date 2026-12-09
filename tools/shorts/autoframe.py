@@ -44,7 +44,7 @@ def main():
         e = lock[s["source"]]; W, H = e["width"], e["height"]
         if e["kind"] == "image" or W / H < 9 / 16 + 0.01: continue
         t_in = float(s["in"]); t_end = t_in + dur[s["id"]] * float(s.get("speed", 1)) if s["id"] in dur else float(s.get("out", t_in + 3))
-        path, t0, _ = local(lock, s["source"], s["id"], t_in)
+        path, t0, meta = local(lock, s["source"], s["id"], t_in); W, H = meta["width"], meta["height"]
         frames = [f for f in (grab(path, e["kind"], t0 + u * (t_end - t_in - 0.05), W, H) for u in (0, 0.33, 0.66, 1.0)) if f is not None]
         texts = [(x0, x1) for f in (frames[0], frames[-1]) for _, _, x0, x1 in text_boxes(f)]      # where text sits in the source
         h = max(OH / H, min(1.0, s.get("crop", {}).get("h", 1.0)))

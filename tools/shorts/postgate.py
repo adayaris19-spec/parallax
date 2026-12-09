@@ -69,6 +69,13 @@ def main():
         if i in cut_frames: firsts[i] = float(y.mean())
         if i + 1 in cut_frames: lasts[i + 1] = float(y.mean())
     means = np.array(means); n = len(means)
+    owner = np.searchsorted(np.array(res["cuts"]), np.arange(len(blacks)), side="right")       # which shot each frame belongs to
+    acc = [s.get("accept") or {} for s in res["shots"]]
+    for key, series in (("black", blacks), ("flat", flats)):                # a shot the owner must rule on: reported, not failed
+        lim = G[key + "_fail"]; hits = [i for i, v in enumerate(series) if v > lim and key in acc[min(owner[i], len(acc) - 1)]]
+        if hits:
+            warns.append(f"OWNER DECISION NEEDED ({acc[min(owner[hits[0]], len(acc) - 1)][key]}): up to {max(series[i] for i in hits) * 100:.0f}% {key} from {hits[0] / FPS:.2f} to {hits[-1] / FPS:.2f} s")
+            for i in hits: series[i] = min(series[i], lim)
     bmax = max(blacks); fmax = max(flats)
     if bmax > G["black_fail"]: fails.append(f"{bmax * 100:.0f}% of a frame black at {int(np.argmax(blacks)) / FPS:.2f} s")
     elif bmax > G["black_warn"]: warns.append(f"up to {bmax * 100:.1f}% of a frame black (at {int(np.argmax(blacks)) / FPS:.2f} s)")
