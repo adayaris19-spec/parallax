@@ -130,7 +130,14 @@
     "black": 0.015,
     "flat": 0.133,
     "text": 0
-   }
+   },
+   "recipes": [
+    {
+     "name": "light",
+     "mode": "scatter_fill",
+     "fill_from": "plate_own_shadows"
+    }
+   ]
   },
   {
    "id": "s3",
@@ -189,7 +196,7 @@
     "cy": 0.5,
     "h": 1.0
    },
-   "job": "This shot shows sunlit lunar ground drifting past so the viewer pictures a place where work goes on day after day.",
+   "job": "This shot shows lunar day turning to night across the ground so the viewer sees why a base that never shuts down needs crews in turn.",
    "to": {
     "cx": 0.605,
     "cy": 0.5,
@@ -199,7 +206,14 @@
     "black": 0.0,
     "flat": 0.0,
     "text": 0
-   }
+   },
+   "recipes": [
+    {
+     "name": "light",
+     "mode": "day_to_night",
+     "edge": "travelling shadow edge along the Sun's path; never-black fill from Earthshine"
+    }
+   ]
   },
   {
    "id": "s5",
@@ -245,7 +259,14 @@
     "black": 0.001,
     "flat": 0.0,
     "text": 0
-   }
+   },
+   "recipes": [
+    {
+     "name": "light",
+     "mode": "scatter_fill",
+     "fill_from": "plate_own_shadows"
+    }
+   ]
   },
   {
    "id": "s9",
@@ -270,5 +291,7 @@
     "h": 0.92
    }
   }
- ]
+ ],
+ "status": "v2 draft, Dec 9: redo with the new mix; waits for the recipes it names (sections/pipeline.md)",
+ "graphics": {}
 }

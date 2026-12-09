@@ -1,0 +1,324 @@
+{
+ "format": 2,
+ "id": "moon-base-03-ice",
+ "goal": "moon-base",
+ "title": "Moon base: the ice nobody has measured",
+ "status": "v2 draft, Dec 9: waits for the light and graphics recipes (sections/pipeline.md)",
+ "show": {
+  "twenty twenty-seven": "2027"
+ },
+ "sources": {
+  "svs4770-southpole2deg": {
+   "kind": "url",
+   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004770/southpole_2deg_2160p30.mp4",
+   "credit": "NASA's Scientific Visualization Studio",
+   "page": "https://svs.gsfc.nasa.gov/4770/",
+   "describes": "\"Illumination at the South Pole of the Moon for the year 2024, showing an area within 2 degrees of the pole. Available with and without annotations.\"",
+   "note": "the plain version still carries a faint graticule (a circle and cross lines); see space.md, needs from the pipeline"
+  },
+  "svs4770-illum-map": {
+   "kind": "url",
+   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004770/sp_illum_2deg.tif",
+   "credit": "NASA's Scientific Visualization Studio",
+   "page": "https://svs.gsfc.nasa.gov/4770/",
+   "made": true,
+   "use": "data only, never shown: the share of 2024 each pixel of the 2deg view was sunlit (1920x1080, 0 = never lit, 12% of the frame). The light recipe's mask for permanently shadowed ground."
+  },
+  "svs5074-horizon": {
+   "kind": "url",
+   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a005000/a005074/mouton_horizon_2160p30.mp4",
+   "credit": "NASA's Scientific Visualization Studio",
+   "page": "https://svs.gsfc.nasa.gov/5074/",
+   "describes": "\"The camera slowly flies toward Mons Mouton as the lighting changes dramatically to reveal the terrain.\""
+  },
+  "svs5074-flyin": {
+   "kind": "url",
+   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a005000/a005074/mouton_flyin_2160p30.mp4",
+   "credit": "NASA's Scientific Visualization Studio",
+   "page": "https://svs.gsfc.nasa.gov/5074/",
+   "describes": "\"The camera flies in a circular arc while approaching Mons Mouton.\""
+  },
+  "svs5074-nadir-plain": {
+   "kind": "url",
+   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a005000/a005074/mouton_nadir_plain_2160p30.mp4",
+   "credit": "NASA's Scientific Visualization Studio",
+   "page": "https://svs.gsfc.nasa.gov/5074/",
+   "describes": "Mons Mouton seen from straight above (SVS 5074)"
+  },
+  "svs5074-tilt": {
+   "kind": "url",
+   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a005000/a005074/mouton_tilt_2160p30.mp4",
+   "credit": "NASA's Scientific Visualization Studio",
+   "page": "https://svs.gsfc.nasa.gov/5074/",
+   "describes": "Mons Mouton, the camera tilting toward the horizon (SVS 5074)"
+  },
+  "moonbase-update-rovers-oct2026": {
+   "kind": "url",
+   "url": "https://images-assets.nasa.gov/video/Moon_Base_Update-Oct-Lunar_Rovers/Moon_Base_Update-Oct-Lunar_Rovers~orig.mp4",
+   "credit": "NASA",
+   "page": "https://images.nasa.gov/details/Moon_Base_Update-Oct-Lunar_Rovers",
+   "describes": "\"There's a lot of ground to cover when you're building a Moon Base. From robotic rovers exploring the rugged lunar landscape to lunar terrain vehicles carrying Artemis astronauts across the surface, mobility will play a crucial role in establishing an enduring human presence on the Moon.\""
+  }
+ },
+ "graphics": {
+  "epsc-clip": {
+   "kind": "clipping",
+   "quote": "the physical form, abundance, and spatial distribution of lunar volatiles remain poorly constrained.",
+   "cite": "Henderson et al., University of Oxford, EPSC 2026",
+   "source": "https://doi.org/10.5194/epsc2026-1186"
+  },
+  "luwex-clip": {
+   "kind": "clipping",
+   "quote": "A Complete Process Chain Demonstration of Lunar Water Extraction and Purification",
+   "cite": "LUWEX, Kiewiet & Zabel, German Aerospace Center (DLR), 2025",
+   "source": "https://elib.dlr.de/215973/1/Day-01-Kiewiet-SRW25.pdf"
+  },
+  "steps": {
+   "kind": "timeline",
+   "items": [
+    "heat the icy soil",
+    "catch the vapour",
+    "purify the water"
+   ],
+   "source": "Parallax post (LUWEX, Oct 25 2026); https://elib.dlr.de/215973/1/Day-01-Kiewiet-SRW25.pdf"
+  }
+ },
+ "lines": [
+  {
+   "id": "l1",
+   "beat": "hook",
+   "say": "Water ice hides in craters where the Sun never shines.",
+   "claims": [
+    {
+     "text": "Orbiters and LCROSS found water in the Moon's shadowed craters",
+     "source": "Parallax post (setback, Oct 25 2026); https://doi.org/10.5194/epsc2026-1186 (\"Hydration ... widely identified in orbital datasets (e.g., M³, LCROSS, LAMP)\"; permanently shadowed regions below ~120 K \"may preserve water-ice\")"
+    },
+    {
+     "text": "the craters' floors are never sunlit",
+     "source": "NASA SVS 4770: illumination map for 2024, never-lit floors at 0"
+    }
+   ]
+  },
+  {
+   "id": "l2",
+   "beat": "build",
+   "say": "But nobody knows how much is there.",
+   "claims": [
+    {
+     "text": "form, abundance and distribution remain poorly constrained",
+     "source": "https://doi.org/10.5194/epsc2026-1186"
+    }
+   ]
+  },
+  {
+   "id": "l3",
+   "beat": "build",
+   "say": "Without that number, a base can't plan its water mining.",
+   "claims": [
+    {
+     "text": "Without this, planners can't size a base's water mining",
+     "source": "Parallax post (setback, Oct 25 2026)"
+    }
+   ]
+  },
+  {
+   "id": "l4",
+   "beat": "peak",
+   "pause_before": 0.2,
+   "say": "In Europe, a lab pulled clean water from fake icy Moon soil.",
+   "claims": [
+    {
+     "text": "LUWEX heated kilograms of simulated icy soil, captured the vapour and purified it in one process",
+     "source": "https://elib.dlr.de/215973/1/Day-01-Kiewiet-SRW25.pdf; Parallax post (advance, Oct 25 2026)"
+    }
+   ]
+  },
+  {
+   "id": "l5",
+   "beat": "build",
+   "say": "It heated the soil, caught the vapour and purified it.",
+   "claims": [
+    {
+     "text": "as l4",
+     "source": "as l4"
+    }
+   ]
+  },
+  {
+   "id": "l6",
+   "beat": "build",
+   "say": "It's a lab prototype, not yet tried on the Moon.",
+   "claims": [
+    {
+     "text": "a working lab prototype, not yet tested on the Moon",
+     "source": "Parallax post (advance, Oct 25 2026)"
+    }
+   ]
+  },
+  {
+   "id": "l7",
+   "beat": "end",
+   "say": "NASA's ice-hunting rover, VIPER, is planned for twenty twenty-seven.",
+   "claims": [
+    {
+     "text": "VIPER was cancelled in 2024, then revived for a planned 2027 launch",
+     "source": "Parallax post (promise, Oct 25 2026)"
+    }
+   ]
+  }
+ ],
+ "shots": [
+  {
+   "id": "s1",
+   "line": "l1",
+   "source": "svs4770-southpole2deg",
+   "in": 2.0,
+   "out": 40.0,
+   "speed": 2.0,
+   "crop": {
+    "auto": true
+   },
+   "recipes": [
+    {
+     "name": "light",
+     "mode": "scatter_fill",
+     "mask": "svs4770-illum-map",
+     "fill_from": "plate_year_max",
+     "floor": "never pitch black, darkest thing in frame"
+    }
+   ],
+   "job": "This shot shows a year of sunlight sweeping round the pole while the crater floors stay unlit (lifted only by light scattered off their sunlit rims) so the viewer sees where the ice hides."
+  },
+  {
+   "id": "s2",
+   "line": "l2",
+   "source": "svs4770-southpole2deg",
+   "in": 70.0,
+   "out": 100.0,
+   "crop": {
+    "auto": true,
+    "target": "Shackleton, the dark crater at the centre"
+   },
+   "to": {
+    "h": 0.9
+   },
+   "ease": "inout",
+   "recipes": [
+    {
+     "name": "light",
+     "mode": "scatter_fill",
+     "mask": "svs4770-illum-map",
+     "fill_from": "plate_year_max"
+    },
+    {
+     "name": "graphics",
+     "use": "epsc-clip"
+    }
+   ],
+   "job": "This shot pushes slowly into one never-lit crater under the 2026 study's own words so the viewer sees that what is inside is unknown."
+  },
+  {
+   "id": "s3",
+   "line": "l3",
+   "source": "svs5074-horizon",
+   "in": 0.0,
+   "out": 7.0,
+   "crop": {
+    "auto": true
+   },
+   "recipes": [
+    {
+     "name": "light",
+     "mode": "scatter_fill",
+     "fill_from": "plate_own_shadows"
+    }
+   ],
+   "job": "This shot shows the polar terrain coming into light near Mons Mouton so the viewer pictures where a base would mine its water."
+  },
+  {
+   "id": "s4",
+   "line": "l4",
+   "source": "svs5074-flyin",
+   "in": 0.0,
+   "out": 7.0,
+   "crop": {
+    "auto": true
+   },
+   "recipes": [
+    {
+     "name": "light",
+     "mode": "scatter_fill",
+     "fill_from": "plate_own_shadows"
+    },
+    {
+     "name": "graphics",
+     "use": "luwex-clip"
+    }
+   ],
+   "job": "This shot flies toward the polar terrain under the LUWEX result so the viewer pictures the soil the lab copied."
+  },
+  {
+   "id": "s5",
+   "line": "l5",
+   "source": "svs5074-nadir-plain",
+   "in": 0.5,
+   "out": 8.5,
+   "crop": {
+    "auto": true
+   },
+   "recipes": [
+    {
+     "name": "light",
+     "mode": "scatter_fill",
+     "fill_from": "plate_own_shadows"
+    },
+    {
+     "name": "graphics",
+     "use": "steps"
+    }
+   ],
+   "job": "This shot shows the three steps as a thin timeline over the polar ground so the viewer follows how the water was made."
+  },
+  {
+   "id": "s6",
+   "line": "l6",
+   "source": "svs5074-tilt",
+   "in": 0.0,
+   "out": 12.0,
+   "crop": {
+    "auto": true
+   },
+   "recipes": [
+    {
+     "name": "light",
+     "mode": "scatter_fill",
+     "fill_from": "plate_own_shadows"
+    }
+   ],
+   "job": "This shot shows the real polar ground, untouched, so the viewer sees the method has not been tried there."
+  },
+  {
+   "id": "s7",
+   "line": "l7",
+   "source": "moonbase-update-rovers-oct2026",
+   "in": 158.4,
+   "out": 167.4,
+   "crop": {
+    "auto": true
+   },
+   "recipes": [
+    {
+     "name": "light",
+     "mode": "scatter_fill",
+     "fill_from": "plate_own_shadows"
+    }
+   ],
+   "job": "This shot shows NASA's VIPER concept on the polar ground so the viewer ends on the rover that would measure the ice (a concept; the line says planned)."
+  }
+ ],
+ "open": [
+  "VIPER real footage (JSC egress test, GRC tests) is 1080p only, so the end uses the 4K concept in NASA's October 2026 Moon Base update.",
+  "Mouton 'earthview' and 'earthrise' (Earth on the polar horizon) fail the black limit (sky about 45% of a vertical window); not used.",
+  "Crops are auto; in/out points of SVS clips need the scan before the pre-render gates."
+ ]
+}

@@ -132,7 +132,14 @@
     "cx": 0.201,
     "cy": 0.5,
     "h": 0.92
-   }
+   },
+   "recipes": [
+    {
+     "name": "light",
+     "mode": "scatter_fill",
+     "fill_from": "plate_own_shadows"
+    }
+   ]
   },
   {
    "id": "s2",
@@ -145,7 +152,7 @@
     "cy": 0.5,
     "h": 1.0
    },
-   "job": "This shot shows a digging robot throwing up simulant so the viewer pictures the old study's idea.",
+   "job": "This shot shows a digging robot throwing up simulant under the old NASA study's title so the viewer sees the idea is on paper.",
    "to": {
     "cx": 0.647,
     "cy": 0.5,
@@ -155,7 +162,13 @@
     "black": 0.0,
     "flat": 0.0,
     "text": 0
-   }
+   },
+   "recipes": [
+    {
+     "name": "graphics",
+     "use": "study-clip"
+    }
+   ]
   },
   {
    "id": "s3",
@@ -201,7 +214,14 @@
     "black": 0.036,
     "flat": 0.0,
     "text": 0
-   }
+   },
+   "recipes": [
+    {
+     "name": "light",
+     "mode": "scatter_fill",
+     "fill_from": "plate_own_shadows"
+    }
+   ]
   },
   {
    "id": "s5",
@@ -260,7 +280,7 @@
     "cy": 0.5,
     "h": 1.0
    },
-   "job": "This shot shows the excavator driving off with its load so the viewer ends on the machine at work.",
+   "job": "This shot shows NASA's excavator placed on real lunar ground, lit by its Sun, so the viewer pictures robots like these burying a base (the line says could).",
    "to": {
     "cx": 0.605,
     "cy": 0.5,
@@ -270,7 +290,25 @@
     "black": 0.0,
     "flat": 0.0,
     "text": 0
-   }
+   },
+   "recipes": [
+    {
+     "name": "composite",
+     "object": "the IPEx excavator from ipex-excavator-2022",
+     "into": "a sunlit span of svs4619-tour-notitle near the south pole",
+     "lit_to": "the plate's Sun direction and shadow colour",
+     "sample_first": true
+    }
+   ]
   }
- ]
+ ],
+ "status": "v2 draft, Dec 9: redo with the new mix; waits for the recipes it names (sections/pipeline.md)",
+ "graphics": {
+  "study-clip": {
+   "kind": "clipping",
+   "quote": "Conceptual design of a fleet of autonomous regolith throwing devices for radiation shielding of lunar habitats",
+   "cite": "NASA and USRA (undated)",
+   "source": "http://hdl.handle.net/2060/19930008617"
+  }
+ }
 }

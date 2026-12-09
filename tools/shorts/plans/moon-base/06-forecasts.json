@@ -113,7 +113,7 @@
     "cy": 0.5,
     "h": 1.0
    },
-   "job": "This shot shows the Moon filling the frame so the viewer meets the goal first.",
+   "job": "This shot shows the Moon filling the frame under the 1990 study's title so the viewer meets the first promise.",
    "to": {
     "cx": 0.541,
     "cy": 0.5,
@@ -123,7 +123,13 @@
     "black": 0.001,
     "flat": 0.0,
     "text": 0
-   }
+   },
+   "recipes": [
+    {
+     "name": "graphics",
+     "use": "clip-1990"
+    }
+   ]
   },
   {
    "id": "s3",
@@ -146,7 +152,13 @@
     "black": 0.06,
     "flat": 0.017,
     "text": 0
-   }
+   },
+   "recipes": [
+    {
+     "name": "graphics",
+     "use": "clip-2005"
+    }
+   ]
   },
   {
    "id": "s4",
@@ -169,7 +181,13 @@
     "black": 0.0,
     "flat": 0.0,
     "text": 0
-   }
+   },
+   "recipes": [
+    {
+     "name": "graphics",
+     "use": "clip-2013"
+    }
+   ]
   },
   {
    "id": "s5",
@@ -182,7 +200,7 @@
     "cy": 0.5,
     "h": 1.0
    },
-   "job": "This shot shows empty ground so the viewer feels nothing came.",
+   "job": "This shot shows night falling over empty ground so the viewer feels the dates pass with nothing built.",
    "to": {
     "cx": 0.562,
     "cy": 0.5,
@@ -192,7 +210,14 @@
     "black": 0.0,
     "flat": 0.0,
     "text": 0
-   }
+   },
+   "recipes": [
+    {
+     "name": "light",
+     "mode": "day_to_night",
+     "edge": "travelling shadow edge along the Sun's path; never-black fill"
+    }
+   ]
   },
   {
    "id": "s7",
@@ -216,7 +241,14 @@
     "black": 0.003,
     "flat": 0.0,
     "text": 5
-   }
+   },
+   "recipes": [
+    {
+     "name": "light",
+     "mode": "scatter_fill",
+     "fill_from": "plate_own_shadows"
+    }
+   ]
   },
   {
    "id": "s8",
@@ -241,5 +273,26 @@
     "h": 0.92
    }
   }
- ]
+ ],
+ "status": "v2 draft, Dec 9: redo with the new mix; waits for the recipes it names (sections/pipeline.md)",
+ "graphics": {
+  "clip-1990": {
+   "kind": "clipping",
+   "quote": "Single launch lunar habitat derived from an NSTS external tank",
+   "cite": "NASA, 1990",
+   "source": "http://hdl.handle.net/2060/19910004938"
+  },
+  "clip-2005": {
+   "kind": "clipping",
+   "quote": "Space exploration – Surgical insights and future perspectives",
+   "cite": "International Journal of Surgery, 2005",
+   "source": "https://doi.org/10.1016/j.ijsu.2005.10.001"
+  },
+  "clip-2013": {
+   "kind": "clipping",
+   "quote": "Resolve: Regolith and Environment Science and Oxygen and Lunar Volatile Extraction",
+   "cite": "NASA, 2013",
+   "source": "http://hdl.handle.net/2060/20150022136"
+  }
+ }
 }
