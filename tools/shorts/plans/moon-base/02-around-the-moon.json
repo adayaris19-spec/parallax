@@ -53,13 +53,6 @@
    "credit": "NASA",
    "page": "https://images.nasa.gov/details/Moon_Base_Update-Oct-Lunar_Rovers",
    "describes": "\"There's a lot of ground to cover when you're building a Moon Base. From robotic rovers exploring the rugged lunar landscape to lunar terrain vehicles carrying Artemis astronauts across the surface, mobility will play a crucial role in establishing an enduring human presence on the Moon.\""
-  },
-  "svs4655-waxing": {
-   "kind": "url",
-   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004600/a004655/waxing_2160p30.mp4",
-   "credit": "NASA's Scientific Visualization Studio",
-   "page": "https://svs.gsfc.nasa.gov/4655/",
-   "describes": "\"Scene 1. Waxing crescent Moon.\""
   }
  },
  "lines": [
@@ -191,25 +184,19 @@
   {
    "id": "s3b",
    "line": "l3",
-   "source": "svs4655-waxing",
-   "in": 9.0,
-   "out": 15.8,
+   "source": "a2-liftoff-slomo",
+   "in": 6.0,
+   "out": 18.0,
    "crop": {
-    "cx": 0.627,
-    "cy": 0.5,
-    "h": 1.0
+    "auto": true
    },
-   "job": "This shot shows the Moon's surface with no one on it so the viewer feels the cancelled plan.",
+   "job": "This shot shows the next rocket waiting on the pad so the viewer feels the years between the cancelled plan and the launch.",
    "framed": {
     "black": 0.906,
     "flat": 0.633,
     "text": 0
    },
-   "to": {
-    "cx": 0.647,
-    "cy": 0.5,
-    "h": 0.92
-   }
+   "allow_text": "the NASA logo painted on the rocket's boosters (real hardware, not a caption)"
   },
   {
    "id": "s4",
@@ -285,19 +272,12 @@
    "id": "s9",
    "line": "l8",
    "source": "moonbase-update-rovers-oct2026",
-   "in": 9.0,
-   "out": 13.7,
+   "in": 449.6,
+   "out": 456.9,
    "crop": {
-    "cx": 0.372,
-    "cy": 0.5,
-    "h": 1.0
+    "auto": true
    },
-   "job": "This shot shows NASA's concept of a base on the Moon so the viewer sees what 'stay' means (a concept, which the line calls a plan).",
-   "to": {
-    "cx": 0.392,
-    "cy": 0.5,
-    "h": 0.92
-   },
+   "job": "This shot shows a spacecraft concept arriving over the lunar horizon so the viewer sees the next step (a concept, which the line calls a plan).",
    "framed": {
     "black": 0.042,
     "flat": 0.1,
