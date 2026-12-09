@@ -192,19 +192,12 @@
    "id": "s3b",
    "line": "l3",
    "source": "svs4655-waxing",
-   "in": 1.0,
-   "out": 15.5,
+   "in": 9.0,
+   "out": 15.8,
    "crop": {
-    "cx": 0.606,
-    "cy": 0.5,
-    "h": 1.0
+    "auto": true
    },
    "job": "This shot shows the Moon's surface with no one on it so the viewer feels the cancelled plan.",
-   "to": {
-    "cx": 0.626,
-    "cy": 0.5,
-    "h": 0.92
-   },
    "framed": {
     "black": 0.996,
     "flat": 0.917,
