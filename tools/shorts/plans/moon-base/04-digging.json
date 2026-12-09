@@ -84,7 +84,8 @@
      "text": "NASA tests the RASSOR and ISRU Pilot Excavator robots in regolith simulant at Kennedy",
      "source": "NASA image library: 'RASSOR Excavation Testing Timelapse' (2025), 'ISRU Pilot Excavator' (2022)"
     }
-   ]
+   ],
+   "pause_before": 0.3
   },
   {
    "id": "l5",
@@ -117,14 +118,9 @@
    "in": 0.0,
    "out": 11.5,
    "crop": {
-    "cx": 0.6,
-    "h": 1.0
+    "auto": true
    },
-   "job": "This shot shows raw lunar ground near the south pole so the viewer sees the material a base would hide under.",
-   "to": {
-    "cx": 0.64,
-    "h": 0.9
-   }
+   "job": "This shot shows raw lunar ground near the south pole so the viewer sees the material a base would hide under."
   },
   {
    "id": "s2",
@@ -133,14 +129,9 @@
    "in": 45.4,
    "out": 52.9,
    "crop": {
-    "cx": 0.55,
-    "h": 1.0
+    "auto": true
    },
-   "job": "This shot shows a digging robot throwing up simulant so the viewer pictures the old study's idea.",
-   "to": {
-    "cx": 0.58,
-    "h": 0.92
-   }
+   "job": "This shot shows a digging robot throwing up simulant so the viewer pictures the old study's idea."
   },
   {
    "id": "s3",
@@ -149,14 +140,9 @@
    "in": 100.7,
    "out": 109.8,
    "crop": {
-    "cx": 0.5,
-    "h": 1.0
+    "auto": true
    },
-   "job": "This shot shows the robots churning a test bin so the viewer sees soil being moved.",
-   "to": {
-    "cx": 0.53,
-    "h": 0.92
-   }
+   "job": "This shot shows the robots churning a test bin so the viewer sees soil being moved."
   },
   {
    "id": "s4",
@@ -165,14 +151,9 @@
    "in": 9.0,
    "out": 19.5,
    "crop": {
-    "cx": 0.68,
-    "h": 1.0
+    "auto": true
    },
-   "job": "This shot shows untouched lunar ground from above so the viewer sees nothing has been dug there.",
-   "to": {
-    "cx": 0.7,
-    "h": 0.9
-   }
+   "job": "This shot shows untouched lunar ground from above so the viewer sees nothing has been dug there."
   },
   {
    "id": "s5",
@@ -181,14 +162,9 @@
    "in": 35.5,
    "out": 43.0,
    "crop": {
-    "cx": 0.45,
-    "h": 1.0
+    "auto": true
    },
-   "job": "This shot shows NASA's excavator robot digging close up so the viewer sees the test is real.",
-   "to": {
-    "cx": 0.5,
-    "h": 0.9
-   }
+   "job": "This shot shows NASA's excavator robot digging close up so the viewer sees the test is real."
   },
   {
    "id": "s6",
@@ -197,14 +173,9 @@
    "in": 72.0,
    "out": 83.3,
    "crop": {
-    "cx": 0.45,
-    "h": 1.0
+    "auto": true
    },
-   "job": "This shot shows a digging drum carrying soil so the viewer sees how the machines work.",
-   "to": {
-    "cx": 0.5,
-    "h": 0.92
-   }
+   "job": "This shot shows a digging drum carrying soil so the viewer sees how the machines work."
   },
   {
    "id": "s7",
@@ -213,14 +184,9 @@
    "in": 54.0,
    "out": 64.0,
    "crop": {
-    "cx": 0.5,
-    "h": 1.0
+    "auto": true
    },
-   "job": "This shot shows the excavator driving off with its load so the viewer ends on the machine at work.",
-   "to": {
-    "cx": 0.53,
-    "h": 0.92
-   }
+   "job": "This shot shows the excavator driving off with its load so the viewer ends on the machine at work."
   }
  ]
 }

@@ -51,13 +51,18 @@ def frame_stats(rgb):
 
 
 _ocr = None
-def text_in(rgb):
+def text_boxes(rgb):
+    """text found in a frame: (text, score, x_min, x_max)"""
     global _ocr
     if _ocr is None:
         from rapidocr_onnxruntime import RapidOCR
         _ocr = RapidOCR()
     res, _ = _ocr(cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
-    return [(r[1], round(float(r[2]), 2)) for r in (res or []) if float(r[2]) >= G["ocr_score"] and sum(c.isalnum() for c in r[1]) >= 2]
+    return [(r[1], round(float(r[2]), 2), min(p[0] for p in r[0]), max(p[0] for p in r[0])) for r in (res or []) if float(r[2]) >= G["ocr_score"] and sum(c.isalnum() for c in r[1]) >= 2]
+
+
+def text_in(rgb):
+    return [(t, sc) for t, sc, _, _ in text_boxes(rgb)]
 
 
 def span_scan(path, t0, dur):

@@ -69,7 +69,7 @@
   {
    "id": "l3",
    "beat": "build",
-   "say": "Without that, planners can't size a base's water mining.",
+   "say": "Without it, planners can't size water mining for a base.",
    "claims": [
     {
      "text": "Without this, planners can't size a base's water mining",
@@ -113,7 +113,7 @@
   {
    "id": "l7",
    "beat": "end",
-   "say": "NASA's ice-hunting rover, VIPER, is planned for twenty twenty-seven.",
+   "say": "VIPER, NASA's ice-hunting rover, is planned for twenty twenty-seven.",
    "claims": [
     {
      "text": "VIPER was cancelled in 2024, then revived for a planned 2027 launch",
@@ -130,14 +130,9 @@
    "in": 0.5,
    "out": 6.0,
    "crop": {
-    "cx": 0.42,
-    "h": 1.0
+    "auto": true
    },
-   "job": "This shot shows the south pole's craters in shadow from real elevation data so the viewer sees where the ice hides.",
-   "to": {
-    "cx": 0.46,
-    "h": 0.9
-   }
+   "job": "This shot shows the south pole's craters in shadow from real elevation data so the viewer sees where the ice hides."
   },
   {
    "id": "s2",
@@ -146,14 +141,9 @@
    "in": 144.6,
    "out": 150.2,
    "crop": {
-    "cx": 0.55,
-    "h": 1.0
+    "auto": true
    },
-   "job": "This shot shows NASA's ice rover concept at the pole so the viewer sees that finding out still needs a machine there.",
-   "to": {
-    "cx": 0.58,
-    "h": 0.93
-   }
+   "job": "This shot shows NASA's ice rover concept at the pole so the viewer sees that finding out still needs a machine there."
   },
   {
    "id": "s3",
@@ -162,14 +152,9 @@
    "in": 150.5,
    "out": 158.2,
    "crop": {
-    "cx": 0.5,
-    "h": 1.0
+    "auto": true
    },
-   "job": "This shot shows the rover on the surface so the viewer connects water to a working base.",
-   "to": {
-    "cx": 0.54,
-    "h": 0.92
-   }
+   "job": "This shot shows the rover on the surface so the viewer connects water to a working base."
   },
   {
    "id": "s4",
@@ -178,14 +163,9 @@
    "in": 0.0,
    "out": 7.0,
    "crop": {
-    "cx": 0.55,
-    "h": 1.0
+    "auto": true
    },
-   "job": "This shot shows the polar terrain the ice comes from so the viewer pictures the soil the lab copied.",
-   "to": {
-    "cx": 0.58,
-    "h": 0.9
-   }
+   "job": "This shot shows the polar terrain the ice comes from so the viewer pictures the soil the lab copied."
   },
   {
    "id": "s5",
@@ -194,14 +174,9 @@
    "in": 124.0,
    "out": 131.0,
    "crop": {
-    "cx": 0.4,
-    "h": 1.0
+    "auto": true
    },
-   "job": "This shot shows light moving over the pole's craters so the viewer feels the process take time.",
-   "to": {
-    "cx": 0.44,
-    "h": 0.91
-   }
+   "job": "This shot shows light moving over the pole's craters so the viewer feels the process take time."
   },
   {
    "id": "s6",
@@ -210,14 +185,9 @@
    "in": 0.0,
    "out": 7.0,
    "crop": {
-    "cx": 0.5,
-    "h": 1.0
+    "auto": true
    },
-   "job": "This shot shows the real Moon so the viewer sees it has not been tried there.",
-   "to": {
-    "cx": 0.54,
-    "h": 0.92
-   }
+   "job": "This shot shows the real Moon so the viewer sees it has not been tried there."
   },
   {
    "id": "s7",
@@ -226,14 +196,20 @@
    "in": 158.4,
    "out": 162.4,
    "crop": {
-    "cx": 0.5,
-    "h": 1.0
+    "auto": true
    },
-   "job": "This shot shows NASA's VIPER concept so the viewer sees what is next.",
-   "to": {
-    "cx": 0.55,
-    "h": 0.92
-   }
+   "job": "This shot shows NASA's VIPER concept so the viewer sees what is next."
+  },
+  {
+   "id": "s8",
+   "line": "l7",
+   "source": "moonbase-update-rovers-oct2026",
+   "in": 162.6,
+   "out": 167.4,
+   "crop": {
+    "auto": true
+   },
+   "job": "This shot shows the VIPER concept at work so the viewer ends on what comes next."
   }
  ]
 }

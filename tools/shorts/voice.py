@@ -32,8 +32,12 @@ def norm_tokens(text):
     return [t for t in (re.sub(r"[^a-z0-9']", "", w).strip("'") for w in text.split()) if t]
 
 
+ROMAN = {"ii": "two", "iii": "three", "iv": "four"}
+
+
 def same(a, b):
-    if a == b: return True
+    a, b = ROMAN.get(a, a).replace("'", ""), ROMAN.get(b, b).replace("'", "")
+    if a == b or (a.endswith("s") and a[:-1] == b) or (b.endswith("s") and b[:-1] == a): return True      # a possessive the recogniser drops ("moon's" / "moon")
     if len(a) > 3 and len(b) > 3 and difflib.SequenceMatcher(None, a, b).ratio() >= 0.85: return True   # metres / meters
     return {a, b} in ({"ok", "okay"},)
 
