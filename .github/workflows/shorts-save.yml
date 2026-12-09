@@ -1,0 +1,64 @@
+# Saves short videos the owner has approved (docs/shorts/HANDBOOK.md section 8): copies each MP4 from its render run's
+# artifact to R2 as renders/short-<goal>-<nn>-<slug>.mp4, with a poster frame, through the reels function's upload route.
+# Start it by listing approved videos in tools/shorts/save.json on claude/shorts-pipeline:
+#   {"videos": [{"run": 48204787157, "id": "moon-base-03-ice", "name": "short-moon-base-03-ice", "approved": "2026-12-10 09:15 UTC+1"}]}
+# Needs the repository secret RENDER_TOKEN (the reels function's RENDER_TOKEN); without it the job stops and says so.
+# Nothing goes live in the Watch tab: that is a separate go-ahead from the owner.
+name: Shorts save
+on:
+  push:
+    branches: [claude/shorts-pipeline]
+    paths: ["tools/shorts/save.json"]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: shorts-save
+  cancel-in-progress: false
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HAS_TOKEN: ${{ secrets.RENDER_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Token
+        if: env.HAS_TOKEN != 'true'
+        run: |
+          echo "RENDER_TOKEN is not set: the owner adds it in GitHub (Settings, Secrets and variables, Actions). Nothing saved."
+          exit 1
+      - name: Save
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RENDER_TOKEN: ${{ secrets.RENDER_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          FN=https://zfmjjazkmolvywvayjzj.supabase.co/functions/v1/reels
+          ANON=$(grep -o "const SUPA_KEY = '[^']*'" index.html | cut -d"'" -f2)
+          python3 - <<'PY' > "$RUNNER_TEMP/list.tsv"
+          import json, re
+          for v in json.load(open("tools/shorts/save.json"))["videos"]:
+              assert re.fullmatch(r"[0-9]{5,15}", str(v["run"])), v
+              assert re.fullmatch(r"[a-z0-9-]{3,60}", v["id"]), v
+              assert re.fullmatch(r"short-[a-z0-9-]{3,70}", v["name"]), v
+              assert v.get("approved"), f"{v['id']}: no approval time; only videos the owner approved are saved"
+              print(v["run"], v["id"], v["name"], sep="\t")
+          PY
+          while IFS=$'\t' read -r RUN ID NAME; do
+            D="$RUNNER_TEMP/$ID"; mkdir -p "$D"
+            AID=$(gh api "repos/$REPO/actions/runs/$RUN/artifacts?per_page=100" --jq ".artifacts[] | select(.name==\"video-$ID\" and .expired==false) | .id" | head -1)
+            [ -n "$AID" ] || { echo "::error::run $RUN has no unexpired artifact video-$ID"; exit 1; }
+            gh api "repos/$REPO/actions/artifacts/$AID/zip" > "$D/a.zip" && unzip -q -o "$D/a.zip" -d "$D"
+            MP4=$(ls "$D"/*.mp4 | head -1); SIZE=$(stat -c %s "$MP4")
+            [ "$SIZE" -le 40000000 ] || { echo "::error::$ID is $SIZE bytes; the upload route takes at most 40 MB"; exit 1; }
+            ffmpeg -v error -y -ss 0.5 -i "$MP4" -frames:v 1 -vf scale=540:-2 -q:v 3 "$D/poster.jpg"
+            for F in "$MP4:$NAME.mp4" "$D/poster.jpg:$NAME.jpg"; do
+              SRC=${F%%:*}; DST=${F##*:}
+              OUT=$(curl -s -X POST "$FN?upload=renders/$DST" -H "Authorization: Bearer $ANON" -H "x-parallax-admin: $RENDER_TOKEN" \
+                    -H "content-type: application/octet-stream" --data-binary "@$SRC")
+              echo "$OUT" | grep -q '"url"' || { echo "::error::upload of $DST failed: $OUT"; exit 1; }
+              echo "| $ID | renders/$DST | $(echo "$OUT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["url"])') |" >> "$GITHUB_STEP_SUMMARY"
+            done
+          done < "$RUNNER_TEMP/list.tsv"

@@ -34,13 +34,14 @@ A section chat may write a new recipe file itself when nothing here fits. It add
 ## Workflows
 
 - **Render:** `shorts-render.yml`, one video per job, up to 20 at once, free.
-- **Save:** to build. When the owner approves a video, it copies the MP4 from its render run to R2 through the reels function's upload route (`POST ?upload=renders/<name>.mp4`, header `x-parallax-admin` with the `RENDER_TOKEN` repository secret).
-  - Names have no subfolders: `renders/short-<goal>-<nn>-<slug>.mp4`.
-  - The route refuses files over 40 MB.
-  - Render artifacts expire after 14 days, so a video is saved soon after approval.
-  - If `RENDER_TOKEN` is not set, the owner adds it in GitHub (Settings → Secrets → Actions). Never ask for its value.
+- **Save:** `shorts-save.yml`, **ready** (not yet run: needs a first approved video). After the owner says a video is good, its chat adds it to `tools/shorts/save.json` and pushes:
+  `{"videos": [{"run": <render run id>, "id": "<plan id>", "name": "short-<goal>-<nn>-<slug>", "approved": "<date, time UTC+1>"}]}`
+  - The job takes the `video-<id>` artifact from that run, checks it is at most 40 MB, makes a poster frame, and uploads both to R2 (`renders/<name>.mp4`, `renders/<name>.jpg`) through the reels function's upload route with the `RENDER_TOKEN` repository secret. The run's summary lists the R2 addresses.
+  - Without `RENDER_TOKEN` it stops and says so; the owner adds the secret in GitHub. Never ask for its value.
+  - Render artifacts expire after 14 days, so save soon after approval. Nothing goes live in the Watch tab from here.
 
 ## Changes made (newest first)
 
+- Dec 9, evening: save workflow (`shorts-save.yml`, `tools/shorts/save.json`).
 - Dec 9, evening: recipe layer (`tools/shorts/recipes/`), light (fixed-camera plates), reefheat, graphics, recipe gates; pregate measures after recipes; `h5py` added for NOAA's netCDF files.
 
