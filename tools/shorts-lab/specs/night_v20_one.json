@@ -2572,15 +2572,16 @@
   "sharpen_near": [50.0, 80.0, 2.0],
   "halation": 0.22,
   "vignette": 0.12,
-  "grain": 1.1,
-  "black_floor": 15.0,
+  "grain": 1.4,
+  "black_floor": 11.0,
   "halo_floor": 0.8,
   "edge_floor": [
    150,
    2,
    0.14
   ],
-  "edge_floor_soft": 0.8
+  "edge_floor_soft": 0.8,
+  "toe": [9.0, 2.5]
  },
  "edge_fingers": {
   "sun_ground": [
@@ -2628,6 +2629,7 @@
    1.8,
    1.875
   ],
+  "shade_night": [1.729, 1.798, 2.074],
   "defocus": [
    [
     19.0,
@@ -3555,8 +3557,8 @@
   "level_robust": 0.8
  },
  "sun_spikes": [
-  70.0,
-  90.0
+  60.0,
+  65.0
  ],
  "sun_spikes_out": "glow",
  "drawn_shadow_scale": 1.0,
@@ -4459,13 +4461,15 @@
   "aspect_blend": 30.0,
   "own_dark_tint": 60.0,
   "objects_own": 1.0,
-  "earth_shadow_out": true
+  "earth_shadow_out": true,
+  "face_relief": 0.7
  },
  "sky_floor": [
-  30.0,
-  25.5,
-  20.0
+  29.0,
+  23.5,
+  22.0
  ],
+ "sky_glare_add": [0.3, 0.25, 0.6],
  "disc_sky_pad": -1.0,
  "sky_diffuse": 0.35,
  "sky_floor_night": 0.8,

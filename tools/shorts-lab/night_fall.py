@@ -1411,6 +1411,11 @@ def frame(j):
                 kt_ = kt_ * (1 - ws_) + np.clip(lf_ / np.maximum(ln_, 1e-3), 0, 1)[..., None] ** float(tk_[0]) * ws_      # the glow was exactly neutral out to 120 px from the Sun and its tint turned to the sky's within 50 px (22.5 s). Elsewhere (the Earth, the stars) as before
             if spec.get("sky_floor_offset"): cu_ = ln_[..., None] + (sfl_ - lf_[..., None]) * kt_ + (res / np.maximum(lr_, 1e-3)[..., None] - 1.0) * ln_[..., None] * a_      # "sky_floor_offset": the floor's tint is light of its own, so it keeps its own strength and fades out where the glow takes over.
             else: cu_ = cu_ * ln_[..., None]                                 # (scaled with the glow's brightness, where the glow was 1.2 to 2 times the floor, it made a ring half again as blue as the night sky round the Sun)
+            if spec.get("sky_glare_add"):                                   # "sky_glare_add" [share, colour kept, night share]: the floor is the lens's veiling glare, light added over the sky, not a level the sky is raised to.
+                ga_ = spec["sky_glare_add"]; kc_ = float(ga_[1]); gn9_ = float(ga_[2]) if len(ga_) > 2 else 1.0      # Raised to a floor, everything in the sky dimmer than it (the Milky Way's lanes, faint stars) was one flat colour; added, it keeps its own shape.
+                g9_ = sfl_ * float(ga_[0]) * (gn9_ + (1.0 - gn9_) * float(np.clip(PLAINLIT[0], 0, 1))); tl9_ = lr_ + g9_.mean(2)      # The glare is the share of the floor, less at night (with no sunlit ground in view there is less light to spread)
+                cd9_ = (sfl_ / np.maximum(lf_, 1.0)[..., None] * (1.0 - kc_) + res / np.maximum(lr_, 1e-3)[..., None] * kc_) * tl9_[..., None]      # dim sky: its own brightness and the glare, in the floor's colour with a part of its own
+                cu_ = cd9_ * (1 - a_) + (res + g9_) * a_                    # stars, the Sun's glow and the Earth keep their own colour, with the glare over them
             res = res + (cu_ - res) * skyw[..., None]
             if spec.get("crest_floor") and SKYL is not None and PLAINLIT[0] < 0.1:      # "crest_floor" [depth, share, face band, sigma]: at night (the plain out of the Sun) the strip under the crest, down to depth px, is lifted (multiplied: its texture stays) to at least share of the face's level just under it.
                 cf_ = spec["crest_floor"]; dpt_ = float(cf_[0]); sgf_ = float(cf_[3]); dy3_ = yy - (np.interp(xx[0] - dxr, SKYL[:, 0], SKYL[:, 1]) + dyr)[None]      # NASA's face is darker in a band up to about 27 px tall right under the crest (about 16 against the face's 24 at 10 to 13 s), too tall for the seam's closing below
@@ -1535,7 +1540,9 @@ def frame(j):
         ax, gx, ay, gy = ax - c0, gx - c0, ay - y0r, gy - y0r; R = l.get("reach", 90.0) * s; col = np.array(l.get("color", [1.0, 0.86, 0.66]), np.float32)[::-1]
         x_a, x_b, y_a, y_b = int(max(gx - 3.2 * R, 0)), int(min(gx + 3.2 * R, cw)), int(max(gy - 1.6 * R, 0)), int(min(gy + 1.6 * R, Hh))
         if x_b > x_a and y_b > y_a and R > 0:
-            g = np.exp(-(((lx[y_a:y_b, x_a:x_b] - gx) / R) ** 2 + ((ly_[y_a:y_b, x_a:x_b] - gy) / (l.get("tall", 0.34) * R)) ** 2) * 1.6); (pooly if l.get("keep_shadows") else pool)[y_a:y_b, x_a:x_b] += (0.55 * v * l.get("gain", 1.0) * g)[..., None] * col
+            q9_ = ((lx[y_a:y_b, x_a:x_b] - gx) / R) ** 2 + ((ly_[y_a:y_b, x_a:x_b] - gy) / (l.get("tall", 0.34) * R)) ** 2; g = np.exp(-q9_ * 1.6)
+            if spec.get("lamp_falloff"): lf9_ = spec["lamp_falloff"]; g = g * (1.0 - 0.3 * float(lf9_[0])) + float(lf9_[0]) * (1.0 + q9_ / float(lf9_[1]) ** 2) ** -1.5      # "lamp_falloff" [share, height]: light from a point at that height (in reaches) falls off with the cube of the slant distance: a bright spot under the lamp. A pool drawn as a soft ellipse alone read flat
+            (pooly if l.get("keep_shadows") else pool)[y_a:y_b, x_a:x_b] += (0.55 * v * l.get("gain", 1.0) * g)[..., None] * col
         rr = l.get("glow", 34.0) * s; x_a, x_b, y_a, y_b = int(max(ax - 3 * rr, 0)), int(min(ax + 3 * rr, cw)), int(max(ay - 3 * rr, 0)), int(min(ay + 3 * rr, Hh))
         if x_b > x_a and y_b > y_a:
             d2 = (lx[y_a:y_b, x_a:x_b] - ax) ** 2 + (ly_[y_a:y_b, x_a:x_b] - ay) ** 2; pool[y_a:y_b, x_a:x_b] += (0.38 * v * l.get("gain", 1.0) * np.exp(-d2 / (rr * rr)))[..., None] * col
@@ -1717,6 +1724,10 @@ def shade_tex():
             lo_ = aspects[k_ - 1] if k_ > 0 else -1.0; hi_ = aspects[k_ + 1] if k_ + 1 < len(aspects) else 2.0
             wgt_ = np.where(asp_r <= aspects[k_], np.clip((asp_r - lo_) / max(aspects[k_] - lo_, 1e-6), 0, 1), np.clip((hi_ - asp_r) / max(hi_ - aspects[k_], 1e-6), 0, 1)) if 0 < k_ < len(aspects) - 1 else (np.clip((aspects[1] - asp_r) / (aspects[1] - aspects[0]), 0, 1) if k_ == 0 else np.clip((asp_r - aspects[-2]) / (aspects[-1] - aspects[-2]), 0, 1))
             far_ += bands[k_] * wgt_[:, None]
+        if sf.get("face_relief"):                                           # "face_relief" (share): on the ridge's face the texture is relief, the fractal taken as a surface lit from the plain below it (facets turned down catch the light; the surface a little smoothed first, so the relief has the size of bumps, not ripples),
+            fh_ = far_; hb9_ = cv2.GaussianBlur(fh_, (0, 0), 1.5); rl9_ = 0.8 * cv2.Sobel(hb9_, cv2.CV_32F, 0, 1, ksize=3) - 0.3 * cv2.Sobel(hb9_, cv2.CV_32F, 1, 0, ksize=3); rl9_ *= fh_.std() / (rl9_.std() + 1e-6)      # as the rock by the camera has it. As soft noise alone the face read as smeared cloud
+            fw9_ = float(sf["face_relief"]) * (1.0 - np.clip((rows_ - (yh_ + 20.0 - float(sf.get("aspect_blend", 1.0)))) / (2.0 * float(sf.get("aspect_blend", 1.0))), 0, 1))[:, None]      # (on the face only: below it the plain's grain is as before)
+            far_ = (fh_ * (1.0 - fw9_) + (0.6 * rl9_ + 0.4 * fh_) / math.sqrt(0.52) * fw9_).astype(np.float32)      # (the two are near unrelated: mixed 0.6 to 0.4 at the same strength as the grain)
         TEXF[0] = far_; TEXF[1] = fbm(sf.get("near_octaves", [[1.5, 0.3], [4.0, 0.6], [10.0, 0.9], [25.0, 1.0], [60.0, 0.6]]), [1.0])[0]
         if sf.get("rock_relief"):                                           # the rock by the camera: not cloudy noise but relief, a fractal surface lit from above (facets turned up catch what light there is, those turned down are darker), with a fine grain of its own
             hn_ = fbm(sf.get("rock_octaves", [[2.0, 0.12], [5.0, 0.35], [12.0, 1.0], [30.0, 2.0], [70.0, 3.0]]), [1.0])[0]
@@ -2226,6 +2237,7 @@ def stand_behind(fr, t, xw, yw, i):
                 sk9_ = np.where(zi9_ & (znc_ > 0.5) & (luc_ > md9_), md9_ / np.maximum(luc_, 1.0), 1.0).astype(np.float32); sub = sub * sk9_[..., None]; luc_ = luc_ * sk9_      # the patch test, which reads it blurred
         fc_ = 1.0 - (1.0 - np.clip(float(hc_.get("ratio", 1.2)) * bsc_ / np.maximum(cv2.GaussianBlur(luc_, (0, 0), 3.0), 1.0), 0, 1)) * znc_; sub = sub * fc_[..., None]      # (its fine texture kept)
     lit_ = np.array(ov.get("shade", [1.0, 1.0, 1.0]), np.float32)[::-1][None, None]
+    if ov.get("shade_night"): lit_ = lit_ + (np.array(ov["shade_night"], np.float32)[::-1][None, None] - lit_) * (1.0 - float(np.clip(PLAINLIT[0], 0, 1)))      # "shade_night" (RGB): with the plain in shadow, his side turned to us is lit by the shaded plain and the Earth, whose light is the blue the plain shows; a grey suit there read as lit by another light
     if os.environ.get("DEBUG_LS"): print("astronaut t %.2f: lit plain %.2f, Sun shown %.2f" % (t, PLAINLIT[0], SUNVIS[0]), flush=True)
     if ov.get("fill_floor") is not None: lit_ = lit_ * (ov["fill_floor"] + (1.0 - ov["fill_floor"]) * PLAINLIT[0])
     if ov.get("relight"):                                                   # his own shot was lit from his left; here the Sun is behind him to the right, so the faces turned left are the darkest, not the brightest: a ramp across him takes that light back
@@ -2409,6 +2421,8 @@ def finish(fr, rng_):
     if isinstance(SUNGLW[0], np.ndarray):                                # "glow_neutral" [px, from level] (sky_clean): the glow round the disc, out to that many px past its edge and where it is brighter than "from", as neutral
         gl9_ = float(spec["sky_clean"]["glow_neutral"][1]); mx_ = fr.max(2); wg_ = SUNGLW[0] * np.clip((mx_ - gl9_) / 30.0, 0, 1); fr = fr + (fr.mean(2, keepdims=True) - fr) * wg_[..., None]      # as the lens spreads white sunlight: the film's red glow
         # and the encode's blue lift round 200 left it pink, red 3 to 5 over blue 27 to 31 px out (22 s), green lowest 31 to 40 px out (0 s)      # the fall-off toward the corners and the red glow left it 241, 243, 253 at the first sunset (the Sun near the top) and near white at the second
+    if fp.get("toe"):                                                       # "toe" [level, softness]: under this level the grain's dark tail is eased in, as a sensor's black is, so it never reaches pitch black: a pixel
+        t0_, ts_ = float(fp["toe"][0]), float(fp["toe"][1]); fr = np.where(fr < t0_, t0_ - ts_ * (1.0 - np.exp(-np.maximum(t0_ - fr, 0.0) / ts_)), fr)      # goes at most "softness" under the level. With it the black floor can sit lower and the darks keep their grain
     return np.clip(np.round(fr), 0, 255).astype(np.uint8)      # (rounded: cut down to whole levels, every pixel lost half a level on average)
 total = spec.get("frames", n - START); ON = [[] for _ in L]; OWd = OW if PATH else W
 PART = [int(v) for v in os.environ["PART"].split(",")] if os.environ.get("PART") else [0, total]      # PART=a,b renders output frames a to b-1 only, so a long take can be made by several runs side by side and joined
