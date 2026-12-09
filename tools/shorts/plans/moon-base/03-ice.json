@@ -130,9 +130,21 @@
    "in": 0.5,
    "out": 6.0,
    "crop": {
-    "auto": true
+    "cx": 0.201,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows the south pole's craters in shadow from real elevation data so the viewer sees where the ice hides."
+   "job": "This shot shows the south pole's craters in shadow from real elevation data so the viewer sees where the ice hides.",
+   "to": {
+    "cx": 0.221,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.373,
+    "flat": 0.033,
+    "text": 0
+   }
   },
   {
    "id": "s2",
@@ -141,9 +153,21 @@
    "in": 144.6,
    "out": 150.2,
    "crop": {
-    "auto": true
+    "cx": 0.521,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows NASA's ice rover concept at the pole so the viewer sees that finding out still needs a machine there."
+   "job": "This shot shows NASA's ice rover concept at the pole so the viewer sees that finding out still needs a machine there.",
+   "to": {
+    "cx": 0.541,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.0,
+    "flat": 0.0,
+    "text": 0
+   }
   },
   {
    "id": "s3",
@@ -152,9 +176,21 @@
    "in": 150.5,
    "out": 158.2,
    "crop": {
-    "auto": true
+    "cx": 0.585,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows the rover on the surface so the viewer connects water to a working base."
+   "job": "This shot shows the rover on the surface so the viewer connects water to a working base.",
+   "to": {
+    "cx": 0.605,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.263,
+    "flat": 0.15,
+    "text": 0
+   }
   },
   {
    "id": "s4",
@@ -163,9 +199,21 @@
    "in": 0.0,
    "out": 7.0,
    "crop": {
-    "auto": true
+    "cx": 0.585,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows the polar terrain the ice comes from so the viewer pictures the soil the lab copied."
+   "job": "This shot shows the polar terrain the ice comes from so the viewer pictures the soil the lab copied.",
+   "to": {
+    "cx": 0.605,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.25,
+    "flat": 0.017,
+    "text": 0
+   }
   },
   {
    "id": "s5",
@@ -174,9 +222,21 @@
    "in": 124.0,
    "out": 131.0,
    "crop": {
-    "auto": true
+    "cx": 0.585,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows light moving over the pole's craters so the viewer feels the process take time."
+   "job": "This shot shows light moving over the pole's craters so the viewer feels the process take time.",
+   "to": {
+    "cx": 0.605,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.533,
+    "flat": 0.1,
+    "text": 0
+   }
   },
   {
    "id": "s6",
@@ -185,9 +245,21 @@
    "in": 0.0,
    "out": 7.0,
    "crop": {
-    "auto": true
+    "cx": 0.244,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows the real Moon so the viewer sees it has not been tried there."
+   "job": "This shot shows the real Moon so the viewer sees it has not been tried there.",
+   "to": {
+    "cx": 0.264,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.693,
+    "flat": 0.35,
+    "text": 0
+   }
   },
   {
    "id": "s7",
@@ -196,9 +268,21 @@
    "in": 158.4,
    "out": 162.4,
    "crop": {
-    "auto": true
+    "cx": 0.607,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows NASA's VIPER concept so the viewer sees what is next."
+   "job": "This shot shows NASA's VIPER concept so the viewer sees what is next.",
+   "to": {
+    "cx": 0.627,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.568,
+    "flat": 0.3,
+    "text": 0
+   }
   },
   {
    "id": "s8",
@@ -207,9 +291,21 @@
    "in": 162.6,
    "out": 167.4,
    "crop": {
-    "auto": true
+    "cx": 0.35,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows the VIPER concept at work so the viewer ends on what comes next."
+   "job": "This shot shows the VIPER concept at work so the viewer ends on what comes next.",
+   "to": {
+    "cx": 0.37,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.547,
+    "flat": 0.4,
+    "text": 0
+   }
   }
  ]
 }
