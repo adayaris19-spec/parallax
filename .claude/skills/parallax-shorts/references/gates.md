@@ -16,7 +16,7 @@ Limits live in `tools/shorts/template.json` (`timing`, `words`, `gates`). Change
 | Window inside the frame | — | fail | Move `cx`/`cy` |
 | Source span | `in` + length × speed ≤ `out` and the file's end | fail | Earlier `in`, or less narration on that line |
 | Cut inside the span | frame-to-frame jump > 28 levels and 4× the median | fail | Put `in`/`out` between the source's cuts (`scan.py` lists them) |
-| Look change inside the span | colour match < 0.35, or saturation change > 40 | fail | A dissolve or overlay in the source: choose another span |
+| Picture change inside the span | structure match < 0.45 between samples 0.5 s apart (low-res, blurred, normalised) | fail | A dissolve, cut or overlay in the source: choose another span |
 | Brightness swing (fade) | max/min > 1.8 | warn | Usually a fade in the source |
 | Text or logo | OCR score ≥ 0.6, every 1 s and at in/mid/out | fail | Another span or crop; `allow_text` only for real lettering in the scene |
 | Black pixels (< 6/255) | > 15% fail, > 2% warn | | Space sky is the usual warning; keep it under 15% |
@@ -41,7 +41,12 @@ Limits live in `tools/shorts/template.json` (`timing`, `words`, `gates`). Change
 
 The contact sheet shows each shot's middle frame, brightness, black and flat share, momentary loudness, and the subtitles on a timeline, with every fail and warning.
 
+## Owner decisions
+
+`"accept": {"<gate word>": "reason"}` on a shot turns that gate's fails for that shot into "OWNER DECISION NEEDED" warnings on both sheets. Only for limits marked draft in `RULES.md`, never for settled rules, and always named in the hand-over.
+
 ## Known limits of the gates
 
 - OCR finds text and lettered logos; a logo with no letters is not found. The footage sheet look covers it.
+- An inset picture that fades in slowly over a zoom (NASA compilations do this) can pass the structure gate.
 - The gates cannot judge whether a picture shows what its line says, or whether a claim is true. That is the writer's job and the one look at the footage sheet.

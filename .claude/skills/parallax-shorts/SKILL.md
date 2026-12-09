@@ -19,8 +19,8 @@ Read before starting: `CLAUDE.md` (standing rules), `docs/shorts/SCALE_PLAN.md` 
 2. **Write the goal's 6 scripts together**, so no two share a story, an angle or a clip. Each claim traces to a fact or a cited source; qualifiers stay. Shape: hook → build → peak → end (see `references/rules.md`).
 3. **Write the plans** (`tools/shorts/plans/<goal>/<nn>-<slug>.json`): lines with their claims and sources, shots with exact source, in and out points, window and move, and a one-sentence job each. No shot serves two lines; no clip appears in two plans; nothing the owner has already seen (`plans/<goal>/seen.json`).
 4. **Pre-render gates, locally, before any render:**
-   `python tools/shorts/run.py PLAN OUT --footage FOOTAGE --pre-only`
-   It speaks the lines, checks every word comes back from a speech recogniser, lays out the timing, fetches the originals, and runs the footage gates. Read `OUT/pregate.json`; look once at `OUT/footage_sheet.png` only to confirm each picture shows what its line says. Fix the plan until it passes. A FAIL never goes to render.
+   `python tools/shorts/voice.py PLAN OUT && python tools/shorts/fetch.py PLAN FOOTAGE && python tools/shorts/autoframe.py PLAN FOOTAGE OUT && python tools/shorts/pregate.py PLAN OUT FOOTAGE`
+   (or `run.py PLAN OUT --footage FOOTAGE --pre-only` once windows are set). It speaks the lines, checks every word comes back from a speech recogniser, lays out the timing, fetches the originals, and runs the footage gates. Read `OUT/pregate.json`; look once at `OUT/footage_sheet.png` only to confirm each picture shows what its line says. Fix the plan until it passes. A FAIL never goes to render.
 5. **Render on GitHub's free machines:** list the plans in `tools/shorts/queue.json` and push. `.github/workflows/shorts-render.yml` renders one video per job, up to 20 at once, runs the post-render gate, and checks repeats across each goal. Results are run artifacts (`video-<id>`): the mp4, `contact_sheet.png`, `footage_sheet.png`, and the gate JSON. Do not keep a session waiting on a render; come back when it is done.
 6. **Post-render gate:** read `postgate.json` (the workflow's summary table shows all videos). One review of the contact sheet for faults visible on a phone. Then the owner gets one sheet per goal with its videos.
 
@@ -31,6 +31,15 @@ Read before starting: `CLAUDE.md` (standing rules), `docs/shorts/SCALE_PLAN.md` 
 - **Scripts measure; you don't inspect pixels.** Look at a footage sheet once, at a contact sheet once.
 - **Research and scripts per goal, not per video.**
 - Small AI costs only from the existing budget, and report them. No new paid services.
+
+## Lessons from the pilot (Dec 9)
+
+- Lines of under about 2.4 s get one shot; two shots under one short line fall below 2.0 s each.
+- NASA's polar and space visualisations are mostly pure black; under the no-black rule, pick sunlit spans (the framing tool finds them) or another source. A story whose subject is the shadow (polar ice) has no usable footage yet.
+- NASA's Moon Base updates are full of partner logos (Intuitive Machines, Astrolab, Lunar Outpost, Firefly); the OCR gate finds them. Concept shots also often carry a small "Animation" bug in a corner; centred windows avoid it.
+- Agency compilations hide dissolves and inset pictures inside spans. The structure gate catches dissolves; a slowly fading inset can still slip through, so the one look at the footage sheet checks for it.
+- Phone clips are stored on their side with a rotation tag; `probe` turns them (the Artemis II Earth-set clip is vertical).
+- `scan.py` thumbnails of a rotated file were squashed before this fix; rescan if in doubt.
 
 ## Writing rules that the gates cannot check
 
@@ -49,6 +58,7 @@ Read before starting: `CLAUDE.md` (standing rules), `docs/shorts/SCALE_PLAN.md` 
 - No cut, dissolve or overlay change inside a shot's span; no logos or burned-in text; no black or flat frames; a bright full first frame.
 - Stills only for made pictures (renderings), always with a move.
 - Light matches across a cut (mean brightness within ×2), a warning.
+- A limit the owner has not settled (so far only real black space sky, in real crew footage) may be passed to the owner with `"accept": {"black": "reason"}` on that one shot: it shows as OWNER DECISION NEEDED on both sheets and must be named in the hand-over. Never use it to get round a settled rule.
 - Lengths: 20–25 s; 7–9 shots of 2.0–3.5 s (the last up to 4.5 s); the hook spoken by 1.0 s and finished by 3.0 s; the peak starts at 50–70%; the last word ends 0.5–1.5 s before the end.
 
 ## Tools (all in `tools/shorts/`)
@@ -58,6 +68,7 @@ Read before starting: `CLAUDE.md` (standing rules), `docs/shorts/SCALE_PLAN.md` 
 | `run.py PLAN OUT [--footage DIR] [--goal-dir DIR] [--pre-only]` | the whole chain for one video |
 | `voice.py PLAN OUT` | Kokoro voice, speech check, word timings, layout → `plan.resolved.json` |
 | `fetch.py PLAN FOOTAGE` | exact originals (SVS API, NASA library `~orig`, direct URLs); spans of very large files |
+| `autoframe.py PLAN FOOTAGE [OUT] [--all]` | picks each `"crop": {"auto": true}` window by measurement: least black and flat, no text, most detail |
 | `pregate.py PLAN OUT FOOTAGE` | footage gates and `footage_sheet.png` |
 | `shots.py OUT FOOTAGE` | each shot cut from its original, window and move, 1080×1920 at 24 fps |
 | `../shorts-lab/make_video.py` | assembly: cuts, narration, subtitles, score, loudness (unchanged look) |
