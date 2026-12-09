@@ -184,19 +184,19 @@
   {
    "id": "s3b",
    "line": "l3",
-   "source": "a2-liftoff-slomo",
-   "in": 6.0,
-   "out": 18.0,
+   "source": "a2-cessna-8k",
+   "in": 1.0,
+   "out": 14.5,
    "crop": {
-    "auto": true
+    "auto": true,
+    "h": 0.6
    },
-   "job": "This shot shows the next rocket waiting on the pad so the viewer feels the years between the cancelled plan and the launch.",
+   "job": "This shot shows the next rocket waiting on its pad from the air so the viewer feels the years between the cancelled plan and the launch.",
    "framed": {
-    "black": 0.906,
-    "flat": 0.633,
+    "black": 0.0,
+    "flat": 0.417,
     "text": 0
-   },
-   "allow_text": "the NASA logo painted on the rocket's boosters (real hardware, not a caption)"
+   }
   },
   {
    "id": "s4",
@@ -275,13 +275,20 @@
    "in": 449.6,
    "out": 456.9,
    "crop": {
-    "auto": true
+    "cx": 0.288,
+    "cy": 0.5,
+    "h": 1.0
    },
    "job": "This shot shows a spacecraft concept arriving over the lunar horizon so the viewer sees the next step (a concept, which the line calls a plan).",
    "framed": {
-    "black": 0.042,
-    "flat": 0.1,
+    "black": 0.0,
+    "flat": 0.217,
     "text": 0
+   },
+   "to": {
+    "cx": 0.308,
+    "cy": 0.5,
+    "h": 0.92
    }
   }
  ]

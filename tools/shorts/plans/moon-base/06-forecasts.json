@@ -225,13 +225,20 @@
    "in": 4.0,
    "out": 16.5,
    "crop": {
-    "auto": true
+    "cx": 0.84,
+    "cy": 0.5,
+    "h": 1.0
    },
    "job": "This shot shows sunlight spreading across the Moon so the viewer ends on a new day for the goal.",
    "framed": {
-    "black": 0.0,
+    "black": 0.006,
     "flat": 0.0,
     "text": 0
+   },
+   "to": {
+    "cx": 0.852,
+    "cy": 0.5,
+    "h": 0.92
    }
   }
  ]
