@@ -53,6 +53,13 @@
    "credit": "NASA",
    "page": "https://images.nasa.gov/details/Moon_Base_Update-Oct-Lunar_Rovers",
    "describes": "\"There's a lot of ground to cover when you're building a Moon Base. From robotic rovers exploring the rugged lunar landscape to lunar terrain vehicles carrying Artemis astronauts across the surface, mobility will play a crucial role in establishing an enduring human presence on the Moon.\""
+  },
+  "svs4655-waxing": {
+   "kind": "url",
+   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004600/a004655/waxing_2160p30.mp4",
+   "credit": "NASA's Scientific Visualization Studio",
+   "page": "https://svs.gsfc.nasa.gov/4655/",
+   "describes": "\"Scene 1. Waxing crescent Moon.\""
   }
  },
  "lines": [
@@ -144,7 +151,12 @@
    "crop": {
     "auto": true
    },
-   "job": "This shot shows the Moon's surface from orbit so the viewer sees the place the forecast promised."
+   "job": "This shot shows the Moon's surface from orbit so the viewer sees the place the forecast promised.",
+   "framed": {
+    "black": 0.0,
+    "flat": 0.0,
+    "text": 0
+   }
   },
   {
    "id": "s3",
@@ -153,20 +165,42 @@
    "in": 18.0,
    "out": 29.5,
    "crop": {
-    "auto": true
+    "cx": 0.521,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows the Moon going on without us so the viewer feels the cancelled plan."
+   "job": "This shot shows the Moon going on without us so the viewer feels the cancelled plan.",
+   "to": {
+    "cx": 0.541,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.003,
+    "flat": 0.0,
+    "text": 0
+   }
   },
   {
    "id": "s3b",
    "line": "l3",
-   "source": "svs4619-tour-notitle",
-   "in": 150.9,
-   "out": 156.4,
+   "source": "svs4655-waxing",
+   "in": 1.0,
+   "out": 15.5,
    "crop": {
     "auto": true
    },
-   "job": "This shot shows the Moon's surface with no one on it so the viewer feels the cancelled plan."
+   "job": "This shot shows the Moon's surface with no one on it so the viewer feels the cancelled plan.",
+   "to": {
+    "cx": 0.755,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.002,
+    "flat": 0.0,
+    "text": 0
+   }
   },
   {
    "id": "s4",
@@ -175,10 +209,22 @@
    "in": 37.0,
    "out": 49.0,
    "crop": {
-    "auto": true
+    "cx": 0.5,
+    "cy": 0.5,
+    "h": 1.0
    },
    "job": "This shot shows Artemis II's engines lighting so the viewer feels the launch.",
-   "allow_text": "the NASA logo painted on the rocket's boosters (real hardware, not a caption)"
+   "allow_text": "the NASA logo painted on the rocket's boosters (real hardware, not a caption)",
+   "to": {
+    "cx": 0.52,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.0,
+    "flat": 0.267,
+    "text": 0
+   }
   },
   {
    "id": "s5",
@@ -187,9 +233,21 @@
    "in": 22.0,
    "out": 36.0,
    "crop": {
-    "auto": true
+    "cx": 0.457,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows the rocket leaving the pad from the air so the viewer sees it go."
+   "job": "This shot shows the rocket leaving the pad from the air so the viewer sees it go.",
+   "to": {
+    "cx": 0.477,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.0,
+    "flat": 0.217,
+    "text": 0
+   }
   },
   {
    "id": "s7",
@@ -200,7 +258,12 @@
    "crop": {
     "auto": true
    },
-   "job": "This shot shows the crew's own view of Earth setting behind the Moon so the viewer sees what they saw."
+   "job": "This shot shows the crew's own view of Earth setting behind the Moon so the viewer sees what they saw.",
+   "framed": {
+    "black": 0.005,
+    "flat": 0.0,
+    "text": 0
+   }
   },
   {
    "id": "s9",
@@ -209,9 +272,21 @@
    "in": 9.0,
    "out": 13.7,
    "crop": {
-    "auto": true
+    "cx": 0.372,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows NASA's concept of a base on the Moon so the viewer sees what 'stay' means (a concept, which the line calls a plan)."
+   "job": "This shot shows NASA's concept of a base on the Moon so the viewer sees what 'stay' means (a concept, which the line calls a plan).",
+   "to": {
+    "cx": 0.392,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.042,
+    "flat": 0.1,
+    "text": 0
+   }
   }
  ]
 }

@@ -18,7 +18,7 @@ def best_window(frames, W, H, h, texts):
     small = [cv2.resize(f, (W // 8, H // 8), interpolation=cv2.INTER_AREA).astype(np.float32) for f in frames]
     ys = [s[..., 0] * 0.2126 + s[..., 1] * 0.7152 + s[..., 2] * 0.0722 for s in small]
     w = h * H * 9 / 16; best = None
-    for cx in np.linspace(w / 2 / W, 1 - w / 2 / W, 33):
+    for cx in np.linspace(w / 2 / W + 0.002, 1 - w / 2 / W - 0.002, 33):
         x0, x1 = int((cx * W - w / 2) / 8), int((cx * W + w / 2) / 8)
         hy = int(h * H / 8); y0 = (ys[0].shape[0] - hy) // 2
         bl = fl = det = 0.0
@@ -50,7 +50,7 @@ def main():
         h = max(OH / H, min(1.0, s.get("crop", {}).get("h", 1.0)))
         cx, score, st = best_window(frames, W, H, h, texts)
         h2 = max(OH / H, h * 0.92); w2 = h2 * H * 9 / 16 / W
-        cx2 = min(max(cx + 0.02, w2 / 2), 1 - w2 / 2)
+        cx2 = min(max(cx + 0.02, w2 / 2 + 0.002), 1 - w2 / 2 - 0.002)
         s["crop"] = {"cx": round(cx, 3), "cy": 0.5, "h": round(h, 3)}; s["to"] = {"cx": round(cx2, 3), "cy": 0.5, "h": round(h2, 3)}
         s["framed"] = st
         print(f"[autoframe] {s['id']}: cx {cx:.2f} black {st['black'] * 100:.0f}% flat {st['flat'] * 100:.0f}% text boxes {st['text']}", flush=True)
