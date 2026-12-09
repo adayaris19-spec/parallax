@@ -63,10 +63,10 @@ def phrases_of(say, max_chars, times, min_dur, tail, show=None):
             b = (0,) + cut + (n,)
             parts = [" ".join(words[x:y]) for x, y in zip(b, b[1:])]
             durs = [(times[y][1] if y < n else times[-1][2] + tail) - times[x][1] for x, y in zip(b, b[1:])]
-            score = sum(40 * max(0, len(shown(p)) - max_chars) for p in parts) + sum(60 * max(0.0, min_dur - d) for d in durs)
+            score = sum(10 * max(0, len(shown(p)) - max_chars) for p in parts) + sum(400 * max(0.0, min_dur - d) for d in durs)
             score += 0.2 * max(len(p) for p in parts) + 3 * (len(parts) - 1)
             score -= sum(6 for p in parts[:-1] if p.endswith(",")) + sum(4 for c in cut if c in hints)
-            score += sum(8 for p in parts[:-1] if p.split()[-1].lower().strip(",") in ("the", "a", "an", "of", "to", "and", "in", "on", "by", "for", "its", "their", "his", "her"))
+            score += sum(30 for p in parts[:-1] if p.split()[-1].lower().strip(",") in ("the", "a", "an", "of", "to", "and", "in", "on", "by", "for", "its", "their", "his", "her"))
             if best is None or score < best[0]: best = (score, parts)
     return best[1]
 

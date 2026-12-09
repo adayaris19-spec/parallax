@@ -181,24 +181,24 @@
   {
    "id": "s7",
    "line": "l5",
-   "source": "moonbase-update-rovers-oct2026",
-   "in": 522.9,
-   "out": 529.9,
+   "source": "svs4619-tour-notitle",
+   "in": 190.0,
+   "out": 196.8,
    "crop": {
-    "cx": 0.288,
+    "cx": 0.585,
     "cy": 0.5,
     "h": 1.0
    },
-   "job": "This shot shows a rover as the Sun comes up so the viewer feels a base that keeps going.",
-   "framed": {
-    "black": 0.0,
-    "flat": 0.183,
-    "text": 0
-   },
+   "job": "This shot shows sunlit lunar ground drifting past so the viewer pictures a place where work goes on day after day.",
    "to": {
-    "cx": 0.308,
+    "cx": 0.605,
     "cy": 0.5,
     "h": 0.92
+   },
+   "framed": {
+    "black": 0.0,
+    "flat": 0.0,
+    "text": 0
    }
   },
   {

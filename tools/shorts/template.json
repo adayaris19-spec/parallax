@@ -17,7 +17,7 @@
     "peak_window": [0.5, 0.7],
     "tail": [0.5, 1.5]
   },
-  "words": {"hook_max": 10, "sentence_max": 12, "phrase_chars": 30},
+  "words": {"hook_max": 10, "sentence_max": 12, "phrase_chars": 28},
   "picture": {
     "max_scale": 1.0,
     "ease": "linear",
