@@ -25,12 +25,12 @@
    "page": "https://images.nasa.gov/details/Moon_Base_Update-Oct-Lunar_Rovers",
    "describes": "\"There's a lot of ground to cover when you're building a Moon Base. From robotic rovers exploring the rugged lunar landscape to lunar terrain vehicles carrying Artemis astronauts across the surface, mobility will play a crucial role in establishing an enduring human presence on the Moon.\""
   },
-  "moonbase-update-landers-aug2026": {
+  "svs4655-copernicus": {
    "kind": "url",
-   "url": "https://images-assets.nasa.gov/video/Moon_Base_Update-Lunar_Landers-Aug_2026/Moon_Base_Update-Lunar_Landers-Aug_2026~orig.mp4",
-   "credit": "NASA",
-   "page": "https://images.nasa.gov/details/Moon_Base_Update-Lunar_Landers-Aug_2026",
-   "describes": "\"A permanent human presence on the Moon may sound like science fiction, but it's already taking shape. Over a series of Moon landings, we'll deliver the science, tech, and equipment needed to build a base where astronauts will live, work, and conduct science.\""
+   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004600/a004655/copernicus_2160p30.mp4",
+   "credit": "NASA's Scientific Visualization Studio",
+   "page": "https://svs.gsfc.nasa.gov/4655/",
+   "describes": "\"Scene 4. Copernicus crater, sunrise.\""
   }
  },
  "lines": [
@@ -221,16 +221,16 @@
   {
    "id": "s8",
    "line": "l6",
-   "source": "moonbase-update-landers-aug2026",
-   "in": 484.4,
-   "out": 495.0,
+   "source": "svs4655-copernicus",
+   "in": 4.0,
+   "out": 16.5,
    "crop": {
     "auto": true
    },
-   "job": "This shot shows the real lunar surface up close so the viewer ends on the ground the base would stand on.",
+   "job": "This shot shows sunlight spreading across the Moon so the viewer ends on a new day for the goal.",
    "framed": {
-    "black": 0.187,
-    "flat": 0.117,
+    "black": 0.0,
+    "flat": 0.0,
     "text": 0
    }
   }

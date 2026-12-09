@@ -195,13 +195,20 @@
    "in": 9.0,
    "out": 15.8,
    "crop": {
-    "auto": true
+    "cx": 0.627,
+    "cy": 0.5,
+    "h": 1.0
    },
    "job": "This shot shows the Moon's surface with no one on it so the viewer feels the cancelled plan.",
    "framed": {
-    "black": 0.996,
-    "flat": 0.917,
+    "black": 0.906,
+    "flat": 0.633,
     "text": 0
+   },
+   "to": {
+    "cx": 0.647,
+    "cy": 0.5,
+    "h": 0.92
    }
   },
   {
