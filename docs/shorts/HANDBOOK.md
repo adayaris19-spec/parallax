@@ -1,6 +1,6 @@
 # Shorts handbook (Dec 9, 2026)
 
-For any chat working on Parallax's short videos. Read this first. Where an older plan differs from it (including `PILOT_V2.md` as written on Dec 9), this handbook wins until the owner says otherwise. Times are UTC+1.
+For any chat working on Parallax's short videos. Read this first, then the board (`docs/shorts/sections/README.md`) and your section's file. This file and those are the shared memory of all the chats: what one chat learns goes there, not only in its conversation. Where an older plan differs from it (including `PILOT_V2.md` as written on Dec 9), this handbook wins until the owner says otherwise. Times are UTC+1.
 
 ## 1. Where things stand (Dec 9, evening)
 
@@ -87,12 +87,18 @@ Borrow the methods from `tools/shorts-lab/night_fall.py`, but don't import that 
 
 ## 5. Next steps for the pilot
 
-1. Rewrite `PILOT_V2.md` from sections 3 and 4. Tell the owner the corrected plan in at most 8 lines, then start building. The owner already said "Build straight away".
-2. Build the recipes above as a layer that `shots.py` calls, plus their gates (never pitch black, no flicker in added light, nothing appearing before its cause).
-3. Make two videos first: **Moon base 3** and **coral 1** (the most of our own imagery). Run the gates, render each once, and send the owner each MP4 with its contact sheet.
-4. After the owner's verdict, make Moon base 2, 4, 5 and 6 the same way. Then lock the template.
-5. Then fan out: one fresh worker chat per batch of goals, each starting from this handbook and the skill.
-6. Report Claude usage per video and any AI spend (expected $0).
+Who does what is in section 7.
+
+1. **Pipeline chat:**
+   - Build the recipes of section 4 as files that `shots.py` calls, plus their gates: never pitch black, no flicker in added light, nothing appearing before its cause.
+   - Build the save workflow (section 8).
+   - Record each recipe's status in `sections/pipeline.md`.
+2. **Space chat:** Moon base video 3 first (agency plates with the light and sky recipes), then videos 2, 4, 5 and 6 redone with the new mix.
+3. **Earth chat:** coral reef video 1 first, then videos 2–6.
+4. Research, scripts and plans start right away. A video renders once the recipes it needs are marked ready.
+5. Until the owner has approved a section's first video, that section renders nothing else. After that, keep going while waiting for verdicts.
+6. Once Space and Earth have approved videos, the template is locked and the other four sections get their chats.
+7. Report Claude usage per video and any AI spend (expected $0).
 
 ## 6. Rules for every chat
 
@@ -103,7 +109,10 @@ Borrow the methods from `tools/shorts-lab/night_fall.py`, but don't import that 
   - Scripts measure pixels; Claude doesn't. One phone-level review with a light model.
   - Fix the template or a gate, not the single video.
   - Never wait in a chat for a render: GitHub runs it.
-- **Branches:** `claude/shorts-pipeline` is the pipeline's. `claude/shorts-system` is the lab and the Moon base reel's: don't push there.
+- **Branches:**
+  - All shorts chats work on `claude/shorts-pipeline`.
+  - Run `git pull --rebase` before every commit, commit only the files your chat owns (section 7), and never force-push.
+  - `claude/shorts-system` is the lab and Moon base video 1's branch: don't push there.
 - **Where to read more:**
   - `SUMMARY.md`: history and verdicts.
   - `RULES.md`: the rules in full.
@@ -112,3 +121,52 @@ Borrow the methods from `tools/shorts-lab/night_fall.py`, but don't import that 
   - `tools/shorts-lab/README.md`: the lab's tools.
   - The skill's `references/` folder.
 - **Historical only:** `DECISION.md`, the AI-motion options of Nov 23.
+
+## 7. How the work is organised (owner, Dec 9)
+
+The owner: "dedicate chats to maybe similar goals vids", "organize it neatly in dedicated sections", and "Make sure its shared memory across chats and every chat knows the deal."
+
+- **Six sections of similar goals**, which share sources and skills:
+  - Space;
+  - Earth, oceans and climate;
+  - Energy and new physics;
+  - Infectious disease;
+  - Brain, nerves and senses;
+  - Medicine and long life.
+
+  Goals and chats are on the board, `docs/shorts/sections/README.md`.
+- **One chat, one goal.**
+  - A goal's 6 videos are made in one chat, written together so they don't repeat clips or angles.
+  - The section's next goal starts in a fresh chat, which reads the section file. That chat is named "Shorts · <section> · <goal>" and tagged `parallax-shorts`.
+- **Pipeline chat** ("Shorts · Pipeline"):
+  - Owns the shared code: template, gates, recipes, workflows, skill.
+  - Makes no goal videos.
+  - Section chats ask it for changes in their section file.
+- **Coordinator** ("Parallax short-form video"):
+  - Keeps this handbook and the board, and starts chats.
+  - Lifts lessons that apply to everyone from the section files into this handbook.
+- **Shared memory, in the repo, on `claude/shorts-pipeline`:**
+  - This handbook: the deal for everyone.
+  - The board.
+  - One file per section: its videos and their status, footage found with rights, what worked, needs from the pipeline.
+  - `sections/pipeline.md`: recipes and workflows.
+
+  Each chat edits only its own files, so chats never overwrite each other. Before each step, a chat runs `git pull --rebase` to see what the others learned.
+
+## 8. When a video finishes (owner's rule, Dec 9)
+
+The owner: "once a video finishes i get notfied and if i say its good then we can save it".
+
+1. **Notify.** When a video passes the post-render gate, the chat that made it sends the owner, straight away:
+   - the MP4 and its contact sheet, with `SendUserFile` and status `proactive` (so it reaches the phone);
+   - one line: goal, video number and title, length, and anything a gate flagged;
+   - a push notification as well, if the chat has the `PushNotification` tool.
+
+   Then it sets the video to "sent, waiting for the owner" in its section file.
+2. **Nothing is saved before the owner says it's good.** Not stored as final, not counted as done, not published.
+3. **Owner says it's good:**
+   - The chat saves it: it runs the save workflow, which copies the MP4 to R2 (`renders/short-<goal>-<nn>-<slug>.mp4`).
+   - It freezes the plan, adds the clips to the goal's used list, and writes "approved and saved", the time (UTC+1) and the R2 name in its section file.
+   - Going live in the Watch tab is a separate go-ahead from the owner, per goal or batch.
+4. **Owner asks for changes:** one re-render. If it would need a second, stop and tell the owner why.
+

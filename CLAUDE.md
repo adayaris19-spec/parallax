@@ -47,4 +47,8 @@ Live at https://adayaris19-spec.github.io/parallax (a custom domain, parallaxpro
 
 ## Short-form video
 
-Start with `docs/shorts/SUMMARY.md` (history, verdicts, settled decisions, open problems) and `docs/shorts/MASTER_PROMPT.md` (the plan for the video work). Progress is tracked in `docs/shorts/PROGRESS.md` once that work starts.
+Every chat working on the short videos starts with `docs/shorts/HANDBOOK.md` (the deal for all chats: decisions, what our own footage means, who does what, and the rule that each finished video is sent to the owner and saved only after the owner says it's good).
+
+- **The board:** `docs/shorts/sections/README.md` lists the sections of similar goals and their chats.
+- **Your section's file** in `docs/shorts/sections/`: shared memory. Update it as you go; run `git pull --rebase` first.
+- **History:** `docs/shorts/SUMMARY.md`. The skill `parallax-shorts` holds the method.
