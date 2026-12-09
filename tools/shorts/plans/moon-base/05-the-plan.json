@@ -116,20 +116,37 @@
    "in": 11.3,
    "out": 15.0,
    "crop": {
-    "auto": true
+    "cx": 0.755,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows NASA's concept of the south pole base so the viewer sees the goal at once."
+   "job": "This shot shows NASA's concept of the south pole base so the viewer sees the goal at once.",
+   "to": {
+    "cx": 0.775,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.015,
+    "flat": 0.133,
+    "text": 0
+   }
   },
   {
    "id": "s3",
    "line": "l3",
    "source": "moonbase-update-landers-aug2026",
-   "in": 585.6,
-   "out": 589.9,
+   "in": 345.6,
+   "out": 349.1,
    "crop": {
     "auto": true
    },
-   "job": "This shot shows a lander concept on the surface so the viewer sees cargo arriving."
+   "job": "This shot shows a real robotic lander being readied in a test chamber so the viewer sees the deliveries are hardware, not just drawings (a commercial lander in NASA's own video).",
+   "framed": {
+    "black": 0.272,
+    "flat": 0.233,
+    "text": 0
+   }
   },
   {
    "id": "s4",
@@ -138,9 +155,21 @@
    "in": 144.6,
    "out": 150.2,
    "crop": {
-    "auto": true
+    "cx": 0.521,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows NASA's VIPER rover concept on dark, rough ground so the viewer sees how robots would cover it."
+   "job": "This shot shows NASA's VIPER rover concept on dark, rough ground so the viewer sees how robots would cover it.",
+   "to": {
+    "cx": 0.541,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.0,
+    "flat": 0.0,
+    "text": 0
+   }
   },
   {
    "id": "s5",
@@ -149,9 +178,21 @@
    "in": 21.8,
    "out": 26.1,
    "crop": {
-    "auto": true
+    "cx": 0.691,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows an astronaut stepping down onto the surface so the viewer sees people arrive."
+   "job": "This shot shows an astronaut stepping down onto the surface so the viewer sees people arrive.",
+   "to": {
+    "cx": 0.711,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.0,
+    "flat": 0.0,
+    "text": 0
+   }
   },
   {
    "id": "s7",
@@ -160,9 +201,21 @@
    "in": 449.6,
    "out": 452.9,
    "crop": {
-    "auto": true
+    "cx": 0.309,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows astronauts at the base under lights so the viewer sees life there."
+   "job": "This shot shows astronauts at the base under lights so the viewer sees life there.",
+   "to": {
+    "cx": 0.329,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.0,
+    "flat": 0.233,
+    "text": 0
+   }
   },
   {
    "id": "s8",
@@ -171,9 +224,21 @@
    "in": 168.0,
    "out": 180.0,
    "crop": {
-    "auto": true
+    "cx": 0.84,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows the real, empty lunar surface so the viewer sees none of it is built."
+   "job": "This shot shows the real, empty lunar surface so the viewer sees none of it is built.",
+   "to": {
+    "cx": 0.852,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.001,
+    "flat": 0.0,
+    "text": 0
+   }
   },
   {
    "id": "s9",
@@ -182,9 +247,21 @@
    "in": 453.2,
    "out": 456.9,
    "crop": {
-    "auto": true
+    "cx": 0.309,
+    "cy": 0.5,
+    "h": 1.0
    },
-   "job": "This shot shows the lit base with people at work so the viewer ends on the goal reached (same NASA animation as the peak, a later moment)."
+   "job": "This shot shows the lit base with people at work so the viewer ends on the goal reached (same NASA animation as the peak, a later moment).",
+   "to": {
+    "cx": 0.329,
+    "cy": 0.5,
+    "h": 0.92
+   },
+   "framed": {
+    "black": 0.0,
+    "flat": 0.183,
+    "text": 0
+   }
   }
  ]
 }
