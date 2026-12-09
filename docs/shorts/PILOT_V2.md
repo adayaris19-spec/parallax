@@ -1,42 +1,31 @@
-# Pilot, second version: our own imagery mixed with agency footage (plan, Dec 9)
+# Pilot, second version: agency plates changed with physics, plus the approved graphics (plan, Dec 9, corrected)
 
-Owner's direction (Dec 9, answering questions after the first pilot):
-- Our own footage is a mix of all kinds: graphics, additions to agency shots, 3D scenes from real data, AI motion. The Moon base reel is the example of the skills to use, not a look to copy.
-- How much is our own depends on the video's purpose; across the pool, more of our own than agency footage.
-- Redo the six pilot videos with the new mix. Where story and the usage cap conflict, story and relevance win.
+This follows `HANDBOOK.md` sections 3 and 4, which replace the first Dec 9 draft of this file. Times UTC+1.
 
-This replaces Dec 8 decision 2 ("agency footage is the default") in `SCALE_PLAN.md`.
+Owner's direction (Dec 9): the six pilot videos are redone with a mix of agency footage and our own, more of our own across the pool, and where rules conflict, story and relevance win. "Our own footage" means what the Moon base reel did: **a real agency plate, changed with physics computed from real data, so the picture shows what the line says**, plus the approved graphics.
 
-## Made-shot recipes (reusable for every goal)
+Not used: AI motion (no `HF_TOKEN`); labels pinned to places; Moon globes, Moon phases or terrain flights made in Blender as main shots (rejected Nov 15, 22, 23). A pure-render shot goes to the owner as one sample before any video uses it.
 
-Each recipe is a script that renders a shot from data on GitHub's free machines, then goes through the same gates and the same final lens pass (grain, glare, black floor) as agency footage, so the two match.
+## Recipes (`tools/shorts/recipes/`, one small deterministic script each, called by `shots.py`)
 
-| Recipe | What it makes | Built from |
+| Recipe | What it does to the plate | Built from |
 |---|---|---|
-| R1 Graphics | study clipping, counter, timeline, chart, highlighted sentence; thin type over moving footage, never over black | the goal's own sources (`posts.sources`), Crossref for dates and titles |
-| R2 Data globe | the Moon or Earth from space, turning, with true lighting; data laid on it (heat-stress maps, a spacecraft's path) | NASA CGI Moon Kit, LOLA; NASA GIBS; NOAA Coral Reef Watch; JPL ephemeris; published trajectories |
-| R3 Data terrain | a camera travelling over real ground with the Sun where it really was | LOLA polar elevation; LROC; JPL ephemeris (from `tools/shorts-lab`) |
-| R4 Additions | labels pinned to real places, lamps, a spacecraft drawn where it was | `tools/shorts-lab/explain.py` and the reel's methods, kept small |
-| R5 AI motion | an agency rendering or photo given motion | open models through the free Hugging Face allowance; needs the `HF_TOKEN` secret |
+| `light` | Day to night or night to day with a travelling shadow edge; shadowed ground lifted by scattered light and Earthshine, never pitch black, taking the colour of the plate's own shadows | the plate itself (for a year-long illumination plate, each pixel's own sunlit look), the Sun's path |
+| `sky` | Stars at their catalogue places, Earth and Sun at their real positions for the shot's date | star catalogue, JPL ephemeris |
+| `lights` | Lamps, headlights, an engine glow on tracked objects, on only after their cause | point tracking on the plate |
+| `composite` | A person or object from one agency shot placed into another, lit to match | two agency plates |
+| `data` | Measured data laid on agency imagery, e.g. NOAA heat stress over NASA's Earth | NOAA Coral Reef Watch, NASA GIBS |
+| `graphics` | Study clipping, counter, timeline, chart: thin type over moving footage, never over black | the line's own source |
+| `sfx` | Sound events tied to what happens on screen | the lab's `sfx.py` methods |
 
-## The six videos
+Gates added with them: never pitch black after the change; no flicker in added light; nothing appears before its cause.
 
-| Video | Story | Our own shots | Agency shots |
-|---|---|---|---|
-| Coral 1 | Heat has hit 84% of reefs since 2023; bred corals and rock piles show they can come back | R2 Earth with NOAA's 2023–25 heat-stress data (opening); R1 counter 84%; R1 clipping of the breeding study (Nature Communications 2024); R2 zoom to Komodo from satellite imagery, then R1 chart 0% → 45% coral cover | NOAA bleached and healthy reef, NASA OCEANOS reef |
-| Moon 2 | No one since 1972; forecasts missed; Artemis II flew four people round the Moon | R2 the Moon turning with Earth beyond (opening); R1 timeline 1972 · 2009 promise · 2010 cancelled · 2026; R2 Artemis II's path round the Moon | launch footage, the crew's Earth-set clip |
-| Moon 3 | Ice in craters nobody has measured; a lab pulled water from fake icy soil | R3 flight over the south pole with the true Sun, the shadowed craters faintly lit by scattered light and Earthshine (never pitch black), named places pinned (R4); R1 clipping of the 2026 ice study and the LUWEX result; R1 timeline VIPER cancelled 2024 → planned 2027 | NASA's VIPER concept |
-| Moon 4 | Soil could shield a base; nobody has moved that much; NASA's diggers | R3 polar ground (opening); R1 clipping of the NASA/USRA soil-throwing study; R1 graphic: metres of soil over a habitat | RASSOR and IPEx tests |
-| Moon 5 | NASA's plan step by step | R3 the south-pole site the plan names, true light; R1 timeline robots → landers → crews; R2 approach to the pole from orbit | landers and rovers in test, NASA concept shots |
-| Moon 6 | Forecasts that missed (1990, 2005, 2013) | R1 timeline as the spine, each forecast as a clipping of the real paper; R2 the Moon through its phases (time passing) | VIPER in a NASA test chamber |
+## Order
 
-Own share: about 50–70% of each video's running time.
+1. **Moon base 3** (polar ice) and **coral 1** first, the two with the most of our own imagery. Gates, one render each, then each MP4 and its contact sheet to the owner.
+   - Moon base 3: NASA's year-long south-pole illumination plate with its black shadows lifted by `light` (test on one shot first: where the source holds no detail, a lifted black reads as flat grey); a clipping of the 2026 ice study; NASA's VIPER concept; the LUWEX lab result as a clipping over NASA's polar terrain; VIPER planned for late 2027.
+   - Coral 1: NASA's Earth with NOAA's 2023–25 bleaching-level heat stress laid over it (`data`, once); the 84% as a counter; the breeding study as a clipping; Komodo's coral cover 0% → about 45% as a chart over reef footage; NOAA and NASA reef footage.
+2. After the owner's verdict: Moon base 2, 4, 5 and 6 the same way, then lock the template.
+3. Then one worker chat per batch of goals, starting from `HANDBOOK.md` and the skill.
 
-## Build order and cost
-
-1. R1 graphics, inside `shots.py` as an overlay layer (deterministic, cheap; no render farm needed).
-2. R2 and R3 from the lab's Blender scripts as recipes the plan can call; rendered in chunks on the free runners (the lab measured about 15 minutes for a 120-frame shot across 20 machines).
-3. R4 labels from `explain.py`.
-4. R5 only once `HF_TOKEN` is added by the owner in GitHub (Settings → Secrets → Actions).
-
-Then the six plans, the gates, one render each, and the sheets to the owner.
+Usage per video and any AI spend (expected $0) are reported in `PROGRESS.md`.
