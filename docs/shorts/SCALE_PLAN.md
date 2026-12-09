@@ -58,7 +58,7 @@ The Moon base reel took a week: about 56 renders and 32 review rounds. At that r
 ## Build order
 
 1. **Finish the Moon base reel.** Render 57 moves back toward the realistic look of render 32 and keeps the physics fixes. Then one check and lock. (In progress, branch `claude/shorts-system`.)
-2. **Template and gates** (branch `claude/shorts-pipeline`):
+2. **Template and gates** (branch `claude/shorts-pipeline`). Built Dec 9; see `PROGRESS.md`, "Production pipeline and pilot":
    - **Video plan format.** Extend `tools/shorts-lab/make_video.py`'s plan JSON: lines, shots, sources, credits.
    - **Footage fetcher.** It reads the plan and downloads the exact originals: NASA SVS by its API, NASA images `~orig`, NOAA, USGS.
    - **Pre-render gates** and the footage sheet.
@@ -70,6 +70,8 @@ The Moon base reel took a week: about 56 renders and 32 review rounds. At that r
    - one video for a goal that isn't about space, coral reefs (NOAA and USGS publish public-domain footage), to prove the method there.
 
    The owner approves the look; it is then locked.
+
+   Status Dec 9: 5 of 6 rendered and passing the gates, sent to the owner; Moon base 3 (polar ice) blocked by the no-black rule. Waiting for the owner's verdict on the look.
 4. **Fan out:**
    - Worker sessions take batches of goals.
    - The coordinator checks gates and sends one sheet per goal.

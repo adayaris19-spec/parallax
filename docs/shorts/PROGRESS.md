@@ -975,3 +975,27 @@ Plan file: `tools/shorts-lab/night-video.json`. Method and sources: `tools/short
 - NASA GIBS serves daily true-colour imagery as tiles with no key. Single-day mosaics have visible boundaries between satellite passes; shots must be framed inside one pass.
 - EOX "Sentinel-2 cloudless 2016" tiles (CC BY 4.0) are sharp on land (about 140 m per pixel at zoom 10 here, finer at higher zooms), but the sea has visible coverage halos and seams around the coast and reefs. Usable for land only, under a land mask; not tried in a render yet.
 - `eoimages.gsfc.nasa.gov` (Blue Marble) and `sciencedirect.com` cannot be reached from this environment.
+
+## Production pipeline and pilot (Dec 8–9, branch `claude/shorts-pipeline`)
+
+Build order step 2 and 3 of `SCALE_PLAN.md`. Times UTC+1. Nothing published.
+
+**Built** (`tools/shorts/`, skill `.claude/skills/parallax-shorts/`)
+- Plan format 2 (`references/plan-format.md`): lines with claims and sources; shots with exact source, in and out, 9:16 window and move, job sentence. `voice.py` turns it into the plan `make_video.py` already reads (one small change there: cuts may come from shot lengths).
+- `fetch.py`: exact originals from the SVS API, the NASA library `~orig`, or direct URLs; files over 1.5 GB are fetched as frame-accurate spans.
+- `voice.py`: Kokoro voice, a speech-recogniser check of every word (numbers forced to words), word timings, layout, subtitle phrases chosen from the timings.
+- `autoframe.py`: picks each window by measurement (least black and flat, no text, most detail).
+- `pregate.py` and the footage sheet: enlargement, window bounds, span length, cuts, dissolves (structure match), text and logos (OCR), black, flat, dark, first frame, stills, light across cuts, repeats across the goal and clips the owner has seen.
+- `shots.py`: sub-pixel window moves, 1080×1920 at 24 fps, BT.709 throughout.
+- `postgate.py` and the contact sheet: length, loudness, true peak, black and flat in every frame, flashes, light at cuts, subtitle time, rate and width, repeated pictures across a goal.
+- `.github/workflows/shorts-render.yml`: one video per job, up to 20 at once, no secrets, results as 14-day artifacts; a summary job checks repeats across each goal.
+
+**Measured**
+- A whole video renders on one free GitHub machine in 6–7 minutes from 4K originals; a video whose source is a 3.7 GB ProRes file took 29 minutes (download).
+- Pre-render pass on this machine: about 1–3 minutes a video once footage is cached.
+- Pilot (6 attempted): coral 1, Moon base 2, 4, 5 and 6 rendered and pass every hard gate (lengths 20.2–23.9 s, −15.0 LUFS, true peak −1.5 to −1.7 dBTP, no flashes). Moon base 3 (polar ice) was not rendered: NASA's south-pole footage is 26–79% pure black, which the no-black rule refuses.
+- Renders: coral 2 (pipeline test, then template fixes), Moon base 5 two (a dark opening on one shot), the others one each.
+
+**Template fixes made from the pilot** (apply to every later video): the vignette came out of the grade (it crushed dark corners to black); subtitle phrases come from word timings and keep short lines whole; numbers shown as digits are never split; possessives and "Artemis II" no longer count as mishearings; dissolves are found by structure, not colour; phone clips stored on their side are turned; parallel runs share one footage lock safely.
+
+**Open for the owner**: the look; whether real black space sky (Artemis II Earth-set) may exceed the 15% draft limit; plain cuts between shots (the Nov 23 one-take rule cannot hold across several sources); partner hardware in NASA's own videos; credit placement; Moon base video 3.
