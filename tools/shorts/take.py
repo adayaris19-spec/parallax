@@ -14,15 +14,52 @@ import recipes
 T = load_template(); OW, OH = T["size"]; FPS = T["fps"]
 
 
+def src_times(g):
+    """the source time shown at each of the leg's frames. Plain: `in` plus elapsed time times `speed`. With "time" keys
+    ([{"t", "src"}], placed by voice.py): a smooth, never-reversing curve through them, a speed ramp inside one leg (time-lapse)."""
+    n = int(round((g["t1"] - g["t0"]) * FPS)) + 1; ts = [g["t0"] + i / FPS for i in range(n)]
+    if not g.get("time"):
+        return [float(g.get("in", 0.0)) + (t - g["t0"]) * float(g.get("speed", 1.0)) for t in ts]
+    from scipy.interpolate import PchipInterpolator
+    ks = sorted(g["time"], key=lambda k: k["t"]); f = PchipInterpolator([k["t"] for k in ks], [k["src"] for k in ks], extrapolate=True)
+    return [float(f(min(max(t, ks[0]["t"]), ks[-1]["t"]))) for t in ts]
+
+
+def ramp_frames(path, times, W, H):
+    """frames of a video at arbitrary increasing source times: decoded once at the source rate, the nearest frame taken"""
+    import subprocess
+    from common import probe
+    fps = probe(path)["fps"] or 30.0; t0 = max(0.0, times[0] - 1.0 / fps)
+    p = subprocess.Popen(["ffmpeg", "-v", "quiet", "-ss", f"{t0:.4f}", "-i", path, "-t", f"{times[-1] - t0 + 2.0 / fps:.4f}", "-an",
+                          "-vf", "scale=in_color_matrix=bt709:in_range=tv:out_range=full,format=rgb24", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+    size = W * H * 3; k = -1; cur = None
+    try:
+        for t in times:
+            want = int(round((t - t0) * fps))
+            while k < want:
+                b = p.stdout.read(size)
+                if len(b) < size: break
+                cur = np.frombuffer(b, np.uint8).reshape(H, W, 3); k += 1
+            yield cur
+    finally:
+        p.kill(); p.stdout.close(); p.wait()
+
+
 def leg_frames(g, lock, footage):
     """the leg's plate, one frame per output frame from t0 to t1, with its source recipes applied"""
-    n = int(round((g["t1"] - g["t0"]) * FPS)) + 1
-    path, t_in, meta = local(lock, g["source"], g["id"], float(g.get("in", 0.0)))
+    times = src_times(g); n = len(times)
+    path, t_in, meta = local(lock, g["source"], g["id"], float(g.get("in", times[0])))
+    off = t_in - float(g.get("in", times[0]))                                 # a fetched span starts later than the original
     g2 = dict(g, frames=n); rsrc, _ = recipes.prepare(g2, path, meta, footage, t_in, source_only=True)
+    if g.get("time") and meta["kind"] != "image":
+        src = ramp_frames(path, [t + off for t in times], meta["width"], meta["height"])
+    else:
+        src = frames_from(path, meta["kind"], t_in, n, float(g.get("speed", 1.0)), meta["fps"])
     def gen():
-        for i, fr in enumerate(frames_from(path, meta["kind"], t_in, n, float(g.get("speed", 1.0)), meta["fps"])):
-            for r in rsrc: fr = r.source(fr, i)
-            yield fr
+        try:
+            for i, fr in enumerate(src): yield recipes.apply_source(rsrc, fr, i, times[i] if i < n else None)
+        finally:
+            src.close()
     return gen(), meta, n
 
 

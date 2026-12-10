@@ -95,6 +95,8 @@ def main():
     for k, g in enumerate(legs):
         src = plan["sources"][g["source"]]; e = lock[g["source"]]; path, t_in, meta = local(lock, g["source"], g["id"], float(g.get("in", 0.0)))
         W, H = meta["width"], meta["height"]; cam = camera(g["keys"]); speed = float(g.get("speed", 1.0)); used = (g["t1"] - g["t0"]) * speed
+        if g.get("time"):                                                      # a speed ramp: the source span the time keys cover
+            import take as TK_; st = TK_.src_times(g); used = st[-1] - st[0]; speed = max(1.0, used / max(1e-6, g["t1"] - g["t0"]))
         r = {"id": g["id"], "source": g["source"], "credit": src.get("credit"), "kind": e["kind"], "size": f"{W}x{H}", "t0": g["t0"], "t1": g["t1"],
              "in": float(g.get("in", 0.0)), "out_used": round(float(g.get("in", 0.0)) + used, 3), "job": g.get("job", ""), "fails": [], "warns": []}
         if not g.get("job"): r["warns"].append("no job sentence (\"This leg shows ... so the viewer understands ...\")")

@@ -146,6 +146,11 @@ def main():
         if g["t1"] - g["t0"] < 1.0: fails.append(f"leg {g['id']}: on screen {g['t1'] - g['t0']:.2f} s (at least 1.0 s)")
         if k and g["t0"] <= legs[k - 1]["t0"] + legs[k - 1]["dissolve"]: fails.append(f"leg {g['id']}: starts before the leg before it has finished dissolving in")
         for key in g["keys"]: key["t"] = round(anchor(key.get("at", "start"), line_t, total), 3)
+        for key in g.get("time", []): key["t"] = round(anchor(key.get("at", "start"), line_t, total), 3)
+        if g.get("time"):
+            tk = sorted(g["time"], key=lambda q: q["t"])
+            if any(b_["src"] <= a_["src"] for a_, b_ in zip(tk, tk[1:])): fails.append(f"leg {g['id']}: time keys must move forward through the source")
+            g["in"] = tk[0]["src"]
         g["keys"] = sorted(g["keys"], key=lambda q: q["t"])
     gr = take.get("graphic")
     if gr:

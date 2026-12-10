@@ -13,10 +13,12 @@
 import os, subprocess, json
 import numpy as np, cv2
 
-def _albedo(path, W, H, cache):
-    """per-pixel brightest look over the whole plate (fixed camera), sampled at 2 frames a second; cached next to the footage"""
+def _albedo(path, W, H, cache, span=None):
+    """per-pixel brightest look over the plate (fixed camera; `span` [from, to] seconds limits it to the part where the camera is
+    still), sampled at 2 frames a second; cached next to the footage"""
     if os.path.exists(cache): return cv2.cvtColor(cv2.imread(cache), cv2.COLOR_BGR2RGB)
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", path, "-an", "-vf", "fps=2,scale=in_color_matrix=bt709:in_range=tv:out_range=full,format=rgb24", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+    cut = ["-ss", f"{span[0]:.3f}", "-t", f"{span[1] - span[0]:.3f}"] if span else []
+    p = subprocess.Popen(["ffmpeg", "-v", "error", *cut, "-i", path, "-an", "-vf", "fps=2,scale=in_color_matrix=bt709:in_range=tv:out_range=full,format=rgb24", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
     mx = None; size = W * H * 3
     while True:
         b = p.stdout.read(size)
@@ -27,8 +29,14 @@ def _albedo(path, W, H, cache):
 class Light:
     def __init__(self, spec, path, meta, footage):
         W, H = meta["width"], meta["height"]; self.spec = spec
-        key = os.path.basename(path).rsplit(".", 1)[0]
-        a = _albedo(path, W, H, os.path.join(footage, f"albedo_{key}.png")).astype(np.float32) / 255
+        key = os.path.basename(path).rsplit(".", 1)[0]; span = spec.get("albedo_span")
+        self.window = spec.get("src"); self.fade = float(spec.get("fade", 1.0))   # source seconds this light applies to, and its fade
+        if spec.get("fill_from") == "plate_own_shadows":
+            # a moving camera: no per-pixel sunlit look to borrow. Shadow takes the scattered light and Earthshine alone, with the
+            # plate's own shadow colour (neutral grey on NASA's renders); the floor keeps it above black after the grade
+            a = np.full((H, W, 3), 0.5, np.float32)
+        else:
+            a = _albedo(path, W, H, os.path.join(footage, f"albedo_{key}" + (f"_{span[0]:g}-{span[1]:g}" if span else "") + ".png"), span).astype(np.float32) / 255
         lum = a.mean(2); lit = lum > 0.04
         ref = float(np.median(lum[lit])) if lit.any() else 0.5
         self.lum_ref = ref
@@ -60,6 +68,12 @@ class Light:
         """each line pixel from the ground around it only (normalised convolution: the line itself never leaks into the fill)"""
         f = img.astype(np.float32) * self.keep[..., None]
         return (cv2.GaussianBlur(f, (0, 0), 3) / self.keep_b[..., None]).astype(img.dtype)
+
+    def weight(self, t_src):
+        """how much this light applies at source time t_src (1 inside its window, fading over `fade` seconds at its edges)"""
+        if not self.window or t_src is None: return 1.0
+        a, b = self.window; f = max(1e-6, self.fade)
+        return float(min(1.0, max(0.0, (t_src - a) / f + 0.5)) * min(1.0, max(0.0, (b - t_src) / f + 0.5)))
 
     def source(self, fr, i):
         if self.clean is not None:

@@ -43,8 +43,8 @@ def prepare(shot, path, meta, footage, t0, source_only=False):
         if k == "graphics": spec = _graphic(spec, shot)
         if k == "light" and spec.get("mode", "scatter_fill") != "scatter_fill":
             raise ValueError(f"shot {shot['id']}: light mode {spec['mode']} not built yet")
-        if k == "light" and spec.get("fill_from", "plate_year_max") != "plate_year_max":
-            raise ValueError(f"shot {shot['id']}: light fill_from {spec['fill_from']} not built yet (needs a fixed-camera plate)")
+        if k == "light" and spec.get("fill_from", "plate_year_max") not in ("plate_year_max", "plate_own_shadows"):
+            raise ValueError(f"shot {shot['id']}: light fill_from {spec['fill_from']} unknown")
         if source_only and k not in SOURCE_STAGE: continue
         if k == "light":
             from .light import Light; src.append(Light(spec, path, meta, footage))
@@ -56,6 +56,19 @@ def prepare(shot, path, meta, footage, t0, source_only=False):
         else:
             raise ValueError(f"shot {shot['id']}: unknown recipe {k}")
     return src, out
+
+
+def apply_source(rsrc, fr, i, t_src=None):
+    """source recipes on one frame. Lights with a source-time window ("src") are each applied to the plate and blended by their
+    weights (so one leg can change light mode where its camera stops, without a jump); the rest apply in order."""
+    lights = [r for r in rsrc if getattr(r, "window", None)]; rest = [r for r in rsrc if r not in lights]
+    if lights:
+        ws = [r.weight(t_src) for r in lights]; tot = sum(ws)
+        if tot > 1e-6:
+            acc = sum(r.source(fr, i).astype(np.float32) * (w / tot) for r, w in zip(lights, ws) if w > 0)
+            fr = np.clip(acc + 0.5, 0, 255).astype(np.uint8)
+    for r in rest: fr = r.source(fr, i)
+    return fr
 
 
 def build_made(src, dst, cache):
