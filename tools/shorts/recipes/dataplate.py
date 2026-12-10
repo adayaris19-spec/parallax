@@ -349,6 +349,10 @@ def build(src, dst, cache):
             f0, f1 = src["data_fade_km"]; fa = min(1.0, max(0.0, (v["height_km"] - f1) / (f0 - f1))); rgba = rgba * (fa * fa * (3 - 2 * fa))
         fr = fr * (1 - rgba[..., 3:4]) + rgba[..., :3]
         fr = fr * (0.88 + 0.12 * mu[..., None]) + (1 - mu[..., None]) * np.array([0.05, 0.09, 0.16], np.float32) * 0.6
+        # never pitch black after the grade: the darkest water is held at `floor` (share of full scale), in deep-sea blue
+        fl = float(src.get("floor", 0.08)); tint = np.array([0.55, 0.85, 1.45], np.float32); tint /= float(tint @ [0.2126, 0.7152, 0.0722])
+        lum = fr[..., 0] * 0.2126 + fr[..., 1] * 0.7152 + fr[..., 2] * 0.0722
+        fr = fr + np.clip(fl - lum, 0, None)[..., None] * tint
         enc.stdin.write(np.clip(np.nan_to_num(fr) * 255 + 0.5, 0, 255).astype(np.uint8).tobytes())
         dates.append(str(np.datetime64(src["start"]) + int(now)))
     enc.stdin.close(); enc.wait(); os.replace(dst + ".part.mp4", dst)
