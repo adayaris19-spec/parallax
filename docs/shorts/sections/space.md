@@ -16,7 +16,7 @@ Status: planned → gates passed → sent, waiting for the owner → approved an
 |---|---|---|---|---|---|
 | 1 | The night (one-take reel) | Render 58 not approved. Owner, Dec 10: "It looks low quality ... The movements look static and sahdows off. No details ... push yourself up to a higher standard." It was NASA's concept painting with effects, which can't move in depth or recompute shadows. Now: a ~5 s test shot of a real 3D scene (LOLA 5 m terrain, NASA hardware, true setting Sun, film-grade camera) in the Moon base video 1 chat, shown to the owner before any full render | Dec 10 00:57 (render 58) | Not approved (Dec 10): low quality, static, shadows off, no detail |  |
 | 2 | Around the Moon | v2 planned Dec 9: counter (years since 1972), 2009 study clipping, timeline, light fill; Artemis II crew footage kept untouched. Waits for graphics, light |  |  |  |
-| 3 | Polar ice | v2 final plan Dec 10 (from the pipeline's gate-passing example; s5 now our light plate with the lab's three steps). Queued for render Dec 10 |
+| 3 | Polar ice | stopped and reported Dec 10: two renders (runs 48519255327, 48521887828) passed the pre-render gates but failed the post-render black limit on the light-lifted SVS 4770 shots (s4 37%, then s5 29%). Waiting for the pipeline's gate fix and the Manager's go-ahead |
 | 4 | Digging | v2 planned Dec 9: NASA/USRA study clipping, light fill, IPEx excavator composited on lunar ground (one sample to the owner first). Waits for graphics, light, composite |  |  |  |
 | 5 | The plan | v2 planned Dec 9: day-to-night on lunar ground for the never-shuts-down line, light fill. Waits for light |  |  |  |
 | 6 | Forecasts | v2 planned Dec 9: clippings of the 1990, 2005 and 2013 forecasts, night falling over empty ground. Waits for graphics, light |  |  |  |
@@ -48,6 +48,7 @@ All NASA items are US government works (public domain); credit as given.
 ## What worked and what didn't
 
 - Dec 9: the year-integrated illumination map (SVS 4770 `sp_illum_2deg.tif`) marks exactly the never-lit ground, so the light recipe can lift only those floors and stay true to the data.
+- Dec 10: SVS 4770's light sweeps round the pole in seconds, so a span that is sunlit at one sample can still be half in night at the shot's first frame. Measure brightness across the whole span (I sampled every 5 s; not enough).
 - Open (ours): the clippings in videos 2 and 6 use the papers' titles; before render, swap in each paper's own sentence with the target year, or keep the title if none says it.
 - Dec 9: real VIPER footage exists only at 1080p; Earth-on-the-horizon shots at the pole fail on black sky.
 
@@ -67,3 +68,4 @@ Asked Dec 9 by Shorts · Space · Moon base. The plans in `tools/shorts/plans/mo
 4. **`graphics`**: kinds `clipping` (quote, cite), `timeline` (items), `counter` (from, to, unit). Thin type over moving footage.
 5. **`composite`** (video 4, l6): the IPEx excavator from NASA's 2022 test footage onto sunlit lunar ground, lit to match. One sample to the owner before the video uses it.
 6. **Graticule on SVS 4770's plain 2deg film:** a faint circle and cross lines are burned in. Either a static thin-line cleanup in `light` (the lines don't move; the terrain under them does) or a gate exception. Please say which.
+7. **Pre-render and post-render gates disagree on light-lifted SVS 4770 shots** (Dec 10, Moon base 3). `pregate.py` passed s4 and s5, but the finished video had 37% black at s4's first frame (run 48519255327), then 15–29% across s5 at 140–146 s (run 48521887828; 12.67 s in the video). Either pregate samples too few frames of a plate whose light moves fast, or the lift in `shots.py` differs from what pregate measures. Please make pregate catch it, so no render is spent on a shot that will fail. Possibly also a stronger never-black floor in `scatter_fill`.
