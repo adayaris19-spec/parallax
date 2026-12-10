@@ -3,7 +3,7 @@
  "id": "moon-base-03-ice",
  "goal": "moon-base",
  "title": "Moon base: the ice nobody has measured",
- "status": "v3 draft, Dec 10: one continuous camera journey (owner, Dec 10: no montage, at most one graphic). Waits for the Pipeline's continuous-video support; not to render before the Manager's go-ahead. The cut version (v2) is in git history (commit 5b5e288). Converted to plan format 3 by the Pipeline chat (Dec 10), same content: one leg with a speed ramp (time keys) and two lights by source time.",
+ "status": "v3 draft, Dec 10: one continuous camera journey (owner, Dec 10: no montage, at most one graphic). Waits for the Pipeline's continuous-video support; not to render before the Manager's go-ahead. The cut version (v2) is in git history (commit 5b5e288). Converted to plan format 3 by the Pipeline chat (Dec 10), same content: one leg with a speed ramp (time keys) and two lights by source time. Dec 10, about 23:59: descent starts at source 25 s, not 16 s (Manager: the first seconds showed flat grey lifted shadows; less ground in shadow from 25 s).",
  "form": "journey",
  "show": {
   "twenty twenty-seven": "2027"
@@ -111,7 +111,7 @@
  ],
  "join": "No cut: the source is one continuous NASA camera move; the descent hands straight into the fixed view, and our push keeps the camera moving across the join.",
  "open": [
-  "The descent (16-38 s) is 60%+ black before the lift; it needs light 'plate_own_shadows' (moving camera), not built yet.",
+  "The descent (25-38 s) still has shadowed ground; lifted by plate_own_shadows. Starting at 25 s avoids the flat grey of 16-25 s.",
   "Check that sp_illum_1deg.tif matches the fixed view after 38 s.",
   "Lines l4-l6 (the European lab) play over the pole, not the lab: the picture shows where the water would come from. The one graphic goes to l2 (the evidence that no one knows how much)."
  ],
@@ -123,7 +123,7 @@
     "time": [
      {
       "at": "start",
-      "src": 16.0
+      "src": 25.0
      },
      {
       "at": "l4",
@@ -159,7 +159,7 @@
       "kind": "light",
       "fill_from": "plate_own_shadows",
       "src": [
-       16.0,
+       25.0,
        38.0
       ],
       "fade": 1.5
@@ -195,9 +195,9 @@
  "journey_notes": [
   {
    "source": "svs4770-journey",
-   "in": 16.0,
+   "in": 25.0,
    "out": 38.0,
-   "speed": "about 2x, eased so the descent slows as it arrives",
+   "speed": "about 1.2x, eased so the descent slows as it arrives",
    "screen": "about 0-11 s",
    "lines": [
     "l1",
