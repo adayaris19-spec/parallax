@@ -89,10 +89,13 @@ jobs:
           env $ENVS python "tools/shorts-lab/$SCRIPT" labdata frames ${{ matrix.first }} ${{ matrix.last }} ${{ matrix.frames }} > render.log 2>&1 || { tail -40 render.log; exit 1; }
           grep -E "^\[" render.log | tail -12
           ls frames/*.exr | wc -l
-      - name: Camera response (done here so every machine shares the work)
+      - name: Camera response (done here so every machine shares the work; film shots keep their linear frames for the exposure that adapts over the whole shot)
         env:
           ENVS: ${{ matrix.envs }}
-        run: env $ENVS python tools/shorts-lab/comp_real.py frames "out/${{ matrix.shot }}" ${{ matrix.first }} ${{ matrix.last }}
+          SCRIPT: ${{ matrix.script }}
+        run: |
+          if [ "${SCRIPT#film_}" != "$SCRIPT" ]; then mkdir -p "out/${{ matrix.shot }}"; cp frames/*.exr frames/*.json "out/${{ matrix.shot }}/"
+          else env $ENVS python tools/shorts-lab/comp_real.py frames "out/${{ matrix.shot }}" ${{ matrix.first }} ${{ matrix.last }}; fi
       - uses: actions/upload-artifact@v4
         with:
           name: frames-${{ matrix.id }}
@@ -109,6 +112,22 @@ jobs:
           pattern: frames-*
           merge-multiple: true
           path: out
+      - uses: actions/checkout@v4
+        with:
+          path: src
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Camera response for film shots (it needs every frame)
+        run: |
+          for d in out/*/; do
+            s=$(basename "$d")
+            if ls "$d"f_*.exr > /dev/null 2>&1; then
+              pip install -q numpy opencv-python-headless OpenEXR
+              n=$(ls "$d"f_*.exr | wc -l); python src/tools/shorts-lab/film_comp.py "$d" "pngs/$s" 0 $((n - 1)) $n
+              mkdir -p "lin/$s" && mv "$d"f_* "$d"meter.json "lin/$s/" 2>/dev/null || true; mv "pngs/$s"/c_*.png "$d"
+            fi
+          done
       - name: Encode each shot
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
@@ -118,6 +137,12 @@ jobs:
             ffmpeg -v error -y -framerate 24 -i "$d/c_%04d.png" -c:v libx264 -crf 12 -preset slow -pix_fmt yuv420p -movflags +faststart "clips/$s.mp4"
           done
           ls -la clips
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames
+          path: out
+          retention-days: 3
+          compression-level: 0
       - uses: actions/upload-artifact@v4
         with:
           name: clips
