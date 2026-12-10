@@ -14,7 +14,7 @@ Status: planned → gates passed → sent, waiting for the owner → approved an
 
 | # | Title | Status | Sent (UTC+1) | Owner's verdict | Saved as |
 |---|---|---|---|---|---|
-| 1 | Bleaching heat | Render 2 (run 48522024368) passes every gate: 20.25 s, 0 fails, 8 warnings. Render 1 (run 48519412415) failed on black and a graphics overlap; fixed. Sent, waiting for the owner (through the Manager) | Dec 10, 11:20 |  |  |
+| 1 | Bleaching heat | v2 (a cut of 7 shots, render 2, run 48522024368) not approved Dec 10: the owner wants a continuous video. v3 plan written Dec 10: one camera journey on `dataplate`, voice 20.1 s. Not rendered: waits for the Pipeline's continuous-video support | Dec 10, 11:20 | "The structure is wrong… i want a continuous video" (Dec 10) |
 | 2 | Bred for heat | script drafted; footage short (see below) |  |  |  |
 | 3 | Rock piles (Komodo) | script drafted; footage short |  |  |  |
 | 4 | Baby corals | script drafted; footage short |  |  |  |
@@ -119,6 +119,11 @@ Status: planned → gates passed → sent, waiting for the owner → approved an
 
 
 ## Needs from the pipeline chat
+
+**Dec 10, for continuous videos (coral 1 v3):**
+- **A shot spanning every line:** `"line": "*"`. `common.load_plan` refuses it today, and `voice.py` fails every line that has no shot.
+- **One `dataplate` journey with two plates:** Blue Marble high up and HLS near the reef (`plate_low`), blended by height during the descent (8,000 → 120 km). Also a `region` for the DHW fetch that covers the whole Coral Sea.
+- **Check from the data:** do Great Barrier Reef Degree Heating Weeks peak in Mar 2024 and fall to 0 by about Nov 2024? The script's line 2 says "in twenty twenty-four", and line 5 lands at 62% of the journey.
 
 (A recipe, gate or template change this section needs. The pipeline chat reads this.)
 

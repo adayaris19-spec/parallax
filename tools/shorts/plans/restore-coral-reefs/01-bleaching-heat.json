@@ -2,53 +2,57 @@
  "format": 2,
  "id": "coral-01-bleaching-heat",
  "goal": "restore-coral-reefs",
- "title": "Coral reefs: the heat, and why a bleached coral is not lost yet",
- "status": "v2, Dec 10: s1 on the ready reefheat plate; s6 now NOAA footage (the Florida Keys DHW plate is not built). Waits for the pre-render gate, then render.",
+ "title": "Coral reefs: the heat arrives, and drains away",
+ "status": "v3, Dec 10: one continuous camera journey (owner, Dec 10: a continuous video, not an edit; at most one graphic). Not rendered: waits for the Pipeline's continuous-video support. Render 2 of v2 (run 48522024368) was not approved.",
+ "form": "journey",
  "show": {
   "eighty-four percent": "84%",
-  "sixty-eight percent": "68%"
+  "twenty twenty-four": "2024"
  },
  "sources": {
-  "noaa24": {
-   "kind": "url",
-   "url": "https://nesdis-prod.s3.amazonaws.com/2024-04/2024_04_26_Coral-Bleaching-Event-NO-TEXT.mp4",
-   "credit": "NOAA (coral footage: NOAA Fisheries, NOAA AOML, NOAA/Andrew Ibarra)",
-   "page": "https://www.nesdis.noaa.gov/",
-   "licence": "public domain (US government work)",
-   "describes": "The world is currently experiencing a global coral bleaching event, according to NOAA scientists. This is the fourth global event on record and the second in the last 10 years."
-  },
-  "noaa23": {
-   "kind": "url",
-   "url": "https://nesdis-prod.s3.amazonaws.com/2023-08/2023_08_17_Record_Breaking_Ocean_Tempon_FL_Coral_Reef_NO_TEXT.mp4",
-   "credit": "NOAA (coral footage: NOAA Fisheries)",
-   "page": "https://www.nesdis.noaa.gov/",
-   "licence": "public domain (US government work)",
-   "describes": "Record-breaking warm ocean temperatures have stressed, bleached, and in some cases, killed corals within the 3,800 square miles of the Florida Keys National Marine Sanctuary (Aug 2023)."
-  },
-  "reefheat": {
+  "journey": {
    "kind": "made",
-   "recipe": "reefheat",
-   "years": [
-    2023,
-    2024,
-    2025
-   ],
-   "lat": -17.0,
-   "lon": [
-    143.0,
-    146.5
-   ],
-   "height_km": 3800,
-   "ppd": 200,
-   "seconds": 3.0,
+   "recipe": "dataplate",
+   "data": "crw-dhw",
+   "plate": "bluemarble",
+   "plate_low": "hls",
+   "start": "2023-07-01",
+   "end": "2025-09-30",
+   "step_days": 3,
+   "view": {
+    "lat": -15.0,
+    "lon": 151.0,
+    "height_km": 8000
+   },
+   "to": {
+    "lat": -18.6,
+    "lon": 147.4,
+    "height_km": 120
+   },
+   "ease": "inout",
    "hold": [
-    0.04,
-    0.12
+    0.03,
+    0.06
    ],
-   "glow": 1.2,
-   "credit": "NOAA Coral Reef Watch (Bleaching Alert Area annual composites 2023–2025, reef mask); NASA Blue Marble shaded relief and bathymetry via NASA GIBS",
+   "opacity": 0.75,
+   "region": {
+    "lat": [
+     -5,
+     -30
+    ],
+    "lon": [
+     140,
+     160
+    ]
+   },
+   "views": [
+    "2024-06-01",
+    "2024-10-31"
+   ],
+   "max_views": 6,
+   "credit": "NOAA Coral Reef Watch (daily 5 km Degree Heating Weeks); NASA Blue Marble shaded relief and bathymetry and NASA HLS (Landsat/Sentinel-2), via NASA GIBS",
    "page": "https://coralreefwatch.noaa.gov/product/5km/index.php",
-   "describes": "Our own plate: NOAA's bleaching-level heat stress (Alert Level 1 and above) on reef pixels, revealed on the date each was reached, over NASA's Blue Marble on the true curved Earth (Great Barrier Reef, Coral Sea, New Guinea)."
+   "describes": "Our own plate: NOAA's measured heat stress (Degree Heating Weeks) playing through its real dates, Jan 2023 to Sep 2025, while the camera descends from 8,000 km over the Coral Sea to 120 km over the central Great Barrier Reef; NASA's Blue Marble high up, NASA's 30 m HLS imagery near the reef."
   }
  },
  "lines": [
@@ -59,38 +63,39 @@
    "claims": [
     {
      "text": "From 1 January 2023 to 30 September 2025, bleaching-level heat stress impacted ~84.4% of the world's coral reef area",
-     "source": "https://coralreefwatch.noaa.gov/satellite/research/coral_bleaching_report.php (NOAA Coral Reef Watch, updated June 2, 2026); goal facts (why.today)",
-     "qualifier": "reef area, not number of reefs; heat stress, not confirmed bleaching everywhere; the period (Jan 2023 to Sep 2025) is shown by the date ticker on s1"
+     "source": "https://coralreefwatch.noaa.gov/satellite/research/coral_bleaching_report.php (updated June 2, 2026); goal facts",
+     "qualifier": "reef area; NOAA's period is Jan 2023 to Sep 2025 (the journey's data starts Jul 2023, so the 2024 peak falls under line 2)"
     }
    ]
   },
   {
    "id": "l2",
-   "say": "The record before was sixty-eight percent.",
+   "say": "Here it builds over the Great Barrier Reef in twenty twenty-four.",
    "claims": [
     {
-     "text": "The previous record was the third global bleaching event, 2014-2017, when 68.2% of reef area had bleaching-level heat stress",
-     "source": "https://coralreefwatch.noaa.gov/satellite/research/coral_bleaching_report.php"
+     "text": "NOAA Degree Heating Weeks over the Great Barrier Reef peaked in early 2024 (the picture is that data)",
+     "source": "NOAA CRW daily DHW (ERDDAP noaacrwdhwDaily); the Great Barrier Reef's 2024 mass bleaching: https://www2.gbrmpa.gov.au/ (GBRMPA, 2024)",
+     "qualifier": "check the peak date in the data when the plate is built; adjust the year if needed"
     }
    ]
   },
   {
    "id": "l3",
-   "say": "Heat makes corals expel the algae that feed them.",
+   "say": "Too much heat, and corals expel the algae that feed them.",
    "claims": [
     {
-     "text": "When water is too warm, corals expel the algae (zooxanthellae) living in their tissues; without them the coral loses its major source of food",
-     "source": "https://oceanservice.noaa.gov/facts/coral_bleach.html (NOAA Ocean Service)"
+     "text": "When water is too warm, corals expel the algae living in their tissues; without them the coral loses its major source of food",
+     "source": "https://oceanservice.noaa.gov/facts/coral_bleach.html"
     }
    ]
   },
   {
    "id": "l4",
-   "say": "Without them, they turn white and get sick more easily.",
+   "say": "They turn white, but they are not dead yet.",
    "claims": [
     {
-     "text": "Without the algae, the coral loses its major source of food, turns white or very pale, and is more susceptible to disease",
-     "source": "https://oceanservice.noaa.gov/facts/coral_bleach.html (NOAA Ocean Service)"
+     "text": "The coral turns white; when it first bleaches it is not dead yet",
+     "source": "https://oceanservice.noaa.gov/facts/coral_bleach.html; https://oceanservice.noaa.gov/podcast/dec23/nop71-coral-bleaching.html"
     }
    ]
   },
@@ -98,33 +103,23 @@
    "id": "l5",
    "beat": "peak",
    "pause_before": 0.2,
-   "say": "But a bleached coral is not dead yet.",
+   "say": "When the heat drains away in time, they can recover.",
    "claims": [
     {
-     "text": "When a coral first bleaches, it is not dead yet",
-     "source": "https://oceanservice.noaa.gov/podcast/dec23/nop71-coral-bleaching.html (NOAA Ocean Podcast 71)"
+     "text": "Corals can recover from short bleaching events; severe or prolonged stress lowers recovery",
+     "source": "https://oceanservice.noaa.gov/facts/coral_bleach.html",
+     "qualifier": "'in time' and 'can'"
     }
    ]
   },
   {
    "id": "l6",
-   "say": "If the heat eases in time, it can recover.",
-   "claims": [
-    {
-     "text": "Corals can recover from short bleaching events; severe or prolonged stress lowers recovery and can kill them",
-     "source": "https://oceanservice.noaa.gov/facts/coral_bleach.html; NOAA Ocean Podcast 71",
-     "qualifier": "'in time' carries the short-event condition"
-    }
-   ]
-  },
-  {
-   "id": "l7",
    "beat": "end",
-   "say": "Satellites now track the heat over reefs every day.",
+   "say": "Satellites now track that heat over reefs every day.",
    "claims": [
     {
-     "text": "NOAA Coral Reef Watch publishes daily global 5 km satellite heat-stress products for reefs",
-     "source": "https://coralreefwatch.noaa.gov/product/5km/ (NOAA Coral Reef Watch); the daily datasets above"
+     "text": "NOAA Coral Reef Watch publishes daily global 5 km satellite heat-stress products",
+     "source": "https://coralreefwatch.noaa.gov/product/5km/"
     }
    ]
   }
@@ -132,136 +127,26 @@
  "shots": [
   {
    "id": "s1",
-   "line": "l1",
-   "source": "reefheat",
+   "line": "*",
+   "source": "journey",
    "in": 0.0,
-   "out": 3.0,
+   "out": "plate",
    "recipes": [
     {
      "kind": "graphics",
-     "type": "counter",
-     "from": 0,
-     "to": 84,
-     "suffix": "%",
-     "note": "of reef area, 2023–25 · NOAA Coral Reef Watch",
+     "type": "date",
      "y": 0.14
     }
    ],
-   "job": "This shot shows NOAA's measured bleaching heat lighting up reef after reef along the Great Barrier Reef on NASA's Earth while NOAA's 84% counts up, so the viewer sees how much of the world's reefs it reached."
-  },
-  {
-   "id": "s2",
-   "line": "l2",
-   "source": "noaa23",
-   "in": 121.9,
-   "out": 124.3,
-   "crop": {
-    "cx": 0.4,
-    "h": 1.0
-   },
-   "to": {
-    "cx": 0.42,
-    "h": 0.92
-   },
-   "recipes": [
-    {
-     "kind": "graphics",
-     "type": "bars",
-     "items": [
-      [
-       "2014–17",
-       68
-      ],
-      [
-       "2023–25",
-       84
-      ]
-     ],
-     "unit": "% of reef area",
-     "note": "NOAA Coral Reef Watch",
-     "y": 0.14
-    }
-   ],
-   "job": "This shot shows a pale Florida reef in 2023 under the two bars, 68% then 84%, so the viewer sees this event broke the last record."
-  },
-  {
-   "id": "s3",
-   "line": "l3",
-   "source": "noaa23",
-   "in": 131.7,
-   "out": 135.8,
-   "crop": {
-    "cx": 0.4,
-    "cy": 0.45,
-    "h": 0.9
-   },
-   "to": {
-    "cx": 0.42,
-    "cy": 0.45,
-    "h": 0.89
-   },
-   "job": "This shot shows plate corals losing their colour so the viewer sees what the heat is doing to the coral itself."
-  },
-  {
-   "id": "s4",
-   "line": "l4",
-   "source": "noaa24",
-   "in": 45.1,
-   "out": 48.5,
-   "crop": {
-    "auto": true,
-    "target": "the whitest boulder coral"
-   },
-   "to": {
-    "h": 0.92
-   },
-   "job": "This shot shows a boulder coral gone white so the viewer sees the word 'white' literally."
-  },
-  {
-   "id": "s5",
-   "line": "l5",
-   "source": "noaa24",
-   "in": 40.8,
-   "out": 44.2,
-   "crop": {
-    "auto": true,
-    "target": "boulder corals, part pale, part still coloured"
-   },
-   "to": {
-    "h": 0.92
-   },
-   "job": "This shot shows bleached corals still standing, some still coloured, so the viewer sees they are hurt but not gone."
-  },
-  {
-   "id": "s6",
-   "line": "l6",
-   "source": "noaa24",
-   "in": 19.2,
-   "out": 23.0,
-   "crop": {
-    "auto": true,
-    "target": "the elkhorn coral with its colour, diver behind"
-   },
-   "to": {
-    "h": 0.92
-   },
-   "job": "This shot shows a coral with its colour, a diver beyond it, so the viewer sees what a coral that keeps or regains its algae looks like."
-  },
-  {
-   "id": "s7",
-   "line": "l7",
-   "source": "noaa23",
-   "in": 11.2,
-   "out": 21.6,
-   "crop": {
-    "auto": true,
-    "target": "clouds and sea over the Caribbean"
-   },
-   "to": {
-    "h": 0.92
-   },
-   "job": "This shot shows NOAA's satellite view moving over the warm Caribbean so the last picture is the eye in orbit the line names."
+   "job": "One continuous descent: NASA's Earth over the Coral Sea, NOAA's measured heat blooming over the Great Barrier Reef through 2023 and early 2024, draining away by mid-2024 as the camera comes down to the reef itself, and returning in 2025 as the satellites line lands. The date ticker is the one graphic.",
+   "beats": {
+    "l1": "0-3 s, 8,000 km over the Coral Sea, late 2023: first heat patches",
+    "l2": "3-6.5 s, descending, Nov 2023 to Mar 2024: heat builds over the reef to its peak",
+    "l3": "6.5-10 s, Mar-Jun 2024: heat at its peak on the reef",
+    "l4": "10-12.4 s, heat starts to fade",
+    "l5": "12.6-15.5 s, Nov 2024 to Feb 2025: heat gone; NASA's reef clear underneath (the peak beat, 62%)",
+    "l6": "15.5-20 s, down to 120 km over the reef in HLS detail, Mar-Sep 2025: the 2025 heat shows where it returns"
+   }
   }
- ],
- "graphics_note": "graphics are written in the shots (pregate does not yet read top-level graphics); sources of their numbers: https://coralreefwatch.noaa.gov/satellite/research/coral_bleaching_report.php (updated June 2, 2026)"
+ ]
 }
