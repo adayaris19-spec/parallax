@@ -350,7 +350,7 @@ def lamp_state(i, st):
     return [min(1.0, max(0.0, (i - on[k]) / 2.0)) for k in range(len(MASTL))]
 def animate(i, u, hrs, st):
     T = i / FPS if E("ROVERT", -1) < 0 else E("ROVERT", 0.0); v = ROVER_V                     # ROVERT: a still shows the rover where the clip has it at that time
-    on = lamp_state(i, st) if E("LAMPS", -1) < 0 else [E("LAMPS", 1)] * len(MASTL)
+    on = lamp_state(int(E("LAMPF", i)), st) if E("LAMPS", -1) < 0 else [E("LAMPS", 1)] * len(MASTL)          # LAMPF: a still takes the lamps as the clip has them at that frame
     for k, (heads, (bl, ben), mx, my) in enumerate(MASTL):
         for (ld, en) in heads: ld.energy = E("LAMPW", 4000.0) * on[k]; en.inputs["Strength"].default_value = 20000.0 * on[k]
         flash = 1.0 if ((T + 0.37 * k) % 1.5) < 0.12 else 0.0; bl.energy = 6.0 * flash; ben.inputs["Strength"].default_value = 3000.0 * flash
