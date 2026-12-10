@@ -45,6 +45,10 @@ Live at https://adayaris19-spec.github.io/parallax (a custom domain, parallaxpro
 - **Design:** not much green in the Ideas UI.
 - **Public repo:** this repository is public; anything committed here is visible to anyone.
 
+## Chats
+
+Several chats work on Parallax at once. Every chat reads `docs/CHATS.md` after this file: which chat does what, how chats are named, and who to report to. The Manager chat ("Parallax · Manager") keeps it and runs the team.
+
 ## Short-form video
 
 Start with `docs/shorts/SUMMARY.md` (history, verdicts, settled decisions, open problems) and `docs/shorts/MASTER_PROMPT.md` (the plan for the video work). Progress is tracked in `docs/shorts/PROGRESS.md` once that work starts.
