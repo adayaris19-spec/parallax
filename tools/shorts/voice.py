@@ -8,7 +8,7 @@
 # Exit code 1 if a hard check fails (a word not recognised, the length outside 20-25 s, the hook too late).
 import json, os, re, sys, difflib, urllib.request
 import numpy as np, soundfile as sf
-from common import load_plan, load_template, resolved_path
+from common import load_plan, load_template, resolved_path, anchor
 
 KOKORO_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 
@@ -135,16 +135,24 @@ def main():
         ln["at"] = round(at, 3); starts.append(at + r["speech_start"]); at = at + r["speech_end"] + TM["line_gap"]
     last = report["lines"][-1]; total = plan["lines"][-1]["at"] + last["speech_end"] + TM["end_tail"]
     N = int(round(total * fps)); total = N / fps
-    bounds = [0] + [int(round((s - TM["cut_lead"]) * fps)) for s in starts[1:]] + [N]
-    cuts, shots = [], []
-    for i, ln in enumerate(plan["lines"]):
-        mine = [s for s in plan["shots"] if s["line"] == ln["id"]]
-        if not mine: fails.append(f"line {ln['id']}: no shot"); continue
-        a, b = bounds[i], bounds[i + 1]; wsum = sum(s.get("weight", 1.0) for s in mine); acc = 0.0
-        for j, s in enumerate(mine):
-            acc += s.get("weight", 1.0); e = b if j == len(mine) - 1 else a + int(round((b - a) * acc / wsum))
-            s2 = dict(s); s2["clip"] = s["id"]; s2["from"] = 0; s2["frames"] = e - (cuts[-1] if cuts else 0); s2["dur"] = round(s2["frames"] / fps, 3)
-            s2["start"] = round((cuts[-1] if cuts else 0) / fps, 3); shots.append(s2); cuts.append(e)
+    # ---------- the take (format 3): legs placed on the timeline, joined by dissolves inside camera moves
+    line_t = {ln["id"]: (ln["at"] + r["speech_start"], ln["at"] + r["speech_end"]) for ln, r in zip(plan["lines"], report["lines"])}
+    take = json.loads(json.dumps(plan["take"])); legs = take["legs"]
+    for k, g in enumerate(legs):
+        g["t0"] = 0.0 if k == 0 else round(anchor(g.get("from", "start"), line_t, total), 3)
+        g["dissolve"] = 0.0 if k == 0 else float(g.get("dissolve", 1.0))
+    for k, g in enumerate(legs):
+        g["t1"] = total if k == len(legs) - 1 else round(legs[k + 1]["t0"] + legs[k + 1]["dissolve"], 3)
+        if g["t1"] - g["t0"] < 1.0: fails.append(f"leg {g['id']}: on screen {g['t1'] - g['t0']:.2f} s (at least 1.0 s)")
+        if k and g["t0"] <= legs[k - 1]["t0"] + legs[k - 1]["dissolve"]: fails.append(f"leg {g['id']}: starts before the leg before it has finished dissolving in")
+        for key in g["keys"]: key["t"] = round(anchor(key.get("at", "start"), line_t, total), 3)
+        g["keys"] = sorted(g["keys"], key=lambda q: q["t"])
+    gr = take.get("graphic")
+    if gr:
+        ln = gr.get("line"); assert ln in line_t, f"graphic: line {ln} unknown"
+        gr["t0"] = round(anchor(gr.get("from", f"{ln}-0.2"), line_t, total), 3); gr["t1"] = round(anchor(gr.get("to", f"{ln}.end+0.6"), line_t, total), 3)
+    cuts = [N]; shots = [{"id": "take", "clip": "take", "from": 0, "frames": N, "dur": round(total, 3), "start": 0.0, "line": plan["lines"][0]["id"], "source": legs[0]["source"]}]
+    take["line_t"] = {k: [round(a_, 3), round(b_, 3)] for k, (a_, b_) in line_t.items()}
     # subtitles: phrases and the word each starts on
     for ln in plan["lines"]:
         show = {**plan.get("show", {}), **ln.get("show", {})}
@@ -166,20 +174,16 @@ def main():
         u = starts[pk[0]] / total; a, b = TM["peak_window"]
         if not a <= u <= b: warns.append(f"peak starts at {u * 100:.0f}% of the video (rule {a * 100:.0f}-{b * 100:.0f}%)")
     else: warns.append("no line marked beat: peak")
-    n0, n1 = TM["shots"]
-    if not n0 <= len(shots) <= n1: warns.append(f"{len(shots)} shots (rule {n0}-{n1})")
-    for k, s in enumerate(shots):
-        lo_, hi_ = TM["shot_len"]; hi_ = TM["last_shot_max"] if k == len(shots) - 1 else hi_
-        if not lo_ - 1e-6 <= s["dur"] <= hi_ + 1e-6: (fails if s["dur"] < lo_ else warns).append(f"shot {s['id']}: {s['dur']:.2f} s (rule {lo_}-{hi_} s)")
     res = {k: v for k, v in plan.items() if k not in ("shots", "lines")}
     res.update(T["make_video"]); res["grade"] = T["picture"]["grade"]
     prog = T["make_video"]["score"]["prog"]; res["score"] = dict(T["make_video"]["score"], **plan.get("score", {}))
-    res["score"]["prog"] = [prog[i % len(prog)] for i in range(len(shots))] if "prog" not in plan.get("score", {}) else plan["score"]["prog"]
-    res.update({"cuts": cuts, "shots": shots, "lines": plan["lines"], "total": total, "fps": fps})
+    res["score"]["prog"] = [prog[i % len(prog)] for i in range(len(plan["lines"]))] if "prog" not in plan.get("score", {}) else plan["score"]["prog"]
+    res["score_cuts"] = [round(line_t[ln["id"]][0] - TM["cut_lead"], 3) for ln in plan["lines"][1:]]      # one take: the chords change on the lines
+    res.update({"cuts": cuts, "shots": shots, "take": take, "lines": plan["lines"], "total": total, "fps": fps})
     json.dump(res, open(resolved_path(out), "w"), indent=1)
     report.update({"total": total, "cuts_s": [round(c / fps, 3) for c in cuts], "fails": fails, "warns": warns})
     json.dump(report, open(os.path.join(out, "voice_report.json"), "w"), indent=1)
-    print(f"[voice] length {total:.2f} s, {len(shots)} shots; cuts at " + ", ".join(f"{c / fps:.2f}" for c in cuts[:-1]))
+    print(f"[voice] length {total:.2f} s, one take of {len(legs)} legs" + "".join(f"; {g['id']} {g['t0']:.2f}-{g['t1']:.2f} s" for g in legs))
     for w in warns: print("[voice] WARN", w)
     for f in fails: print("[voice] FAIL", f)
     sys.exit(1 if fails else 0)

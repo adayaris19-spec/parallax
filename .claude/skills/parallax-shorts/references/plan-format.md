@@ -1,63 +1,62 @@
-# Video plan, format 2
+# Plan format 3: one continuous take
 
-One JSON file per video, in `tools/shorts/plans/<goal>/`. It extends the plan `tools/shorts-lab/make_video.py` reads: `voice.py` turns it into `plan.resolved.json` (adds each line's `at`, `text`, `split`; each shot's `frames`, `cuts`; the template's look), which `make_video.py` assembles unchanged.
+Owner, Dec 10: "i dont want short clips merge toegther like an edit, i want a continuous video". A video is ONE take: either one
+unbroken shot (the picture changing inside it: light, data, events) or one continuous camera journey across plates, joined only
+by a dissolve hidden inside a camera move. At most one graphic. Subtitles stay. Format 2 (a montage of shots) is refused.
 
 ```json
 {
-  "format": 2,
-  "id": "moon-base-02",
-  "goal": "moon-base",
-  "title": "Back around the Moon",
-  "show": {"twenty twenty-six": "2026"},
-  "sources": {
-    "cessna": {"kind": "nasa_image", "nasa_id": "KSC-20260401-MH-JBP01-0001-...", "credit": "NASA/Jamie Peer",
-               "page": "https://images.nasa.gov/details/...", "describes": "NASA's own description, quoted"},
-    "tour":   {"kind": "svs", "id": 4619, "file": "moontour_notitle_2160p30.mp4", "credit": "NASA's Scientific Visualization Studio"},
-    "reef":   {"kind": "url", "url": "https://...", "credit": "NOAA", "licence": "public domain (US government work)"},
-    "render": {"kind": "nasa_image", "nasa_id": "...", "made": true, "credit": "NASA"}
-  },
-  "lines": [
-    {"id": "l1", "beat": "hook", "say": "No one has walked on the Moon | since nineteen seventy-two.",
-     "claims": [{"text": "No one has landed on the Moon since 1972", "source": "goal facts (moon-base why.today)"}]},
-    {"id": "l5", "beat": "peak", "say": "...", "pause_before": 0.2, "show": {"...": "..."}, "claims": [...]}
+ "format": 3,
+ "id": "coral-01-bleaching-heat",
+ "goal": "restore-coral-reefs",
+ "title": "Coral reefs: the heat",
+ "show": {"eighty-four percent": "84%"},
+ "lines": [
+  {"id": "l1", "beat": "hook", "say": "Bleaching heat has hit eighty-four percent of reefs.",
+   "claims": [{"text": "...", "source": "https://..."}]}
+ ],
+ "sources": {
+  "journey": {"kind": "made", "recipe": "dataplate", "data": "crw-baa", "plate": "hls", "orbit": true,
+              "view": {"lat": 20, "lon": -76, "height_km": 9000}, "to": {"lat": 24.62, "lon": -81.35, "height_km": 62},
+              "zoom_from": 0.35, "ease": "in", "seconds": "leg", "credit": "..."},
+  "noaa23": {"kind": "url", "url": "https://...mp4", "credit": "NOAA Fisheries", "describes": "..."}
+ },
+ "graphics": {"count-84": {"kind": "counter", "from": 0, "to": 84, "unit": "%", "source": "..."}},
+ "take": {
+  "legs": [
+   {"id": "orbit", "source": "journey",
+    "keys": [{"at": "start", "cx": 0.5, "cy": 0.5, "h": 1.0}, {"at": "end", "h": 1.0}],
+    "recipes": [], "job": "This leg shows ... so the viewer ..."},
+   {"id": "reef", "source": "noaa23", "in": 118.2, "from": "l5-0.6", "dissolve": 1.0,
+    "keys": [{"at": "l5-0.6", "cx": 0.42, "h": 1.0}, {"at": "end", "cx": 0.47, "cy": 0.52, "h": 0.9}],
+    "job": "..."}
   ],
-  "shots": [
-    {"id": "s1", "line": "l1", "source": "cessna", "in": 41.2, "out": 47.0,
-     "crop": {"cx": 0.52, "cy": 0.5, "h": 0.6}, "to": {"cx": 0.55, "h": 0.52}, "ease": "linear",
-     "speed": 1.0, "weight": 1.0, "allow_text": null,
-     "job": "This shot shows the crewed rocket leaving the pad so the viewer feels the event is real."}
-  ]
+  "graphic": {"use": "count-84", "line": "l1"}
+ }
 }
 ```
 
 ## Fields
 
-**Top level**
-- `id`: lower-case, dashes; also the output file name. `goal`: the goal's slug (plans of one goal are checked against each other).
-- `show`: text replacements for the subtitles only (spoken words → digits), for all lines; a line may add its own.
-- `score`: optional overrides of the template's score (`key`, `prog`, `seed`). The look itself (grade, type, voice, mix) is not overridable.
+- **lines:** as before (claims and sources, `beat`, numbers written as words, `show` for digits in subtitles).
+- **take.legs:** in order. Each leg is one plate:
+  - `source`: footage (`in`, optional `out`, `speed`) or a made plate (`"kind": "made"`: `dataplate`, `reefheat`).
+  - `from`: when the leg starts dissolving in (not on the first leg). `dissolve`: its length, at least 0.75 s. A leg stays on
+    until the next one has finished dissolving in.
+  - `keys`: the camera, a 9:16 window on the plate: `cx`, `cy` (centre, 0..1 of the plate) and `h` (height, share of the plate
+    height), at times `at`. The path is smooth through the keys (no stop at each key; zoom even in log scale).
+  - `recipes`: source-stage recipes for the plate (`light`, ...). `accept`, `allow_text` as before, per leg.
+  - `job`: one sentence.
+- **Times** (`at`, `from`, the graphic's `from`/`to`): seconds, `start`, `end`, a line id (`l3`: its speech starts; `l3.end`: it
+  ends), with an offset (`l3+0.4`, `l3.end-0.2`).
+- **take.graphic:** at most one: `{"use": key, "line": id}` (the item in `graphics`) or the item itself with `line`. Shown from
+  0.2 s before the line to 0.6 s after it unless `from`/`to` say otherwise.
 
-**sources** (keyed by a short name)
-- `kind: "svs"` + `id` (+ `file`, the exact file name from `svs.gsfc.nasa.gov/api/<id>`; without it the largest movie).
-- `kind: "nasa_image"` + `nasa_id` (+ `file`; without it the `~orig` file).
-- `kind: "url"` + `url`: any direct original (NOAA, USGS, NPS, Wikimedia Commons upload URL).
-- `credit` exactly as the agency states it; `page`; `describes` (the agency's own words, the source for what the footage shows); `licence` when not a US federal work.
-- `made: true` marks a rendering or animation still (stills are refused otherwise).
+## What the gates check (pregate.py renders the take and measures it)
 
-**lines** (in spoken order)
-- `say`: what the voice says. Numbers as words. `|` marks a subtitle break (otherwise phrases are split at ≤ 30 characters automatically).
-- `beat`: `hook`, `build`, `peak` or `end` (`peak` is checked to start at 50–70% of the video).
-- `claims`: each factual claim and its source (a DOI, URL, or "goal facts"). Required for every line that states a fact.
-- `pause_before`: extra silence in seconds before the line (a beat before the peak, say).
-
-**shots** (in order; each belongs to one line; a line's shots share its time in proportion to `weight`)
-- `source`, `in` (seconds into the source file), `out` (the last usable second: the next cut in the source, or where the action ends). The shot's length comes from the narration; the gate checks it fits between `in` and `out`.
-- `crop`: the 9:16 window at the start: centre `cx`, `cy` (0–1 of the source) and height `h` (0–1 of the source height). The window must be at least 1920 source pixels tall (on a 3840×2160 original, `h` ≥ 0.889).
-- `to`: the window at the end (the move); omitted = no move. `ease`: `linear` (default), `inout`, `in`, `out`.
-- `speed`: below 1 slows high-frame-rate footage (0.4 needs 60 fps footage). Above 1 is a time-lapse; say so if it matters.
-- `allow_text`: a reason, when text in frame is part of the real scene (lettering on hardware). Never for titles, captions or watermarks.
-- `job`: "This shot shows … so the viewer understands …".
-
-## Outputs (OUT_DIR)
-
-`voice/` (wavs, `words.json`), `voice_report.json`, `plan.resolved.json`, `pregate.json`, `footage_sheet.png`, `clips/`, `<id>.mp4`, `<id>_work/` (subtitles, audio), `postgate.json`, `contact_sheet.png`, `summary.json`.
+- Every frame after the recipes and the grade: black, flat, brightness, a bright first frame.
+- No hard cut anywhere (consecutive frames keep structure and brightness); light continuity per half second.
+- Each dissolve inside a camera move (both cameras moving at its middle), at least 0.75 s.
+- The window never enlarged and never off the plate, at every frame; a made plate's own imagery never enlarged
+  (`<plate>.scale.txt`).
+- The source span has no cut of its own; text and logos outside the graphic; repeats across the goal and clips the owner saw.

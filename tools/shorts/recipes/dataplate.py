@@ -18,6 +18,12 @@
 #    "start": "2023-01-01", "end": "2025-09-30", "step_days": 7,
 #    "view": {"lat": -12, "lon": 140, "height_km": 9000}, "to": {"lat": -12, "lon": 160, "height_km": 8300},
 #    "seconds": 4.0, "hold": [0.05, 0.12]}
+#   A journey from orbit to the ground: "orbit": true with "plate": "hls" (Blue Marble far out, then HLS at 450, 900, 1800 and 3600
+#   px a degree as the camera descends, each level faded in before the coarser one would be enlarged; below about 60 km tall
+#   there is no sharper public-domain imagery and the gate fails). "zoom_from": share of the plate the camera holds first;
+#   "ease": "in" keeps it speeding up at the end, for a dissolve into the next leg; "drift_lon": degrees the Earth turns over the
+#   plate; "data_fade_km": [from, to] fades the data out as the frame height falls from `from` to `to` km.
+#   "seconds": "leg" makes the plate exactly as long as its leg (fetch.py reads voice.py's timeline).
 #   hls adds "views": ["2023-12-01", "2024-03-31"] (the period to take clear views from) and "max_views": 7.
 # Writes a 2160x3840 24 fps MP4 and, next to it, the date each frame stands for (<file>.dates.txt; the "ticker" graphic reads it).
 import os, subprocess, io, csv, urllib.request, json
@@ -55,9 +61,12 @@ def _reef_mask():
 
 # ---------- views: an orthographic camera over (lat, lon), height_km of ground in the frame height
 def _view_at(src, u):
-    a, b = src["view"], src.get("to", src["view"]); e = u * u * (3 - 2 * u)
+    a, b = src["view"], src.get("to", src["view"]); z0 = float(src.get("zoom_from", 0.0))
+    v = min(1.0, max(0.0, (u - z0) / max(1e-6, 1 - z0)))                     # the camera holds until zoom_from, then travels
+    e = v * v if src.get("ease", "inout") == "in" else v * v * (3 - 2 * v)       # "in": still speeding up at the end (a dissolve can sit there)
     lon_b = a["lon"] + ((b["lon"] - a["lon"] + 180) % 360 - 180)
-    return {"lat": a["lat"] + (b["lat"] - a["lat"]) * e, "lon": a["lon"] + (lon_b - a["lon"]) * e,
+    drift = float(src.get("drift_lon", 0.0)) * u                                # a slow turn of the Earth throughout
+    return {"lat": a["lat"] + (b["lat"] - a["lat"]) * e, "lon": a["lon"] + (lon_b - a["lon"]) * e + drift,
             "height_km": a["height_km"] * (b["height_km"] / a["height_km"]) ** e}
 
 
@@ -75,13 +84,14 @@ def _ortho(v, step=1):
     return la, lo, cc
 
 
-def _extent(src):
-    """the ground every frame of the move can see (s, w, n, e), from a coarse pass over the whole move"""
+def _extent(src, us=None):
+    """the ground the frames at us (default: the whole move) can see (s, w, n, e), from a coarse pass"""
     S, Wd, N, E = 90, 180, -90, -180; lons = []
-    for u in np.linspace(0, 1, 9):
+    us = np.linspace(0, 1, 9) if us is None else us
+    for u in us:
         la, lo, _ = _ortho(_view_at(src, u), step=60)
         S, N = min(S, np.nanmin(la)), max(N, np.nanmax(la)); lons.append(lo[np.isfinite(lo)])
-    lo = np.concatenate(lons); c = _view_at(src, 0.5)["lon"]; rel = (lo - c + 180) % 360 - 180
+    lo = np.concatenate(lons); c = _view_at(src, float(np.mean(us)))["lon"]; rel = (lo - c + 180) % 360 - 180
     return S - 0.3, c + rel.min() - 0.3, N + 0.3, c + rel.max() + 0.3       # west/east may pass +-180: kept continuous
 
 
@@ -101,36 +111,45 @@ def _tiles(layer, s, w, n, e, ppd, cache, time="", tile=None, workers=8):
     return cv2.cvtColor(img, cv2.COLOR_BGR2RGB), float(las[0]), float(los[0])  # top-left corner (north, west)
 
 
-def _hls(src, s, w, n, e, cache):
-    """median of the clearest HLS views in the period: clouds and gaps drop out"""
-    a, b = src["views"]; cands = []
-    for d in _dates(a, b, 1):
-        for layer in ("HLS_S30_Nadir_BRDF_Adjusted_Reflectance", "HLS_L30_Nadir_BRDF_Adjusted_Reflectance"):
-            cands.append((str(d), layer))
-    def score(c):                                                          # a 512 px overview of the whole region
-        d, layer = c; f = os.path.join(cache, f"ov_{layer}_{d}_{s:.2f}_{w:.2f}.jpg")
-        url = GIBS.format(layer=layer, s=s, w=w, n=n, e=e, W=512, H=max(64, int(512 * (n - s) / (e - w))), time=f"&TIME={d}")
-        try: _get(url, f, tries=2)
-        except Exception: return (0.0, c)
+_VIEWS = {}
+def _hls_views(src, s, w, n, e, cache):
+    """the HLS views (date, layer) to combine: greedily the clearest views until every point is seen clear at least twice"""
+    key = (s, w, n, e)
+    if key in _VIEWS: return _VIEWS[key]
+    a, b = src["views"]; cands = [(str(d), l) for d in _dates(a, b, 1) for l in ("HLS_S30_Nadir_BRDF_Adjusted_Reflectance", "HLS_L30_Nadir_BRDF_Adjusted_Reflectance")]
+    OWv = 384; OHv = max(48, int(OWv * (n - s) / (e - w)))
+    def look(c):
+        d, layer = c; f = os.path.join(cache, f"ov_{layer}_{d}_{s:.2f}_{w:.2f}_{n:.2f}_{e:.2f}.jpg")
+        try: _get(GIBS.format(layer=layer, s=s, w=(w + 180) % 360 - 180, n=n, e=(w + 180) % 360 - 180 + (e - w), W=OWv, H=OHv, time=f"&TIME={d}"), f, tries=2)
+        except Exception: return c, None
         im = cv2.imread(f)
-        if im is None: return (0.0, c)
-        gap = (im.max(2) < 4).mean(); cloud = (im.min(2) > 165).mean()
-        return ((1 - gap) * (1 - 3 * cloud), c)
-    with ThreadPoolExecutor(8) as ex: sc = sorted(ex.map(score, cands), reverse=True)
-    best = [c for v, c in sc[:int(src.get("max_views", 7))] if v > 0.3]
-    assert best, "no clear HLS view in the period"
-    print(f"[dataplate] HLS views: {', '.join(f'{d} {l[4:7]}' for d, l in best)}", flush=True)
-    ppd = int(src.get("ppd", 3600)); stack = []
-    for d, layer in best:
-        im, n0, w0 = _tiles(layer, s, w, n, e, ppd, cache, time=d, tile=0.25); stack.append(im)
-    st = np.stack(stack).astype(np.float32)
-    bad = (st.max(3) < 4) | (st.min(3) > 165)                               # no data, or cloud
-    st[bad] = np.nan
-    import warnings
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore"); med = np.nanmedian(st, axis=0)
-    med = np.nan_to_num(med, nan=0.0)
-    return med.astype(np.uint8), n0, w0, ppd, best
+        return c, None if im is None else ~((im.max(2) < 4) | (im.min(2) > 165))
+    with ThreadPoolExecutor(8) as ex: looks = [(c, m) for c, m in ex.map(look, cands) if m is not None and m.mean() > 0.05]
+    looks.sort(key=lambda x: -x[1].mean()); seen = np.zeros(looks[0][1].shape, np.int16) if looks else None; chosen = []
+    for c, m in looks:
+        if len(chosen) >= int(src.get("max_views", 12)): break
+        gain = ((seen < 2) & m).mean()
+        if gain > 0.01: chosen.append(c); seen += m
+        if (seen >= 2).mean() > 0.995: break
+    assert chosen, "no clear HLS view in the period"
+    cover = float((seen >= 1).mean())
+    print(f"[dataplate] HLS {len(chosen)} views ({', '.join(f'{d} {l[4:7]}' for d, l in chosen)}); clear coverage {cover * 100:.1f}%", flush=True)
+    _VIEWS[key] = (chosen, cover); return _VIEWS[key]
+
+
+def _hls(src, s, w, n, e, cache, ppd, views_box=None):
+    """per-pixel median of the chosen HLS views at `ppd` pixels a degree over the box: clouds and gaps drop out"""
+    views, cover = _hls_views(src, *(views_box or (s, w, n, e)), cache)
+    stack = []; n0 = w0 = None
+    for d, layer in views:
+        im, n0, w0 = _tiles(layer, s, w, n, e, ppd, cache, time=d); stack.append(im)
+    st = np.stack(stack); out = np.zeros(st.shape[1:], np.uint8); import warnings
+    for r in range(0, st.shape[1], 256):                                      # in row chunks: the stack of a wide area is large
+        c = st[:, r:r + 256].astype(np.float32); bad = (c.max(3) < 4) | (c.min(3) > 165); c[bad] = np.nan
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore"); m = np.nanmedian(c, axis=0)
+        out[r:r + 256] = np.clip(np.nan_to_num(m, nan=0.0), 0, 255).astype(np.uint8)
+    return out, n0, w0
 
 
 # ---------- data
@@ -193,12 +212,25 @@ def build(src, dst, cache):
         from .reefheat import build as annual; return annual(src, dst, cache)
     secs = float(src.get("seconds", 4.0)); hold = src.get("hold", [0.05, 0.12]); n = int(round(secs * FPS))
     s, w, nn, e = _extent(src)
-    # imagery
-    if src.get("plate", "bluemarble") == "hls":
-        img, n0, w0, ppd, views = _hls(src, s, w, nn, e, cache)
+    # imagery: a pyramid of levels, each used only while it is at least as sharp as the frame needs (never enlarged); the next
+    # sharper level dissolves in during the zoom before the coarser one would run out of detail
+    us = np.linspace(0, 1, n); need = np.array([111.32 * float(src.get("out_px", 1920)) / _view_at(src, u)["height_km"] for u in us])   # pixels a degree the frame needs
+    if src.get("plate", "bluemarble") == "hls" and not src.get("orbit"):
+        steps = [("hls", p) for p in (450, 900, 1800, 3600)]
     else:
-        ppd = int(src.get("ppd", 200)); img, n0, w0 = _tiles("BlueMarble_ShadedRelief_Bathymetry", s, w, nn, e, ppd, cache)
-    img = img.astype(np.float32) / 255
+        steps = [("bm", 200)] + ([("hls", p) for p in (450, 900, 1800, 3600)] if src.get("plate") == "hls" or src.get("orbit") else [])
+    levels = []
+    for k, (kind_, ppd_) in enumerate(steps):
+        lo_ = 0 if k == 0 else steps[k - 1][1] * 0.75                          # frames that need more than 75% of the coarser level
+        sel = [u for u, q in zip(us, need) if q > lo_ and (k == 0 or True)]
+        if not sel or (k and need.max() <= lo_): break
+        ex = _extent(src, np.array(sel[:: max(1, len(sel) // 9)] + [sel[-1]]))
+        if kind_ == "bm": im, n0_, w0_ = _tiles("BlueMarble_ShadedRelief_Bathymetry", *ex, ppd_, cache)
+        else: im, n0_, w0_ = _hls(src, *ex, cache, ppd_, views_box=_extent(src, np.array([u for u, q in zip(us, need) if q > steps[0][1] * 0.75][::max(1, n // 9)] or [1.0])) if steps[0][0] == "bm" else (s, w, nn, e))
+        levels.append({"ppd": ppd_, "img": im.astype(np.float32) / 255, "n0": n0_, "w0": w0_})
+        if need.max() <= ppd_: break
+    print(f"[dataplate] imagery levels: {', '.join(str(L['ppd']) for L in levels)} px/degree; the frame needs {need.min():.0f}-{need.max():.0f}", flush=True)
+    scale_rows = []
     # data
     kind = src["data"]; total = float((np.datetime64(src["end"]) - np.datetime64(src["start"])).astype(int))
     D = _crw_baa_daily(src, s, w, nn, e, cache) if kind == "crw-baa" else _crw_dhw_daily(src, s, w, nn, e, cache)
@@ -208,8 +240,15 @@ def build(src, dst, cache):
     dates = []; glow = float(src.get("glow", 1.2 if kind == "crw-baa" else 0))
     for i in range(n):
         u = i / max(1, n - 1); v = _view_at(src, u); LA, LO, mu = _ortho(v)
-        mx = (((LO - w0) % 360) * ppd).astype(np.float32); my = ((n0 - LA) * ppd).astype(np.float32)
-        fr = cv2.remap(img, mx, my, cv2.INTER_CUBIC if v["height_km"] / OH * 1000 / (111320 / ppd) < 1.5 else cv2.INTER_AREA, borderMode=cv2.BORDER_REFLECT)
+        q = need[i]; j = next((k for k, L in enumerate(levels) if L["ppd"] >= q), len(levels) - 1)
+        def samp(L):
+            mx = (((LO - L["w0"]) % 360) * L["ppd"]).astype(np.float32); my = ((L["n0"] - LA) * L["ppd"]).astype(np.float32)
+            return cv2.remap(L["img"], mx, my, cv2.INTER_AREA if L["ppd"] > 1.5 * q else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+        fr = samp(levels[j]); used = [levels[j]["ppd"]]
+        if j + 1 < len(levels) and q > 0.75 * levels[j]["ppd"]:                 # the sharper level fades in before this one runs out
+            wf = (q - 0.75 * levels[j]["ppd"]) / (0.25 * levels[j]["ppd"]); wf = wf * wf * (3 - 2 * wf)
+            fr = fr * (1 - wf) + samp(levels[j + 1]) * wf; used.append(levels[j + 1]["ppd"])
+        scale_rows.append(q / min(used))           # imagery pixel / output pixel when the whole plate height is shown at out_px (above 1 = enlarged)
         now = min(1.0, max(0.0, (u - hold[0]) / (1 - hold[0] - hold[1]))) * total
         if kind == "crw-baa":
             col = np.zeros(LA.shape + (3,), np.float32); a = np.zeros(LA.shape, np.float32)
@@ -230,10 +269,13 @@ def build(src, dst, cache):
                            ((D["lat"][0] - LA) / (D["lat"][0] - D["lat"][1])).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
             col, a = _dhw_rgba(np.clip(val, 0, None)); a = a * float(src.get("opacity", 0.55)) * np.clip((ok - 0.5) * 2, 0, 1)   # nothing on land or where NOAA has no value
             rgba = np.dstack([col * a[..., None], a])
+        if src.get("data_fade_km"):                                            # close in, the data steps aside for the real reef
+            f0, f1 = src["data_fade_km"]; fa = min(1.0, max(0.0, (v["height_km"] - f1) / (f0 - f1))); rgba = rgba * (fa * fa * (3 - 2 * fa))
         fr = fr * (1 - rgba[..., 3:4]) + rgba[..., :3]
         fr = fr * (0.88 + 0.12 * mu[..., None]) + (1 - mu[..., None]) * np.array([0.05, 0.09, 0.16], np.float32) * 0.6
         enc.stdin.write(np.clip(np.nan_to_num(fr) * 255 + 0.5, 0, 255).astype(np.uint8).tobytes())
         dates.append(str(np.datetime64(src["start"]) + int(now)))
     enc.stdin.close(); enc.wait(); os.replace(dst + ".part.mp4", dst)
     with open(dst + ".dates.txt", "w") as f: f.write("\n".join(dates))
+    with open(dst + ".scale.txt", "w") as f: f.write("\n".join(f"{x:.4f}" for x in scale_rows))
     return dst

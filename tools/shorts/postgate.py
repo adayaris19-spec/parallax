@@ -61,16 +61,20 @@ def main():
     cuts = [c / FPS for c in res["cuts"][:-1]]; cut_frames = set(res["cuts"][:-1])
     mids = {int((a + b) / 2) for a, b in zip([0] + res["cuts"][:-1], res["cuts"])}
     means, blacks, flats, thumbs, firsts, lasts = [], [], [], {}, {}, {}
+    struct_jumps = []; prev_sig = None                                     # one take: no hard cut anywhere (owner, Dec 10)
     for i, f in enumerate(frames(video)):
         y = f[..., 0] * 0.2126 + f[..., 1] * 0.7152 + f[..., 2] * 0.0722
         cells = y.reshape(10, 48, 6, 45).transpose(0, 2, 1, 3).reshape(60, -1)
+        sm = cv2.GaussianBlur(cv2.resize(y, (54, 96), interpolation=cv2.INTER_AREA), (0, 0), 1.2); sig = ((sm - sm.mean()) / (sm.std() + 1e-6), cv2.resize(y, (108, 192), interpolation=cv2.INTER_AREA))
+        if i: struct_jumps.append((i, float((sig[0] * prev_sig[0]).mean()), float(np.abs(sig[1] - prev_sig[1]).mean())))
+        prev_sig = sig
         means.append(float(y.mean())); blacks.append(float((y < G["black_level"]).mean())); flats.append(float((cells.std(axis=1) < G["flat_cell_std"]).mean()))
         if i in mids: thumbs[i] = f.copy()
         if i in cut_frames: firsts[i] = float(y.mean())
         if i + 1 in cut_frames: lasts[i + 1] = float(y.mean())
     means = np.array(means); n = len(means)
     owner = np.searchsorted(np.array(res["cuts"]), np.arange(len(blacks)), side="right")       # which shot each frame belongs to
-    acc = [s.get("accept") or {} for s in res["shots"]]
+    acc = [{k: v for g in res.get("take", {}).get("legs", []) for k, v in (g.get("accept") or {}).items()}] if "take" in res else [s.get("accept") or {} for s in res["shots"]]
     for key, series in (("black", blacks), ("flat", flats)):                # a shot the owner must rule on: reported, not failed
         lim = G[key + "_fail"]; hits = [i for i, v in enumerate(series) if v > lim and key in acc[min(owner[i], len(acc) - 1)]]
         if hits:
@@ -88,6 +92,8 @@ def main():
         if i in cut_frames or i + 1 in cut_frames: continue
         if abs(d[i - 1]) > G["flash_delta"] or (means[i] - means[i - 1] > 15 and means[i] - means[i + 1] > 15): flashes.append(round(i / FPS, 2))
     if flashes: fails.append(f"frame-to-frame flash at {flashes[:6]} s")
+    hard = [f"{i / FPS:.2f} s" for i, sm, dd in struct_jumps if sm < G["struct_min"] or dd > G["cut_diff"]]
+    if hard and "take" in res: fails.append(f"a hard cut or jump in the picture at {', '.join(hard[:4])} (one continuous take)")
     jumps = []
     for c in sorted(cut_frames):
         if c in firsts and c in lasts:

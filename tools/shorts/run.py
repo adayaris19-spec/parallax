@@ -1,4 +1,5 @@
-# One video from its plan, start to finish: voice and timing, footage, pre-render gates, shots, assembly, post-render gate.
+# One video from its plan (format 3: one continuous take), start to finish: voice and timing, footage, pre-render gates (which
+# render the take), assembly, post-render gate.
 # usage: python run.py PLAN.json OUT_DIR [--footage DIR] [--goal-dir DIR] [--pre-only]
 #   --pre-only stops after the footage sheet (use it before asking for a render).
 # A failed pre-render gate stops the run before anything is rendered. Results: OUT_DIR/<id>.mp4, contact_sheet.png,
@@ -26,11 +27,10 @@ def main():
         return ok
     v = done("voice", step("voice and timing", "voice.py", plan_p, out))
     if not os.path.exists(resolved_path(out)): sys.exit(1)
-    done("fetch", step("footage", "fetch.py", plan_p, footage))
+    done("fetch", step("footage", "fetch.py", plan_p, footage, "--resolved", resolved_path(out)))
     pre = done("pregate", step("pre-render gates", "pregate.py", plan_p, out, footage))
     if not (v and pre) or "--pre-only" in sys.argv: sys.exit(0 if (v and pre) else 1)
-    if not done("shots", step("shots", "shots.py", out, footage)): sys.exit(1)
-    if not done("recipes", step("recipe gates", os.path.join("recipes", "gate.py"), out)): sys.exit(1)
+    # pregate.py already rendered the take (OUT/clips/take.mp4) while measuring it: assembly uses that file
     video = os.path.join(out, f"{plan['id']}.mp4")
     if not done("assemble", step("assembly", os.path.join("..", "shorts-lab", "make_video.py"), resolved_path(out), os.path.join(out, "clips"), os.path.join(out, "voice"), video)): sys.exit(1)
     post = done("postgate", step("post-render gate", "postgate.py", video, out, *(["--goal-dir", goal_dir] if goal_dir else [])))

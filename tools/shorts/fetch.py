@@ -55,11 +55,16 @@ def main():
     max_full = float(sys.argv[sys.argv.index("--max-full-mb") + 1]) if "--max-full-mb" in sys.argv else 1500.0
     lockp = os.path.join(out, "sources.lock.json"); lock = json.load(open(lockp)) if os.path.exists(lockp) else {}
     used = {}
-    for s in plan["shots"]: used.setdefault(s["source"], []).append(s)
+    res = json.load(open(sys.argv[sys.argv.index("--resolved") + 1])) if "--resolved" in sys.argv else None   # voice.py's timeline: a made plate can last exactly its leg
+    rlegs = {g["id"]: g for g in (res or {}).get("take", {}).get("legs", [])}
+    for s in plan["take"]["legs"]: used.setdefault(s["source"], []).append(dict(s, **{k: v for k, v in rlegs.get(s["id"], {}).items() if k in ("t0", "t1")}))
     for sid, shots in used.items():
         src = plan["sources"][sid]
         if src["kind"] == "made":                                         # our own plate, built here from agency data (tools/shorts/recipes)
             import recipes
+            if src.get("seconds") == "leg":                               # as long as the leg that shows it (plus a frame)
+                g = shots[0]; assert "t1" in g, f"{sid}: \"seconds\": \"leg\" needs --resolved (run voice.py first)"
+                src = dict(src, seconds=round(g["t1"] - g["t0"] + 2 / 24, 3))
             key = url_key(json.dumps(src, sort_keys=True)); f = os.path.join(out, f"{sid}__{key}.mp4")
             if not os.path.exists(f): print(f"[fetch] {sid}: building made plate ({src['recipe']})", flush=True); recipes.build_made(src, f, out)
             lock[sid] = {"url": None, "made": src["recipe"], "credit": src.get("credit"), "file": f, **probe(f)}
@@ -70,7 +75,7 @@ def main():
         if mb and mb > max_full and ext in (".mp4", ".mov", ".m4v", ".mxf", ".webm"):
             entry["spans"] = []
             for s in shots:
-                a = max(0.0, float(s["in"]) - 0.25); b = float(s.get("out", s["in"] + 8)) + 0.25
+                a = max(0.0, float(s.get("in", 0)) - 0.25); b = float(s.get("out", s.get("in", 0) + (s["t1"] - s["t0"] if "t1" in s else 30) * float(s.get("speed", 1)))) + 0.5
                 f = os.path.join(out, f"{sid}__{a:.2f}-{b:.2f}.mp4")
                 if not os.path.exists(f):
                     print(f"[fetch] {sid}: span {a:.2f}-{b:.2f} s of {mb:.0f} MB original", flush=True)
