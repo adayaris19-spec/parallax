@@ -3,40 +3,12 @@
  "id": "coral-01-bleaching-heat",
  "goal": "restore-coral-reefs",
  "title": "Coral reefs: the heat, and why a bleached coral is not lost yet",
- "status": "v2 draft, Dec 9: new mix (NOAA heat data over NASA imagery, graphics, NOAA reef footage). Voice timing passes (20.25 s). Agency spans checked with scan.py (no cuts inside). Waits for the data and graphics recipes (sections/pipeline.md).",
+ "status": "v2, Dec 10: s1 on the ready reefheat plate; s6 now NOAA footage (the Florida Keys DHW plate is not built). Waits for the pre-render gate, then render.",
  "show": {
   "eighty-four percent": "84%",
   "sixty-eight percent": "68%"
  },
  "sources": {
-  "crw-baa": {
-   "kind": "data",
-   "url": "https://coastwatch.noaa.gov/erddap/griddap/noaacrwbaa7dDaily",
-   "variable": "bleaching_alert_area",
-   "credit": "NOAA Coral Reef Watch",
-   "licence": "available for use without restriction; credit NOAA Coral Reef Watch (dataset metadata)",
-   "use": "data only: daily 5 km Bleaching Alert Area (7-day max), 1 Jan 2023 to 30 Sep 2025, for the data recipe"
-  },
-  "crw-dhw": {
-   "kind": "data",
-   "url": "https://coastwatch.noaa.gov/erddap/griddap/noaacrwdhwDaily",
-   "variable": "degree_heating_week",
-   "credit": "NOAA Coral Reef Watch",
-   "licence": "available for use without restriction; credit NOAA Coral Reef Watch (dataset metadata)",
-   "use": "data only: daily 5 km Degree Heating Weeks over the Florida Keys, Jun 2023 to Feb 2024"
-  },
-  "gibs-bluemarble": {
-   "kind": "data",
-   "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?LAYERS=BlueMarble_ShadedRelief_Bathymetry",
-   "credit": "NASA Earth Observatory (Blue Marble), via NASA GIBS",
-   "use": "plate for s1: NASA's Earth imagery under the heat data"
-  },
-  "gibs-truecolor": {
-   "kind": "data",
-   "url": "https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi",
-   "credit": "NASA (Landsat/Sentinel-2 HLS or the sharpest cloud-free true-colour layer), via NASA GIBS",
-   "use": "plate for s6: the Florida Keys from orbit, cloud-free, sharp enough for a 1920 px tall window"
-  },
   "noaa24": {
    "kind": "url",
    "url": "https://nesdis-prod.s3.amazonaws.com/2024-04/2024_04_26_Coral-Bleaching-Event-NO-TEXT.mp4",
@@ -52,40 +24,31 @@
    "page": "https://www.nesdis.noaa.gov/",
    "licence": "public domain (US government work)",
    "describes": "Record-breaking warm ocean temperatures have stressed, bleached, and in some cases, killed corals within the 3,800 square miles of the Florida Keys National Marine Sanctuary (Aug 2023)."
-  }
- },
- "graphics": {
-  "count-84": {
-   "kind": "counter",
-   "from": 0,
-   "to": 84,
-   "unit": "%",
-   "source": "https://coralreefwatch.noaa.gov/satellite/research/coral_bleaching_report.php (updated June 2, 2026): ~84.4% of the world's coral reef area, 1 Jan 2023 to 30 Sep 2025"
   },
-  "record-chart": {
-   "kind": "chart",
-   "type": "bars",
-   "items": [
-    [
-     "2014–17",
-     68
-    ],
-    [
-     "2023–25",
-     84
-    ]
+  "reefheat": {
+   "kind": "made",
+   "recipe": "reefheat",
+   "years": [
+    2023,
+    2024,
+    2025
    ],
-   "unit": "% of reef area",
-   "source": "same NOAA Coral Reef Watch page: 68.2% in the third global event (2014–2017), ~84.4% in the fourth"
-  },
-  "years": {
-   "kind": "timeline",
-   "items": [
-    "Jan 2023",
-    "Sep 2025"
+   "lat": -12.0,
+   "lon": [
+    140.0,
+    148.0
    ],
-   "mode": "ticker",
-   "source": "the CRW period of the 84.4% figure"
+   "height_km": 5500,
+   "ppd": 200,
+   "seconds": 3.0,
+   "hold": [
+    0.04,
+    0.12
+   ],
+   "glow": 1.2,
+   "credit": "NOAA Coral Reef Watch (Bleaching Alert Area annual composites 2023–2025, reef mask); NASA Blue Marble shaded relief and bathymetry via NASA GIBS",
+   "page": "https://coralreefwatch.noaa.gov/product/5km/index.php",
+   "describes": "Our own plate: NOAA's bleaching-level heat stress (Alert Level 1 and above) on reef pixels, revealed on the date each was reached, over NASA's Blue Marble on the true curved Earth (Great Barrier Reef, Coral Sea, New Guinea)."
   }
  },
  "lines": [
@@ -170,46 +133,58 @@
   {
    "id": "s1",
    "line": "l1",
-   "source": "gibs-bluemarble",
-   "kind": "made",
+   "source": "reefheat",
+   "in": 0.0,
+   "out": 3.0,
    "recipes": [
     {
-     "name": "data",
-     "data": "crw-baa",
-     "plate": "gibs-bluemarble",
-     "region": "tropics, 35S-35N, centred on the Indo-Pacific (lon 40E to 200E), drifting east",
-     "show": "reef pixels where the running maximum Bleaching Alert Area since 1 Jan 2023 reaches Alert Level 1 or higher (heat stress strong enough to bleach), accumulating from 1 Jan 2023 to 30 Sep 2025 over the shot",
-     "palette": "CRW alert colours (orange to dark red), reef pixels only, dilated just enough to read on a phone",
-     "move": "slow push-in, about 8% over the shot"
+     "kind": "graphics",
+     "type": "counter",
+     "from": 0,
+     "to": 84,
+     "suffix": "%",
+     "note": "of reef area · NOAA Coral Reef Watch",
+     "y": 0.14
     },
     {
-     "name": "graphics",
-     "use": "count-84"
-    },
-    {
-     "name": "graphics",
-     "use": "years"
+     "kind": "graphics",
+     "type": "date",
+     "y": 0.24
     }
    ],
-   "job": "This shot shows NOAA's measured bleaching heat spreading over NASA's Earth, reef by reef, while the count climbs to 84% and the dates run from 2023 to 2025, so the viewer sees how much of the world's reefs it reached."
+   "job": "This shot shows NOAA's measured bleaching heat lighting up reef after reef on NASA's Earth as the dates run from 2023 to 2025 and NOAA's 84% counts up, so the viewer sees how much of the world's reefs it reached."
   },
   {
    "id": "s2",
    "line": "l2",
    "source": "noaa23",
-   "in": 122.4,
-   "out": 124.8,
+   "in": 121.9,
+   "out": 124.3,
    "crop": {
-    "auto": true,
-    "target": "the pale reef field"
+    "cx": 0.4,
+    "h": 1.0
    },
    "to": {
+    "cx": 0.42,
     "h": 0.92
    },
    "recipes": [
     {
-     "name": "graphics",
-     "use": "record-chart"
+     "kind": "graphics",
+     "type": "bars",
+     "items": [
+      [
+       "2014–17",
+       68
+      ],
+      [
+       "2023–25",
+       84
+      ]
+     ],
+     "unit": "% of reef area",
+     "note": "NOAA Coral Reef Watch",
+     "y": 0.14
     }
    ],
    "job": "This shot shows a pale Florida reef in 2023 under the two bars, 68% then 84%, so the viewer sees this event broke the last record."
@@ -221,10 +196,11 @@
    "in": 131.7,
    "out": 135.8,
    "crop": {
-    "auto": true,
-    "target": "the plate corals"
+    "cx": 0.4,
+    "h": 1.0
    },
    "to": {
+    "cx": 0.42,
     "h": 0.92
    },
    "job": "This shot shows plate corals losing their colour so the viewer sees what the heat is doing to the coral itself."
@@ -248,7 +224,7 @@
    "id": "s5",
    "line": "l5",
    "source": "noaa24",
-   "in": 40.1,
+   "in": 40.8,
    "out": 44.2,
    "crop": {
     "auto": true,
@@ -262,20 +238,17 @@
   {
    "id": "s6",
    "line": "l6",
-   "source": "gibs-truecolor",
-   "kind": "made",
-   "recipes": [
-    {
-     "name": "data",
-     "data": "crw-dhw",
-     "plate": "gibs-truecolor",
-     "region": "Florida Keys, 24.3N-25.4N, 80.1W-82.0W",
-     "show": "Degree Heating Weeks over the reef tract from Jun 2023 rising to the Aug-Sep 2023 peak, then falling back to zero by early 2024: the heat building, then easing",
-     "palette": "CRW DHW colours, faded out where DHW is 0 so NASA's own sea and reef show through",
-     "move": "slow drift along the reef tract"
-    }
-   ],
-   "job": "This shot shows NOAA's measured heat over the Florida Keys building in 2023 and then draining away so the viewer sees what 'the heat eases' looks like."
+   "source": "noaa24",
+   "in": 19.2,
+   "out": 23.0,
+   "crop": {
+    "auto": true,
+    "target": "the elkhorn coral with its colour, diver behind"
+   },
+   "to": {
+    "h": 0.92
+   },
+   "job": "This shot shows a coral with its colour, a diver beyond it, so the viewer sees what a coral that keeps or regains its algae looks like."
   },
   {
    "id": "s7",
@@ -292,5 +265,6 @@
    },
    "job": "This shot shows NOAA's satellite view moving over the warm Caribbean so the last picture is the eye in orbit the line names."
   }
- ]
+ ],
+ "graphics_note": "graphics are written in the shots (pregate does not yet read top-level graphics); sources of their numbers: https://coralreefwatch.noaa.gov/satellite/research/coral_bleaching_report.php (updated June 2, 2026)"
 }

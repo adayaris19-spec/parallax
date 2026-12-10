@@ -14,14 +14,14 @@ Status: planned → gates passed → sent, waiting for the owner → approved an
 
 | # | Title | Status | Sent (UTC+1) | Owner's verdict | Saved as |
 |---|---|---|---|---|---|
-| 1 | Bleaching heat | v2 plan written Dec 9 (new mix); voice timing passes, 20.25 s; waits for the `data` and `graphics` recipes |  |  |  |
+| 1 | Bleaching heat | v2: pre-render gate PASS Dec 10 (0 fails, 5 warnings: light jumps across cuts, 9% space sky on the reefheat plate); render started Dec 10 |  |  |  |
 | 2 | Bred for heat | script drafted; footage short (see below) |  |  |  |
 | 3 | Rock piles (Komodo) | script drafted; footage short |  |  |  |
 | 4 | Baby corals | script drafted; footage short |  |  |  |
 | 5 | Reading reefs from above | script drafted; footage short |  |  |  |
 | 6 | The reef as a sea wall | script drafted; footage short |  |  |  |
 
-**Video 1 (`01-bleaching-heat.json`):** 7 shots. Our own: s1 is NOAA Coral Reef Watch bleaching heat accumulating Jan 2023 to Sep 2025 over NASA's Blue Marble, with an 84% counter and a date ticker. s6 is NOAA Degree Heating Weeks over the Florida Keys, building in 2023 and then easing, over NASA true colour. s2 has a 68% vs 84% chart over NOAA footage. Agency: four NOAA reef spans and NOAA's satellite view of the Caribbean. The pilot's clips are in `seen.json` and are not reused.
+**Video 1 (`01-bleaching-heat.json`):** 7 shots. Our own: s1 is the `reefheat` plate (Great Barrier Reef, Coral Sea, New Guinea; 2023–25) with an 84% counter and a date ticker. s6 was planned as Florida Keys heat over NASA imagery; that plate isn't built, so s6 is NOAA footage of elkhorn coral with a diver (2024 file, 19.2–22.0). s2 has a 68% vs 84% chart over NOAA footage. Agency: four NOAA reef spans and NOAA's satellite view of the Caribbean. The pilot's clips are in `seen.json` and are not reused.
 
 **Scripts for videos 2–6** (Dec 9 drafts; facts from the goal's posts, each source checked on Crossref or the agency page):
 - **2 Bred for heat:**
@@ -126,7 +126,8 @@ Asked Dec 9 by Shorts · Earth · Coral reefs. Plans use the Space chat's format
    - Never black, no flicker, and the colours fade to nothing where the value is 0.
 2. **`graphics`** kinds: `counter` (from, to, unit), `chart` (bars: items as [label, value], unit), `timeline` with `"mode": "ticker"` (a date running through the shot), and `clipping`.
 3. **A sharp satellite plate** for coral videos 3, 5 and 6 (reefs seen from orbit: Komodo, reef crests and surf). Is Landsat 8/9 or HLS through GIBS sharp enough for a 1920 px tall window on a ~60 km area? If a recipe can make these, our own imagery fills the gap in underwater footage.
-4. **A decision for the owner, through the coordinator:** there is no 4K public-domain underwater footage of nurseries, outplanting, spawning or larvae. The best is NOAA's Mission: Iconic Reefs b-roll at 2048×1080, which is under the 1920 px rule. Videos 2 and 4 need such pictures. Options:
+4. **Bug, Dec 10:** `pregate.py` doesn't set `shot["_graphics"]` (only `shots.py` does), so `{"name": "graphics", "use": key}` throws a KeyError at the pre-render gate. Coral 1 writes its graphics inside the shots for now.
+5. **A decision for the owner, now with the Manager:** there is no 4K public-domain underwater footage of nurseries, outplanting, spawning or larvae. The best is NOAA's Mission: Iconic Reefs b-roll at 2048×1080, which is under the 1920 px rule. Videos 2 and 4 need such pictures. Options:
    - (a) Allow these 1080-tall NOAA clips for those videos only.
    - (b) Make those videos from our own imagery and graphics over the few 4K spans left.
    - (c) Hold videos 2 and 4.
