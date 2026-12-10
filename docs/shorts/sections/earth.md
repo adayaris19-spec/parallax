@@ -14,7 +14,7 @@ Status: planned → gates passed → sent, waiting for the owner → approved an
 
 | # | Title | Status | Sent (UTC+1) | Owner's verdict | Saved as |
 |---|---|---|---|---|---|
-| 1 | Bleaching heat | v2: pre-render gate PASS Dec 10 (0 fails, 5 warnings: light jumps across cuts, 9% space sky on the reefheat plate); render started Dec 10 |  |  |  |
+| 1 | Bleaching heat | Render 1 (run 48519412415) failed the post-render gate: 20.5% black (deep ocean on the heat plate after the grade), and the counter and date ticker overlapped. Fixed: the plate is closer to the Great Barrier Reef (1.6% black before the grade), the ticker is gone (the period is in the counter's note), and s3's window is moved. Re-render (the one allowed) started Dec 10 |  |  |  |
 | 2 | Bred for heat | script drafted; footage short (see below) |  |  |  |
 | 3 | Rock piles (Komodo) | script drafted; footage short |  |  |  |
 | 4 | Baby corals | script drafted; footage short |  |  |  |
@@ -111,6 +111,9 @@ Status: planned → gates passed → sent, waiting for the owner → approved an
 - **The 84% figure:** `coralreefwatch.noaa.gov/satellite/research/coral_bleaching_report.php` (updated June 2, 2026): ~84.4% of reef area, 1 Jan 2023 – 30 Sep 2025; the previous record was 68.2% (2014–2017). NOAA says the fourth event likely ended mid-2025.
 
 ## What worked and what didn't
+
+- **Black after the grade:** the pre-render gate under-reads black on dark plates. Deep ocean on the Blue Marble plate went from 9.1% before the grade to 20.5% after it, and dark reef footage went from 3% to about 12%. Keep made plates near shallow water or land, and aim for under 2% black before the grade.
+- **Graphics overlap:** a counter at y 0.14 and a date ticker at y 0.24 overlap. Use one graphic per shot.
 
 - Coral video 1's first hook ("Since twenty twenty-three, …", 10 words) ended at 4.1 s. The date moved into a ticker on the heat map, so the spoken hook is 7 words and ends at 2.5 s.
 

@@ -33,12 +33,12 @@
     2024,
     2025
    ],
-   "lat": -12.0,
+   "lat": -17.0,
    "lon": [
-    140.0,
-    148.0
+    143.0,
+    146.5
    ],
-   "height_km": 5500,
+   "height_km": 3800,
    "ppd": 200,
    "seconds": 3.0,
    "hold": [
@@ -143,16 +143,11 @@
      "from": 0,
      "to": 84,
      "suffix": "%",
-     "note": "of reef area · NOAA Coral Reef Watch",
+     "note": "of reef area, 2023–25 · NOAA Coral Reef Watch",
      "y": 0.14
-    },
-    {
-     "kind": "graphics",
-     "type": "date",
-     "y": 0.24
     }
    ],
-   "job": "This shot shows NOAA's measured bleaching heat lighting up reef after reef on NASA's Earth as the dates run from 2023 to 2025 and NOAA's 84% counts up, so the viewer sees how much of the world's reefs it reached."
+   "job": "This shot shows NOAA's measured bleaching heat lighting up reef after reef along the Great Barrier Reef on NASA's Earth while NOAA's 84% counts up, so the viewer sees how much of the world's reefs it reached."
   },
   {
    "id": "s2",
@@ -197,11 +192,13 @@
    "out": 135.8,
    "crop": {
     "cx": 0.4,
-    "h": 1.0
+    "cy": 0.45,
+    "h": 0.9
    },
    "to": {
     "cx": 0.42,
-    "h": 0.92
+    "cy": 0.45,
+    "h": 0.89
    },
    "job": "This shot shows plate corals losing their colour so the viewer sees what the heat is doing to the coral itself."
   },
