@@ -711,3 +711,24 @@ Round 21 (render 45's two reviews):
 - `skyline_level` 14th and 15th numbers (9 rows, 6 levels): from 7 to 9 rows under the line, a dip more than 6 levels under the lower of the lightest 2 pixels above it and 2 under it, where they are under 40, is raised to that. The dark line under the crest's faded rim left of the Sun lay 7 rows under the line (19 against 31, 23.67 s); on the test 1 to 2 such pixels a frame (render 55 2 to 5). The 8th number's rule also acts in the rows of the Sun's spike now (it only raises).
 - `overlay.highlight_cap.inpaint` 7th and 8th numbers: the weave laid over the shoulder's fill is raised by 1.4 (its fine detail was 0.62 to 0.73 of the fabric; on the test 1.02), and in the ellipse single pixels more than 1.3 times the median of the 5 by 5 round them are held to it (the fabric's sparkle, short white dashes 107 to 127 against the suit's 70 at 23.25 to 23.67 s; on the test 0 to 1 px over 1.5 times the suit).
 - Checked: masts A and B's shadows on the second day lie 1.5 to 3.6 degrees from where the others converge: NASA's own drawing (at 18.75 s nothing is lengthened; B is 2.2 degrees off at 0 s). The pan's slow-down at 6.2 to 6.6 s shows one NASA frame per film frame and an even step against NASA's base point (5.60 to 3.34 px a frame); the plain's own unevenness of about 0.2 px is NASA's camera against that base point.
+
+#### Round 34 (render 58: the owner's note on render 57, "the realism earlier videos had")
+
+Measured on render 57 against the Nov 24 to 27 deliveries and render 32 at like moments (day 1 s, dusk 5 s, night 9 to 12.5 s, second day 16.5 s, astronaut 22 to 24 s):
+- The sky sat on its floor: 19 at night, 23 by day, teal (blue over red 7.7, green over red 4.2), with no broad structure (spread at 6 px 0.6 to 0.7). The floor was a smooth maximum, so the Milky Way's lanes and the faint stars under it came out one flat colour. The earlier versions had a black sky (3 of 255) or the Milky Way's lanes (Nov 24, "real sky").
+- The astronaut's shaded side was grey (blue to red 1.03) against a plain and rock of 1.28 to 1.33 round him: lit by another light.
+- The ridge's shaded face was fractal noise, blurred into cloud ("smeared" in the review).
+- The Earth's dark seas were raised to the sky's floor (lowest 17): its "uniform haze".
+- Grain 1.1 to 1.3 levels in the sky; contrast, lamps and the ground's relief were as render 32 (round 33).
+
+Settings:
+- `sky_glare_add` [share, colour kept, night share] = [0.3, 0.25, 0.6]: the floor is now the lens's veiling glare, added over the sky (that share of the floor by day, 0.6 of it at night) instead of a level the sky is raised to. Dim sky keeps its own brightness (Milky Way, zodiacal light, faint stars) and takes the floor's colour with a quarter of its own; stars, the Sun's glow and the Earth keep theirs.
+- `sky_floor` (BGR) 29, 23.5, 22 (was 30, 25.5, 20): blue-black, not teal. The visor's mirrored sky follows it.
+- `finish.black_floor` 11 (was 15) and `finish.toe` [9, 2.5]: under 9 the grain's dark tail is eased in and goes at most 2.5 under it, so a lower floor never reaches pitch black.
+- `finish.grain` 1.4 (was 1.1).
+- `shade_fill.face_relief` 0.7: on the ridge's face the texture is the fractal taken as a surface lit from the plain below (smoothed 1.5 px first, so the relief has the size of bumps), mixed 0.6 to 0.4 with the old grain at the same strength; below the face as before.
+- `overlay.shade_night` (RGB) 1.729, 1.798, 2.074: with the plain in shadow, the side of the astronaut turned to us takes the blue of the light round him (blue to red 1.2 at the same brightness); with the plain sunlit, `shade` as before, blended by the plain's sunlit share.
+- `sun_spikes` [60, 65] (was [70, 90]): a weaker four-pointed star on the Sun.
+- `lamp_falloff` [share, height]: a pool brightest under its lamp, falling off as light from a point. Tested at [0.5, 0.3]: the bright spots lie under the modules and the pools read no different, so it is not used.
+
+Result on render 58 (pictures before captions): the sky 13.7 at dusk (5 s), 16.2 by day (16.5 s) and 18.6 at night (11.5 s), against 18.7, 23.2 and 18.7; blue over red 2.9 to 4.7 and green over red 0.5 to 1.2; its broad structure at night 3.1 against 0.7 (the Milky Way's lanes back). The suit's blue to red 1.12 to 1.15 at 23 s (plain 1.32). The Earth's darkest seas 14.9 against 17.1. Grain in the sky 1.4 to 1.75 against 1.1 to 1.3. Nothing under 6 in the picture (largest area 2 px); under 10 at most 4.4% of a frame (dawn, 14 s; render 57 0%); lowest frame mean 24.7. The captioned file has scattered single pixels under 6 (largest area 8 px, at most 0.02% of a frame), in the suit's black fittings and the darkest sky. Frame to frame every band and 120 px block steps as render 57 does, to 1.3 levels. The file is 77.5 MB (24.6 Mbps; render 57 50.4 MB): the grain costs bits.
