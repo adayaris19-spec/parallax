@@ -96,7 +96,7 @@
   {
    "id": "l7",
    "beat": "end",
-   "say": "NASA plans to land its ice rover, VIPER, in late twenty twenty-seven.",
+   "say": "NASA plans to land its ice rover, | VIPER, in late twenty twenty-seven.",
    "claims": [
     {
      "text": "VIPER cancelled in 2024; Blue Origin selected Sept 2025 to deliver it to the south pole in late 2027 (delivery is an option NASA has yet to exercise)",
@@ -197,7 +197,7 @@
    "id": "s4",
    "line": "l4",
    "source": "svs4770-southpole2deg",
-   "in": 10.0,
+   "in": 11.5,
    "out": 16.0,
    "crop": {
     "cx": 0.3,
