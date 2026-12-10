@@ -1,6 +1,6 @@
 # Shorts: sections and chats (the board)
 
-Every chat working on the short videos reads `docs/shorts/HANDBOOK.md`, then this board, then its own section file. The coordinator chat keeps this board. In the Claude app, every shorts chat's name starts with "Shorts ·" and carries the tag `parallax-shorts`, plus a section tag (`shorts-space`, `shorts-earth`, ...). Times are UTC+1.
+Every chat working on the short videos reads `docs/shorts/HANDBOOK.md`, then this board, then its own section file. The Manager chat keeps this board; `docs/CHATS.md` lists every Parallax chat. In the Claude app, every shorts chat's name starts with "Parallax · Shorts ·" and carries the tags `parallax-team` and `parallax-shorts`, plus a section tag (`shorts-space`, `shorts-earth`, ...). Times are UTC+1.
 
 ## Sections (similar goals share sources and skills)
 
@@ -19,10 +19,11 @@ Sections without a chat start once the owner approves the first videos of Space 
 
 | Chat | Job | Edits |
 |---|---|---|
-| Shorts · Coordinator (`session_011LtQFGpxiVmpk3NdnWbNfF`) | This board, the handbook, starting chats; Moon base video 1 | `HANDBOOK.md`, `sections/README.md` |
-| Shorts · Pipeline (`session_011LtQFFqjpfeBZNxnJBkoik`) | Shared code: template, gates, recipes, render and save workflows. Makes no goal videos | `sections/pipeline.md`, `tools/shorts/` core, workflows, skill |
-| Shorts · Space · Moon base (`session_011LtQFGm4KSXJsQ1GbXCB7z`) | Moon base videos 2–6 | `sections/space.md`, `tools/shorts/plans/moon-base/` |
-| Shorts · Earth · Coral reefs (`session_011LtQFGFeVQXNWkNvJYmKZK`) | Coral reef videos 1–6 | `sections/earth.md`, `tools/shorts/plans/restore-coral-reefs/` |
-| Shorts · Old pipeline chat (retired) | Retired Dec 9 (history too long); its work is on this branch | nothing |
+| Parallax · Manager (`session_011LtQFHgkt9dr9DqDsA6GE6`) | Runs all chats: this board, the handbook, `docs/CHATS.md`, starting and retiring chats. All shorts chats report to it | `HANDBOOK.md`, `sections/README.md`, `docs/CHATS.md` |
+| Parallax · Shorts · Moon base video 1 (`session_011LtQFGpxiVmpk3NdnWbNfF`) | The old coordinator. Only Moon base video 1: waits for the owner's verdict on render 58, saves it if approved, then retires | `sections/space.md` row 1 |
+| Parallax · Shorts · Pipeline (`session_011LtQFFqjpfeBZNxnJBkoik`) | Shared code: template, gates, recipes, render and save workflows. Makes no goal videos | `sections/pipeline.md`, `tools/shorts/` core, workflows, skill |
+| Parallax · Shorts · Space · Moon base (`session_011LtQFGm4KSXJsQ1GbXCB7z`) | Moon base videos 2–6 | `sections/space.md`, `tools/shorts/plans/moon-base/` |
+| Parallax · Shorts · Earth · Coral reefs (`session_011LtQFGFeVQXNWkNvJYmKZK`) | Coral reef videos 1–6 | `sections/earth.md`, `tools/shorts/plans/restore-coral-reefs/` |
+| Retired · Shorts · Old pipeline chat | Retired Dec 9 (history too long); its work is on this branch | nothing |
 
 One chat works on one goal: its 6 videos are written together so they don't repeat clips or angles. When a goal is done, its section's next goal starts in a fresh chat that reads the section file.

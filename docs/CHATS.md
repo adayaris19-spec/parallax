@@ -1,0 +1,101 @@
+# Parallax chats
+
+Which chat does what, so nothing gets mixed up. Every chat reads `CLAUDE.md`, then this file, then its own area's docs. The Manager chat keeps this file. Times are UTC+1.
+
+## How chats are named and tagged
+
+- **Names:**
+  - `Parallax · Manager`: there is one.
+  - `Parallax · <area> · <job>` for working chats, for example `Parallax · Shorts · Space · Moon base` or `Parallax · App · Weekly digest`.
+  - `Retired · <old name>` for chats whose job is over. They are kept as history.
+- **Tags:**
+  - Every current chat has `parallax-team`, plus a tag for its area (`parallax-shorts`, `parallax-app`, ...).
+  - The Manager also has `parallax-manager`.
+- **Pinned:** the owner pins the Manager and the chats that are working now. Claude can't pin chats, so when a chat starts or retires, the Manager tells the owner which one to pin or unpin.
+
+## Current chats
+
+| Chat | Session | Job | Branch | Reports to |
+|---|---|---|---|---|
+| Parallax · Manager | `session_011LtQFHgkt9dr9DqDsA6GE6` | Runs the team: knows the whole project, keeps chats moving, starts and retires chats, keeps this file | `claude/shorts-pipeline` for now (see "Open housekeeping") | the owner |
+| Parallax · Shorts · Pipeline | `session_011LtQFFqjpfeBZNxnJBkoik` | Shared shorts code: recipes, checks, render and save workflows. Makes no goal videos | `claude/shorts-pipeline` | Manager |
+| Parallax · Shorts · Space · Moon base | `session_011LtQFGm4KSXJsQ1GbXCB7z` | Moon base videos 2–6 (3 first) | `claude/shorts-pipeline` | Manager |
+| Parallax · Shorts · Earth · Coral reefs | `session_011LtQFGFeVQXNWkNvJYmKZK` | Coral reef videos 1–6 (1 first) | `claude/shorts-pipeline` | Manager |
+| Parallax · Shorts · Moon base video 1 | `session_011LtQFGpxiVmpk3NdnWbNfF` | The old coordinator. Now only Moon base video 1: the final version (render 58) was sent Dec 10 and waits for the owner's verdict. If the owner approves, this chat saves it, because the file exists only on its machine. Then it retires | `claude/shorts-system` | Manager |
+
+If the owner gives the verdict on Moon base video 1 in another chat, that chat forwards it to `session_011LtQFGpxiVmpk3NdnWbNfF` with `send_message`.
+
+## Retired and older chats (history, not working)
+
+| Chat | Session | What it was |
+|---|---|---|
+| Retired · Shorts · Old pipeline chat | `session_011LtQFH6tRPF2DmVwJn8vqX` | First shorts pipeline builder. Retired Dec 9 because its history got too long; its work is on `claude/shorts-pipeline` |
+| Parallax project brainstorm | `session_01NWaYGsX8xkcTiwACgsLAUj` | The owner's planning chat (Oct 25 to Nov 21). Started the shorts coordinator |
+| Deploy Parallax feed v1 to Supabase | `session_014qh8CfzKFyf55mMmy3YfYm` | Oct 25. Stopped waiting for network settings; not resumed |
+| Parallax idea validation and research gaps | `session_016AUeEZ7tjBWLEXpRYk1BUC` | Sep 5 |
+| Parallax mechanism brainstorm | `session_01Usz8Xb9R6W6E3FcJdHQb4e` | Aug 11 to Sep 5 |
+| Original idea for Parallax | `session_01Am27qmBzNaTNr5xAnoFB7e` | Aug 10 (archived) |
+| Design handoff documentation | `session_01NGfvL5UCnsmsYhMjT6uLT7` | Aug 9–11 |
+| Parallax app design reevaluation | `session_01DaGMyhprzk4oDMryispNy7` | Aug 9 |
+| PARALLAX scientific interface design | `session_01QuyFjaNhCtoWjufm7iMbog` | Aug 6–9 |
+
+## Branches
+
+- **`main`:** the live app (GitHub Pages). `parallax-bot` commits "Update share previews" about once a day. Changes reach `main` by pull request and merge (the owner's standing workflow in `CLAUDE.md`).
+- **`claude/shorts-pipeline`:** all short-video work now: `docs/shorts/`, `tools/shorts/`, the shorts workflows, and this file.
+- **`claude/shorts-system`:** Moon base video 1's code (`tools/shorts-lab/`). Only the Moon base video 1 chat uses it.
+- **`add-shotform`:** the Shotform basketball shot tracker, merged to `main` on Dec 2 (#166) as `/shotform.html`.
+- Older `claude/*` branches (Aug to Nov) are history from the older chats above.
+
+## Rules for every chat
+
+- **One chat, one job.** Don't take on another chat's job; ask the Manager.
+- **Shared memory is in the repo.** What a chat learns goes in its own files (for shorts: its section file), not only in its conversation.
+- **Git:**
+  - Edit only your own files.
+  - Run `git pull --rebase` before every commit.
+  - Never force-push.
+- **Report to the Manager** with `send_message` (session id above). Report when you finish something, get blocked, or need the owner. Keep it to a few lines.
+- **Finished work the owner should see:** send it to the owner yourself with `SendUserFile` and status `proactive`, with one line saying what it is. Nothing is saved, published or merged as final before the owner says it's good. Shorts follow `docs/shorts/HANDBOOK.md` section 8.
+- **The owner's standing rules in `CLAUDE.md` apply everywhere:** accuracy, UTC+1, show first, no new paid services, secrets, privacy, and the repo being public.
+
+## The Manager's job
+
+- **Know the whole project:**
+  - `CLAUDE.md`, this file, and `docs/shorts/SUMMARY.md`, `HANDBOOK.md` and `sections/README.md`.
+  - The app (`index.html`, `sw.js`), the back end (`setup/functions/`, `setup/schema-*.sql`), and the workflows (`.github/workflows/`).
+  - The older chats above when history matters. Read them with `list_events`.
+- **Keep chats moving:**
+  - When the owner comes in, or a chat reports, check every current chat (`list_sessions`, then `list_events` on any that are blocked or failed).
+  - Collect the questions that need the owner and put them to the owner in plain words, in one place.
+  - Pass the owner's answers back to the chat that asked.
+  - A chat that is stuck or going in circles gets a short steer. If its history is too long, start a fresh chat for the same job from its files.
+- **Start chats when the owner wants something built:**
+  - One chat per job, named and tagged as above.
+  - Use the template below and add its row here.
+  - Tell the owner its name, so they can pin it.
+- **Retire chats when their job is over:**
+  - Rename it `Retired · ...` and move its row here.
+  - Tell the owner they can unpin it.
+  - Never archive or delete a chat unless the owner says so.
+- **Stay light:**
+  - Hand bigger builds to a dedicated chat, so the Manager's own history stays short.
+  - Small answers and small fixes are fine.
+  - When its history gets long, the Manager writes a handover here and starts a fresh Manager, after telling the owner.
+- **Keep the shared files true:** this file, `docs/shorts/HANDBOOK.md` and `docs/shorts/sections/README.md`.
+
+## Starting a new chat (template)
+
+`create_session` settings:
+- `source_url`: `https://github.com/adayaris19-spec/parallax`
+- `source_revision`: `main` for app work, `claude/shorts-pipeline` for shorts
+- `title` and `tags`: as above
+
+Prompt:
+
+> You are "<title>". Your job: <job, with what done looks like>. Read `CLAUDE.md`, then `docs/CHATS.md`, then <the docs for this area>. If `docs/CHATS.md` is not on your branch, read it with `git show origin/claude/shorts-pipeline:docs/CHATS.md`. Work on branch <branch>, and commit and push as you go. Report to the Manager (`session_011LtQFHgkt9dr9DqDsA6GE6`) with `send_message` when you finish something, get blocked, or need the owner. Send finished work to the owner with `SendUserFile` (status `proactive`) and one line saying what it is. The owner's rules in `CLAUDE.md` apply.
+
+## Open housekeeping
+
+- **Move this file to `main`:** this file, and the `CLAUDE.md` line that points to it, are on `claude/shorts-pipeline` only. Chats that start from `main` don't see them yet. The Manager brings them to `main` by the owner's pull request and merge workflow, docs only, with nothing that changes the app.
+- **Child-chat alerts:** the shorts chats were started by the Moon base video 1 chat, so their automatic failure alerts go there. Until that chat retires, it forwards them to the Manager.

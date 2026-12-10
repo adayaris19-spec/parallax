@@ -7,7 +7,7 @@ For any chat working on Parallax's short videos. Read this first, then the board
 - **Moon base video 1** (the one-take night reel):
   - Locked at render 57 on Dec 8.
   - Owner, Dec 9: "Overall its good just needs to realism earlier videos had along with attention to detail."
-  - A final version (render 58) is being made in the coordinator chat ("Shorts · Coordinator", formerly "Parallax short-form video"), on that chat's own machine. Its NASA source, astronaut cut, caches and star catalogue exist only there.
+  - The final version (render 58) was sent to the owner on Dec 10 at 00:57 and waits for the verdict. It was made in the old coordinator chat (now "Parallax · Shorts · Moon base video 1"), on that chat's own machine. Its NASA source, astronaut cut, caches and star catalogue exist only there, so that chat also saves it if the owner approves.
   - No other chat works on this video or edits its files (`tools/shorts-lab/night_fall.py`, `tools/shorts-lab/specs/night_v20_one.json`).
 - **Pipeline** (branch `claude/shorts-pipeline`, skill `.claude/skills/parallax-shorts/`):
   - What's built: plan format, footage fetcher, voice with word check, auto-framing, pre-render gates and footage sheet, shot renderer, post-render gate and contact sheet, and the GitHub render workflow (up to 20 videos at once, free).
@@ -137,13 +137,14 @@ The owner: "dedicate chats to maybe similar goals vids", "organize it neatly in 
   Goals and chats are on the board, `docs/shorts/sections/README.md`.
 - **One chat, one goal.**
   - A goal's 6 videos are made in one chat, written together so they don't repeat clips or angles.
-  - The section's next goal starts in a fresh chat, which reads the section file. That chat is named "Shorts · <section> · <goal>" and tagged `parallax-shorts`.
-- **Pipeline chat** ("Shorts · Pipeline"):
+  - The section's next goal starts in a fresh chat, which reads the section file. That chat is named "Parallax · Shorts · <section> · <goal>" and tagged `parallax-team`, `parallax-shorts` and its section tag.
+- **Pipeline chat** ("Parallax · Shorts · Pipeline"):
   - Owns the shared code: template, gates, recipes, workflows, skill.
   - Makes no goal videos.
   - Section chats ask it for changes in their section file.
-- **Coordinator** ("Shorts · Coordinator"):
-  - Keeps this handbook and the board, and starts chats.
+- **Manager** ("Parallax · Manager", since Dec 10; it replaced the coordinator):
+  - Runs every Parallax chat (`docs/CHATS.md`); all shorts chats report to it with `send_message`.
+  - Keeps this handbook and the board, and starts and retires chats.
   - Lifts lessons that apply to everyone from the section files into this handbook.
 - **Shared memory, in the repo, on `claude/shorts-pipeline`:**
   - This handbook: the deal for everyone.
