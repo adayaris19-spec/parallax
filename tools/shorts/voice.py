@@ -149,8 +149,12 @@ def main():
         g["keys"] = sorted(g["keys"], key=lambda q: q["t"])
     gr = take.get("graphic")
     if gr:
-        ln = gr.get("line"); assert ln in line_t, f"graphic: line {ln} unknown"
-        gr["t0"] = round(anchor(gr.get("from", f"{ln}-0.2"), line_t, total), 3); gr["t1"] = round(anchor(gr.get("to", f"{ln}.end+0.6"), line_t, total), 3)
+        ln = gr.get("line", "*")
+        if ln == "*":                                                       # the whole take (a date ticker that runs with the data)
+            gr["t0"] = round(anchor(gr.get("from", "start"), line_t, total), 3); gr["t1"] = round(anchor(gr.get("to", "end"), line_t, total), 3)
+        else:
+            assert ln in line_t, f"graphic: line {ln} unknown"
+            gr["t0"] = round(anchor(gr.get("from", f"{ln}-0.2"), line_t, total), 3); gr["t1"] = round(anchor(gr.get("to", f"{ln}.end+0.6"), line_t, total), 3)
     cuts = [N]; shots = [{"id": "take", "clip": "take", "from": 0, "frames": N, "dur": round(total, 3), "start": 0.0, "line": plan["lines"][0]["id"], "source": legs[0]["source"]}]
     take["line_t"] = {k: [round(a_, 3), round(b_, 3)] for k, (a_, b_) in line_t.items()}
     # subtitles: phrases and the word each starts on

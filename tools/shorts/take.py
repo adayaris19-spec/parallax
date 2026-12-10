@@ -58,7 +58,9 @@ def render(out, footage, frames_cb=None):
         t = i / FPS; acc = None
         for k, g in enumerate(legs):
             if t < g["t0"] - 1e-6 or t > g["t1"] + 1e-6:
-                live.pop(k, None); continue
+                L = live.pop(k, None)
+                if L: L["gen"].close()
+                continue
             if k not in live:
                 gen, meta, n = leg_frames(g, lock, footage); live[k] = {"gen": gen, "meta": meta, "last": None}
             L = live[k]; L["last"] = next(L["gen"], L["last"])                # a source that runs out holds its last frame

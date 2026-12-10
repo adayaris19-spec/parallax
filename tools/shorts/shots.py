@@ -20,16 +20,18 @@ def frames_from(path, kind, t0, n, speed, src_fps):
         return
     need = n * speed / FPS + 0.5
     vf = f"setpts=PTS/{speed}," if speed != 1 else ""
-    p = subprocess.Popen(["ffmpeg", "-v", "error", "-ss", f"{t0:.4f}", "-i", path, "-t", f"{need:.4f}", "-an", "-vf", vf + f"fps={FPS},scale=in_color_matrix=bt709:in_range=tv:out_range=full,format=rgb24",
+    p = subprocess.Popen(["ffmpeg", "-v", "quiet", "-ss", f"{t0:.4f}", "-i", path, "-t", f"{need:.4f}", "-an", "-vf", vf + f"fps={FPS},scale=in_color_matrix=bt709:in_range=tv:out_range=full,format=rgb24",
                           "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
     W = H = None; got = 0; last = None
     from common import probe
     pr = probe(path); W, H = pr["width"], pr["height"]; size = W * H * 3
-    while got < n:
-        b = p.stdout.read(size)
-        if len(b) < size: break
-        last = np.frombuffer(b, np.uint8).reshape(H, W, 3); got += 1; yield last
-    p.kill(); p.stdout.close(); p.wait()
+    try:
+        while got < n:
+            b = p.stdout.read(size)
+            if len(b) < size: break
+            last = np.frombuffer(b, np.uint8).reshape(H, W, 3); got += 1; yield last
+    finally:                                                                   # also when the caller stops early (a leg that ends)
+        p.kill(); p.stdout.close(); p.wait()
     if got < n:
         print(f"[shots] warning: source ran out after {got} of {n} frames; the last frame is held", flush=True)
         for _ in range(n - got): yield last

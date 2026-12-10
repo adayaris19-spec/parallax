@@ -26,7 +26,7 @@
 #   "seconds": "leg" makes the plate exactly as long as its leg (fetch.py reads voice.py's timeline).
 #   hls adds "views": ["2023-12-01", "2024-03-31"] (the period to take clear views from) and "max_views": 7.
 # Writes a 2160x3840 24 fps MP4 and, next to it, the date each frame stands for (<file>.dates.txt; the "ticker" graphic reads it).
-import os, subprocess, io, csv, urllib.request, json
+import os, subprocess, io, csv, urllib.request, json, math
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, cv2
 
@@ -143,13 +143,13 @@ def _hls(src, s, w, n, e, cache, ppd, views_box=None):
     stack = []; n0 = w0 = None
     for d, layer in views:
         im, n0, w0 = _tiles(layer, s, w, n, e, ppd, cache, time=d); stack.append(im)
-    st = np.stack(stack); out = np.zeros(st.shape[1:], np.uint8); import warnings
+    st = np.stack(stack); out = np.zeros(st.shape[1:], np.uint8); ok = np.zeros(st.shape[1:3], np.float32); import warnings
     for r in range(0, st.shape[1], 256):                                      # in row chunks: the stack of a wide area is large
         c = st[:, r:r + 256].astype(np.float32); bad = (c.max(3) < 4) | (c.min(3) > 165); c[bad] = np.nan
         with warnings.catch_warnings():
             warnings.simplefilter("ignore"); m = np.nanmedian(c, axis=0)
-        out[r:r + 256] = np.clip(np.nan_to_num(m, nan=0.0), 0, 255).astype(np.uint8)
-    return out, n0, w0
+        out[r:r + 256] = np.clip(np.nan_to_num(m, nan=0.0), 0, 255).astype(np.uint8); ok[r:r + 256] = np.isfinite(m[..., 0])
+    return out, n0, w0, ok
 
 
 # ---------- data
@@ -177,19 +177,41 @@ def _crw_baa_daily(src, s, w, n, e, cache):
 
 
 def _crw_dhw_daily(src, s, w, n, e, cache):
-    """Degree Heating Weeks for the region at each sampled date, from NOAA's ERDDAP"""
-    ds = _dates(src["start"], src["end"], int(src.get("step_days", 2))); a, b = str(ds[0]), str(ds[-1])
-    q = (f"{ERDDAP}/noaacrwdhwDaily.csv?degree_heating_week%5B({a}T12:00:00Z):{int(src.get('step_days', 2))}:({b}T12:00:00Z)%5D"
-         f"%5B({n:.3f}):1:({s:.3f})%5D%5B({w:.3f}):1:({e:.3f})%5D")
-    f = _get(q, os.path.join(cache, f"dhw_{a}_{b}_{s:.2f}_{w:.2f}_{n:.2f}_{e:.2f}.csv"))
-    rows = list(csv.reader(open(f)))[2:]
-    times = sorted({r[0] for r in rows}); lats = sorted({float(r[1]) for r in rows}, reverse=True); lons = sorted({float(r[2]) for r in rows})
-    ti, li, oi = {t: k for k, t in enumerate(times)}, {v: k for k, v in enumerate(lats)}, {v: k for k, v in enumerate(lons)}
-    cube = np.full((len(times), len(lats), len(lons)), np.nan, np.float32)
-    for t, la, lo, v in rows:
-        if v != "NaN": cube[ti[t], li[float(la)], oi[float(lo)]] = float(v)
-    days = np.array([(np.datetime64(t[:10]) - np.datetime64(src["start"])).astype(int) for t in times], np.float32)
-    return {"cube": cube, "days": days, "lat": np.array(lats), "lon": np.array(lons)}
+    """Degree Heating Weeks at each sampled date from NOAA's ERDDAP (binary netCDF, fetched in chunks of dates), over the plan's
+    `region` ({"lat": [north, south], "lon": [west, east]}) or else the ground the move can see"""
+    from scipy.io import netcdf_file
+    if src.get("region"): (n, s), (w, e) = src["region"]["lat"], src["region"]["lon"]
+    step = int(src.get("step_days", 2)); ds = _dates(src["start"], src["end"], step); cubes, days = [], []
+    for k in range(0, len(ds), 30):
+        a, b = str(ds[k]), str(ds[min(len(ds) - 1, k + 29)])
+        q = (f"{ERDDAP}/noaacrwdhwDaily.nc?degree_heating_week%5B({a}T12:00:00Z):{step}:({b}T12:00:00Z)%5D"
+             f"%5B({n:.3f}):1:({s:.3f})%5D%5B({w:.3f}):1:({e:.3f})%5D")
+        f = _get(q, os.path.join(cache, f"dhw_{a}_{b}_{step}_{s:.2f}_{w:.2f}_{n:.2f}_{e:.2f}.nc"))
+        nc = netcdf_file(f, "r", mmap=False); v = nc.variables["degree_heating_week"].data.astype(np.float32)
+        v[(v < -100) | (v > 200)] = np.nan; cubes.append(v)
+        days += [float((np.datetime64(int(t), "s").astype("datetime64[D]") - np.datetime64(src["start"])).astype(int)) for t in nc.variables["time"].data]
+        lat = np.array(nc.variables["latitude"].data, float); lon = np.array(nc.variables["longitude"].data, float); nc.close()
+    cube = np.concatenate(cubes)
+    if lat[0] < lat[-1]: lat, cube = lat[::-1], cube[:, ::-1]
+    return {"cube": cube, "days": np.array(days, np.float32), "lat": lat, "lon": lon}
+
+
+def series(src, box, cache, reef_only=True):
+    """the data's own story for a box ({"lat": [n, s], "lon": [w, e]}): mean and 90th percentile DHW over its reef pixels at each
+    sampled date. A script's claims about timing ("peaks in March 2024") are checked against this before the plan is approved."""
+    D = _crw_dhw_daily(src, 0, 0, 0, 0, cache)
+    (n, s), (w, e) = box["lat"], box["lon"]
+    ri = (D["lat"] <= n) & (D["lat"] >= s); ci = (D["lon"] >= w) & (D["lon"] <= e)
+    sub = D["cube"][:, ri][:, :, ci]
+    if reef_only:
+        gl = _reef_mask(); rows = np.round((89.975 - D["lat"][ri]) / 0.05).astype(int); cols = np.round((D["lon"][ci] + 179.975) / 0.05).astype(int) % 7200
+        m = gl[rows][:, cols]; sub = sub[:, m]
+    else: sub = sub.reshape(len(sub), -1)
+    out = []
+    for d, row in zip(D["days"], sub):
+        ok = row[np.isfinite(row)]
+        out.append((str(np.datetime64(src["start"]) + int(d)), float(ok.mean()) if ok.size else float("nan"), float(np.percentile(ok, 90)) if ok.size else float("nan"), int(ok.size)))
+    return out
 
 
 def _dhw_rgba(v):
@@ -215,6 +237,7 @@ def build(src, dst, cache):
     # imagery: a pyramid of levels, each used only while it is at least as sharp as the frame needs (never enlarged); the next
     # sharper level dissolves in during the zoom before the coarser one would run out of detail
     us = np.linspace(0, 1, n); need = np.array([111.32 * float(src.get("out_px", 1920)) / _view_at(src, u)["height_km"] for u in us])   # pixels a degree the frame needs
+    if src.get("plate_low") == "hls": src = dict(src, plate="hls", orbit=True)          # Blue Marble high up, HLS near the ground
     if src.get("plate", "bluemarble") == "hls" and not src.get("orbit"):
         steps = [("hls", p) for p in (450, 900, 1800, 3600)]
     else:
@@ -225,12 +248,15 @@ def build(src, dst, cache):
         sel = [u for u, q in zip(us, need) if q > lo_ and (k == 0 or True)]
         if not sel or (k and need.max() <= lo_): break
         ex = _extent(src, np.array(sel[:: max(1, len(sel) // 9)] + [sel[-1]]))
+        ok_ = None
         if kind_ == "bm": im, n0_, w0_ = _tiles("BlueMarble_ShadedRelief_Bathymetry", *ex, ppd_, cache)
-        else: im, n0_, w0_ = _hls(src, *ex, cache, ppd_, views_box=_extent(src, np.array([u for u, q in zip(us, need) if q > steps[0][1] * 0.75][::max(1, n // 9)] or [1.0])) if steps[0][0] == "bm" else (s, w, nn, e))
-        levels.append({"ppd": ppd_, "img": im.astype(np.float32) / 255, "n0": n0_, "w0": w0_})
+        else: im, n0_, w0_, ok_ = _hls(src, *ex, cache, ppd_, views_box=_extent(src, np.array([u for u, q in zip(us, need) if q > steps[0][1] * 0.75][::max(1, n // 9)] or [1.0])) if steps[0][0] == "bm" else (s, w, nn, e))
+        img_ = im.astype(np.float32) / 255
+        if ok_ is not None: img_ = np.dstack([img_, cv2.GaussianBlur(ok_, (0, 0), 1.0)])     # 4th channel: where HLS has clear data
+        levels.append({"ppd": ppd_, "img": img_, "n0": n0_, "w0": w0_})
         if need.max() <= ppd_: break
     print(f"[dataplate] imagery levels: {', '.join(str(L['ppd']) for L in levels)} px/degree; the frame needs {need.min():.0f}-{need.max():.0f}", flush=True)
-    scale_rows = []
+    scale_rows = []; fallback_rows = []
     # data
     kind = src["data"]; total = float((np.datetime64(src["end"]) - np.datetime64(src["start"])).astype(int))
     D = _crw_baa_daily(src, s, w, nn, e, cache) if kind == "crw-baa" else _crw_dhw_daily(src, s, w, nn, e, cache)
@@ -242,12 +268,26 @@ def build(src, dst, cache):
         u = i / max(1, n - 1); v = _view_at(src, u); LA, LO, mu = _ortho(v)
         q = need[i]; j = next((k for k, L in enumerate(levels) if L["ppd"] >= q), len(levels) - 1)
         def samp(L):
-            mx = (((LO - L["w0"]) % 360) * L["ppd"]).astype(np.float32); my = ((L["n0"] - LA) * L["ppd"]).astype(np.float32)
-            return cv2.remap(L["img"], mx, my, cv2.INTER_AREA if L["ppd"] > 1.5 * q else cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
-        fr = samp(levels[j]); used = [levels[j]["ppd"]]
+            # minified through a mip chain (each level half the last, area-averaged), so a large image shrunk far does not shimmer
+            k = int(max(0, math.floor(math.log2(max(1.0, L["ppd"] / max(q, 1e-6))))))
+            pyr = L.setdefault("pyr", [L["img"]])
+            while len(pyr) <= k: pyr.append(cv2.resize(pyr[-1], (max(1, pyr[-1].shape[1] // 2), max(1, pyr[-1].shape[0] // 2)), interpolation=cv2.INTER_AREA))
+            pp = L["ppd"] / 2 ** k
+            mx = (((LO - L["w0"]) % 360) * pp).astype(np.float32); my = ((L["n0"] - LA) * pp).astype(np.float32)
+            return cv2.remap(pyr[k], mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+        fb = np.zeros(LA.shape, np.float32)
+        def look(jj):
+            """level jj, with the next coarser level wherever HLS has no data (open ocean beyond the coast it covers)"""
+            im_ = samp(levels[jj])
+            if im_.shape[2] == 3: return im_, np.zeros(LA.shape, np.float32)
+            va = im_[..., 3:4]; rgb = im_[..., :3]
+            if jj == 0 or va.min() > 0.999: return rgb, np.zeros(LA.shape, np.float32)
+            lo_, f_ = look(jj - 1); return rgb * va + lo_ * (1 - va), np.maximum(1 - va[..., 0], f_)
+        fr, fb = look(j); used = [levels[j]["ppd"]]
         if j + 1 < len(levels) and q > 0.75 * levels[j]["ppd"]:                 # the sharper level fades in before this one runs out
             wf = (q - 0.75 * levels[j]["ppd"]) / (0.25 * levels[j]["ppd"]); wf = wf * wf * (3 - 2 * wf)
-            fr = fr * (1 - wf) + samp(levels[j + 1]) * wf; used.append(levels[j + 1]["ppd"])
+            f2, fb2 = look(j + 1); fr = fr * (1 - wf) + f2 * wf; fb = fb * (1 - wf) + fb2 * wf; used.append(levels[j + 1]["ppd"])
+        fallback_rows.append(float((fb > 0.5).mean()))
         scale_rows.append(q / min(used))           # imagery pixel / output pixel when the whole plate height is shown at out_px (above 1 = enlarged)
         now = min(1.0, max(0.0, (u - hold[0]) / (1 - hold[0] - hold[1]))) * total
         if kind == "crw-baa":
@@ -278,4 +318,5 @@ def build(src, dst, cache):
     enc.stdin.close(); enc.wait(); os.replace(dst + ".part.mp4", dst)
     with open(dst + ".dates.txt", "w") as f: f.write("\n".join(dates))
     with open(dst + ".scale.txt", "w") as f: f.write("\n".join(f"{x:.4f}" for x in scale_rows))
+    with open(dst + ".fallback.txt", "w") as f: f.write("\n".join(f"{x:.4f}" for x in fallback_rows))   # share of each frame shown from coarser imagery
     return dst

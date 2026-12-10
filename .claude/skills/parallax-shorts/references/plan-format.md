@@ -50,7 +50,9 @@ by a dissolve hidden inside a camera move. At most one graphic. Subtitles stay. 
 - **Times** (`at`, `from`, the graphic's `from`/`to`): seconds, `start`, `end`, a line id (`l3`: its speech starts; `l3.end`: it
   ends), with an offset (`l3+0.4`, `l3.end-0.2`).
 - **take.graphic:** at most one: `{"use": key, "line": id}` (the item in `graphics`) or the item itself with `line`. Shown from
-  0.2 s before the line to 0.6 s after it unless `from`/`to` say otherwise.
+  0.2 s before the line to 0.6 s after it unless `from`/`to` say otherwise; `"line": "*"` spans the whole take (a date ticker
+  that runs with a data plate).
+- **A one-leg take** (one unbroken shot or one made journey): a single leg with keys at `start` and `end`.
 
 ## What the gates check (pregate.py renders the take and measures it)
 

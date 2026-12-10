@@ -108,10 +108,14 @@ def main():
         if src["kind"] == "made" and os.path.exists(e["file"] + ".scale.txt"):
             sc = [float(x) for x in open(e["file"] + ".scale.txt").read().split()]; worst = max(sc) * scale * H / OH if sc else 0      # the plate's own imagery scale, times the window's zoom into the plate
             r["imagery_scale"] = round(worst, 2)
+            if os.path.exists(e["file"] + ".fallback.txt"):
+                fb = [float(x) for x in open(e["file"] + ".fallback.txt").read().split()]
+                if fb and max(fb) > 0.02: r["warns"].append(f"up to {max(fb) * 100:.0f}% of a frame from coarser imagery where HLS has no data (open ocean beyond the coast; enlarged there, deep water has little detail)")
             if worst > 1.0 + 1e-3: r["fails"].append(f"the made plate's imagery is enlarged {worst:.2f}x at its closest (no sharp imagery at that scale: say so, don't blur it)")
         if e["kind"] == "image":
             if not src.get("made"): r["fails"].append("a still photo as a plate (stills only for made pictures, with a move)")
         else:
+            if speed < 1.0 and e["fps"] < FPS / speed - 0.5: r["fails"].append(f"speed {speed} needs {FPS / speed:.0f} fps footage; the source is {e['fps']}")
             avail = min(float(g.get("out", 1e9)), e["duration"] or 1e9)
             if r["out_used"] > avail + 1e-3: r["fails"].append(f"needs {used:.2f} s of source from {r['in']:.2f} s; only {avail - r['in']:.2f} s before out/end")
             if src["kind"] != "made":
