@@ -29,10 +29,10 @@ if lin:
     def cm(a):
         if a in J and a + 1 in J: return {"metres_per_frame": round(float(np.linalg.norm(np.array(J[a + 1]["cam"]) - np.array(J[a]["cam"]))), 4), "yaw_deg_per_frame": round(J[a + 1].get("cam_yaw", 0) - J[a].get("cam_yaw", 0), 3)}
     res["camera_motion"] = {str(a): cm(a) for a in (10, 60, 110)}
-# near-black share below the skyline (the skyline row found per column as the first row from the top that is not black, then smoothed)
+# near-black share below the skyline
 dk = []
 for f in fs:
-    g = cv2.imread(f, cv2.IMREAD_GRAYSCALE); H, W = g.shape; nb = g >= 8; top = np.where(nb.any(0), nb.argmax(0), H); sky_row = int(np.percentile(top, 60)) + 20
+    g = cv2.imread(f, cv2.IMREAD_GRAYSCALE); H, W = g.shape; b = cv2.GaussianBlur(g, (0, 0), 5); sky_row = int(np.median(np.argmax(b > 12, 0))) + 30        # the skyline: where the blurred picture first rises above black, per column
     dk.append(float((g[sky_row:] < 8).mean()))
 res["ground_share_under_8"] = {"max": round(max(dk), 3), "at_frame": int(np.argmax(dk)), "first": round(dk[0], 3), "last": round(dk[-1], 3)}
 print(json.dumps(res, indent=1))
