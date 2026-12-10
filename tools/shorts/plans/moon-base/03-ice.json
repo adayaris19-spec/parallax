@@ -3,23 +3,26 @@
  "id": "moon-base-03-ice",
  "goal": "moon-base",
  "title": "Moon base: the ice nobody has measured",
+ "status": "v3 draft, Dec 10: one continuous camera journey (owner, Dec 10: no montage, at most one graphic). Waits for the Pipeline's continuous-video support; not to render before the Manager's go-ahead. The cut version (v2) is in git history (commit 5b5e288).",
+ "form": "journey",
  "show": {
   "twenty twenty-seven": "2027"
  },
  "sources": {
-  "svs4770-southpole2deg": {
+  "svs4770-journey": {
    "kind": "url",
-   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004770/southpole_2deg_2160p30.mp4",
+   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004770/apollo_to_south_pole_2160p30.mp4",
    "credit": "NASA's Scientific Visualization Studio",
    "page": "https://svs.gsfc.nasa.gov/4770/",
-   "describes": "\"Illumination at the South Pole of the Moon for the year 2024, showing an area within 2 degrees of the pole. Available with and without annotations.\""
+   "describes": "\"Beginning on the near side of the Moon, with the Apollo sites marked, the view quickly moves to the South Pole and zooms in to show the changing illumination conditions there for an entire year.\"",
+   "measured": "3840x2160, 168.7 s. 0-12 s: whole Moon with Apollo site numbers burned in (not used). About 12-38 s: one continuous descent over the southern limb to Shackleton. 38-168.7 s: fixed camera over Shackleton, a year of 2024 sunlight; 58-95% black before the lift."
   },
-  "moonbase-update-rovers-oct2026": {
+  "svs4770-illum-1deg": {
    "kind": "url",
-   "url": "https://images-assets.nasa.gov/video/Moon_Base_Update-Oct-Lunar_Rovers/Moon_Base_Update-Oct-Lunar_Rovers~orig.mp4",
-   "credit": "NASA",
-   "page": "https://images.nasa.gov/details/Moon_Base_Update-Oct-Lunar_Rovers",
-   "describes": "\"There's a lot of ground to cover when you're building a Moon Base. From robotic rovers exploring the rugged lunar landscape to lunar terrain vehicles carrying Artemis astronauts across the surface, mobility will play a crucial role in establishing an enduring human presence on the Moon.\""
+   "url": "https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004770/sp_illum_1deg.tif",
+   "credit": "NASA's Scientific Visualization Studio",
+   "made": true,
+   "use": "data only, if it matches the fixed view after 38 s: the never-lit mask for the light recipe (to check)"
   }
  },
  "lines": [
@@ -106,265 +109,67 @@
    ]
   }
  ],
- "shots": [
+ "journey": [
   {
-   "id": "s1",
-   "line": "l1",
-   "source": "svs4770-southpole2deg",
-   "in": 124.0,
-   "out": 129.0,
-   "crop": {
-    "cx": 0.53,
-    "cy": 0.5,
-    "h": 1.0
-   },
-   "job": "This shot shows the south pole through a year of sunlight, with the crater floors the Sun never reaches still faintly lit by scattered light and Earthshine, so the viewer sees where the ice hides.",
-   "to": {
-    "cx": 0.53,
-    "cy": 0.52,
-    "h": 0.92
-   },
-   "framed": {
-    "black": 0.373,
-    "flat": 0.033,
-    "text": 0
-   },
-   "recipes": [
+   "source": "svs4770-journey",
+   "in": 16.0,
+   "out": 38.0,
+   "speed": "about 2x, eased so the descent slows as it arrives",
+   "screen": "about 0-11 s",
+   "lines": [
+    "l1",
+    "l2",
+    "l3"
+   ],
+   "own": [
     {
      "kind": "light",
-     "clean": "graticule"
-    }
-   ]
-  },
-  {
-   "id": "s2",
-   "line": "l2",
-   "source": "svs4770-southpole2deg",
-   "in": 2.0,
-   "out": 7.0,
-   "crop": {
-    "cx": 0.3,
-    "cy": 0.5,
-    "h": 0.95
-   },
-   "to": {
-    "cx": 0.33,
-    "cy": 0.5,
-    "h": 0.9
-   },
-   "recipes": [
-    {
-     "kind": "light",
-     "clean": "graticule"
-    },
-    {
-     "kind": "graphics",
-     "type": "clipping",
-     "venue": "EPSC Abstracts · 2026",
-     "title": "Investigating the Detectability of Subsurface Lunar Water-Ice Beneath Regolith Dust Using Infrared Reflectance Spectroscopy",
-     "authors": "Henderson et al., University of Oxford",
-     "text": "Hydration on the lunar surface has been widely identified in orbital datasets (e.g., M³, LCROSS, LAMP), yet the physical form, abundance, and spatial distribution of lunar volatiles remain poorly constrained.",
-     "mark": "the physical form, abundance, and spatial distribution of lunar volatiles remain poorly constrained",
-     "y": 0.12
+     "mode": "plate_own_shadows",
+     "note": "moving camera: shadowed ground lifted to scattered light, never pitch black"
     }
    ],
-   "job": "This shot lays the 2026 study's own sentence over the shadowed craters so the viewer reads that the amount and form are unknown."
+   "graphic": {
+    "kind": "graphics",
+    "type": "clipping",
+    "venue": "EPSC Abstracts · 2026",
+    "title": "Investigating the Detectability of Subsurface Lunar Water-Ice Beneath Regolith Dust Using Infrared Reflectance Spectroscopy",
+    "authors": "Henderson et al., University of Oxford",
+    "mark": "the physical form, abundance, and spatial distribution of lunar volatiles remain poorly constrained",
+    "on": "l2"
+   },
+   "what": "The camera comes down over the sunlit rim of the south pole, crater after crater, and arrives over Shackleton, the dark crater at the pole."
   },
   {
-   "id": "s3",
-   "line": "l3",
-   "source": "moonbase-update-rovers-oct2026",
-   "in": 146.0,
-   "out": 149.3,
-   "crop": {
-    "cx": 0.521,
-    "cy": 0.5,
-    "h": 1.0
-   },
-   "job": "This shot shows NASA's animation of ice grains hidden in the polar soil so the viewer sees what planners need to measure.",
-   "to": {
-    "cx": 0.541,
-    "cy": 0.5,
-    "h": 0.92
-   },
-   "framed": {
-    "black": 0.0,
-    "flat": 0.0,
-    "text": 0
-   }
-  },
-  {
-   "id": "s4",
-   "line": "l4",
-   "source": "svs4770-southpole2deg",
-   "in": 11.5,
-   "out": 16.0,
-   "crop": {
-    "cx": 0.3,
-    "cy": 0.5,
-    "h": 1.0
-   },
-   "to": {
-    "cx": 0.33,
-    "cy": 0.5,
-    "h": 0.93
-   },
-   "recipes": [
+   "source": "svs4770-journey",
+   "in": 38.0,
+   "out": 168.7,
+   "speed": "about 10x (a year of light in about 13 s; time-lapse, the picture says so by the light wheeling round)",
+   "screen": "about 11-24 s",
+   "lines": [
+    "l4",
+    "l5",
+    "l6",
+    "l7"
+   ],
+   "own": [
     {
      "kind": "light",
-     "clean": "graticule"
+     "fill_from": "plate_year_max",
+     "mask": "svs4770-illum-1deg if it matches",
+     "clean": "graticule if present"
     },
     {
-     "kind": "graphics",
-     "type": "clipping",
-     "venue": "Space Resources Week · 2025",
-     "title": "LUWEX Highlights: A Complete Process Chain Demonstration of Lunar Water Extraction and Purification",
-     "authors": "Kiewiet & Zabel, German Aerospace Center",
-     "mark": "Lunar Water Extraction and Purification",
-     "y": 0.14
+     "kind": "camera",
+     "note": "our own slow push into the 4K plate (h 1.0 to 0.9) so the camera never stops moving through the join"
     }
    ],
-   "job": "This shot shows the European lab's own title over the polar ground its fake soil copies so the viewer sees the result and where it points."
-  },
-  {
-   "id": "s5",
-   "line": "l5",
-   "source": "svs4770-southpole2deg",
-   "in": 140.0,
-   "out": 146.0,
-   "crop": {
-    "cx": 0.5,
-    "cy": 0.5,
-    "h": 1.0
-   },
-   "job": "This shot lists the lab's three steps over the polar ground its fake soil copies so the viewer follows how the water was made.",
-   "to": {
-    "cx": 0.47,
-    "cy": 0.5,
-    "h": 0.93
-   },
-   "framed": {
-    "black": 0.089,
-    "flat": 0.2,
-    "text": 0
-   },
-   "recipes": [
-    {
-     "kind": "light",
-     "clean": "graticule"
-    },
-    {
-     "kind": "graphics",
-     "type": "timeline",
-     "points": [
-      [
-       "",
-       "heat the icy soil"
-      ],
-      [
-       "",
-       "catch the vapour"
-      ],
-      [
-       "",
-       "purify the water"
-      ]
-     ],
-     "y": 0.14
-    }
-   ]
-  },
-  {
-   "id": "s6",
-   "line": "l6",
-   "source": "moonbase-update-rovers-oct2026",
-   "in": 180.5,
-   "out": 184.6,
-   "crop": {
-    "cx": 0.288,
-    "cy": 0.5,
-    "h": 1.0
-   },
-   "job": "This shot shows the real lunar surface from above so the viewer sees it has not been tried there yet.",
-   "to": {
-    "cx": 0.308,
-    "cy": 0.5,
-    "h": 0.92
-   },
-   "framed": {
-    "black": 0.0,
-    "flat": 0.0,
-    "text": 0
-   }
-  },
-  {
-   "id": "s7",
-   "line": "l7",
-   "source": "moonbase-update-rovers-oct2026",
-   "in": 100.0,
-   "out": 102.4,
-   "crop": {
-    "cx": 0.48,
-    "cy": 0.5,
-    "h": 1.0
-   },
-   "job": "This shot shows the real VIPER rover, wheels and body, in a NASA test chamber so the viewer sees the machine exists.",
-   "to": {
-    "cx": 0.5,
-    "cy": 0.5,
-    "h": 0.93
-   },
-   "framed": {
-    "black": 0.014,
-    "flat": 0.017,
-    "text": 0
-   },
-   "weight": 0.85
-  },
-  {
-   "id": "s8",
-   "line": "l7",
-   "source": "moonbase-update-rovers-oct2026",
-   "in": 136.6,
-   "out": 140.1,
-   "crop": {
-    "cx": 0.47,
-    "cy": 0.5,
-    "h": 0.95
-   },
-   "recipes": [
-    {
-     "kind": "graphics",
-     "type": "timeline",
-     "points": [
-      [
-       "2024",
-       "cancelled"
-      ],
-      [
-       "2027",
-       "landing planned"
-      ]
-     ],
-     "y": 0.14
-    }
-   ],
-   "job": "This shot shows NASA's VIPER concept on the Moon with its dates, cancelled in 2024 and planned for late 2027, so the viewer ends on what comes next.",
-   "to": {
-    "cx": 0.45,
-    "cy": 0.52,
-    "h": 0.9
-   },
-   "framed": {
-    "black": 0.006,
-    "flat": 0.033,
-    "text": 0
-   },
-   "accept": {
-    "black": "real black space sky above NASA's VIPER concept on the lunar surface (open owner decision since pilot 1)"
-   },
-   "weight": 1.15
+   "what": "The camera holds over the pole while a whole year of sunlight wheels round it. Rims flash in and out of light; the crater floors never see the Sun, lit only faintly by light scattered off their rims. The ice the lab copied, and VIPER will hunt, is in that never-lit ground."
   }
  ],
- "status": "v2, Dec 10: from the pipeline's gate-passing example (tools/shorts/recipes/examples/moon-base-03-ice.json); hook line and s5 changed (the lit-base concept under the lab-process line didn't show the line)"
+ "join": "No cut: the source is one continuous NASA camera move; the descent hands straight into the fixed view, and our push keeps the camera moving across the join.",
+ "open": [
+  "The descent (16-38 s) is 60%+ black before the lift; it needs light 'plate_own_shadows' (moving camera), not built yet.",
+  "Check that sp_illum_1deg.tif matches the fixed view after 38 s.",
+  "Lines l4-l6 (the European lab) play over the pole, not the lab: the picture shows where the water would come from. The one graphic goes to l2 (the evidence that no one knows how much)."
+ ]
 }
