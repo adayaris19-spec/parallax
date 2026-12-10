@@ -43,6 +43,8 @@ A section chat may write a new recipe file itself when nothing here fits. It add
 
 ## Changes made (newest first)
 
+- Dec 10: **pregate now measures black, flat and brightness on every frame of each shot, after our recipes and after the template's grade (grain included), per full 1080x1920 frame exactly as postgate does.** The fail names the time of the blackest frame. It takes longer: about 7 minutes for an 8-shot video on this machine (was 2). `light` gained a `floor` (0.06 of full scale by default) so lifted shadows stay above the black limit after the grade; with it, Moon base 3's lifted shots s1, s2, s4, s5 pass (they were 16–30% black after the grade). Re-check of Moon base 3's current plan: s7 (VIPER hardware, 105.25 s, no recipe) is 16% black after the grade at +2.71 s and fails; s8 is the known owner decision (26%).
+
 - Dec 10: fixed the KeyError in `pregate.py` on `{"name": "graphics", "use": key}` (reported by Earth): pregate now passes the plan's top-level `graphics` to the recipes, and a missing key is named in a clear error before render.
 
 - Dec 10: `dataplate` (daily CRW alerts and DHW; Blue Marble or a cloud-free HLS composite).

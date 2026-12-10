@@ -6,7 +6,8 @@
 #   - length: the source span from "in" holds the shot's length (at its speed) before "out" and before the file ends;
 #   - no cut inside the span (a frame-to-frame jump), no fade (brightness swinging by more than fade_ratio);
 #   - no logos or burned-in text (text detection every ocr_every seconds and at the in and out points; "allow_text" with a reason waives it);
-#   - no black or flat frames (pixels under black_level; 6x10 grid cells with no texture); the first frame is bright and full;
+#   - no black or flat frames (pixels under black_level; 6x10 grid cells with no texture), measured on every frame of the span after
+#     our recipes and the template's grade, as postgate.py measures the video; the first frame is bright and full;
 #   - a still is used only for a made picture (a rendering), and only with a move;
 #   - the light matches across each cut (mean brightness within light_match);
 #   - no clip repeated in the goal's other plans, or already seen by the owner (plans/<goal>/seen.json).
@@ -77,6 +78,36 @@ def span_scan(path, t0, dur):
     return f.mean(axis=(1, 2)).tolist(), float(d.max()), jumps
 
 
+def graded_scan(s, path, meta, t0, rsrc):
+    """every frame of the shot as the video will show it: the source span, our recipes, the 9:16 window and its move, then the
+    template's grade (the same ffmpeg filter make_video.py applies, grain included). Black, flat and mean are measured per full
+    1080x1920 frame exactly as postgate.py measures the finished video, so the two gates agree."""
+    from shots import frames_from
+    W, H = meta["width"], meta["height"]; n = int(s.get("frames") or round(s["dur"] * FPS)); speed = float(s.get("speed", 1.0))
+    g = subprocess.Popen(["ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{OW}x{OH}", "-r", str(FPS), "-i", "-",
+                          "-vf", T["picture"]["grade"] + ",format=rgb24", "-f", "rawvideo", "-"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    import threading
+    out = []
+    def reader():
+        size = OW * OH * 3
+        while True:
+            b = g.stdout.read(size)
+            if len(b) < size: break
+            f = np.frombuffer(b, np.uint8).reshape(OH, OW, 3).astype(np.float32)
+            y = f[..., 0] * 0.2126 + f[..., 1] * 0.7152 + f[..., 2] * 0.0722
+            cells = y.reshape(10, 192, 6, 180).transpose(0, 2, 1, 3).reshape(60, -1)
+            out.append((float((y < G["black_level"]).mean()), float((cells.std(axis=1) < G["flat_cell_std"]).mean()), float(y.mean())))
+    th = threading.Thread(target=reader); th.start()
+    for i, fr in enumerate(frames_from(path, meta["kind"], t0, n, speed, meta["fps"])):
+        for rc in rsrc: fr = rc.source(fr, i)
+        u = i / max(1, n - 1); x, y, w, h = rect_at(s, W, H, u, EASE); k = OW / w
+        M = np.array([[k, 0, -x * k], [0, OH / h, -y * OH / h]], np.float64)
+        v = cv2.warpAffine(fr, M, (OW, OH), flags=cv2.INTER_LANCZOS4 if k > 0.75 else cv2.INTER_AREA, borderMode=cv2.BORDER_REFLECT)
+        g.stdin.write(np.ascontiguousarray(v).tobytes())
+    g.stdin.close(); th.join(); g.wait()
+    return out
+
+
 def ident(src):
     return src["kind"] + ":" + str(src.get("id") or src.get("nasa_id") or src.get("url")) + (":" + src["file"] if src.get("file") else "")
 
@@ -142,10 +173,14 @@ def main():
                 if sm < G["struct_min"]: r["fails"].append(f"the picture changes between +{ua * used:.1f} and +{ub * used:.1f} s (structure match {sm:.2f}): a dissolve, cut or overlay"); break
         if texts and not s.get("allow_text"): r["fails"].append(f"text or logo in frame: {texts[:4]}")
         elif texts: r["warns"].append(f"text allowed ({s['allow_text']}): {texts[:3]}")
+        gs = graded_scan(s, path, meta, t0, rsrc)                          # every frame, after the grade (what postgate will see)
+        if gs:
+            stats = [{"black": b, "flat": f, "mean": m} for b, f, m in gs]
+            kb = int(np.argmax([x["black"] for x in stats])); r["black_at"] = round(kb / FPS, 2)
         if stats:
             bl, fl, mn = max(x["black"] for x in stats), max(x["flat"] for x in stats), min(x["mean"] for x in stats)
             r.update({"black": round(bl, 3), "flat": round(fl, 3), "mean_min": round(mn, 1)})
-            if bl > G["black_fail"] - G["pre_margin"]: r["fails"].append(f"{bl * 100:.0f}% of the frame black (limit {G['black_fail'] * 100:.0f}%, less a {G['pre_margin'] * 100:.0f}-point margin for the grade's grain)")
+            if bl > G["black_fail"] - G["pre_margin"]: r["fails"].append(f"{bl * 100:.0f}% of the frame black after the grade, at +{r.get('black_at', 0):.2f} s (limit {G['black_fail'] * 100:.0f}%, less a {G['pre_margin'] * 100:.0f}-point margin)")
             elif bl > G["black_warn"]: r["warns"].append(f"{bl * 100:.1f}% black (space sky? limit {G['black_warn'] * 100:.0f}% elsewhere)")
             if fl > G["flat_fail"]: r["fails"].append(f"{fl * 100:.0f}% of the frame flat (limit {G['flat_fail'] * 100:.0f}%)")
             elif fl > G["flat_warn"]: r["warns"].append(f"{fl * 100:.0f}% flat (draft limit {G['flat_warn'] * 100:.0f}%)")
