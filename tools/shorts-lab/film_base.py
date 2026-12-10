@@ -6,7 +6,7 @@ import cv2
 MOD = f"{DATA}/models_plain"
 HAB = (16.0, 64.0, 24.0)                                 # x, y (m), yaw (deg); round 2 moved the base right so the camera can pan to the Earth late in the shot
 RAS = (21.0, 60.0, -35.0)
-MASTS = [(6.0, 19.0), (9.0, 46.0), (26.0, 52.0), (6.0, 82.0)]          # the first stands near the camera's path and lights the ground in front of it
+MASTS = [(6.0, 19.0), (9.0, 46.0), (26.0, 52.0), (6.0, 82.0), (11.0, 12.5)]          # the first stands near the camera's path and lights the ground in front of it; the last is a low work light, out of frame to the right, raking across that ground
 def smooth_path(ctrl, step=0.05):
     p = np.array(ctrl, np.float64)
     for _ in range(5): q = np.empty((2 * len(p) - 2, 2)); q[0::2] = 0.75 * p[:-1] + 0.25 * p[1:]; q[1::2] = 0.25 * p[:-1] + 0.75 * p[1:]; p = np.vstack([p[:1], q, p[-1:]])
@@ -304,9 +304,9 @@ def build_base():
     # lamp masts and cables
     global MASTL
     MASTL = []
-    aims = [[(1.0, 14.0), (9.0, 30.0)], [(7, 53), (13, 56)], [(22, 57), (17, 60)], [(5, 74), (12, 69)]]
+    aims = [[(1.0, 14.0), (9.0, 30.0)], [(7, 53), (13, 56)], [(22, 57), (17, 60)], [(5, 74), (12, 69)], [(-5.0, 15.5)]]
     for k, (mx, my) in enumerate(MASTS):
-        heads, bcn = mast(mx, my, 5.0 if k == 0 else 6.0, aims[k], 30 + k, 58.0 if k == 0 else 72.0); MASTL.append((heads, bcn, mx, my)); cable((mx, my), (HAB[0] - 2.0 + k, HAB[1] - 3.0), 50 + k)
+        heads, bcn = mast(mx, my, (5.0, 6.0, 6.0, 6.0, 1.8)[k], aims[k], 30 + k, (58.0, 72.0, 72.0, 72.0, 50.0)[k]); MASTL.append((heads, bcn, mx, my)); cable((mx, my), (HAB[0] - 2.0 + k, HAB[1] - 3.0), 50 + k)
     cable((RAS[0], RAS[1]), (HAB[0] + 2.5, HAB[1] - 2.0), 61, 0.015, (0.55, 0.25, 0.05, 1))
     build_dust()
 
@@ -346,7 +346,7 @@ def build_dust():
 
 def lamp_state(i, st):
     """the lamps switch on one after another once the base is in shadow (frames from LAMP_ON); before that they are off"""
-    on = [E("LAMP_ON0", 32), E("LAMP_ON", 70), E("LAMP_ON", 70) + 4, E("LAMP_ON", 70) + 8]
+    on = [E("LAMP_ON0", 32), E("LAMP_ON", 70), E("LAMP_ON", 70) + 4, E("LAMP_ON", 70) + 8, E("LAMP_ON0", 32) + 3]
     return [min(1.0, max(0.0, (i - on[k]) / 2.0)) for k in range(len(MASTL))]
 def animate(i, u, hrs, st):
     T = i / FPS if E("ROVERT", -1) < 0 else E("ROVERT", 0.0); v = ROVER_V                     # ROVERT: a still shows the rover where the clip has it at that time

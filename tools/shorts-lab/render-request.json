@@ -1,14 +1,14 @@
 {
-  "note": "Moon base video 1, round 2: frames 24 to 53 again (24-29 timed out on a stalled runner; 32-53 with the near lamps switching on as the shadow takes the near ground, at frame 32 instead of 50). film_scene.py.",
+  "note": "Moon base video 1, round 2: frames 36 to 119 again, with a low work light (1.8 m) raking across the near ground from out of frame to the right, so the lamp-lit ground shows its relief. film_scene.py.",
   "scale": 1.0,
-  "per_chunk": 3,
+  "per_chunk": 5,
   "shots": [
     {
       "name": "film",
       "script": "film_scene.py",
       "frames": 120,
-      "from": 24,
-      "to": 54,
+      "from": 36,
+      "to": 120,
       "spp": 96,
       "env": {
         "EXRH": 1,
