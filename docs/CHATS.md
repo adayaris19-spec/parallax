@@ -17,7 +17,7 @@ Which chat does what, so nothing gets mixed up. Every chat reads `CLAUDE.md`, th
 
 | Chat | Session | Job | Branch | Reports to |
 |---|---|---|---|---|
-| Parallax · Manager | `session_011LtQFHgkt9dr9DqDsA6GE6` | Runs the team: knows the whole project, keeps chats moving, starts and retires chats, keeps this file | `claude/shorts-pipeline` for now (see "Open housekeeping") | the owner |
+| Parallax · Manager | `session_011LtQFHgkt9dr9DqDsA6GE6` | Runs the team: knows the whole project, keeps chats moving, starts and retires chats, keeps this file | `claude/shorts-pipeline` for now | the owner |
 | Parallax · Shorts · Pipeline | `session_011LtQFFqjpfeBZNxnJBkoik` | Shared shorts code: recipes, checks, render and save workflows. Makes no goal videos | `claude/shorts-pipeline` | Manager |
 | Parallax · Shorts · Space · Moon base | `session_011LtQFGm4KSXJsQ1GbXCB7z` | Moon base videos 2–6 (3 first) | `claude/shorts-pipeline` | Manager |
 | Parallax · Shorts · Earth · Coral reefs | `session_011LtQFGFeVQXNWkNvJYmKZK` | Coral reef videos 1–6 (1 first) | `claude/shorts-pipeline` | Manager |
@@ -97,5 +97,4 @@ Prompt:
 
 ## Open housekeeping
 
-- **Move this file to `main`:** this file, and the `CLAUDE.md` line that points to it, are on `claude/shorts-pipeline` only. Chats that start from `main` don't see them yet. The Manager brings them to `main` by the owner's pull request and merge workflow, docs only, with nothing that changes the app.
 - **Child-chat alerts:** the shorts chats were started by the Moon base video 1 chat, so their automatic failure alerts go there. Until that chat retires, it forwards them to the Manager.
