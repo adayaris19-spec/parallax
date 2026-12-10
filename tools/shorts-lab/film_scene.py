@@ -29,7 +29,10 @@ from skyfield.framelib import itrs
 load = Loader(f"{DATA}/spice"); eph = load("de421.bsp"); ts = load.timescale(builtin=True); pc = PlanetaryConstants()
 pc.read_text(load("moon_080317.tf")); pc.read_text(load("pck00008.tpc")); pc.read_binary(load("moon_pa_de421_1900-2050.bpc")); fr = pc.build_frame_named("MOON_ME_DE421")
 obs = eph["moon"] + pc.build_latlon_degrees(fr, site.lat, site.lon); AM = np.array([[0, 1.0, 0], [1.0, 0, 0], [0, 0, -1.0]])
-def hours_at(i): return E("TH", -1) if E("TH", -1) >= 0 else HOURS * i / max(NF - 1, 1)
+# the time-lapse is ramped like a filmed one: slower while the shadows sweep over the near ground (hours 6-16) and while the base goes dark (58-66), faster in between
+from scipy.interpolate import PchipInterpolator
+RAMP = PchipInterpolator([0.0, 0.40, 0.58, 0.86, 1.0], [0.0, 16.0, 50.0, 66.0, HOURS]) if HOURS == 84.0 else (lambda u: HOURS * u)
+def hours_at(i): return E("TH", -1) if E("TH", -1) >= 0 else float(RAMP(i / max(NF - 1, 1)))
 def sky_at(hrs):
     t = ts.utc(UTC0[0], UTC0[1], UTC0[2], UTC0[3] + hrs); out = {"t": t}
     for b in ("sun", "earth"):

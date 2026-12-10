@@ -333,7 +333,7 @@ def build_dust():
 
 def lamp_state(i, st):
     """the lamps switch on one after another once the base is in shadow (frames from LAMP_ON); before that they are off"""
-    f0 = E("LAMP_ON", 84); step = 5
+    f0 = E("LAMP_ON", 93); step = 5
     return [min(1.0, max(0.0, (i - (f0 + k * step)) / 2.0)) for k in range(len(MASTL))]
 def animate(i, u, hrs, st):
     T = i / FPS; v = ROVER_V
