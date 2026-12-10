@@ -145,10 +145,16 @@ def wear(ob, kind, h_dust=1.2, seams=0.8, base=None, fade=0.0, quilt_above=None)
         low = math_(nt, "SUBTRACT", 1.0, math_(nt, "DIVIDE", zo, h_dust), clamp=True); low = math_(nt, "POWER", low, 1.2)
         up = math_(nt, "POWER", math_(nt, "MAXIMUM", vmath(nt, "DOT_PRODUCT", geo.outputs["Normal"], (0, 0, 1)), 0.0), 2.5)
         dust = math_(nt, "ADD", math_(nt, "MULTIPLY", low, 0.85), math_(nt, "MULTIPLY", up, 0.35)); dust = math_(nt, "MULTIPLY", dust, math_(nt, "ADD", math_(nt, "MULTIPLY", nz.outputs[0], 1.1), 0.25)); dust = math_(nt, "MINIMUM", dust, 0.92)
-        dust = math_(nt, "ADD", dust, 0.12)                                       # a thin film everywhere
+        dust = math_(nt, "ADD", dust, 0.18)                                       # a thin film everywhere
         col = N_(nt, "ShaderNodeMix", data_type="RGBA", blend_type="MIX"); L_(nt, math_(nt, "MINIMUM", dust, 1.0), col.inputs[0]); L_(nt, src, col.inputs[6]); col.inputs[7].default_value = (0.20, 0.188, 0.172, 1)
         grime = N_(nt, "ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY"); L_(nt, math_(nt, "MULTIPLY", math_(nt, "SUBTRACT", nf.outputs[0], 0.35, clamp=True), 0.5), grime.inputs[0]); L_(nt, col.outputs[2], grime.inputs[6]); grime.inputs[7].default_value = (0.72, 0.70, 0.67, 1)
         out_col = grime.outputs[2]
+        # streaks where dust slid down the walls, and broad uneven soiling (modelled)
+        sv = N_(nt, "ShaderNodeMapping", vector_type="POINT"); sv.inputs["Scale"].default_value = (7.0, 7.0, 0.5); L_(nt, tc.outputs["Object"], sv.inputs["Vector"])
+        st_ = N_(nt, "ShaderNodeTexNoise", i_Scale=1.0, i_Detail=5.0, i_Roughness=0.6); L_(nt, sv.outputs[0], st_.inputs["Vector"])
+        so = N_(nt, "ShaderNodeTexNoise", i_Scale=0.7, i_Detail=3.0); L_(nt, tc.outputs["Object"], so.inputs["Vector"])
+        dirt = math_(nt, "ADD", math_(nt, "MULTIPLY", math_(nt, "SUBTRACT", st_.outputs[0], 0.45, clamp=True), 0.9), math_(nt, "MULTIPLY", math_(nt, "SUBTRACT", so.outputs[0], 0.4, clamp=True), 0.7))
+        dm = N_(nt, "ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY"); L_(nt, math_(nt, "MINIMUM", dirt, 0.6), dm.inputs[0]); L_(nt, out_col, dm.inputs[6]); dm.inputs[7].default_value = (0.66, 0.63, 0.58, 1); out_col = dm.outputs[2]
         bump_h = math_(nt, "MULTIPLY", nf.outputs[0], 0.2)
         if seams > 0:                                                              # panel seams on a box projection, about 0.8 m panels with bolt rows
             for ax, (a, b) in enumerate(((0, 2), (1, 2))):
@@ -327,7 +333,7 @@ def build_dust():
 
 def lamp_state(i, st):
     """the lamps switch on one after another once the base is in shadow (frames from LAMP_ON); before that they are off"""
-    f0 = E("LAMP_ON", 92); step = 5
+    f0 = E("LAMP_ON", 84); step = 5
     return [min(1.0, max(0.0, (i - (f0 + k * step)) / 2.0)) for k in range(len(MASTL))]
 def animate(i, u, hrs, st):
     T = i / FPS; v = ROVER_V

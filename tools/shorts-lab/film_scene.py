@@ -14,7 +14,7 @@ from scipy import ndimage
 DATA, OUT = sys.argv[1], sys.argv[2]; ARGS = sys.argv[3:]; E = lambda k, d: float(os.environ.get(k, d)); t0 = time.time(); os.makedirs(OUT, exist_ok=True)
 def log(*a): print(f"[{time.time()-t0:6.1f}s]", *a, flush=True)
 CX, CY = E("SITEX", -11.76), E("SITEY", -12.66)            # map km: the camera's spot on the Connecting Ridge, toward its north edge
-UTC0 = (2026, 2, 19, 18.0); HOURS = E("HOURS", 76.0); FPS = 24; STAGE = int(E("STAGE", 9)); RNG = np.random.default_rng(20260216)
+UTC0 = (2026, 2, 19, 18.0); HOURS = E("HOURS", 84.0); FPS = 24; STAGE = int(E("STAGE", 9)); RNG = np.random.default_rng(20260216)
 a_, b_, NF = (int(ARGS[0]), int(ARGS[1]), int(ARGS[2])) if ARGS else (0, 0, 1)
 DUR = NF / FPS if NF > 1 else 5.0
 bpy.ops.wm.read_factory_settings(use_empty=True); scene = bpy.context.scene
@@ -175,7 +175,8 @@ if STAGE >= 3: exec(open(f"{HERE}/film_base.py").read())          # base layout,
 keep = LAYOUT.get("keepout"); marks = LAYOUT.get("marks")
 X, Y, Hn, P = ground_grid(*NEAR, NRES, (CR_BIG,), keep, marks); NEARH = (X[0, 0], Y[0, 0], NRES, Hn.copy())
 near = grid_mesh("near", P, [REG]); del X, Y, P
-sd = near.modifiers.new("dice", "SUBSURF"); sd.subdivision_type = "SIMPLE"; sd.use_adaptive_subdivision = True; sd.adaptive_space = "PIXEL"; sd.adaptive_pixel_size = E("PIX", 1.0); sd.levels = sd.render_levels = 6
+sd = near.modifiers.new("dice", "SUBSURF"); sd.subdivision_type = "CATMULL_CLARK";            # a smooth limit surface: flat 0.5 m facets would show as blocks of light and shadow under a grazing Sun
+sd.use_adaptive_subdivision = True; sd.adaptive_space = "PIXEL"; sd.adaptive_pixel_size = E("PIX", 1.0); sd.levels = sd.render_levels = 6
 scene.cycles.max_subdivisions = 12; scene.cycles.offscreen_dicing_scale = 8.0
 def in_box(b, m=0.0): return lambda x, y: (x > b[0] + m) & (x < b[1] - m) & (y > b[2] + m) & (y < b[3] - m)
 # 5 m LOLA out to 2.5 km (smoothed), the near box cut out of it
@@ -218,7 +219,7 @@ def earth_obj():
     me.loops.add(nq * 4); me.loops.foreach_set("vertex_index", q); me.polygons.add(nq); me.polygons.foreach_set("loop_start", np.arange(0, nq * 4, 4, dtype=np.int32)); me.update(calc_edges=True); me.shade_smooth()
     uv = np.stack([(LO / (2 * np.pi) + 0.5), (LA / np.pi + 0.5)], -1).reshape(-1, 2)[q]; me.uv_layers.new(name="uv").data.foreach_set("uv", uv.astype(np.float32).reshape(-1))
     m = bpy.data.materials.new("earth"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); out = N_(nt, "ShaderNodeOutputMaterial")
-    tex = N_(nt, "ShaderNodeTexImage", extension="EXTEND"); day = os.environ.get("EARTHDAY", "2026-02-17"); p = f"{DATA}/earthglobal/earth_{day}.png"
+    tex = N_(nt, "ShaderNodeTexImage", extension="EXTEND"); day = os.environ.get("EARTHDAY", "2026-02-21"); p = f"{DATA}/earthglobal/earth_{day}.png"
     tex.image = bpy.data.images.load(p if os.path.exists(p) else f"{DATA}/earthglobal/earth_2026-09-06.png"); log("earth image", tex.image.filepath)
     geo = N_(nt, "ShaderNodeNewGeometry"); sunv = N_(nt, "ShaderNodeCombineXYZ"); SUNV.append(sunv)
     lam = math_(nt, "MAXIMUM", vmath(nt, "DOT_PRODUCT", geo.outputs["Normal"], sunv.outputs[0]), 0.0)          # sunlit side only; Earth is lit by the same Sun
@@ -263,7 +264,7 @@ def set_cam(u):
 scene.render.engine = "CYCLES"; cy = scene.cycles; cy.device = "CPU"; cy.samples = int(E("SPP", 64)); cy.use_adaptive_sampling = True; cy.adaptive_threshold = E("ADT", 0.02)
 cy.use_denoising = True; cy.denoiser = "OPENIMAGEDENOISE"; cy.denoising_input_passes = "RGB_ALBEDO_NORMAL"; cy.denoising_prefilter = "ACCURATE"
 cy.max_bounces = 6; cy.diffuse_bounces = int(E("DIFB", 3)); cy.glossy_bounces = 3; cy.transmission_bounces = 4; cy.caustics_reflective = False; cy.caustics_refractive = False
-cy.light_sampling_threshold = 0.0; scene.render.use_persistent_data = True
+cy.light_sampling_threshold = 0.0; cy.sample_clamp_indirect = E("CLAMPI", 10.0); scene.render.use_persistent_data = True
 sc = E("SCALE", 1.0); scene.render.resolution_x, scene.render.resolution_y = int(1080 * sc), int(1920 * sc); scene.render.resolution_percentage = 100
 scene.view_settings.view_transform = "Standard"; scene.render.film_transparent = False
 scene.render.image_settings.file_format = "OPEN_EXR"; scene.render.image_settings.color_depth = "16" if E("EXRH", 0) else "32"; scene.render.image_settings.exr_codec = "ZIP"
