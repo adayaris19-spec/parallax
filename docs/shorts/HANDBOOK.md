@@ -16,6 +16,14 @@ For any chat working on Parallax's short videos. Read this first, then the board
 
 ## 2. Owner's decisions, newest first (don't re-ask)
 
+**Dec 10, about 14:50** (owner, in the Manager chat, after seeing coral 1 and Moon base 3):
+- **Structure: a continuous video, not an edit.** Owner: "The structure is wrong: i dont want short clips merge toegther like an edit, i want a continuous video".
+  - Allowed forms: **one unbroken shot** (one take, 20–25 s, the picture changes inside it: light, data, events), or **one continuous journey** (the camera travels, e.g. from space down to the reef and along it, and scenes flow into each other through the move; never a hard cut).
+  - Not allowed: a montage of short clips. The old rule of 7–8 shots of 2–3.5 s is replaced.
+- **Fewer graphics:** at most one graphic per video; the picture tells the rest. Subtitles stay.
+- **More of our own imagery:** yes. Build the continuous shot from agency plates, maps and data with our own camera moves, light and transitions (the Moon base reel's skills).
+- **Scope:** all videos. Coral 1 and Moon base 3 as cut on Dec 10 are not approved and are redone as continuous videos. Moon base video 1 is exempt; owner: it's "on the right track".
+
 **Dec 9** (answers in the pipeline chat):
 - What "our own footage" means: "Do u not have the example of the moonbase video and instructions from there? But overall its going to be a mix of all of these when we have a pool of videos. The moonbase is a great example but should not be copied obviously. The skills used is a good example tho"
 - How much: "Depends on the purpose of video. When looking at the large pool it should be a mix with heavier weigh on our footage"
