@@ -301,25 +301,26 @@
    "id": "s7",
    "line": "l7",
    "source": "moonbase-update-rovers-oct2026",
-   "in": 105.25,
-   "out": 108.4,
+   "in": 99.85,
+   "out": 102.4,
    "crop": {
-    "cx": 0.373,
+    "cx": 0.48,
     "cy": 0.5,
     "h": 1.0
    },
-   "job": "This shot shows the real VIPER rover's hardware in a NASA test chamber so the viewer sees the machine exists.",
+   "job": "This shot shows the real VIPER rover, wheels and body, in a NASA test chamber so the viewer sees the machine exists.",
    "to": {
-    "cx": 0.393,
+    "cx": 0.5,
     "cy": 0.5,
-    "h": 0.92
+    "h": 0.93
    },
    "framed": {
     "black": 0.014,
     "flat": 0.017,
     "text": 0
    },
-   "allow_text": "stencilled markings on VIPER's own hardware, not a caption or logo"
+   "allow_text": "stencilled markings on VIPER's own hardware, not a caption or logo",
+   "weight": 0.9
   },
   {
    "id": "s8",
@@ -362,7 +363,8 @@
    },
    "accept": {
     "black": "real black space sky above NASA's VIPER concept on the lunar surface (open owner decision since pilot 1)"
-   }
+   },
+   "weight": 1.1
   }
  ],
  "status": "v2, Dec 10: from the pipeline's gate-passing example (tools/shorts/recipes/examples/moon-base-03-ice.json); hook line and s5 changed (the lit-base concept under the lab-process line didn't show the line)"
