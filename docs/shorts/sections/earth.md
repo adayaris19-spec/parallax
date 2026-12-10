@@ -14,7 +14,7 @@ Status: planned → gates passed → sent, waiting for the owner → approved an
 
 | # | Title | Status | Sent (UTC+1) | Owner's verdict | Saved as |
 |---|---|---|---|---|---|
-| 1 | Bleaching heat | Render 1 (run 48519412415) failed the post-render gate: 20.5% black (deep ocean on the heat plate after the grade), and the counter and date ticker overlapped. Fixed: the plate is closer to the Great Barrier Reef (1.6% black before the grade), the ticker is gone (the period is in the counter's note), and s3's window is moved. Re-render (the one allowed) started Dec 10 |  |  |  |
+| 1 | Bleaching heat | Render 2 (run 48522024368) passes every gate: 20.25 s, 0 fails, 8 warnings. Render 1 (run 48519412415) failed on black and a graphics overlap; fixed. Sent, waiting for the owner (through the Manager) | Dec 10, 11:20 |  |  |
 | 2 | Bred for heat | script drafted; footage short (see below) |  |  |  |
 | 3 | Rock piles (Komodo) | script drafted; footage short |  |  |  |
 | 4 | Baby corals | script drafted; footage short |  |  |  |
