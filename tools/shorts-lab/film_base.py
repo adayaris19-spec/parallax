@@ -1,11 +1,12 @@
 # Base layout, ground marks, rocks, hardware, lamps and motion for film_scene.py (executed inside it, shares its names).
 # Published designs: NASA Habitat Demonstration Unit, Space Exploration Vehicle, RASSOR (github.com/nasa/NASA-3D-Resources).
-# Modelled by us: where things stand, the lamp masts and lamps, cables, wear, rocks, tracks, bootprints, thrown soil, the rover's route and speed.
+# Modelled by us: where things stand, the lamp masts and lamps, cables, wear, rocks, tracks, bootprints, thrown soil, the rover's route and speed,
+# and (round 2, film_hw.py) the flight-hardware dressing: blankets, radiators, handrails, harnesses, labels, tanks, antennas.
 import cv2
 MOD = f"{DATA}/models_plain"
-HAB = (6.5, 66.0, 24.0)                                  # x, y (m), yaw (deg)
-RAS = (13.0, 60.0, -35.0)
-MASTS = [(-7.5, 44.0), (11.0, 50.0), (-16.0, 84.0)]
+HAB = (16.0, 64.0, 24.0)                                 # x, y (m), yaw (deg); round 2 moved the base right so the camera can pan to the Earth late in the shot
+RAS = (21.0, 60.0, -35.0)
+MASTS = [(6.0, 19.0), (9.0, 46.0), (26.0, 52.0), (6.0, 82.0)]          # the first stands near the camera's path and lights the ground in front of it
 def smooth_path(ctrl, step=0.05):
     p = np.array(ctrl, np.float64)
     for _ in range(5): q = np.empty((2 * len(p) - 2, 2)); q[0::2] = 0.75 * p[:-1] + 0.25 * p[1:]; q[1::2] = 0.25 * p[:-1] + 0.75 * p[1:]; p = np.vstack([p[:1], q, p[-1:]])
@@ -15,17 +16,18 @@ def offset(path, d):
 def at(path, s, step=0.05):
     i = min(max(s / step, 0), len(path) - 2); k = int(i); a = i - k; p = path[k] * (1 - a) + path[k + 1] * a; f = path[min(k + 6, len(path) - 1)] - path[max(k - 6, 0)]; return p, f / np.linalg.norm(f)
 ROAD = smooth_path([(-60, 22), (-38, 27), (-20, 31), (-4, 35.5), (10, 41), (24, 49), (36, 60), (44, 75)])      # an old route the rovers keep to
-SPUR = smooth_path([(-4, 35.5), (0.5, 47), (2.0, 58), (3.5, 62)])                                         # to the habitat's door
-ROVER_S0, ROVER_V = E("ROVER_S0", 52.0), E("ROVER_V", 1.9)                    # start along the route (m) and speed (m/s); the SEV's published top speed is 10 km/h (2.8 m/s)
+SPUR = smooth_path([(10, 41), (12.5, 50), (13.5, 57), (13.0, 61)])                                        # to the habitat's door
+ROAD2 = smooth_path([(-30, 17), (-12, 20.5), (2, 23.5), (14, 27), (30, 34)])                                # an older route, under the near lamps
+ROVER_S0, ROVER_V = E("ROVER_S0", 63.0), E("ROVER_V", 1.9)                    # start along the route (m) and speed (m/s); the SEV's published top speed is 10 km/h (2.8 m/s)
 GAUGE = 1.70                                                                   # half the distance between the SEV's wheel rows (from the model)
-WALK = [smooth_path(c) for c in ([(4.0, 61.5), (1.0, 57.0), (-2.5, 52.0), (-7.0, 45.5)], [(5.0, 61.0), (10.0, 58.5), (15.0, 57.5)], [(3.5, 62.0), (-3.0, 64.0), (-12.0, 70.0), (-16.0, 83.0)],
-                                   [(12.0, 59.0), (12.0, 53.0), (11.0, 50.5)])]
+WALK = [smooth_path(c) for c in ([(13.0, 59.5), (11.0, 55.0), (10.0, 50.0), (9.3, 47.0)], [(14.0, 59.0), (18.0, 58.5), (20.5, 59.0)], [(12.5, 60.0), (8.0, 64.0), (6.5, 72.0), (6.0, 81.0)],
+                                   [(20.0, 60.5), (24.0, 56.0), (25.6, 53.0)], [(6.3, 19.8), (4.0, 22.0), (1.0, 24.5), (-1.5, 27.0), (-2.0, 33.0)], [(6.8, 19.5), (9.0, 22.5), (10.5, 26.5), (10.0, 36.0)])]
 def keepout(x, y, D):
     """no crater bigger than 1 m where something stands or a route runs (a base would be built on cleared, even ground)"""
     if D < 1.0: return False
     for (px, py) in [HAB[:2], RAS[:2]] + MASTS:
         if math.hypot(x - px, y - py) < 7 + D / 2: return True
-    d = np.min(np.hypot(ROAD[::20, 0] - x, ROAD[::20, 1] - y)); return d < 4.5 + D / 2
+    d = min(np.min(np.hypot(P_[::20, 0] - x, P_[::20, 1] - y)) for P_ in (ROAD, ROAD2)); return d < 4.5 + D / 2
 LAYOUT["keepout"] = keepout
 
 # ---- marks: tracks, bootprints, soil fillets round rocks; a height (m) and a soil-darkening map at 3 cm, for the regolith's displacement
@@ -34,7 +36,7 @@ def build_marks(rocks):
     W, H = int((MB[1] - MB[0]) / MR), int((MB[3] - MB[2]) / MR); Z = np.zeros((H, W), np.float32); D = np.zeros((H, W), np.float32)
     P = lambda a: np.round((np.asarray(a) - np.array([MB[0], MB[2]])) / MR * 16).astype(np.int32)
     rut = np.zeros((H, W), np.uint8); cl = np.zeros((H, W), np.uint8)
-    for path, k in ((ROAD, 3), (SPUR, 2)):
+    for path, k in ((ROAD, 3), (SPUR, 2), (ROAD2, 2)):
         for rep in range(k):                                                     # several passes, not exactly in the same ruts
             jit = 0.18 * (rep - (k - 1) / 2)
             for side in (-1, 1):
@@ -75,7 +77,7 @@ def add_marks(img):
     f = math_(nt, "SUBTRACT", 1.0, sep.outputs[1]); cv = N_(nt, "ShaderNodeCombineColor"); [L_(nt, f, cv.inputs[k]) for k in range(3)]; L_(nt, cv.outputs[0], dk.inputs[7]); L_(nt, dk.outputs[2], mix.inputs[6])
 
 # ---- rocks: a size spread like the lunar highlands, N(>D) = 6e-4 D^-2.5 per square metre (modelled), smaller ones only where the camera can see them
-def rock_meshes(n=14):
+def rock_meshes(n=40):
     out = []; r = np.random.default_rng(77)
     for k in range(n):
         bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=4, radius=0.5); co = np.array([v.co[:] for v in bm.verts])
@@ -101,14 +103,14 @@ def rock_material():
     bm2 = N_(nt, "ShaderNodeBump", i_Strength=0.3, i_Distance=0.002); L_(nt, n2.outputs[0], bm2.inputs["Height"]); L_(nt, bm.outputs[0], bm2.inputs["Normal"]); L_(nt, bm2.outputs[0], d.inputs["Normal"])
     L_(nt, d.outputs[0], out.inputs["Surface"]); return m
 def scatter_rocks():
-    r = np.random.default_rng(91); K = E("ROCKK", 1.4e-3); pts = []
+    r = np.random.default_rng(91); K = E("ROCKK", 1.7e-3); pts = []
     for (x0, x1, y0, y1, dmin) in ((-20, 20, -6, 30, 0.025), (-45, 45, 30, 80, 0.07), (-70, 70, 80, 235, 0.14), (-70, -20, -25, 30, 0.07), (20, 70, -25, 30, 0.07)):
         A = (x1 - x0) * (y1 - y0); n = r.poisson(K * dmin ** -2.5 * A); u = r.random(n); D = dmin * u ** (-1 / 2.5); D = D[D < 2.5]
         x = r.uniform(x0, x1, len(D)); y = r.uniform(y0, y1, len(D)); pts.append(np.stack([x, y, D], 1))
     pts = np.vstack(pts)
     clear = np.ones(len(pts), bool)
     for (px, py, rr) in [(HAB[0], HAB[1], 8.0), (RAS[0], RAS[1], 3.0)] + [(m[0], m[1], 1.5) for m in MASTS]: clear &= np.hypot(pts[:, 0] - px, pts[:, 1] - py) > rr
-    for path in (ROAD, SPUR):
+    for path in (ROAD, SPUR, ROAD2):
         d = np.min(np.hypot(pts[:, 0, None] - path[None, ::10, 0], pts[:, 1, None] - path[None, ::10, 1]), 1); clear &= (d > 3.0) | (pts[:, 2] < 0.06)
     pts = pts[clear]; log("rocks", len(pts), "over 0.3 m:", int((pts[:, 2] > 0.3).sum())); return pts
 def place_rocks(pts):
@@ -117,7 +119,7 @@ def place_rocks(pts):
         me.materials.append(rm); o = bpy.data.objects.new(me.name, me); col.objects.link(o)
     n = len(pts); r = np.random.default_rng(5); z = np.array([ground_z(x, y) for x, y, _ in pts], np.float32)
     me = bpy.data.meshes.new("rockpts"); me.vertices.add(n); co = np.stack([pts[:, 0], pts[:, 1], z - pts[:, 2] * r.uniform(0.12, 0.32, n)], 1).astype(np.float32); me.vertices.foreach_set("co", co.reshape(-1))
-    for nm, typ, val in (("rot", "FLOAT_VECTOR", np.stack([r.normal(0, 0.25, n), r.normal(0, 0.25, n), r.uniform(0, 6.28, n)], 1)), ("scl", "FLOAT_VECTOR", np.repeat(pts[:, 2:3], 3, 1) * r.uniform(0.85, 1.15, (n, 3))), ("var", "INT", r.integers(0, len(meshes), n))):
+    for nm, typ, val in (("rot", "FLOAT_VECTOR", np.stack([r.normal(0, 0.45, n), r.normal(0, 0.45, n), r.uniform(0, 6.28, n)], 1)), ("scl", "FLOAT_VECTOR", np.repeat(pts[:, 2:3], 3, 1) * r.uniform(0.6, 1.4, (n, 3))), ("var", "INT", r.integers(0, len(meshes), n))):
         a = me.attributes.new(nm, typ, "POINT"); a.data.foreach_set("vector" if typ == "FLOAT_VECTOR" else "value", val.astype(np.float32 if typ != "INT" else np.int32).reshape(-1))
     ng = bpy.data.node_groups.new("rockinst", "GeometryNodeTree"); ng.interface.new_socket(name="Geometry", in_out="INPUT", socket_type="NodeSocketGeometry"); ng.interface.new_socket(name="Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
     G = ng.nodes.new; gi = G("NodeGroupInput"); go = G("NodeGroupOutput"); ci = G("GeometryNodeCollectionInfo"); ci.inputs["Collection"].default_value = col; ci.inputs["Separate Children"].default_value = True; ci.inputs["Reset Children"].default_value = True
@@ -128,7 +130,7 @@ def place_rocks(pts):
     ob = bpy.data.objects.new("rocks", me); scene.collection.objects.link(ob); ob.modifiers.new("inst", "NODES").node_group = ng; return ob
 
 # ---- wear on NASA's models: dust thickest low down and on top faces, scuffs, panel seams, quilted blanket (modelled)
-def wear(ob, kind, h_dust=1.2, seams=0.8, base=None, fade=0.0, quilt_above=None):
+def wear(ob, kind, h_dust=1.2, seams=0.8, base=None, fade=0.0, quilt_above=None, zg=0.0, panels=None, quilt=False):
     for m in ob.data.materials:
         nt = m.node_tree; bs = [n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"][0]; tc = N_(nt, "ShaderNodeTexCoord"); geo = N_(nt, "ShaderNodeNewGeometry")
         for l_ in list(bs.inputs["Alpha"].links): nt.links.remove(l_)
@@ -139,7 +141,9 @@ def wear(ob, kind, h_dust=1.2, seams=0.8, base=None, fade=0.0, quilt_above=None)
             c = N_(nt, "ShaderNodeRGB"); c.outputs[0].default_value = base if base is not None else tuple(bs.inputs["Base Color"].default_value); src = c.outputs[0]
         if fade > 0:                                                               # paint and decals faded by sunlight and abraded by dust
             hsv = N_(nt, "ShaderNodeHueSaturation", i_Saturation=1.0 - fade, i_Value=1.0 - 0.12 * fade); L_(nt, src, hsv.inputs["Color"]); src = hsv.outputs[0]
-        sepo = N_(nt, "ShaderNodeSeparateXYZ"); L_(nt, tc.outputs["Object"], sepo.inputs[0]); zo = sepo.outputs[2]
+        ph = None
+        if panels is not None: src, ph = panel_detail(nt, src, tc.outputs["Object"], tc.outputs["Normal"], panels, quilt)          # round 2: seams, fasteners, panel tones
+        sepo = N_(nt, "ShaderNodeSeparateXYZ"); L_(nt, tc.outputs["Object"], sepo.inputs[0]); zo = math_(nt, "ADD", sepo.outputs[2], zg)         # zg: the model origin's height above the ground
         nz = N_(nt, "ShaderNodeTexNoise", i_Scale=2.2, i_Detail=6.0, i_Roughness=0.65); L_(nt, tc.outputs["Object"], nz.inputs["Vector"])
         nf = N_(nt, "ShaderNodeTexNoise", i_Scale=24.0, i_Detail=5.0); L_(nt, tc.outputs["Object"], nf.inputs["Vector"])
         low = math_(nt, "SUBTRACT", 1.0, math_(nt, "DIVIDE", zo, h_dust), clamp=True); low = math_(nt, "POWER", low, 1.2)
@@ -156,6 +160,7 @@ def wear(ob, kind, h_dust=1.2, seams=0.8, base=None, fade=0.0, quilt_above=None)
         dirt = math_(nt, "ADD", math_(nt, "MULTIPLY", math_(nt, "SUBTRACT", st_.outputs[0], 0.45, clamp=True), 0.9), math_(nt, "MULTIPLY", math_(nt, "SUBTRACT", so.outputs[0], 0.4, clamp=True), 0.7))
         dm = N_(nt, "ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY"); L_(nt, math_(nt, "MINIMUM", dirt, 0.6), dm.inputs[0]); L_(nt, out_col, dm.inputs[6]); dm.inputs[7].default_value = (0.66, 0.63, 0.58, 1); out_col = dm.outputs[2]
         bump_h = math_(nt, "MULTIPLY", nf.outputs[0], 0.2)
+        if ph is not None: bump_h = math_(nt, "ADD", bump_h, math_(nt, "MULTIPLY", ph, 0.5))
         if seams > 0:                                                              # panel seams on a box projection, about 0.8 m panels with bolt rows
             for ax, (a, b) in enumerate(((0, 2), (1, 2))):
                 pass
@@ -208,7 +213,7 @@ def emissive(name, color):
     L_(nt, e.outputs[0], o.inputs["Surface"]); return m, e
 def metal(name, col, rough):
     m = bpy.data.materials.new(name); m.use_nodes = True; bs = m.node_tree.nodes["Principled BSDF"]; bs.inputs["Base Color"].default_value = col; bs.inputs["Roughness"].default_value = rough; bs.inputs["Metallic"].default_value = 0.6; return m
-def mast(x, y, h, aim_pts, seed):
+def mast(x, y, h, aim_pts, seed, spot=72.0):
     """a lamp mast (modelled): a 3-leg lattice of tubes, a ballast foot, two LED flood heads with real light, a cable to the habitat"""
     r = np.random.default_rng(seed); g = ground_z(x, y); objs = []
     mm = metal("mastmetal", (0.55, 0.55, 0.53, 1), 0.45)
@@ -234,7 +239,7 @@ def mast(x, y, h, aim_pts, seed):
         em, en = emissive("lampface", (1.0, 0.93, 0.82, 1)); fm = bpy.data.meshes.new("face"); bm = bmesh.new()
         bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5, matrix=Matrix.Translation(hp + d * 0.052) @ d.to_track_quat("-Z", "Y").to_matrix().to_4x4() @ Matrix.Diagonal((0.36, 0.22, 1, 1)) @ Matrix.Rotation(math.pi, 4, "X")); bm.to_mesh(fm); bm.free()
         fm.materials.append(em); fo = bpy.data.objects.new("lampface", fm); scene.collection.objects.link(fo); fo.visible_shadow = False
-        ld = bpy.data.lights.new("flood", "SPOT"); ld.spot_size = math.radians(95); ld.spot_blend = 0.45; ld.shadow_soft_size = 0.15; ld.color = (1.0, 0.93, 0.82); ld.energy = 0.0
+        ld = bpy.data.lights.new("flood", "SPOT"); ld.spot_size = math.radians(spot); ld.spot_blend = 0.35; ld.shadow_soft_size = 0.15; ld.color = (1.0, 0.93, 0.82); ld.energy = 0.0
         lo = bpy.data.objects.new("flood", ld); scene.collection.objects.link(lo); lo.location = hp + d * 0.08; lo.rotation_mode = "QUATERNION"; lo.rotation_quaternion = d.to_track_quat("-Z", "Y")
         heads.append((ld, en))
     # a red beacon on top
@@ -255,14 +260,16 @@ def cable(p0, p1, seed, rad=0.012, col=(0.05, 0.05, 0.05, 1)):
 def build_base():
     global SEV, WHEEL_OBS, ROCKS, HABO, RASO
     pts = scatter_rocks(); add_marks(build_marks(pts)); ROCKS = place_rocks(pts)
-    HABO = load("hdu1", 0.0254); wear(HABO, "paint", 2.2, 0.0, fade=0.65, quilt_above=3.3); sit(HABO, HAB[0], HAB[1], HAB[2], -0.15)
+    exec(open(f"{HERE}/film_hw.py").read(), globals())
+    HABO = load("hdu1", 0.0254); wear(HABO, "paint", 2.4, 0.0, fade=0.75, panels=(0.5, 0.5), quilt=True); sit(HABO, HAB[0], HAB[1], HAB[2], -0.15)
+    dress_habitat(HABO, HAB[0], HAB[1], HAB[2])
     try:
         RASO = load("rassor"); wear(RASO, "paint", 0.6, 0.0); sit(RASO, RAS[0], RAS[1], RAS[2], -0.03)
     except Exception as e: log("no rassor", e)
     # crew rover: NASA's SEV, its six wheels split off so they can turn (and blur) on their own axles
     SEV = load("sev"); me = SEV.data; SEV.rotation_mode = "QUATERNION"
     if "custom_normal" in me.attributes: me.attributes.remove(me.attributes["custom_normal"])
-    me.set_sharp_from_angle(angle=math.radians(40)); me.shade_smooth(); wear(SEV, "paint", 1.1, 0.0)
+    me.set_sharp_from_angle(angle=math.radians(40)); me.shade_smooth(); wear(SEV, "paint", 1.3, 0.0, zg=2.24, panels=(0.62, 0.45))
     n = len(me.vertices); co = np.empty(n * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
     ed = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get("vertices", ed); ed = ed.reshape(-1, 2); nc, lab = connected_components(coo_matrix((np.ones(len(ed)), (ed[:, 0], ed[:, 1])), shape=(n, n)), directed=False)
@@ -280,41 +287,47 @@ def build_base():
             bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.verts[i] for i in idx], context="VERTS"); bm.to_mesh(me); bm.free()
             n = len(me.vertices); co = np.empty(n * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
             ed = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get("vertices", ed); ed = ed.reshape(-1, 2); nc, lab = connected_components(coo_matrix((np.ones(len(ed)), (ed[:, 0], ed[:, 1])), shape=(n, n)), directed=False)
-    log("rover wheels split off", len(WHEEL_OBS))
+    log("rover wheels split off", len(WHEEL_OBS)); dress_rover(SEV)
     # amber beacon on the rover's roof
     global RB_LIGHT, RB_EM
     bmm, RB_EM = emissive("roverbeacon", (1.0, 0.45, 0.05, 1)); bmh = bpy.data.meshes.new("rbcn"); bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=0.06, matrix=Matrix.Translation((0.9, 1.6, 1.80))); bm.to_mesh(bmh); bm.free(); bmh.materials.append(bmm)
     rbo = bpy.data.objects.new("rbeacon", bmh); scene.collection.objects.link(rbo); rbo.parent = SEV
     RB_LIGHT = bpy.data.lights.new("rbl", "POINT"); RB_LIGHT.color = (1.0, 0.45, 0.06); RB_LIGHT.shadow_soft_size = 0.06; rlo = bpy.data.objects.new("rbl", RB_LIGHT); scene.collection.objects.link(rlo); rlo.parent = SEV; rlo.location = (0.9, 1.6, 1.80)
     # headlights
-    global HEADL
-    HEADL = []
+    global HEADL, HEADL_EM
+    HEADL = []; HEADL_EM = []
     for sx in (-0.7, 0.7):
-        hl = bpy.data.lights.new("hl", "SPOT"); hl.spot_size = math.radians(60); hl.spot_blend = 0.5; hl.color = (0.95, 0.97, 1.0); hl.shadow_soft_size = 0.05; hlo = bpy.data.objects.new("hl", hl); scene.collection.objects.link(hlo)
-        hlo.parent = SEV; hlo.location = (sx, -2.45, -0.9); hlo.rotation_mode = "XYZ"; hlo.rotation_euler = (math.radians(-85), 0, 0); HEADL.append(hl)
+        hl = bpy.data.lights.new("hl", "SPOT"); hl.spot_size = math.radians(55); hl.spot_blend = 0.35; hl.color = (0.95, 0.97, 1.0); hl.shadow_soft_size = 0.04; hlo = bpy.data.objects.new("hl", hl); scene.collection.objects.link(hlo)
+        hlo.parent = SEV; hlo.location = (sx, -2.5, -0.9); hlo.rotation_mode = "XYZ"; hlo.rotation_euler = (math.radians(-76), 0, math.radians(-8 * sx)); HEADL.append(hl)
+        em, en = emissive("headlamp", (0.95, 0.97, 1.0, 1)); bmh = bpy.data.meshes.new("hlface"); bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.08, matrix=Matrix.Translation((sx, -2.47, -0.9)) @ Matrix.Rotation(math.pi / 2, 4, "X")); bm.to_mesh(bmh); bm.free(); bmh.materials.append(em)
+        hfo = bpy.data.objects.new("hlface", bmh); scene.collection.objects.link(hfo); hfo.parent = SEV; hfo.visible_shadow = False; HEADL_EM.append(en)
     # lamp masts and cables
     global MASTL
     MASTL = []
-    aims = [[(-2, 52), (5, 58)], [(9, 57), (3, 59)], [(-10, 74), (0, 68)]]
+    aims = [[(1.0, 14.0), (9.0, 30.0)], [(7, 53), (13, 56)], [(22, 57), (17, 60)], [(5, 74), (12, 69)]]
     for k, (mx, my) in enumerate(MASTS):
-        heads, bcn = mast(mx, my, 6.0, aims[k], 30 + k); MASTL.append((heads, bcn, mx, my)); cable((mx, my), (HAB[0] - 2.0 + k, HAB[1] - 3.0), 50 + k)
+        heads, bcn = mast(mx, my, 5.0 if k == 0 else 6.0, aims[k], 30 + k, 58.0 if k == 0 else 72.0); MASTL.append((heads, bcn, mx, my)); cable((mx, my), (HAB[0] - 2.0 + k, HAB[1] - 3.0), 50 + k)
     cable((RAS[0], RAS[1]), (HAB[0] + 2.5, HAB[1] - 2.0), 61, 0.015, (0.55, 0.25, 0.05, 1))
     build_dust()
 
 # ---- soil thrown by the wheels: each grain leaves the rim at the rim's speed and flies a parabola under lunar gravity (no air); positions come from scene time so they blur
 def build_dust():
+    """a fan of fine soil from each wheel with a few clods: grains leave the rim behind the contact point at the rim's speed, spread sideways in a fan,
+    and fly lunar ballistic arcs (1.62 m/s2, no air). Fine grains (0.3 to 1 mm) are below a pixel, so together they read as a thin curtain"""
     global DUST
-    n = int(E("DUST", 40000)); r = np.random.default_rng(8); te = r.uniform(-1.5, DUR + 0.1, n); pod = r.integers(0, 6, n); th = np.radians(12 + 95 * r.random(n) ** 1.5); k = r.uniform(0.5, 1.0, n); lat = r.uniform(-0.15, 0.15, n); vlat = r.normal(0, 0.12, n)
-    rad = (0.0025 * (1 - r.random(n) * 0.9) ** -0.5).clip(0, 0.01); g, Rw, v = 1.62, 0.38, ROVER_V
+    nf, nc_ = int(E("DUST", 160000)), int(E("CLODS", 1500)); n = nf + nc_; r = np.random.default_rng(8); te = r.uniform(-1.6, DUR + 0.1, n); pod = r.integers(0, 6, n)
+    th = np.radians(np.where(np.arange(n) < nf, 8 + 70 * r.random(n) ** 1.3, 15 + 50 * r.random(n))); k = r.uniform(0.55, 1.0, n); lat = r.uniform(-0.15, 0.15, n)
+    phi = np.radians(r.uniform(-28, 28, n))                                    # the fan's spread to the sides
+    rad = np.where(np.arange(n) < nf, r.uniform(0.0003, 0.0010, n), r.uniform(0.003, 0.009, n)).astype(np.float32); g, Rw, v = 1.62, 0.38, ROVER_V
     s = ROVER_S0 + v * te; pc_, f_ = zip(*[at(ROAD, si) for si in s]); pc_ = np.array(pc_); f_ = np.array(f_); nr = np.stack([-f_[:, 1], f_[:, 0]], 1)
     axle = np.array([-1.70, 0.0, 1.70])[pod // 2] * -1; side = np.where(pod % 2 == 0, -1.0, 1.0) * GAUGE + lat
     x0 = pc_ + f_ * (axle - Rw * np.sin(th))[:, None] + nr * side[:, None]; gz = np.array([ground_z(x, y) for x, y in x0]); z0 = gz + Rw * (1 - np.cos(th))
-    vx = -v * k * (1 - np.cos(th)) * 0 + v * k * (1 - np.cos(th)); vz = v * k * np.sin(th) * 1.0                     # rim speed relative to the ground at angle th behind the contact point
+    vx = v * k * (1 - np.cos(th)); vz = v * k * np.sin(th); vlat = np.hypot(vx, vz) * np.tan(phi) * 0.6
     V = f_ * vx[:, None] + nr * vlat[:, None]; vel = np.stack([V[:, 0], V[:, 1], vz], 1)
     me = bpy.data.meshes.new("dust"); me.vertices.add(n); me.vertices.foreach_set("co", np.stack([x0[:, 0], x0[:, 1], z0], 1).astype(np.float32).reshape(-1))
     for nm, typ, val in (("vel", "FLOAT_VECTOR", vel), ("te", "FLOAT", te), ("rad", "FLOAT", rad), ("gz", "FLOAT", gz)):
         a = me.attributes.new(nm, typ, "POINT"); a.data.foreach_set("vector" if typ == "FLOAT_VECTOR" else "value", val.astype(np.float32).reshape(-1))
-    m = bpy.data.materials.new("dust"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); o = N_(nt, "ShaderNodeOutputMaterial"); d = N_(nt, "ShaderNodeBsdfDiffuse", i_Roughness=1.0); d.inputs["Color"].default_value = (0.19, 0.18, 0.165, 1); L_(nt, d.outputs[0], o.inputs["Surface"])
+    m = bpy.data.materials.new("dust"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); o = N_(nt, "ShaderNodeOutputMaterial"); d = N_(nt, "ShaderNodeBsdfDiffuse", i_Roughness=1.0); d.inputs["Color"].default_value = (0.24, 0.225, 0.205, 1); L_(nt, d.outputs[0], o.inputs["Surface"])
     ng = bpy.data.node_groups.new("dust", "GeometryNodeTree"); ng.interface.new_socket(name="Geometry", in_out="INPUT", socket_type="NodeSocketGeometry"); ng.interface.new_socket(name="Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
     G = ng.nodes.new; Lk = ng.links.new; gi = G("NodeGroupInput"); go = G("NodeGroupOutput"); st = G("GeometryNodeInputSceneTime")
     def attr(name, typ): a = G("GeometryNodeInputNamedAttribute"); a.data_type = typ; a.inputs["Name"].default_value = name; return a.outputs["Attribute"]
@@ -333,18 +346,19 @@ def build_dust():
 
 def lamp_state(i, st):
     """the lamps switch on one after another once the base is in shadow (frames from LAMP_ON); before that they are off"""
-    f0 = E("LAMP_ON", 93); step = 5
-    return [min(1.0, max(0.0, (i - (f0 + k * step)) / 2.0)) for k in range(len(MASTL))]
+    on = [E("LAMP_ON0", 50), E("LAMP_ON", 70), E("LAMP_ON", 70) + 4, E("LAMP_ON", 70) + 8]
+    return [min(1.0, max(0.0, (i - on[k]) / 2.0)) for k in range(len(MASTL))]
 def animate(i, u, hrs, st):
-    T = i / FPS; v = ROVER_V
+    T = i / FPS if E("ROVERT", -1) < 0 else E("ROVERT", 0.0); v = ROVER_V                     # ROVERT: a still shows the rover where the clip has it at that time
     on = lamp_state(i, st) if E("LAMPS", -1) < 0 else [E("LAMPS", 1)] * len(MASTL)
     for k, (heads, (bl, ben), mx, my) in enumerate(MASTL):
-        for (ld, en) in heads: ld.energy = 1500.0 * on[k]; en.inputs["Strength"].default_value = 9000.0 * on[k]
+        for (ld, en) in heads: ld.energy = E("LAMPW", 4000.0) * on[k]; en.inputs["Strength"].default_value = 20000.0 * on[k]
         flash = 1.0 if ((T + 0.37 * k) % 1.5) < 0.12 else 0.0; bl.energy = 6.0 * flash; ben.inputs["Strength"].default_value = 3000.0 * flash
     rf = 1.0 if (T % 0.8) < 0.09 else 0.0; RB_LIGHT.energy = 8.0 * rf; RB_EM.inputs["Strength"].default_value = 4000.0 * rf
-    for hl in HEADL: hl.energy = 120.0
+    for hl in HEADL: hl.energy = E("HEADW", 600.0)
+    for en in HEADL_EM: en.inputs["Strength"].default_value = 3000.0
     for j in ((i - 1, i + 1, i) if BLUR else (i,)):
-        Tj = j / FPS; p, f = at(ROAD, ROVER_S0 + v * Tj); M = plane_rot(p[0], p[1], f, 1.7, 1.7) @ Matrix.Translation(Vector((0, -0.87, 2.24 - 0.02)))
+        Tj = (j / FPS) if E("ROVERT", -1) < 0 else E("ROVERT", 0.0); p, f = at(ROAD, ROVER_S0 + v * Tj); M = plane_rot(p[0], p[1], f, 1.7, 1.7) @ Matrix.Translation(Vector((0, -0.87, 2.24 - 0.02)))
         SEV.matrix_world = M; phi = v * Tj / 0.38
         for wo in WHEEL_OBS: wo.rotation_euler = (-phi, 0, 0)
         if BLUR:

@@ -119,7 +119,8 @@ def crater_field(nt, P, cell, frac, depth, seed, keep_p=0.45):
     v = N_(nt, "ShaderNodeTexVoronoi", voronoi_dimensions="2D", feature="F1", i_Scale=1.0 / cell, i_Randomness=0.85); off = vmath(nt, "ADD", P, (seed * 17.3, seed * 41.1, 0)); L_(nt, off, v.inputs["Vector"])
     sep = N_(nt, "ShaderNodeSeparateColor"); L_(nt, v.outputs["Color"], sep.inputs[0])
     r = math_(nt, "MULTIPLY", math_(nt, "ADD", math_(nt, "MULTIPLY", math_(nt, "POWER", sep.outputs[0], 2.2), frac * 0.85), frac * 0.15), cell)       # radius from 0.15 to 1 x frac cells, small ones commoner
-    rho = math_(nt, "DIVIDE", math_(nt, "MULTIPLY", v.outputs["Distance"], cell), r)
+    nb = N_(nt, "ShaderNodeTexNoise", noise_dimensions="2D", i_Scale=2.6 / cell, i_Detail=4.0, i_Roughness=0.6); L_(nt, off, nb.inputs["Vector"])     # outlines and rims broken up
+    rho = math_(nt, "DIVIDE", math_(nt, "MULTIPLY", v.outputs["Distance"], cell), math_(nt, "MULTIPLY", r, math_(nt, "ADD", 0.82, math_(nt, "MULTIPLY", nb.outputs[0], 0.36))))
     age = math_(nt, "POWER", sep.outputs[1], 0.35)                                   # 0 fresh .. 1 worn: most are worn
     q = math_(nt, "SUBTRACT", 1.0, math_(nt, "MINIMUM", math_(nt, "POWER", rho, 2.0), 1.0))
     sh = math_(nt, "ADD", math_(nt, "MULTIPLY", age, 0.6), 1.0)                       # worn craters: wider, flatter-bottomed bowls with soft edges
@@ -127,6 +128,8 @@ def crater_field(nt, P, cell, frac, depth, seed, keep_p=0.45):
     rr = math_(nt, "DIVIDE", math_(nt, "SUBTRACT", rho, 1.0), math_(nt, "ADD", 0.16, math_(nt, "MULTIPLY", age, 0.3)))
     rimh = math_(nt, "MULTIPLY", math_(nt, "EXPONENT", math_(nt, "MULTIPLY", math_(nt, "MULTIPLY", rr, rr), -1.0)), math_(nt, "MULTIPLY", r, math_(nt, "MULTIPLY", math_(nt, "POWER", math_(nt, "SUBTRACT", 1.0, age), 2.0), 0.09 * depth / 0.15)))
     rimh = math_(nt, "MULTIPLY", rimh, math_(nt, "SUBTRACT", 1.0, math_(nt, "MULTIPLY", math_(nt, "SUBTRACT", rho, 1.3), 4.0, clamp=True)))
+    nr2 = N_(nt, "ShaderNodeTexNoise", noise_dimensions="2D", i_Scale=7.0 / cell, i_Detail=3.0); L_(nt, off, nr2.inputs["Vector"]); rimh = math_(nt, "MULTIPLY", rimh, math_(nt, "MULTIPLY", nr2.outputs[0], 1.8))
+    floor_ = math_(nt, "MULTIPLY", r, math_(nt, "MULTIPLY", math_(nt, "SUBTRACT", 1.0, math_(nt, "MULTIPLY", age, 0.8)), -2 * depth)); bowl = math_(nt, "MAXIMUM", bowl, math_(nt, "MULTIPLY", floor_, math_(nt, "SUBTRACT", 0.85, math_(nt, "MULTIPLY", age, 0.45))))      # infill: older floors flatter
     keep = math_(nt, "GREATER_THAN", sep.outputs[2], 1.0 - keep_p)
     h = math_(nt, "MULTIPLY", math_(nt, "ADD", bowl, rimh), keep)
     fresh = math_(nt, "MULTIPLY", math_(nt, "MULTIPLY", math_(nt, "POWER", math_(nt, "SUBTRACT", 1.0, age), 3.0), math_(nt, "LESS_THAN", rho, 1.3)), keep)
@@ -141,10 +144,20 @@ def regolith_material(name="regolith", displace=True, coarse=False):
             h, f = crater_field(nt, P, cell, frac, dep, sd, 0.32 if cell < 0.5 else 0.45); hs.append(h); fr.append(f)
     n1 = N_(nt, "ShaderNodeTexNoise", noise_dimensions="2D", i_Scale=0.9, i_Detail=8.0, i_Roughness=0.58); L_(nt, P, n1.inputs["Vector"])
     n2 = N_(nt, "ShaderNodeTexNoise", noise_dimensions="3D", i_Scale=38.0, i_Detail=4.0, i_Roughness=0.7); L_(nt, P, n2.inputs["Vector"])
-    vp = N_(nt, "ShaderNodeTexVoronoi", voronoi_dimensions="2D", feature="F1", i_Scale=22.0, i_Randomness=1.0); L_(nt, P, vp.inputs["Vector"])      # clods and pebbles, 0.5 to 3 cm, scattered
-    vps = N_(nt, "ShaderNodeSeparateColor"); L_(nt, vp.outputs["Color"], vps.inputs[0]); prad = math_(nt, "ADD", math_(nt, "MULTIPLY", math_(nt, "POWER", vps.outputs[0], 3.0), 0.30), 0.05)
-    pq = math_(nt, "SUBTRACT", 1.0, math_(nt, "MINIMUM", math_(nt, "POWER", math_(nt, "DIVIDE", vp.outputs["Distance"], prad), 2.0), 1.0)); pq = math_(nt, "POWER", pq, 0.5)       # rounded clods, about half as high as wide
-    clod = math_(nt, "MULTIPLY", math_(nt, "MULTIPLY", pq, math_(nt, "GREATER_THAN", vps.outputs[1], 0.92)), math_(nt, "MULTIPLY", prad, 0.40 / 22.0))
+    def pebbles(scale, keep_p, seed):
+        vp = N_(nt, "ShaderNodeTexVoronoi", voronoi_dimensions="2D", feature="F1", i_Scale=scale, i_Randomness=1.0); off_ = vmath(nt, "ADD", P, (seed * 3.7, seed * 9.1, 0)); L_(nt, off_, vp.inputs["Vector"])
+        wn = N_(nt, "ShaderNodeTexWhiteNoise", noise_dimensions="3D"); L_(nt, vp.outputs["Position"], wn.inputs["Vector"]); rs = N_(nt, "ShaderNodeSeparateColor"); L_(nt, wn.outputs["Color"], rs.inputs[0])
+        cs = N_(nt, "ShaderNodeSeparateColor"); L_(nt, vp.outputs["Color"], cs.inputs[0])
+        d = vmath(nt, "SUBTRACT", off_, vp.outputs["Position"]); dx = N_(nt, "ShaderNodeSeparateXYZ"); L_(nt, d, dx.inputs[0])
+        ang = math_(nt, "MULTIPLY", rs.outputs[0], math.pi); ca, sa = math_(nt, "COSINE", ang), math_(nt, "SINE", ang)
+        u_ = math_(nt, "ADD", math_(nt, "MULTIPLY", dx.outputs[0], ca), math_(nt, "MULTIPLY", dx.outputs[1], sa)); w_ = math_(nt, "SUBTRACT", math_(nt, "MULTIPLY", dx.outputs[1], ca), math_(nt, "MULTIPLY", dx.outputs[0], sa))
+        asp = math_(nt, "ADD", 0.4, math_(nt, "MULTIPLY", rs.outputs[1], 0.6)); w_ = math_(nt, "DIVIDE", w_, asp)
+        rad_ = math_(nt, "MULTIPLY", math_(nt, "ADD", 0.05, math_(nt, "MULTIPLY", math_(nt, "POWER", cs.outputs[0], 3.0), 0.33)), 1.0 / scale)
+        rho_ = math_(nt, "DIVIDE", math_(nt, "SQRT", math_(nt, "ADD", math_(nt, "MULTIPLY", u_, u_), math_(nt, "MULTIPLY", w_, w_))), rad_)
+        q_ = math_(nt, "SUBTRACT", 1.0, math_(nt, "MINIMUM", math_(nt, "POWER", rho_, 2.0), 1.0)); q_ = math_(nt, "POWER", q_, math_(nt, "ADD", 0.3, math_(nt, "MULTIPLY", rs.outputs[2], 0.6)))
+        hr = math_(nt, "ADD", 0.12, math_(nt, "MULTIPLY", cs.outputs[2], 0.33))                 # height from an eighth to under half the width: most sit half buried
+        return math_(nt, "MULTIPLY", math_(nt, "MULTIPLY", q_, math_(nt, "GREATER_THAN", cs.outputs[1], 1.0 - keep_p)), math_(nt, "MULTIPLY", rad_, hr)), cs
+    clod1, vps = pebbles(22.0, 0.05, 1); clod2, _cs2 = pebbles(55.0, 0.06, 2); clod = math_(nt, "MAXIMUM", clod1, clod2)
     hsum = math_(nt, "MULTIPLY", math_(nt, "SUBTRACT", n1.outputs[0], 0.5), 0.05)
     for h in hs: hsum = math_(nt, "ADD", hsum, h)
     hsum = math_(nt, "ADD", hsum, math_(nt, "MULTIPLY", math_(nt, "SUBTRACT", n2.outputs[0], 0.5), 0.0016)); hsum = math_(nt, "ADD", hsum, clod)
@@ -254,11 +267,12 @@ cd = bpy.data.cameras.new("cam"); cd.sensor_fit = "VERTICAL"; cd.sensor_height =
 cd.dof.use_dof = E("DOF", 1) > 0; cd.dof.aperture_fstop = E("FSTOP", 5.6); cd.dof.aperture_blades = 7
 CAM = bpy.data.objects.new("cam", cd); scene.collection.objects.link(CAM); scene.camera = CAM
 CAMP0, CAMP1 = Vector((E("CX0", -3.2), E("CY0", 6.0), 0)), Vector((E("CX1", 2.6), E("CY1", 7.4), 0)); CAMH0, CAMH1 = E("CH0", 1.8), E("CH1", 2.4)
-YAW0, YAW1, PITCH = E("YAW0", 3.0), E("YAW1", -2.5), E("PITCH", -10.0); FOCUS = E("FOCUS", 25.0)
+YAW0, YAW1, PITCH = E("YAW0", 20.0), E("YAW1", 3.0), E("PITCH", -10.0); FOCUS = E("FOCUS", 25.0)          # round 2: the camera pans left late in the shot, to Earth high over the horizon
 def cam_pose(u):
     s = u; e = 3 * s * s - 2 * s * s * s; s = 0.75 * s + 0.25 * e          # nearly constant speed, eased a little at both ends
     p = CAMP0.lerp(CAMP1, s); z = ground_z(p.x, p.y) + CAMH0 + (CAMH1 - CAMH0) * s
-    yaw = math.radians(YAW0 + (YAW1 - YAW0) * s); pitch = math.radians(PITCH); d = Vector((math.sin(yaw) * math.cos(pitch), math.cos(yaw) * math.cos(pitch), math.sin(pitch)))
+    pu = min(1.0, max(0.0, (u - 0.25) / 0.75)); ps = 0.8 * (3 * pu * pu - 2 * pu ** 3) + 0.2 * pu            # the pan starts after the first second and never quite stops
+    yaw = math.radians(YAW0 + (YAW1 - YAW0) * ps); pitch = math.radians(PITCH); d = Vector((math.sin(yaw) * math.cos(pitch), math.cos(yaw) * math.cos(pitch), math.sin(pitch)))
     return Vector((p.x, p.y, z)), d.to_track_quat("-Z", "Y")
 def set_cam(u):
     CAM.rotation_mode = "QUATERNION"; CAM.location, CAM.rotation_quaternion = cam_pose(u); cd.dof.focus_distance = FOCUS
@@ -267,8 +281,8 @@ if E("TOPV", 0):                                     # a check view straight dow
         cd.type = "ORTHO"; cd.ortho_scale = E("TOPW", 70.0); cd.dof.use_dof = False; CAM.location = Vector((E("TOPX", 0.0), E("TOPY", 60.0), 400.0)); CAM.rotation_mode = "QUATERNION"; CAM.rotation_quaternion = (1, 0, 0, 0)
 
 # ---------------------------------------------------------------- render settings
-scene.render.engine = "CYCLES"; cy = scene.cycles; cy.device = "CPU"; cy.samples = int(E("SPP", 64)); cy.use_adaptive_sampling = True; cy.adaptive_threshold = E("ADT", 0.02)
-cy.use_denoising = True; cy.denoiser = "OPENIMAGEDENOISE"; cy.denoising_input_passes = "RGB_ALBEDO_NORMAL"; cy.denoising_prefilter = "ACCURATE"
+scene.render.engine = "CYCLES"; cy = scene.cycles; cy.device = "CPU"; cy.samples = int(E("SPP", 128)); cy.use_adaptive_sampling = True; cy.adaptive_threshold = E("ADT", 0.012)
+cy.use_denoising = True; cy.denoiser = "OPENIMAGEDENOISE"; cy.denoising_input_passes = "RGB_ALBEDO_NORMAL"; cy.denoising_prefilter = "ACCURATE"; cy.denoising_quality = "HIGH"
 cy.max_bounces = 6; cy.diffuse_bounces = int(E("DIFB", 3)); cy.glossy_bounces = 3; cy.transmission_bounces = 4; cy.caustics_reflective = False; cy.caustics_refractive = False
 cy.light_sampling_threshold = 0.0; cy.sample_clamp_indirect = E("CLAMPI", 10.0); scene.render.use_persistent_data = True
 sc = E("SCALE", 1.0); scene.render.resolution_x, scene.render.resolution_y = int(1080 * sc), int(1920 * sc); scene.render.resolution_percentage = 100
@@ -294,4 +308,4 @@ for i in range(a_, b_ + 1):
     bpy.context.view_layer.update(); ve = world_to_camera_view(scene, CAM, EARTH.matrix_world.translation); st["earth_screen"] = [round(ve.x, 3), round(1 - ve.y, 3), round(ve.z / 1000, 1)]
     if E("NORENDER", 0): log("earth", st); continue
     scene.render.filepath = f"{OUT}/f_{i:04d}.exr"; bpy.ops.render.render(write_still=True)
-    st.update(frame=i, cam=list(CAM.location)); json.dump(st, open(f"{OUT}/f_{i:04d}.json", "w")); log("frame", i, st)
+    fw = CAM.matrix_world.to_3x3() @ Vector((0, 0, -1)); st.update(frame=i, cam=list(CAM.location), cam_yaw=math.degrees(math.atan2(fw.x, fw.y))); json.dump(st, open(f"{OUT}/f_{i:04d}.json", "w")); log("frame", i, st)

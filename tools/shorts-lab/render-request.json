@@ -1,8 +1,8 @@
 {
-  "note": "Moon base video 1, film-standard test shot (Dec 10), third run: a base on the Connecting Ridge at sunset, 19-23 February 2026 as an 84-hour time-lapse, slowed where the shadows sweep for the Sun and Earth, everything else at real speed. film_scene.py; the camera response (film_comp.py) runs once every frame is in.",
+  "note": "Moon base video 1, film-standard test shot, round 2 (Dec 10): dressed hardware, lamp pools and headlights, a camera that glides and pans to Earth, finer soil. 19-23 February 2026 as an 84-hour ramped time-lapse for the Sun and Earth, everything else at real speed. film_scene.py; the camera response (film_comp.py) runs once every frame is in.",
   "scale": 1.0,
   "per_chunk": 6,
   "shots": [
-    {"name": "film", "script": "film_scene.py", "frames": 120, "spp": 48, "env": {"EXRH": 1}}
+    {"name": "film", "script": "film_scene.py", "frames": 120, "spp": 96, "env": {"EXRH": 1, "ADT": 0.015}}
   ]
 }
