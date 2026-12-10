@@ -230,16 +230,16 @@
    "id": "s5",
    "line": "l5",
    "source": "svs4770-southpole2deg",
-   "in": 40.0,
-   "out": 46.0,
+   "in": 140.0,
+   "out": 146.0,
    "crop": {
-    "cx": 0.22,
+    "cx": 0.5,
     "cy": 0.5,
     "h": 1.0
    },
    "job": "This shot lists the lab's three steps over the polar ground its fake soil copies so the viewer follows how the water was made.",
    "to": {
-    "cx": 0.25,
+    "cx": 0.47,
     "cy": 0.5,
     "h": 0.93
    },
