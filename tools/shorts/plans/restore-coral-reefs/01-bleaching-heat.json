@@ -1,9 +1,9 @@
 {
- "format": 2,
+ "format": 3,
  "id": "coral-01-bleaching-heat",
  "goal": "restore-coral-reefs",
  "title": "Coral reefs: the heat arrives, and drains away",
- "status": "v3, Dec 10: one continuous camera journey (owner, Dec 10: a continuous video, not an edit; at most one graphic). Not rendered: waits for the Pipeline's continuous-video support. Render 2 of v2 (run 48522024368) was not approved.",
+ "status": "v3, Dec 10: one continuous camera journey (owner, Dec 10: a continuous video, not an edit; at most one graphic). Not rendered: waits for the Pipeline's continuous-video support. Render 2 of v2 (run 48522024368) was not approved. Converted to plan format 3 by the Pipeline chat (Dec 10), same content: one leg, the date ticker spanning the take.",
  "form": "journey",
  "show": {
   "eighty-four percent": "84%",
@@ -49,10 +49,11 @@
     "2024-06-01",
     "2024-10-31"
    ],
-   "max_views": 6,
+   "max_views": 12,
    "credit": "NOAA Coral Reef Watch (daily 5 km Degree Heating Weeks); NASA Blue Marble shaded relief and bathymetry and NASA HLS (Landsat/Sentinel-2), via NASA GIBS",
    "page": "https://coralreefwatch.noaa.gov/product/5km/index.php",
-   "describes": "Our own plate: NOAA's measured heat stress (Degree Heating Weeks) playing through its real dates, Jan 2023 to Sep 2025, while the camera descends from 8,000 km over the Coral Sea to 120 km over the central Great Barrier Reef; NASA's Blue Marble high up, NASA's 30 m HLS imagery near the reef."
+   "describes": "Our own plate: NOAA's measured heat stress (Degree Heating Weeks) playing through its real dates, Jan 2023 to Sep 2025, while the camera descends from 8,000 km over the Coral Sea to 120 km over the central Great Barrier Reef; NASA's Blue Marble high up, NASA's 30 m HLS imagery near the reef.",
+   "seconds": "leg"
   }
  },
  "lines": [
@@ -124,29 +125,41 @@
    ]
   }
  ],
- "shots": [
-  {
-   "id": "s1",
-   "line": "*",
-   "source": "journey",
-   "in": 0.0,
-   "out": "plate",
-   "recipes": [
-    {
-     "kind": "graphics",
-     "type": "date",
-     "y": 0.14
+ "take": {
+  "legs": [
+   {
+    "id": "journey",
+    "source": "journey",
+    "keys": [
+     {
+      "at": "start",
+      "cx": 0.5,
+      "cy": 0.5,
+      "h": 1.0
+     },
+     {
+      "at": "end",
+      "cx": 0.5,
+      "cy": 0.5,
+      "h": 1.0
+     }
+    ],
+    "job": "One continuous descent: NASA's Earth over the Coral Sea, NOAA's measured heat blooming over the Great Barrier Reef through 2023 and early 2024, draining away by mid-2024 as the camera comes down to the reef itself, and returning in 2025 as the satellites line lands. The date ticker is the one graphic.",
+    "beats": {
+     "l1": "0-3 s, 8,000 km over the Coral Sea, late 2023: first heat patches",
+     "l2": "3-6.5 s, descending, Nov 2023 to Mar 2024: heat builds over the reef to its peak",
+     "l3": "6.5-10 s, Mar-Jun 2024: heat at its peak on the reef",
+     "l4": "10-12.4 s, heat starts to fade",
+     "l5": "12.6-15.5 s, Nov 2024 to Feb 2025: heat gone; NASA's reef clear underneath (the peak beat, 62%)",
+     "l6": "15.5-20 s, down to 120 km over the reef in HLS detail, Mar-Sep 2025: the 2025 heat shows where it returns"
     }
-   ],
-   "job": "One continuous descent: NASA's Earth over the Coral Sea, NOAA's measured heat blooming over the Great Barrier Reef through 2023 and early 2024, draining away by mid-2024 as the camera comes down to the reef itself, and returning in 2025 as the satellites line lands. The date ticker is the one graphic.",
-   "beats": {
-    "l1": "0-3 s, 8,000 km over the Coral Sea, late 2023: first heat patches",
-    "l2": "3-6.5 s, descending, Nov 2023 to Mar 2024: heat builds over the reef to its peak",
-    "l3": "6.5-10 s, Mar-Jun 2024: heat at its peak on the reef",
-    "l4": "10-12.4 s, heat starts to fade",
-    "l5": "12.6-15.5 s, Nov 2024 to Feb 2025: heat gone; NASA's reef clear underneath (the peak beat, 62%)",
-    "l6": "15.5-20 s, down to 120 km over the reef in HLS detail, Mar-Sep 2025: the 2025 heat shows where it returns"
    }
+  ],
+  "graphic": {
+   "type": "date",
+   "y": 0.14,
+   "kind": "graphics",
+   "line": "*"
   }
- ]
+ }
 }
