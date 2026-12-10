@@ -346,7 +346,7 @@ def build_dust():
 
 def lamp_state(i, st):
     """the lamps switch on one after another once the base is in shadow (frames from LAMP_ON); before that they are off"""
-    on = [E("LAMP_ON0", 50), E("LAMP_ON", 70), E("LAMP_ON", 70) + 4, E("LAMP_ON", 70) + 8]
+    on = [E("LAMP_ON0", 32), E("LAMP_ON", 70), E("LAMP_ON", 70) + 4, E("LAMP_ON", 70) + 8]
     return [min(1.0, max(0.0, (i - on[k]) / 2.0)) for k in range(len(MASTL))]
 def animate(i, u, hrs, st):
     T = i / FPS if E("ROVERT", -1) < 0 else E("ROVERT", 0.0); v = ROVER_V                     # ROVERT: a still shows the rover where the clip has it at that time

@@ -1,8 +1,20 @@
 {
-  "note": "Moon base video 1, film-standard test shot, round 2 (Dec 10): dressed hardware, lamp pools and headlights, a camera that glides and pans to Earth, finer soil. 19-23 February 2026 as an 84-hour ramped time-lapse for the Sun and Earth, everything else at real speed. film_scene.py; the camera response (film_comp.py) runs once every frame is in.",
+  "note": "Moon base video 1, round 2: frames 24 to 53 again (24-29 timed out on a stalled runner; 32-53 with the near lamps switching on as the shadow takes the near ground, at frame 32 instead of 50). film_scene.py.",
   "scale": 1.0,
-  "per_chunk": 6,
+  "per_chunk": 3,
   "shots": [
-    {"name": "film", "script": "film_scene.py", "frames": 120, "spp": 96, "env": {"EXRH": 1, "ADT": 0.015}}
+    {
+      "name": "film",
+      "script": "film_scene.py",
+      "frames": 120,
+      "from": 24,
+      "to": 54,
+      "spp": 96,
+      "env": {
+        "EXRH": 1,
+        "ADT": 0.015,
+        "LAMP_ON0": 32
+      }
+    }
   ]
 }
