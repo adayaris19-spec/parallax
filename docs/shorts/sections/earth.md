@@ -14,7 +14,7 @@ Status: planned → gates passed → sent, waiting for the owner → approved an
 
 | # | Title | Status | Sent (UTC+1) | Owner's verdict | Saved as |
 |---|---|---|---|---|---|
-| 1 | Bleaching heat | v2 (a cut of 7 shots, render 2, run 48522024368) not approved Dec 10: the owner wants a continuous video. v3 plan written Dec 10: one camera journey on `dataplate`, voice 20.1 s. Not rendered: waits for the Pipeline's continuous-video support | Dec 10, 11:20 | "The structure is wrong… i want a continuous video" (Dec 10) |
+| 1 | Bleaching heat | v2 (a cut of 7 shots, render 2, run 48522024368) not approved Dec 10: the owner wants a continuous video. v3 plan written Dec 10: one camera journey on `dataplate`, voice 20.1 s. The owner OK'd the v3 plan Dec 10 (all from above, no underwater ending); the Pipeline chat renders it | Dec 10, 11:20 | "The structure is wrong… i want a continuous video" (Dec 10) |
 | 2 | Bred for heat | script drafted; footage short (see below) |  |  |  |
 | 3 | Rock piles (Komodo) | script drafted; footage short |  |  |  |
 | 4 | Baby corals | script drafted; footage short |  |  |  |
