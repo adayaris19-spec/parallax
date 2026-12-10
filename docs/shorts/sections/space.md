@@ -14,7 +14,7 @@ Status: planned → gates passed → sent, waiting for the owner → approved an
 
 | # | Title | Status | Sent (UTC+1) | Owner's verdict | Saved as |
 |---|---|---|---|---|---|
-| 1 | The night (one-take reel) | final version (render 58) sent; waiting for the owner. Master 77.5 MB; a 37.4 MB copy for saving is ready (the upload route takes at most 40 MB). Made in the coordinator chat, not in a render run, so the save workflow can't fetch it as it stands | Dec 10 00:57 |  |  |
+| 1 | The night (one-take reel) | Render 58 not approved. Owner, Dec 10: "It looks low quality ... The movements look static and sahdows off. No details ... push yourself up to a higher standard." It was NASA's concept painting with effects, which can't move in depth or recompute shadows. Now: a ~5 s test shot of a real 3D scene (LOLA 5 m terrain, NASA hardware, true setting Sun, film-grade camera) in the Moon base video 1 chat, shown to the owner before any full render | Dec 10 00:57 (render 58) | Not approved (Dec 10): low quality, static, shadows off, no detail |  |
 | 2 | Around the Moon | v2 planned Dec 9: counter (years since 1972), 2009 study clipping, timeline, light fill; Artemis II crew footage kept untouched. Waits for graphics, light |  |  |  |
 | 3 | Polar ice | v2 final plan Dec 10 (from the pipeline's gate-passing example; s5 now our light plate with the lab's three steps). Queued for render Dec 10 |
 | 4 | Digging | v2 planned Dec 9: NASA/USRA study clipping, light fill, IPEx excavator composited on lunar ground (one sample to the owner first). Waits for graphics, light, composite |  |  |  |
