@@ -41,9 +41,9 @@ ALERT = {3: (255, 0, 0), 4: (150, 0, 0), 5: (120, 0, 120), 6: (190, 70, 190), 7:
 DHW = [(0, (255, 255, 120)), (2, (255, 230, 0)), (4, (255, 150, 0)), (8, (230, 0, 0)), (12, (140, 0, 0)), (16, (130, 0, 160)), (20, (230, 120, 230))]
 
 
-def _get(url, dst, tries=4):
+def _get(url, dst, tries=4, delay=3):
     if not os.path.exists(dst):
-        subprocess.run(["curl", "-sSfL", "--retry", str(tries), "--retry-delay", "3", "-o", dst + ".part", url], check=True); os.replace(dst + ".part", dst)
+        subprocess.run(["curl", "-sSfL", "--retry", str(tries), "--retry-delay", str(delay), "--retry-all-errors", "-o", dst + ".part", url], check=True); os.replace(dst + ".part", dst)
     return dst
 
 
@@ -182,18 +182,42 @@ def _crw_dhw_daily(src, s, w, n, e, cache):
     from scipy.io import netcdf_file
     if src.get("region"): (n, s), (w, e) = src["region"]["lat"], src["region"]["lon"]
     step = int(src.get("step_days", 2)); ds = _dates(src["start"], src["end"], step); cubes, days = [], []
-    for k in range(0, len(ds), 30):
-        a, b = str(ds[k]), str(ds[min(len(ds) - 1, k + 29)])
+    for k in range(0, len(ds), 10):
+        a, b = str(ds[k]), str(ds[min(len(ds) - 1, k + 9)])
         q = (f"{ERDDAP}/noaacrwdhwDaily.nc?degree_heating_week%5B({a}T12:00:00Z):{step}:({b}T12:00:00Z)%5D"
              f"%5B({n:.3f}):1:({s:.3f})%5D%5B({w:.3f}):1:({e:.3f})%5D")
-        f = _get(q, os.path.join(cache, f"dhw_{a}_{b}_{step}_{s:.2f}_{w:.2f}_{n:.2f}_{e:.2f}.nc"))
-        nc = netcdf_file(f, "r", mmap=False); v = nc.variables["degree_heating_week"].data.astype(np.float32)
+        f = os.path.join(cache, f"dhw_{a}_{b}_{step}_{s:.2f}_{w:.2f}_{n:.2f}_{e:.2f}.nc")
+        try:
+            _get(q, f, tries=6, delay=20)                                       # ERDDAP answers 503 when busy: wait and try again
+            nc = netcdf_file(f, "r", mmap=False); v = nc.variables["degree_heating_week"].data.astype(np.float32)
+            tt = [np.datetime64(int(t), "s").astype("datetime64[D]") for t in nc.variables["time"].data]
+            lat = np.array(nc.variables["latitude"].data, float); lon = np.array(nc.variables["longitude"].data, float); nc.close()
+        except Exception as ex:                                                 # then NOAA STAR's daily global files, same product
+            print(f"[dataplate] ERDDAP failed for {a}..{b} ({str(ex)[:80]}); using NOAA STAR daily files", flush=True)
+            v, tt, lat, lon = _dhw_star(ds[k:k + 10], s, w, n, e, cache)
         v[(v < -100) | (v > 200)] = np.nan; cubes.append(v)
-        days += [float((np.datetime64(int(t), "s").astype("datetime64[D]") - np.datetime64(src["start"])).astype(int)) for t in nc.variables["time"].data]
-        lat = np.array(nc.variables["latitude"].data, float); lon = np.array(nc.variables["longitude"].data, float); nc.close()
+        if lat[0] < lat[-1]: lat, v = lat[::-1], v[:, ::-1]; cubes[-1] = v
+        days += [float((d - np.datetime64(src["start"])).astype(int)) for d in tt]
     cube = np.concatenate(cubes)
-    if lat[0] < lat[-1]: lat, cube = lat[::-1], cube[:, ::-1]
     return {"cube": cube, "days": np.array(days, np.float32), "lat": lat, "lon": lon}
+
+
+def _dhw_star(dates, s, w, n, e, cache):
+    """the same daily 5 km DHW from NOAA STAR's global files, cut to the box (north to south, west to east)"""
+    import h5py
+    r0, r1 = int(round((89.975 - n) / 0.05)), int(round((89.975 - s) / 0.05)) + 1
+    c0, c1 = int(round((w + 179.975) / 0.05)), int(round((e + 179.975) / 0.05)) + 1
+    out = []
+    for d in dates:
+        y, ymd = str(d)[:4], str(d).replace("-", "")
+        f = _get(f"{STAR}/daily/dhw/{y}/ct5km_dhw_v3.1_{ymd}.nc", os.path.join(cache, f"crw_dhw_{ymd}.nc"), tries=6, delay=20)
+        with h5py.File(f, "r") as h:
+            v = h["degree_heating_week"][0, r0:r1, c0:c1].astype(np.float32); sc = h["degree_heating_week"].attrs.get("scale_factor", [1.0])[0]
+            fill = h["degree_heating_week"].attrs.get("_FillValue", [None])[0]
+            if fill is not None: v[v == fill] = np.nan
+            out.append(v * float(sc))
+    lat = 89.975 - 0.05 * np.arange(r0, r1); lon = -179.975 + 0.05 * np.arange(c0, c1)
+    return np.stack(out), [np.datetime64(str(d)) for d in dates], lat, lon
 
 
 def series(src, box, cache, reef_only=True):

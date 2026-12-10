@@ -27,7 +27,7 @@ def main():
         return ok
     v = done("voice", step("voice and timing", "voice.py", plan_p, out))
     if not os.path.exists(resolved_path(out)): sys.exit(1)
-    done("fetch", step("footage", "fetch.py", plan_p, footage, "--resolved", resolved_path(out)))
+    if not done("fetch", step("footage", "fetch.py", plan_p, footage, "--resolved", resolved_path(out))): sys.exit(1)
     pre = done("pregate", step("pre-render gates", "pregate.py", plan_p, out, footage))
     if not (v and pre) or "--pre-only" in sys.argv: sys.exit(0 if (v and pre) else 1)
     # pregate.py already rendered the take (OUT/clips/take.mp4) while measuring it: assembly uses that file
