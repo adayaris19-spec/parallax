@@ -57,8 +57,8 @@ def prepare(shot, path, meta, footage, t0, source_only=False):
 
 
 def build_made(src, dst, cache):
-    if src["recipe"] == "reefheat":
-        from .reefheat import build; return build(src, dst, cache)
+    if src["recipe"] in ("reefheat", "dataplate"):
+        from .dataplate import build; return build(src, dst, cache)
     raise ValueError(f"unknown made plate {src['recipe']}")
 
 

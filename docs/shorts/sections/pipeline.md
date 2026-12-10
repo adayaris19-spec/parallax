@@ -18,7 +18,8 @@ See `HANDBOOK.md` sections 3 and 4.
 | Sky | | `recipes/sky.py` | to build |
 | Lights on objects | | `recipes/lamps.py` | to build |
 | Composite | | `recipes/composite.py` | to build |
-| Data on imagery: `reefheat` made plate | NOAA CRW annual Bleaching Alert Area composites 2023–25, reef pixels only (CRW Thermal History v3.7 reef mask, packed in `recipes/data/`), each reef taking its alert colour on the date CRW records, over NASA Blue Marble shaded relief + bathymetry (GIBS, 10° tiles), true orthographic Earth filling the 9:16 frame, 2160×3840. A source `{"kind": "made", "recipe": "reefheat", "years", "lat", "lon": [from, to], "height_km", "ppd", "seconds", "hold"}`; fetch.py builds it | `recipes/reefheat.py` | **ready** (annual composites; daily ERDDAP and the Florida Keys DHW plate: to build) |
+| Data on imagery: `dataplate` made plate | NOAA Coral Reef Watch data over NASA imagery on the true curved Earth, moving between two views while the data plays through its real dates. `data`: `crw-baa` (daily alert area from NOAA STAR's daily files every `step_days`, 7 by default: running maximum, each reef coloured from the day it reached each level, reefs shown faintly first; `reef_only` true by default) or `crw-dhw` (daily Degree Heating Weeks from NOAA's ERDDAP for the region, interpolated, transparent at 0 and on land). `plate`: `bluemarble` (GIBS shaded relief and bathymetry) or `hls` (NASA HLS 30 m: per-pixel median of the `max_views` clearest views between the two `views` dates, clouds dropped). Source: `{"kind": "made", "recipe": "dataplate", "data", "plate", "start", "end", "step_days", "view": {"lat", "lon", "height_km"}, "to": {...}, "seconds", "hold", "opacity", "views", "max_views"}`; the date ticker graphic follows the plate's dates. Tested: Florida Keys DHW Jun 2023 → Feb 2024 on HLS (95 → 85 km tall, 6 clear views Jan–Mar 2024); reef alerts Jan 2023 → Sep 2025 over the Coral Sea on Blue Marble. Build time on this machine: 2–5 min a plate (downloads included) | `recipes/dataplate.py` | **ready** |
+| Data on imagery: `reefheat` (annual composites) | the first version, kept: `"recipe": "reefheat"` or `"data": "crw-baa-annual"` | `recipes/reefheat.py` | ready |
 | Graphics | `clipping` (quote, cite; or venue, title, authors, text, mark), `counter` (from, to, unit), `chart` (line: x, v; `"type": "bars"`: items, unit), `timeline` (dated points, or plain steps shown as a vertical list), `timeline` `"mode": "ticker"` (a date running through the shot; on a `reefheat` plate it follows the plate's own dates). Both forms work: a shot's `{"name": "graphics", "use": key}` with the plan's top-level `graphics`, or the item written in the shot | `recipes/graphics.py` | **ready** |
 
 **Recipe gates:** `pregate.py` measures each shot after its source recipes (so a lifted plate is judged as it will look); `recipes/gate.py` runs after `shots.py` (black after the change; added light jumping more than 35% in a quarter second); a reef shows only from its CRW date, so nothing appears before its cause.
@@ -41,6 +42,8 @@ A section chat may write a new recipe file itself when nothing here fits. It add
   - Render artifacts expire after 14 days, so save soon after approval. Nothing goes live in the Watch tab from here.
 
 ## Changes made (newest first)
+
+- Dec 10: `dataplate` (daily CRW alerts and DHW; Blue Marble or a cloud-free HLS composite).
 
 - Dec 9, evening: save workflow (`shorts-save.yml`, `tools/shorts/save.json`).
 - Dec 9, evening: recipe layer (`tools/shorts/recipes/`), light (fixed-camera plates), reefheat, graphics, recipe gates; pregate measures after recipes; `h5py` added for NOAA's netCDF files.
