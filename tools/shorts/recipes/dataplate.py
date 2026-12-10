@@ -143,12 +143,16 @@ def _hls(src, s, w, n, e, cache, ppd, views_box=None):
     stack = []; n0 = w0 = None
     for d, layer in views:
         im, n0, w0 = _tiles(layer, s, w, n, e, ppd, cache, time=d); stack.append(im)
-    st = np.stack(stack); out = np.zeros(st.shape[1:], np.uint8); ok = np.zeros(st.shape[1:3], np.float32); import warnings
-    for r in range(0, st.shape[1], 256):                                      # in row chunks: the stack of a wide area is large
-        c = st[:, r:r + 256].astype(np.float32); bad = (c.max(3) < 4) | (c.min(3) > 165); c[bad] = np.nan
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore"); m = np.nanmedian(c, axis=0)
-        out[r:r + 256] = np.clip(np.nan_to_num(m, nan=0.0), 0, 255).astype(np.uint8); ok[r:r + 256] = np.isfinite(m[..., 0])
+    # each view weighted by its own clear area, feathered at its edges (cloud and swath edges dilated, then softened), so views
+    # taken on different dates blend without seams; clouds and gaps never count
+    acc = np.zeros(stack[0].shape, np.float32); wsum = np.zeros(stack[0].shape[:2], np.float32)
+    k = np.ones((9, 9), np.uint8); fe = max(3.0, ppd / 120.0)
+    for im in stack:
+        bad = ((im.max(2) < 4) | (im.min(2) > 165)).astype(np.uint8)
+        wv = cv2.GaussianBlur(1.0 - cv2.dilate(bad, k).astype(np.float32), (0, 0), fe) * (1 - bad)
+        acc += im.astype(np.float32) * wv[..., None]; wsum += wv
+    ok = np.clip(wsum, 0, 1).astype(np.float32)
+    out = np.clip(acc / np.maximum(wsum, 1e-6)[..., None], 0, 255).astype(np.uint8)
     return out, n0, w0, ok
 
 
@@ -312,6 +316,11 @@ def build(src, dst, cache):
             wf = (q - 0.75 * levels[j]["ppd"]) / (0.25 * levels[j]["ppd"]); wf = wf * wf * (3 - 2 * wf)
             f2, fb2 = look(j + 1); fr = fr * (1 - wf) + f2 * wf; fb = fb * (1 - wf) + fb2 * wf; used.append(levels[j + 1]["ppd"])
         fallback_rows.append(float((fb > 0.5).mean()))
+        if levels[j]["ppd"] > levels[0]["ppd"] and src.get("tone_from", "bluemarble") == "bluemarble":
+            # NASA's 30 m views render deep water near black and differ in tone from date to date: the broad tone and colour come
+            # from Blue Marble (bathymetry shading), the detail (reefs, surf, shoals) from the sharp imagery
+            bm = samp(levels[0])[..., :3]; sg = OH / 90.0
+            fr = fr + cv2.GaussianBlur(bm, (0, 0), sg) - cv2.GaussianBlur(fr, (0, 0), sg)
         scale_rows.append(q / min(used))           # imagery pixel / output pixel when the whole plate height is shown at out_px (above 1 = enlarged)
         now = min(1.0, max(0.0, (u - hold[0]) / (1 - hold[0] - hold[1]))) * total
         if kind == "crw-baa":

@@ -65,7 +65,8 @@ def main():
             if src.get("seconds") == "leg":                               # as long as the leg that shows it (plus a frame)
                 g = shots[0]; assert "t1" in g, f"{sid}: \"seconds\": \"leg\" needs --resolved (run voice.py first)"
                 src = dict(src, seconds=round(g["t1"] - g["t0"] + 2 / 24, 3))
-            key = url_key(json.dumps(src, sort_keys=True)); f = os.path.join(out, f"{sid}__{key}.mp4")
+            code = "".join(open(os.path.join(os.path.dirname(recipes.__file__), x)).read() for x in sorted(os.listdir(os.path.dirname(recipes.__file__))) if x.endswith(".py"))
+            key = url_key(json.dumps(src, sort_keys=True) + code); f = os.path.join(out, f"{sid}__{key}.mp4")   # rebuilt when the plan or the recipe code changes
             if not os.path.exists(f): print(f"[fetch] {sid}: building made plate ({src['recipe']})", flush=True); recipes.build_made(src, f, out)
             lock[sid] = {"url": None, "made": src["recipe"], "credit": src.get("credit"), "file": f, **probe(f)}
             print(f"[fetch] {sid}: made {lock[sid]['width']}x{lock[sid]['height']} {lock[sid]['duration']:.1f} s", flush=True); continue

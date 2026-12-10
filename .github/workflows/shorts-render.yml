@@ -73,17 +73,23 @@ jobs:
             ~/.cache/kokoro
             ~/.cache/huggingface
           key: shorts-models-v1
-      - name: Footage (kept between runs, per video)
-        uses: actions/cache@v4
+      - name: Footage (kept between runs, per video; saved even when a render fails, so downloads are not repeated)
+        uses: actions/cache/restore@v4
         with:
           path: footage
-          key: shorts-footage-${{ matrix.id }}-${{ hashFiles(matrix.plan) }}
+          key: shorts-footage-${{ matrix.id }}-${{ github.run_id }}
           restore-keys: shorts-footage-${{ matrix.id }}-
       - name: Render ${{ matrix.id }}
         run: |
           mkdir -p out/${{ matrix.id }}
           python tools/shorts/run.py "${{ matrix.plan }}" "out/${{ matrix.id }}" --footage "$PWD/footage" 2>&1 | grep -v -E "UserWarning|warnings.warn" | tee out/${{ matrix.id }}/log.txt
           exit ${PIPESTATUS[0]}
+      - name: Save the footage cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: footage
+          key: shorts-footage-${{ matrix.id }}-${{ github.run_id }}
       - name: Keep the results
         if: always()
         uses: actions/upload-artifact@v4
