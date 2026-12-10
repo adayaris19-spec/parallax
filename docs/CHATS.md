@@ -21,7 +21,7 @@ Which chat does what, so nothing gets mixed up. Every chat reads `CLAUDE.md`, th
 | Parallax · Shorts · Pipeline | `session_011LtQFFqjpfeBZNxnJBkoik` | Shared shorts code: recipes, checks, render and save workflows. Makes no goal videos | `claude/shorts-pipeline` | Manager |
 | Parallax · Shorts · Space · Moon base | `session_011LtQFGm4KSXJsQ1GbXCB7z` | Moon base videos 2–6 (3 first) | `claude/shorts-pipeline` | Manager |
 | Parallax · Shorts · Earth · Coral reefs | `session_011LtQFGFeVQXNWkNvJYmKZK` | Coral reef videos 1–6 (1 first) | `claude/shorts-pipeline` | Manager |
-| Parallax · Shorts · Moon base video 1 | `session_011LtQFGpxiVmpk3NdnWbNfF` | The old coordinator. Now only Moon base video 1: the final version (render 58) was sent to the owner in this chat on Dec 10. The verdict goes through the Manager. The video and its sources exist only on this chat's machine, so it stays on standby to move the file, save it, or make one re-render, then retires | `claude/shorts-system` | Manager |
+| Parallax · Shorts · Moon base video 1 | `session_011LtQFGpxiVmpk3NdnWbNfF` | The old coordinator. Now only Moon base video 1. Render 58 was not approved (Dec 10, about 10:55: "low quality… movements look static and shadows off. No details"). It is making one 3D test shot (~5 s, real south-pole terrain, true Sun) for the owner before anything full is rendered. The files exist only on this chat's machine | `claude/shorts-system` | Manager |
 
 The Manager forwards the owner's verdict on Moon base video 1 to `session_011LtQFGpxiVmpk3NdnWbNfF` with `send_message`.
 
