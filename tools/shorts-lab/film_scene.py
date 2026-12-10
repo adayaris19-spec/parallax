@@ -262,6 +262,9 @@ def cam_pose(u):
     return Vector((p.x, p.y, z)), d.to_track_quat("-Z", "Y")
 def set_cam(u):
     CAM.rotation_mode = "QUATERNION"; CAM.location, CAM.rotation_quaternion = cam_pose(u); cd.dof.focus_distance = FOCUS
+if E("TOPV", 0):                                     # a check view straight down on the base, to measure shadow directions against the Sun's azimuth
+    def set_cam(u):
+        cd.type = "ORTHO"; cd.ortho_scale = E("TOPW", 70.0); cd.dof.use_dof = False; CAM.location = Vector((E("TOPX", 0.0), E("TOPY", 60.0), 400.0)); CAM.rotation_mode = "QUATERNION"; CAM.rotation_quaternion = (1, 0, 0, 0)
 
 # ---------------------------------------------------------------- render settings
 scene.render.engine = "CYCLES"; cy = scene.cycles; cy.device = "CPU"; cy.samples = int(E("SPP", 64)); cy.use_adaptive_sampling = True; cy.adaptive_threshold = E("ADT", 0.02)
@@ -269,6 +272,7 @@ cy.use_denoising = True; cy.denoiser = "OPENIMAGEDENOISE"; cy.denoising_input_pa
 cy.max_bounces = 6; cy.diffuse_bounces = int(E("DIFB", 3)); cy.glossy_bounces = 3; cy.transmission_bounces = 4; cy.caustics_reflective = False; cy.caustics_refractive = False
 cy.light_sampling_threshold = 0.0; cy.sample_clamp_indirect = E("CLAMPI", 10.0); scene.render.use_persistent_data = True
 sc = E("SCALE", 1.0); scene.render.resolution_x, scene.render.resolution_y = int(1080 * sc), int(1920 * sc); scene.render.resolution_percentage = 100
+if E("TOPV", 0): scene.render.resolution_x = scene.render.resolution_y = 1200
 scene.view_settings.view_transform = "Standard"; scene.render.film_transparent = False
 scene.render.image_settings.file_format = "OPEN_EXR"; scene.render.image_settings.color_depth = "16" if E("EXRH", 0) else "32"; scene.render.image_settings.exr_codec = "ZIP"
 scene.render.fps = FPS

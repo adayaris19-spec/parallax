@@ -1534,3 +1534,81 @@ Render 57 (round 33; the container restarted twice, the render resumed from its 
   - **What made the earlier versions read as real, measured at like moments:** their skies were black (3 of 255) or showed the Milky Way's lanes (Nov 24); render 57's sky sat on a flat teal floor (19 at night, 23 by day, blue over red 7.7 and green over red 4.2) that erased everything under it, the Milky Way included (broad structure 0.7 against 3.1 once restored). The astronaut's shaded side was grey (blue to red 1.03) while the plain and rock round him read 1.28 to 1.33, so he looked lit by another light. The ridge's shaded face was blurred fractal noise; the Earth's dark seas were lifted to the sky's floor.
   - **Round 34 (render 58):** the sky's floor is veiling glare added over the sky, not a level it is raised to, in a blue-black instead of teal: 13.7 at dusk, 16.2 by day, 18.6 at night, with the Milky Way and faint stars back. Black floor 11 with a soft toe under the grain (nothing under 6), grain 1.4 (was 1.1), relief on the ridge's shaded face, the astronaut's shaded side in the blue of the light round him (blue to red 1.12 to 1.15), a weaker star on the Sun. The shadows, the old-shadow patches, the helmet lamp, the skyline dots, the arm's edge and the lamps are unchanged. Settings in `tools/shorts-lab/README.md`, round 34.
   - **Render 58:** every check passes as on render 57: nothing under 6 in the picture (largest area 2 px), lowest frame mean 24.7, captions match the speech word for word, no clicks, the shared ground keeps NASA's detail as before (+0%, -7%, -8%). Under 10 now reaches 4.4% of a frame at dawn (the darker sky; render 57 0%); the captioned file has scattered single pixels under 6 in the suit's black fittings and the darkest sky (largest area 8 px). Frame to frame it steps as render 57 does everywhere (to 1.3 levels in any 120 px block); the flash scan finds the same things as on render 57. No second render was needed. Sent as `moon-base-final-v2.mp4` (77.5 MB, 24.6 Mbps: the grain costs bits) with `moon-base-final-v2-before-and-now.png`. No AI credit spent.
+
+## Moon base video 1: a film-standard 3D test shot (Dec 10)
+
+Asked for after the owner's verdict on render 58 ("low quality… the movements look static and shadows off. No details… push yourself up to a higher standard"). Render 58 was NASA's concept painting with effects laid over it: one flat picture under a slow zoom, painted shadows left on at night and pointing different ways, and too little detail at 1:1. The 3D tries of Nov 21–23 had real motion and computed shadows but looked computer-made. One test shot only, no full video. Scripts: `tools/shorts-lab/film_*.py`. Times UTC+1.
+
+**Why the Nov 21–23 3D looked computer-made, and what this test does about each**
+
+| Then | Now |
+|---|---|
+| Ground under about 30 m was one uniform modelled texture: noise bumps and evenly spread craters | Five scales built on each other: LOLA 5 m relief (smoothed only enough to remove its 0.5 m height steps); craters from 1.6 to 45 m with an old-surface size spread, N(>D) = 0.045 D⁻² per m², most of them worn; procedural craters from about 1 cm to 1.6 m in five overlapping fields, most worn, a few fresh with brighter rims; scattered clods and pebbles; true displacement diced to one pixel by the renderer, so detail holds from 2 m to the plateau's edge without a repeating tile |
+| A few rocks, all alike | About 34,000 rocks from 14 broken shapes, sizes 2.5 cm to 2.5 m with N(>D) = 1.4×10⁻³ D⁻²·⁵ per m², part-buried, dust on their tops, soil banked against the larger ones |
+| Clean, simple NASA models | The same NASA models with wear: dust thickest low down and on top faces, streaks, uneven soiling, faded paint and decals, the habitat's soft upper shell quilted; the models' exported metal-and-glass settings removed (they made the habitat see-through) |
+| No motion blur; a slow grey Moon with one object | Half-frame shutter blur on the camera, the rover and its six wheels (split off the model so each turns on its own axle); thrown soil that blurs; a rover crossing, two kinds of beacon, lamps switching on, a camera gliding past near rocks |
+| Sun light of one direction, painted night | The Sun's direction and size from the JPL ephemeris for every frame, a 0.53° disc (computed soft edges); Earthshine from Earth's real phase; lamps with inverse-square falloff and their own shadows |
+| Plain exposure | A camera response: a matrix-style meter (the ground's average aimed 3.5 stops under the meter point; highlights may clip 1.5 stops when they fill a third of the frame, up to 7 stops when they fill under a twelfth), exposure that ramps smoothly as night falls (iris first, then sensor gain, so grain rises only at night), lens glare round sources far brighter than white, slight lateral colour toward the edges, mild vignetting, slight softness |
+
+**The shot (one test, about 5 s, 1080×1920, 24 fps)**
+
+- Place: the Connecting Ridge, map point (−11.76, −12.66) km in LOLA's south polar grid, 89.430° S 222.889° E, 1,945.6 m above the 1,737.4 km sphere; the camera 1.8 to 2.4 m up, gliding 6 m sideways and 1.4 m forward with a slight rise, a 32 mm lens at f/5.6 focused at 25 m, a 180° shutter. The base is laid out 30 to 85 m ahead, toward the Earth side.
+- Time: 19 February 2026 18:00 UTC to 23 February 2026 06:00 UTC (84 hours), shown as a time-lapse that slows where the shadows sweep the near ground (hours 6 to 16) and where the base goes dark (58 to 66). Only the Sun and Earth follow the time-lapse; the rover, its soil, the beacons and the lamps move at real speed.
+- Found by search, not chosen by eye: `film_sun.py` and a sweep over two years with the ephemeris for dates when, at this spot, the Sun sets behind real terrain while Earth is up and lit. In February 2026 the Sun sinks for the season: 0.40° up at the start (azimuth 147.5°), −0.12° at the end (104.8°); the base's own sunset (from the LOLA skyline at each point) falls on 22 February around 06:00–12:00 UTC. Earth stands 1.7° to 5.7° up, 94% to 64% lit, and rises over the plateau's rim during the shot.
+- Moving on their own: NASA's crew rover crossing at 1.9 m/s (its published top speed is 2.8) with six wheels turning and soil thrown off them in parabolas under 1.62 m/s²; its amber beacon (one flash per 0.8 s); red beacons on the three lamp masts; the masts' flood lamps switching on one after another as the base falls into shadow.
+
+**Measured against modelled**
+
+| Measured or published | Modelled by us |
+|---|---|
+| Terrain: LOLA 5 m grid to 2.5 km (smoothed about 8 m to remove its 0.5 m height steps), 40 m grid to 30 km all round, 80 m grid to 290 km toward the Earth side | Everything on the ground smaller than the 5 m grid: craters 4 cm to 45 m, rocks and pebbles, swells of ±0.2 m, tracks, bootprints, fillets |
+| Sun: direction, distance and size (0.53°) for every frame, JPL DE421 and the lunar orientation kernels | The time-lapse speed and its ramp |
+| Earth: direction, distance, size, orientation and phase for every frame; its clouds on 21 February 2026 (NASA GIBS, VIIRS) | Earthshine strength from Earth's geometric albedo (0.367) and a Lambert-sphere phase law; its colour |
+| Hardware shapes: NASA's Habitat Demonstration Unit, Space Exploration Vehicle and RASSOR models | Where they stand; all wear; the lamp masts, lamps (1,500 W each in the renderer's units), beacons and cables; the rover's route and speed |
+| Gravity 1.62 m/s² for the thrown soil | The soil's reflectance law (rough diffuse with a Hapke-form opposition surge, B0 = 1, h = 0.06) and albedo (about 0.2) |
+| | The camera: lens, aperture, shutter, the exposure that adapts, glare, colour fringing, vignetting, noise |
+
+**What went wrong on the way, and what it taught**
+
+- The first test frames at the first spot (the ridge's north edge) were nearly all shadow: with the Sun under 1° up, any ground sloping away from it more than that is dark, and the modelled small relief adds long shadows. The camera and base moved 60 m east and 120 m south, onto ground that faces the Sun, chosen from sunlight maps of the real terrain.
+- NASA's habitat model is exported as fully metallic and fully transmissive; in the first renders it was a see-through ghost. Those settings are now overridden for every model.
+- Pebbles first rendered as spikes with metre-long shadows (wrong shape, too many); they are now rounded, about half as high as wide, and sparse.
+- A flat-faceted ground mesh (0.5 m squares) showed as blocks and stripes of light under the grazing Sun. The ground is now a smooth subdivision surface.
+- The first time-lapse was linear: the shadows crossed the near ground in half a second and the rest was dark. The time-lapse is now ramped (slow during both sunsets, fast between).
+- The first camera meter read only the lower part of the picture and pushed the sunlit base 11 stops over; then a median-based meter overexposed frames that were half shadow. It is now a matrix-style meter (above).
+- The first runner run lost its last step: the runner's package list update failed and stopped the job before the video was encoded. The workflow now tolerates that.
+
+**Rendering and cost**
+
+- Cycles on the CPU: 48 samples with adaptive sampling and denoising, true displacement diced to one pixel, motion blur. A still takes about 3.5 minutes on this 4-core machine; a clip frame about 3 runner-minutes.
+- The clip: 120 frames in 20 chunks on GitHub's free runners (`shorts-lab-render.yml`, extended so film shots keep their linear frames), 27 minutes from the first chunk's start to the last one's end (chunks 14 to 27 minutes); the camera response then ran here on 4 cores in about 9 minutes. Three runs were made (the first lost its encoding step to a runner package error; the second was replaced by the third after the time-lapse ramp was added).
+- Paid services: none. AI: none. Downloads: two days of NASA GIBS Earth imagery and ten Apollo frames from NASA's image library for the comparison.
+
+**Checks on the clip (measured on the final frames)**
+
+- 1080×1920, 24 fps, 120 frames, 5.00 s.
+- Parallax at 0.4 s: the nearest ground (2 to 4 m) crosses the frame at 26 px per frame, ground at 5 to 10 m at 18, at 15 to 40 m at 9, and the base and far ground at about 5: about 5 times faster near than far.
+- Flicker: the frame mean changes by 0.2 levels of 255 from one frame to the next (median); the largest step, 5.2 levels at frame 37, is the shadow crossing the near ground while the exposure opens.
+- Shadows: all come from one Sun lamp placed by the ephemeris and from the lamps; a straight-down check view at 19 Feb 18:00 measured the rover's shadow running toward azimuth 324° where the Sun's azimuth (147.5°) puts it at 327.5°. Nothing is painted, so no shadow is left over at night.
+- The exposure opens smoothly by 7.9 stops over the clip, sensor gain only in the last 0.8 s (up to 1.9 stops), so grain rises at night.
+- Darker than 8/255: 29% of the first frame (mostly black sky), at most 48% of any frame (dusk: sky and the earthlit ground).
+- Moving on their own: the rover with turning wheels and thrown soil, its amber beacon, the masts' red beacons, three lamps switching on at 3.9, 4.1 and 4.3 s.
+
+**What still gives it away (ranked)**
+
+1. The hardware. NASA's habitat model is a simple 2010 prototype (1,922 vertices, one 1,024-pixel texture): even, rounded white shapes that blow out in sunlight and lamp light. The rover model is far richer but still clean. In dusk and night frames both become glowing white blocks.
+2. The ground between 5 and 30 m: some small craters are too round and crisp-rimmed in a row ("dimples"), the long pebble shadows are all alike, and there are fewer loose rocks than in any Apollo frame. In the dusk and night frames the denoiser smooths the earthlit ground into a soft, painted look under the grain.
+3. The exposure at dusk and night lets sunlit and lamp-lit hardware clip by up to 7 stops so the earthlit ground stays visible (sunlit metal is about 17 stops brighter than earthlit soil; no single exposure holds both). Real cameras do this, but the clipped shapes and their even glare look rendered. During the sweep (1.5 to 2.2 s) the remaining sunlit ground blows out as the exposure opens.
+4. The thrown soil reads as a spray of separate grains.
+5. The Sun at 0.1° to 0.4° makes this ground darker and more streaked than the Apollo photographs people know (their Sun was 10° to 20° up). This is the truth of the pole, but it is unfamiliar.
+6. No person: NASA's suit model has one pose, so none is shown.
+
+**What a full 25 s video would take**
+
+- 600 frames at the measured 3 to 3.5 runner-minutes each: about 30 to 35 runner-hours, 100 chunks of 6 frames. With the 20 machines the free plan runs at once, about 2 hours from push to frames, plus about 15 minutes for the camera response (it needs every frame; it should run on several cores). Each review round costs that again.
+- One continuous take, as the owner asked, carrying the four lines of the current script:
+  - 0–7 s, "On most of the Moon, night lasts about fourteen days…": this test's glide past the base as the Sun goes (exists).
+  - 7–13 s, "A crew can't do that. Life support has to keep running…": night at the habitat, closer, lamp-lit, things working (the rover coming in with headlights, a lit hatch). Needs hardware that holds up closer than NASA's habitat model does; this is the largest piece of work.
+  - 13–20 s, "Some ridges at the south pole get sunlight most of the time…": the camera rises to show far ridges and peaks still in sunlight while the base is dark, from the real terrain and the computed Sun.
+  - 20–25 s, "And NASA has said its astronauts would visit the south pole by 2030": the Sun returning on a real later date, light sweeping back over the base (a sunrise date to be found with the same search).
+- Scene work before the first full render: about a day (the camera path through all four beats, the habitat close-up, the sunrise date, the rover's route at night). A person only if a posable suit model is found.

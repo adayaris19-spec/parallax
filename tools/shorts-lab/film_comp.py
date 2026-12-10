@@ -12,10 +12,11 @@ def read_exr(path):
     f = OpenEXR.InputFile(path); dw = f.header()["dataWindow"]; W, H = dw.max.x - dw.min.x + 1, dw.max.y - dw.min.y + 1; pt = Imath.PixelType(Imath.PixelType.FLOAT)
     return np.stack([np.frombuffer(f.channel(c, pt), np.float32).reshape(H, W) for c in ("B", "G", "R")], -1).copy()
 def meter(img):
-    """a highlight-weighted meter over the whole picture (the sky is black, so it reads the ground and the hardware): log2 of its 98.5th percentile,
-    so the brightest lit surfaces sit just under white; tiny sources (lamp faces, the Earth) are too small to move it"""
-    y = img[::4, ::4, :].mean(2); hi = math.log2(max(float(np.percentile(y, E("PCT", 98.5))), 1e-9)); mid = math.log2(max(float(np.percentile(y, 50)), 1e-12))
-    return min(hi, mid + E("MIDSTOPS", 7.0))                                          # like a camera's matrix meter: keep the middle of the picture no more than 7 stops under the meter point, letting highlights clip when the contrast is greater
+    """a camera's matrix meter: the ground's average (log) brightness is aimed 3.5 stops under the meter point, but the brightest parts may clip by
+    at most 1.5 stops while they fill a third of the picture, and by up to 7 stops when they fill under a twelfth (a sunlit base far off, lamps at night)"""
+    y = img[::4, ::4, :].mean(2) + 1e-12; hi = math.log2(float(np.percentile(y, E("PCT", 98.5))))
+    g = y[y.shape[0] // 3:, :]; avg = float(np.log2(g).mean()); frac = float((y > 2.0 ** (hi - 2)).mean())
+    clipmax = float(np.interp(frac, [0.08, 0.30], [7.0, 1.5])); return min(hi, max(hi - clipmax, avg + 3.5))
 # 1) meter every frame (all of them, so each machine computes the same smooth exposure curve)
 mfile = f"{src}/meter.json"
 if os.path.exists(mfile): M = json.load(open(mfile))
@@ -33,6 +34,7 @@ if len(ev) > 1:
     for k in range(1, len(ev)):
         step = a * (target[k] - ev[k - 1]); ev[k] = ev[k - 1] + max(-rate, min(rate, step))
     ev = np.convolve(np.pad(ev, 6, mode="edge"), np.ones(13) / 13, mode="valid")          # and no corners in the curve
+if E("EVFIX", 99) != 99: ev = np.full(len(ev), E("EVFIX", 0.0))                     # a still exposed as the clip's camera was at the same moment
 EV = dict(zip(idx, ev)); GAIN = {i: max(0.0, ev[k] - day - E("IRIS", 6.0)) for k, i in enumerate(idx)}      # the first stops come from opening the iris and dropping the ND filter (no added noise), the rest from sensor gain
 def blur(a, s): return cv2.GaussianBlur(a, (0, 0), s)
 def curve(x):
@@ -54,7 +56,7 @@ for i in range(A, B + 1):
     yv, xv = np.mgrid[0:H, 0:W].astype(np.float32); r2 = ((xv - W / 2) ** 2 + (yv - H / 2) ** 2) / ((W / 2) ** 2 + (H / 2) ** 2); x *= (1 - 0.22 * r2)[:, :, None]
     # sensor noise at this gain: photon noise grows with the square root of the gain, read noise with the gain; slightly soft (demosaicing), weaker in colour
     rng = np.random.default_rng(7000 + i); G = 2.0 ** g
-    lum = np.clip(x.mean(2, keepdims=True), 0, 4); sig = np.sqrt(E("SHOT", 0.00008) * G * lum + (E("READ", 0.0006) * G) ** 2)
+    lum = np.clip(x.mean(2, keepdims=True), 0, 4); sig = np.sqrt(E("SHOT", 0.00008) * G * lum + (E("READ", 0.00045) * G) ** 2)
     nl = rng.normal(0, 1, (H, W, 1)).astype(np.float32); nl = 0.75 * nl + 0.55 * blur(nl, 0.7)[:, :, None]; nc = rng.normal(0, 1, (H, W, 3)).astype(np.float32); nc = blur(nc, 1.2) * 0.9
     x = x + sig * (nl + 0.35 * nc)
     out = curve(np.maximum(x, 0) * 1.6); out = np.clip(out, 0, 1) ** (1 / 2.2)
