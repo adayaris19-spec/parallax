@@ -154,21 +154,22 @@ The owner: "dedicate chats to maybe similar goals vids", "organize it neatly in 
 
   Each chat edits only its own files, so chats never overwrite each other. Before each step, a chat runs `git pull --rebase` to see what the others learned.
 
-## 8. When a video finishes (owner's rule, Dec 9)
+## 8. When a video finishes (owner's rules, Dec 9 and 10)
 
-The owner: "once a video finishes i get notfied and if i say its good then we can save it".
+The owner, Dec 9: "once a video finishes i get notfied and if i say its good then we can save it". Dec 10: "just send me the vids done on the manager, let it be there task that they show me the videos and if there are problems etc etc and then if i like the vid then u can start on smth else".
 
-1. **Notify.** When a video passes the post-render gate, the chat that made it sends the owner, straight away:
-   - the MP4 and its contact sheet, with `SendUserFile` and status `proactive` (so it reaches the phone);
-   - one line: goal, video number and title, length, and anything a gate flagged;
-   - a push notification as well, if the chat has the `PushNotification` tool.
-   - if the chat can't send files, the link to the render run (its video artifact and contact sheet) in its reply, so the app notifies the owner.
-
-   Then it sets the video to "sent, waiting for the owner" in its section file.
+1. **Show it through the Manager.** When a video passes the post-render gate, the chat that made it does not send it to the owner itself.
+   - It sends the Manager (`send_message`):
+     - the goal, the video number and title, and the length;
+     - the render run's id and link (its artifacts hold the MP4 and the contact sheet);
+     - every problem a gate flagged or the chat noticed.
+   - The Manager fetches the MP4 and sheet and sends them to the owner in the Manager chat (`SendUserFile`, status `proactive`), with one line and the problems in plain words. If it can't fetch them, it gives the owner the run link.
+   - The chat sets the video to "sent, waiting for the owner" in its section file.
 2. **Nothing is saved before the owner says it's good.** Not stored as final, not counted as done, not published.
-3. **Owner says it's good:**
+3. **Owner says it's good** (to the Manager, which passes it to the chat):
    - The chat saves it: it runs the save workflow, which copies the MP4 to R2 (`renders/short-<goal>-<nn>-<slug>.mp4`).
    - It freezes the plan, adds the clips to the goal's used list, and writes "approved and saved", the time (UTC+1) and the R2 name in its section file.
+   - Only then does the chat start its next video. One video at a time per chat.
    - Going live in the Watch tab is a separate go-ahead from the owner, per goal or batch.
-4. **Owner asks for changes:** one re-render. If it would need a second, stop and tell the owner why.
+4. **Owner asks for changes:** one re-render, shown through the Manager again. If it would need a second, stop and tell the owner why, through the Manager.
 

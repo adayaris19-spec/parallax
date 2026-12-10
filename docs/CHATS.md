@@ -21,9 +21,9 @@ Which chat does what, so nothing gets mixed up. Every chat reads `CLAUDE.md`, th
 | Parallax · Shorts · Pipeline | `session_011LtQFFqjpfeBZNxnJBkoik` | Shared shorts code: recipes, checks, render and save workflows. Makes no goal videos | `claude/shorts-pipeline` | Manager |
 | Parallax · Shorts · Space · Moon base | `session_011LtQFGm4KSXJsQ1GbXCB7z` | Moon base videos 2–6 (3 first) | `claude/shorts-pipeline` | Manager |
 | Parallax · Shorts · Earth · Coral reefs | `session_011LtQFGFeVQXNWkNvJYmKZK` | Coral reef videos 1–6 (1 first) | `claude/shorts-pipeline` | Manager |
-| Parallax · Shorts · Moon base video 1 | `session_011LtQFGpxiVmpk3NdnWbNfF` | The old coordinator. Now only Moon base video 1: the final version (render 58) was sent Dec 10 and waits for the owner's verdict. If the owner approves, this chat saves it, because the file exists only on its machine. Then it retires | `claude/shorts-system` | Manager |
+| Parallax · Shorts · Moon base video 1 | `session_011LtQFGpxiVmpk3NdnWbNfF` | The old coordinator. Now only Moon base video 1: the final version (render 58) was sent to the owner in this chat on Dec 10. The verdict goes through the Manager. The video and its sources exist only on this chat's machine, so it stays on standby to move the file, save it, or make one re-render, then retires | `claude/shorts-system` | Manager |
 
-If the owner gives the verdict on Moon base video 1 in another chat, that chat forwards it to `session_011LtQFGpxiVmpk3NdnWbNfF` with `send_message`.
+The Manager forwards the owner's verdict on Moon base video 1 to `session_011LtQFGpxiVmpk3NdnWbNfF` with `send_message`.
 
 ## Retired and older chats (history, not working)
 
@@ -56,7 +56,12 @@ If the owner gives the verdict on Moon base video 1 in another chat, that chat f
   - Run `git pull --rebase` before every commit.
   - Never force-push.
 - **Report to the Manager** with `send_message` (session id above). Report when you finish something, get blocked, or need the owner. Keep it to a few lines.
-- **Finished work the owner should see:** send it to the owner yourself with `SendUserFile` and status `proactive`, with one line saying what it is. Nothing is saved, published or merged as final before the owner says it's good. Shorts follow `docs/shorts/HANDBOOK.md` section 8.
+- **Finished work goes to the owner through the Manager** (owner, Dec 10: "just send me the vids done on the manager, let it be there task that they show me the videos and if there are problems ... and then if i like the vid then u can start on smth else").
+  - The chat sends the Manager what it made, where it is, and every problem it knows of.
+  - The Manager shows it to the owner and passes the verdict back.
+  - Nothing is saved, published or merged as final before the owner says it's good.
+  - A chat starts its next piece of work only after the owner approves the current one.
+  - Shorts follow `docs/shorts/HANDBOOK.md` section 8.
 - **The owner's standing rules in `CLAUDE.md` apply everywhere:** accuracy, UTC+1, show first, no new paid services, secrets, privacy, and the repo being public.
 
 ## The Manager's job
@@ -70,6 +75,10 @@ If the owner gives the verdict on Moon base video 1 in another chat, that chat f
   - Collect the questions that need the owner and put them to the owner in plain words, in one place.
   - Pass the owner's answers back to the chat that asked.
   - A chat that is stuck or going in circles gets a short steer. If its history is too long, start a fresh chat for the same job from its files.
+- **Show the owner finished work:**
+  - Fetch what a chat made (for videos: the render run's artifacts) and send it to the owner with `SendUserFile` (status `proactive`).
+  - Add one line on what it is and the problems in plain words.
+  - Pass the verdict back to the chat. The chat waits for an approval before starting its next piece of work.
 - **Start chats when the owner wants something built:**
   - One chat per job, named and tagged as above.
   - Use the template below and add its row here.
@@ -93,7 +102,7 @@ If the owner gives the verdict on Moon base video 1 in another chat, that chat f
 
 Prompt:
 
-> You are "<title>". Your job: <job, with what done looks like>. Read `CLAUDE.md`, then `docs/CHATS.md`, then <the docs for this area>. If `docs/CHATS.md` is not on your branch, read it with `git show origin/claude/shorts-pipeline:docs/CHATS.md`. Work on branch <branch>, and commit and push as you go. Report to the Manager (`session_011LtQFHgkt9dr9DqDsA6GE6`) with `send_message` when you finish something, get blocked, or need the owner. Send finished work to the owner with `SendUserFile` (status `proactive`) and one line saying what it is. The owner's rules in `CLAUDE.md` apply.
+> You are "<title>". Your job: <job, with what done looks like>. Read `CLAUDE.md`, then `docs/CHATS.md`, then <the docs for this area>. If `docs/CHATS.md` is not on your branch, read it with `git show origin/claude/shorts-pipeline:docs/CHATS.md`. Work on branch <branch>, and commit and push as you go. Report to the Manager (`session_011LtQFHgkt9dr9DqDsA6GE6`) with `send_message` when you finish something, get blocked, or need the owner. Finished work goes to the Manager, not straight to the owner: say what it is, where it is, and any problems. The Manager shows it to the owner. Start your next piece of work only after the owner approves the current one. The owner's rules in `CLAUDE.md` apply.
 
 ## Open housekeeping
 
