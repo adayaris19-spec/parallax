@@ -14,7 +14,7 @@ Status: planned → gates passed → sent, waiting for the owner → approved an
 
 | # | Title | Status | Sent (UTC+1) | Owner's verdict | Saved as |
 |---|---|---|---|---|---|
-| 1 | The night (one-take reel) | final version (render 58) in progress in the coordinator chat; not saved yet |  |  |  |
+| 1 | The night (one-take reel) | final version (render 58) sent; waiting for the owner. Master 77.5 MB; a 37.4 MB copy for saving is ready (the upload route takes at most 40 MB). Made in the coordinator chat, not in a render run, so the save workflow can't fetch it as it stands | Dec 10 00:57 |  |  |
 | 2 | Around the Moon | v2 planned Dec 9: counter (years since 1972), 2009 study clipping, timeline, light fill; Artemis II crew footage kept untouched. Waits for graphics, light |  |  |  |
 | 3 | Polar ice | v2 planned Dec 9 (first to render): SVS 4770 year-of-light plate with never-lit floors lifted by scattered light, 2026 study and LUWEX clippings, 3-step timeline, VIPER concept. Waits for light, graphics |  |  |  |
 | 4 | Digging | v2 planned Dec 9: NASA/USRA study clipping, light fill, IPEx excavator composited on lunar ground (one sample to the owner first). Waits for graphics, light, composite |  |  |  |
