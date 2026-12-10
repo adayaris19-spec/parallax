@@ -121,6 +121,7 @@ def main():
         us = sorted(set([0.0, 0.5, 1.0] + [min(1.0, i * G["sim_every"] / max(s["dur"], 1e-3)) for i in range(1, int(s["dur"] / G["sim_every"]) + 1)]))
         ocr_at = {0.0, 0.5, 1.0} | {u for u in us if abs((u * s["dur"] / G["ocr_every"]) - round(u * s["dur"] / G["ocr_every"])) < 1e-6}
         thumbs, texts, stats, views = {}, [], [], []
+        s["_graphics"] = plan.get("graphics", {})
         rsrc, _ = recipes.prepare(s, path, meta, footage, t0, source_only=True)   # our own changes to the plate are measured too (graphics are not: they are ours by design)
         if s.get("recipes"): r["recipes"] = [x["kind"] + (":" + x["type"] if x.get("type") else "") for x in s["recipes"]]
         for u in us:

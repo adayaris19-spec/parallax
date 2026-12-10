@@ -13,7 +13,9 @@ def _graphic(spec, shot):
     """a section plan's graphic ({"name": "graphics", "use": key} with the item in the plan's top-level "graphics") in this
     module's form; items written directly in the shot pass through"""
     if "use" not in spec: return spec
-    g = dict(shot.get("_graphics", {})[spec["use"]]); g.update({k: v for k, v in spec.items() if k not in ("name", "kind", "use")})
+    items = shot.get("_graphics", {})
+    if spec["use"] not in items: raise ValueError(f"shot {shot['id']}: graphic \"{spec['use']}\" is not in the plan's top-level \"graphics\" ({', '.join(items) or 'none'})")
+    g = dict(items[spec["use"]]); g.update({k: v for k, v in spec.items() if k not in ("name", "kind", "use")})
     k = g.pop("kind"); out = {"kind": "graphics", "y": g.get("y", 0.14)}
     if k == "clipping":
         out.update(type="clipping", venue=g.get("venue", g.get("cite", "")), title=g.get("title", ""), authors=g.get("authors", ""),

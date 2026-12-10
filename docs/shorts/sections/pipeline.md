@@ -43,6 +43,8 @@ A section chat may write a new recipe file itself when nothing here fits. It add
 
 ## Changes made (newest first)
 
+- Dec 10: fixed the KeyError in `pregate.py` on `{"name": "graphics", "use": key}` (reported by Earth): pregate now passes the plan's top-level `graphics` to the recipes, and a missing key is named in a clear error before render.
+
 - Dec 10: `dataplate` (daily CRW alerts and DHW; Blue Marble or a cloud-free HLS composite).
 
 - Dec 9, evening: save workflow (`shorts-save.yml`, `tools/shorts/save.json`).
