@@ -16,6 +16,10 @@ def dust_layer(nt, bs, col_socket, h_dust, amount=1.0, obj_space=True, zg=0.0):
     d = math_(nt, "ADD", math_(nt, "MULTIPLY", low, 0.9), math_(nt, "MULTIPLY", up, 0.45))
     d = math_(nt, "MULTIPLY", d, math_(nt, "ADD", math_(nt, "MULTIPLY", n1.outputs[0], 1.3), math_(nt, "MULTIPLY", n2.outputs[0], 0.4)))
     d = math_(nt, "MULTIPLY", math_(nt, "ADD", d, 0.06), amount, clamp=True)
+    # round 3: smudges where gloves and boots touch (0.8 to 1.6 m and the lowest 0.4 m), broken up by noise
+    zz = math_(nt, "ADD", sz.outputs[2], zg); hz = math_(nt, "MULTIPLY", math_(nt, "GREATER_THAN", zz, 0.8), math_(nt, "LESS_THAN", zz, 1.6)); bz = math_(nt, "LESS_THAN", zz, 0.4)
+    n3 = N_(nt, "ShaderNodeTexNoise", i_Scale=7.0, i_Detail=6.0, i_Roughness=0.7); L_(nt, src, n3.inputs["Vector"])
+    smudge = math_(nt, "MULTIPLY", math_(nt, "ADD", hz, bz), math_(nt, "MULTIPLY", math_(nt, "SUBTRACT", n3.outputs[0], 0.52, clamp=True), 3.0)); d = math_(nt, "MINIMUM", math_(nt, "ADD", d, math_(nt, "MULTIPLY", smudge, 0.6)), 1.0)
     mx = N_(nt, "ShaderNodeMix", data_type="RGBA", blend_type="MIX"); L_(nt, d, mx.inputs[0]); L_(nt, col_socket, mx.inputs[6]); mx.inputs[7].default_value = (0.20, 0.188, 0.172, 1)
     L_(nt, mx.outputs[2], bs.inputs["Base Color"])
     # dust kills shine: metal and gloss fade where it lies
@@ -61,6 +65,17 @@ def foil_material(kind, seed=0, h_dust=0.8, zg=1.0):
     col = {"gold": (0.95, 0.62, 0.22, 1), "silver": (0.86, 0.86, 0.88, 1), "black": (0.035, 0.035, 0.04, 1), "beta": (0.74, 0.73, 0.70, 1)}[kind]
     c = N_(nt, "ShaderNodeRGB"); c.outputs[0].default_value = col
     tint = N_(nt, "ShaderNodeMix", data_type="RGBA", blend_type="MULTIPLY"); L_(nt, math_(nt, "MULTIPLY", nz.outputs[0], 0.5), tint.inputs[0]); L_(nt, c.outputs[0], tint.inputs[6]); tint.inputs[7].default_value = (0.8, 0.78, 0.74, 1)
+    # round 3: wear. Torn and scuffed patches where the outer film is gone and the layer under it shows, with a lifted edge; tape repairs (modelled)
+    tn = N_(nt, "ShaderNodeTexNoise", i_Scale=1.6 + 0.4 * seed, i_Detail=6.0, i_Roughness=0.7, i_Distortion=0.9); L_(nt, P, tn.inputs["Vector"])
+    tear = math_(nt, "GREATER_THAN", tn.outputs[0], 0.665); edge = math_(nt, "MULTIPLY", math_(nt, "GREATER_THAN", tn.outputs[0], 0.645), math_(nt, "SUBTRACT", 1.0, tear))
+    under = {"gold": (0.55, 0.55, 0.57, 1), "silver": (0.62, 0.40, 0.14, 1), "black": (0.42, 0.42, 0.43, 1), "beta": (0.42, 0.40, 0.37, 1)}[kind]
+    tm = N_(nt, "ShaderNodeMix", data_type="RGBA", blend_type="MIX"); L_(nt, tear, tm.inputs[0]); L_(nt, tint.outputs[2], tm.inputs[6]); tm.inputs[7].default_value = under
+    tp = N_(nt, "ShaderNodeTexBrick", offset=0.37, squash=1.0, i_Scale=1.0, i_Mortar_Size=0.0, i_Bias=0.0, i_Brick_Width=0.31, i_Row_Height=0.07); L_(nt, P, tp.inputs["Vector"])
+    tw_ = N_(nt, "ShaderNodeTexWhiteNoise", noise_dimensions="3D"); L_(nt, tp.outputs["Color"], tw_.inputs["Vector"])
+    tape = math_(nt, "MULTIPLY", math_(nt, "GREATER_THAN", tw_.outputs["Value"], 0.93), math_(nt, "SUBTRACT", 1.0, tear))
+    tq = N_(nt, "ShaderNodeMix", data_type="RGBA", blend_type="MIX"); L_(nt, tape, tq.inputs[0]); L_(nt, tm.outputs[2], tq.inputs[6]); tq.inputs[7].default_value = (0.70, 0.69, 0.66, 1) if kind != "beta" else (0.6, 0.45, 0.2, 1)
+    tint = tq; h = math_(nt, "ADD", h, math_(nt, "ADD", math_(nt, "MULTIPLY", edge, 3.0), math_(nt, "MULTIPLY", tear, -1.5)))
+    L_(nt, h, bp.inputs["Height"])
     if kind in ("gold", "silver"):
         bs.inputs["Metallic"].default_value = 1.0; rr = N_(nt, "ShaderNodeMapRange"); L_(nt, nz.outputs[0], rr.inputs["Value"]); rr.inputs["To Min"].default_value = 0.08; rr.inputs["To Max"].default_value = 0.42; L_(nt, rr.outputs[0], bs.inputs["Roughness"])
         bs.inputs["Metallic"].default_value = 1.0

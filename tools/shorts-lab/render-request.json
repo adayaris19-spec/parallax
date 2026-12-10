@@ -1,19 +1,16 @@
 {
-  "note": "Moon base video 1, round 2: frames 36 to 119 again, with a low work light (1.8 m) raking across the near ground from out of frame to the right, so the lamp-lit ground shows its relief. film_scene.py.",
+  "note": "Moon base video 1, round 3: one clock for everything (real time, a speed ramp into a time-lapse and back), the rover braking to park, wheels rolling the right way, soil on lunar ballistic arcs from the wheel rims, low work lights, VSAT arrays, comms mast, crates, berm, worn foil. film_scene.py.",
   "scale": 1.0,
-  "per_chunk": 5,
+  "per_chunk": 6,
   "shots": [
     {
       "name": "film",
       "script": "film_scene.py",
       "frames": 120,
-      "from": 36,
-      "to": 120,
       "spp": 96,
       "env": {
         "EXRH": 1,
-        "ADT": 0.015,
-        "LAMP_ON0": 32
+        "ADT": 0.015
       }
     }
   ]

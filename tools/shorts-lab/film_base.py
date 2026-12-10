@@ -7,6 +7,8 @@ MOD = f"{DATA}/models_plain"
 HAB = (16.0, 64.0, 24.0)                                 # x, y (m), yaw (deg); round 2 moved the base right so the camera can pan to the Earth late in the shot
 RAS = (21.0, 60.0, -35.0)
 MASTS = [(6.0, 19.0), (9.0, 46.0), (26.0, 52.0), (6.0, 82.0)]          # the first stands near the camera's path and lights the ground in front of it
+WORKL = [((11.0, 12.5), [(-5.0, 15.5)]), ((-10.5, 31.0), [(3.0, 22.0)])]      # round 3: low work lights on tripods (1.8 m), out of frame, raking across the near ground from both sides
+LAMP_COL = (1.0, 0.995, 0.99)                                                  # 5700 K LEDs, about the Sun's colour (5772 K), so soil keeps its colour under them
 def smooth_path(ctrl, step=0.05):
     p = np.array(ctrl, np.float64)
     for _ in range(5): q = np.empty((2 * len(p) - 2, 2)); q[0::2] = 0.75 * p[:-1] + 0.25 * p[1:]; q[1::2] = 0.25 * p[:-1] + 0.75 * p[1:]; p = np.vstack([p[:1], q, p[-1:]])
@@ -18,16 +20,26 @@ def at(path, s, step=0.05):
 ROAD = smooth_path([(-60, 22), (-38, 27), (-20, 31), (-4, 35.5), (10, 41), (24, 49), (36, 60), (44, 75)])      # an old route the rovers keep to
 SPUR = smooth_path([(10, 41), (12.5, 50), (13.5, 57), (13.0, 61)])                                        # to the habitat's door
 ROAD2 = smooth_path([(-30, 17), (-12, 20.5), (2, 23.5), (14, 27), (30, 34)])                                # an older route, under the near lamps
+ROAD3 = smooth_path([(-14, 62), (-4, 47), (4, 36), (9, 24), (12, 11)])                                      # round 3: a route crossing the others, to the work area
 ROVER_S0, ROVER_V = E("ROVER_S0", 63.0), E("ROVER_V", 1.9)                    # start along the route (m) and speed (m/s); the SEV's published top speed is 10 km/h (2.8 m/s)
+ROVER_TB, ROVER_A = E("ROVER_TB", 0.6), E("ROVER_A", 0.5)                      # round 3: it brakes from sim second 0.6 at 0.5 m/s2 (a third of lunar g: within what wheels on regolith can hold) and parks at the base
+def rover_v(t): return ROVER_V if t <= ROVER_TB else max(0.0, ROVER_V - ROVER_A * (t - ROVER_TB))
+def rover_s(t):
+    """distance along the route (m) at sim time t (s); before t = 0 it was already driving at ROVER_V"""
+    if t <= ROVER_TB: return ROVER_S0 + ROVER_V * t
+    tt = min(t - ROVER_TB, ROVER_V / ROVER_A); return ROVER_S0 + ROVER_V * ROVER_TB + ROVER_V * tt - 0.5 * ROVER_A * tt * tt
+ROVER_STOP = ROVER_TB + ROVER_V / ROVER_A
 GAUGE = 1.70                                                                   # half the distance between the SEV's wheel rows (from the model)
 WALK = [smooth_path(c) for c in ([(13.0, 59.5), (11.0, 55.0), (10.0, 50.0), (9.3, 47.0)], [(14.0, 59.0), (18.0, 58.5), (20.5, 59.0)], [(12.5, 60.0), (8.0, 64.0), (6.5, 72.0), (6.0, 81.0)],
-                                   [(20.0, 60.5), (24.0, 56.0), (25.6, 53.0)], [(6.3, 19.8), (4.0, 22.0), (1.0, 24.5), (-1.5, 27.0), (-2.0, 33.0)], [(6.8, 19.5), (9.0, 22.5), (10.5, 26.5), (10.0, 36.0)])]
+                                   [(20.0, 60.5), (24.0, 56.0), (25.6, 53.0)], [(6.3, 19.8), (4.0, 22.0), (1.0, 24.5), (-1.5, 27.0), (-2.0, 33.0)], [(6.8, 19.5), (9.0, 22.5), (10.5, 26.5), (10.0, 36.0)],
+                                   [(13.5, 59.0), (17.0, 63.0), (22.0, 68.0), (26.5, 71.5)], [(12.0, 60.5), (9.5, 61.0), (7.5, 60.0)], [(12.8, 59.5), (13.5, 56.0), (16.5, 55.5), (21.0, 59.5)],
+                                   [(6.3, 18.8), (8.5, 15.5), (10.6, 13.0)], [(5.7, 19.5), (0.0, 21.0), (-6.0, 25.0), (-10.0, 30.5)], [(-1.6, 30.0), (2.5, 30.5), (8.0, 29.0), (12.0, 31.0)])]
 def keepout(x, y, D):
     """no crater bigger than 1 m where something stands or a route runs (a base would be built on cleared, even ground)"""
     if D < 1.0: return False
     for (px, py) in [HAB[:2], RAS[:2]] + MASTS:
         if math.hypot(x - px, y - py) < 7 + D / 2: return True
-    d = min(np.min(np.hypot(P_[::20, 0] - x, P_[::20, 1] - y)) for P_ in (ROAD, ROAD2)); return d < 4.5 + D / 2
+    d = min(np.min(np.hypot(P_[::20, 0] - x, P_[::20, 1] - y)) for P_ in (ROAD, ROAD2, ROAD3)); return d < 4.5 + D / 2
 LAYOUT["keepout"] = keepout
 
 # ---- marks: tracks, bootprints, soil fillets round rocks; a height (m) and a soil-darkening map at 3 cm, for the regolith's displacement
@@ -36,11 +48,11 @@ def build_marks(rocks):
     W, H = int((MB[1] - MB[0]) / MR), int((MB[3] - MB[2]) / MR); Z = np.zeros((H, W), np.float32); D = np.zeros((H, W), np.float32)
     P = lambda a: np.round((np.asarray(a) - np.array([MB[0], MB[2]])) / MR * 16).astype(np.int32)
     rut = np.zeros((H, W), np.uint8); cl = np.zeros((H, W), np.uint8)
-    for path, k in ((ROAD, 3), (SPUR, 2), (ROAD2, 2)):
+    for path, k in ((ROAD, 3), (SPUR, 2), (ROAD2, 2), (ROAD3, 1)):
         for rep in range(k):                                                     # several passes, not exactly in the same ruts
             jit = 0.18 * (rep - (k - 1) / 2)
-            for side in (-1, 1):
-                c = offset(path, side * GAUGE + jit); cv2.polylines(rut, [P(c)], False, 255, max(1, int(round(0.30 / MR))), cv2.LINE_AA, 4)
+            for side in (-GAUGE - 0.165, -GAUGE + 0.165, GAUGE - 0.165, GAUGE + 0.165):   # round 3: each wheel pod is a pair of wheels 0.64 m over both: twin ruts
+                c = offset(path, side + jit); cv2.polylines(rut, [P(c)], False, 255, max(1, int(round(0.29 / MR))), cv2.LINE_AA, 4)
                 g = np.gradient(c, axis=0); g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-9; nr = np.stack([-g[:, 1], g[:, 0]], 1)
                 for i in range(0, len(c), 3):                                    # tread bars every 15 cm
                     if MB[0] < c[i, 0] < MB[1] and MB[2] < c[i, 1] < MB[3]:
@@ -109,8 +121,8 @@ def scatter_rocks():
         x = r.uniform(x0, x1, len(D)); y = r.uniform(y0, y1, len(D)); pts.append(np.stack([x, y, D], 1))
     pts = np.vstack(pts)
     clear = np.ones(len(pts), bool)
-    for (px, py, rr) in [(HAB[0], HAB[1], 8.0), (RAS[0], RAS[1], 3.0)] + [(m[0], m[1], 1.5) for m in MASTS]: clear &= np.hypot(pts[:, 0] - px, pts[:, 1] - py) > rr
-    for path in (ROAD, SPUR, ROAD2):
+    for (px, py, rr) in [(HAB[0], HAB[1], 8.0), (RAS[0], RAS[1], 3.0), (24.0, 118.0, 2.0), (33.0, 134.0, 2.0), (27.0, 72.0, 1.5)] + [(m[0], m[1], 1.5) for m in MASTS] + [(w[0][0], w[0][1], 1.0) for w in WORKL]: clear &= np.hypot(pts[:, 0] - px, pts[:, 1] - py) > rr
+    for path in (ROAD, SPUR, ROAD2, ROAD3):
         d = np.min(np.hypot(pts[:, 0, None] - path[None, ::10, 0], pts[:, 1, None] - path[None, ::10, 1]), 1); clear &= (d > 3.0) | (pts[:, 2] < 0.06)
     pts = pts[clear]; log("rocks", len(pts), "over 0.3 m:", int((pts[:, 2] > 0.3).sum())); return pts
 def place_rocks(pts):
@@ -213,11 +225,31 @@ def emissive(name, color):
     L_(nt, e.outputs[0], o.inputs["Surface"]); return m, e
 def metal(name, col, rough):
     m = bpy.data.materials.new(name); m.use_nodes = True; bs = m.node_tree.nodes["Principled BSDF"]; bs.inputs["Base Color"].default_value = col; bs.inputs["Roughness"].default_value = rough; bs.inputs["Metallic"].default_value = 0.6; return m
-def mast(x, y, h, aim_pts, seed, spot=72.0):
-    """a lamp mast (modelled): a 3-leg lattice of tubes, a ballast foot, two LED flood heads with real light, a cable to the habitat"""
+def mast(x, y, h, aim_pts, seed, spot=72.0, tripod=False):
+    """a lamp mast (modelled): a 3-leg lattice of tubes, a ballast foot, LED flood heads with real light, a red beacon; tripod=True: a low work light on splayed legs"""
     r = np.random.default_rng(seed); g = ground_z(x, y); objs = []
     mm = metal("mastmetal", (0.55, 0.55, 0.53, 1), 0.45)
     bm = bmesh.new()
+    if tripod:
+        def tube(p, q, rad):
+            d = q - p; L = d.length; m = Matrix.Translation((p + q) / 2) @ d.to_track_quat("Z", "Y").to_matrix().to_4x4(); bmesh.ops.create_cone(bm, cap_ends=True, segments=10, radius1=rad, radius2=rad, depth=L, matrix=m)
+        top = Vector((x, y, g + h))
+        for a in (0.4, 2.5, 4.6):
+            fx, fy = x + 0.75 * math.cos(a), y + 0.75 * math.sin(a); tube(Vector((fx, fy, ground_z(fx, fy))), top - Vector((0, 0, 0.35)), 0.018)
+        tube(top - Vector((0, 0, 0.6)), top, 0.025)
+        me = bpy.data.meshes.new("tripod"); bm.to_mesh(me); bm.free(); me.materials.append(mm); o = bpy.data.objects.new("tripod", me); scene.collection.objects.link(o)
+        heads = []
+        for k, ap in enumerate(aim_pts):
+            hp = Vector((x, y, g + h + 0.12)); tgt = Vector((ap[0], ap[1], ground_z(*ap))); d = (tgt - hp).normalized()
+            hm = bpy.data.meshes.new("head"); bm2 = bmesh.new(); bmesh.ops.create_cube(bm2, size=1.0, matrix=Matrix.Translation(hp) @ d.to_track_quat("-Z", "Y").to_matrix().to_4x4() @ Matrix.Diagonal((0.32, 0.22, 0.08, 1))); bm2.to_mesh(hm); bm2.free()
+            hm.materials.append(metal("headmat", (0.12, 0.12, 0.12, 1), 0.5)); ho = bpy.data.objects.new("head", hm); scene.collection.objects.link(ho)
+            em, en = emissive("lampface", LAMP_COL + (1,)); fm = bpy.data.meshes.new("face"); bm2 = bmesh.new()
+            bmesh.ops.create_grid(bm2, x_segments=1, y_segments=1, size=0.5, matrix=Matrix.Translation(hp + d * 0.042) @ d.to_track_quat("-Z", "Y").to_matrix().to_4x4() @ Matrix.Diagonal((0.28, 0.18, 1, 1)) @ Matrix.Rotation(math.pi, 4, "X")); bm2.to_mesh(fm); bm2.free()
+            fm.materials.append(em); fo = bpy.data.objects.new("lampface", fm); scene.collection.objects.link(fo); fo.visible_shadow = False
+            ld = bpy.data.lights.new("work", "SPOT"); ld.spot_size = math.radians(spot); ld.spot_blend = 0.4; ld.shadow_soft_size = 0.1; ld.color = LAMP_COL; ld.energy = 0.0
+            lo = bpy.data.objects.new("work", ld); scene.collection.objects.link(lo); lo.location = hp + d * 0.06; lo.rotation_mode = "QUATERNION"; lo.rotation_quaternion = d.to_track_quat("-Z", "Y")
+            heads.append((ld, en))
+        return heads, (None, None)
     legs = [Vector((x + 0.28 * math.cos(a), y + 0.28 * math.sin(a), g)) for a in (0.3, 2.4, 4.5)]
     tops = [Vector((x + 0.12 * math.cos(a), y + 0.12 * math.sin(a), g + h)) for a in (0.3, 2.4, 4.5)]
     def tube(p, q, rad):
@@ -236,10 +268,10 @@ def mast(x, y, h, aim_pts, seed, spot=72.0):
         hp = Vector((x + 0.25 * (k - 0.5), y, g + h + 0.15)); tgt = Vector((ap[0], ap[1], ground_z(*ap))); d = (tgt - hp).normalized()
         hm = bpy.data.meshes.new("head"); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation(hp) @ d.to_track_quat("-Z", "Y").to_matrix().to_4x4() @ Matrix.Diagonal((0.42, 0.28, 0.10, 1))); bm.to_mesh(hm); bm.free()
         hm.materials.append(metal("headmat", (0.12, 0.12, 0.12, 1), 0.5)); ho = bpy.data.objects.new("head", hm); scene.collection.objects.link(ho); objs.append(ho)
-        em, en = emissive("lampface", (1.0, 0.93, 0.82, 1)); fm = bpy.data.meshes.new("face"); bm = bmesh.new()
+        em, en = emissive("lampface", LAMP_COL + (1,)); fm = bpy.data.meshes.new("face"); bm = bmesh.new()
         bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.5, matrix=Matrix.Translation(hp + d * 0.052) @ d.to_track_quat("-Z", "Y").to_matrix().to_4x4() @ Matrix.Diagonal((0.36, 0.22, 1, 1)) @ Matrix.Rotation(math.pi, 4, "X")); bm.to_mesh(fm); bm.free()
         fm.materials.append(em); fo = bpy.data.objects.new("lampface", fm); scene.collection.objects.link(fo); fo.visible_shadow = False
-        ld = bpy.data.lights.new("flood", "SPOT"); ld.spot_size = math.radians(spot); ld.spot_blend = 0.35; ld.shadow_soft_size = 0.15; ld.color = (1.0, 0.93, 0.82); ld.energy = 0.0
+        ld = bpy.data.lights.new("flood", "SPOT"); ld.spot_size = math.radians(spot); ld.spot_blend = 0.35; ld.shadow_soft_size = 0.15; ld.color = LAMP_COL; ld.energy = 0.0
         lo = bpy.data.objects.new("flood", ld); scene.collection.objects.link(lo); lo.location = hp + d * 0.08; lo.rotation_mode = "QUATERNION"; lo.rotation_quaternion = d.to_track_quat("-Z", "Y")
         heads.append((ld, en))
     # a red beacon on top
@@ -263,6 +295,7 @@ def build_base():
     exec(open(f"{HERE}/film_hw.py").read(), globals())
     HABO = load("hdu1", 0.0254); wear(HABO, "paint", 2.4, 0.0, fade=0.75, panels=(0.5, 0.5), quilt=True); sit(HABO, HAB[0], HAB[1], HAB[2], -0.15)
     dress_habitat(HABO, HAB[0], HAB[1], HAB[2])
+    exec(open(f"{HERE}/film_site.py").read(), globals()); build_site()
     try:
         RASO = load("rassor"); wear(RASO, "paint", 0.6, 0.0); sit(RASO, RAS[0], RAS[1], RAS[2], -0.03)
     except Exception as e: log("no rassor", e)
@@ -287,7 +320,11 @@ def build_base():
             bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.verts[i] for i in idx], context="VERTS"); bm.to_mesh(me); bm.free()
             n = len(me.vertices); co = np.empty(n * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
             ed = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get("vertices", ed); ed = ed.reshape(-1, 2); nc, lab = connected_components(coo_matrix((np.ones(len(ed)), (ed[:, 0], ed[:, 1])), shape=(n, n)), directed=False)
-    log("rover wheels split off", len(WHEEL_OBS)); dress_rover(SEV)
+    global WHEEL_R, WHEEL_W, WHEEL_X, WHEEL_Z0
+    wv = [np.array([v.co[:] for v in wo.data.vertices]) for wo in WHEEL_OBS]; WHEEL_X = [float(np.median(a[:, 0])) for a in wv]
+    WHEEL_R = float(np.median([np.percentile(np.hypot(a[:, 1], a[:, 2]), 99.5) for a in wv])); WHEEL_W = float(np.median([np.percentile(a[:, 0], 99.5) - np.percentile(a[:, 0], 0.5) for a in wv]))
+    WHEEL_Z0 = [wo.location.z for wo in WHEEL_OBS]
+    log("rover wheels split off", len(WHEEL_OBS), "radius %.3f m, width %.3f m, x" % (WHEEL_R, WHEEL_W), [round(x, 2) for x in WHEEL_X]); dress_rover(SEV); rover_chassis(SEV); tyres()
     # amber beacon on the rover's roof
     global RB_LIGHT, RB_EM
     bmm, RB_EM = emissive("roverbeacon", (1.0, 0.45, 0.05, 1)); bmh = bpy.data.meshes.new("rbcn"); bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=0.06, matrix=Matrix.Translation((0.9, 1.6, 1.80))); bm.to_mesh(bmh); bm.free(); bmh.materials.append(bmm)
@@ -302,11 +339,15 @@ def build_base():
         em, en = emissive("headlamp", (0.95, 0.97, 1.0, 1)); bmh = bpy.data.meshes.new("hlface"); bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=1, y_segments=1, size=0.08, matrix=Matrix.Translation((sx, -2.47, -0.9)) @ Matrix.Rotation(math.pi / 2, 4, "X")); bm.to_mesh(bmh); bm.free(); bmh.materials.append(em)
         hfo = bpy.data.objects.new("hlface", bmh); scene.collection.objects.link(hfo); hfo.parent = SEV; hfo.visible_shadow = False; HEADL_EM.append(en)
     # lamp masts and cables
-    global MASTL
-    MASTL = []
+    global MASTL, MAST_W, MAST_EM
+    MASTL = []; MAST_W = []; MAST_EM = []
     aims = [[(1.0, 14.0), (9.0, 30.0)], [(7, 53), (13, 56)], [(22, 57), (17, 60)], [(5, 74), (12, 69)]]
     for k, (mx, my) in enumerate(MASTS):
         heads, bcn = mast(mx, my, 5.0 if k == 0 else 6.0, aims[k], 30 + k, 58.0 if k == 0 else 72.0); MASTL.append((heads, bcn, mx, my)); cable((mx, my), (HAB[0] - 2.0 + k, HAB[1] - 3.0), 50 + k)
+        MAST_W.append(E("LAMPW", 4000.0)); MAST_EM.append(20000.0)
+    for k, ((wx, wy), ap) in enumerate(WORKL):                                  # work lights switch on with the near mast
+        heads, bcn = mast(wx, wy, 1.8, ap, 40 + k, 50.0, tripod=True); MASTL.append((heads, bcn, wx, wy)); cable((wx, wy), MASTS[0], 56 + k)
+        MAST_W.append(E("WORKW", 2500.0)); MAST_EM.append(20000.0)
     cable((RAS[0], RAS[1]), (HAB[0] + 2.5, HAB[1] - 2.0), 61, 0.015, (0.55, 0.25, 0.05, 1))
     build_dust()
 
@@ -315,52 +356,79 @@ def build_dust():
     """a fan of fine soil from each wheel with a few clods: grains leave the rim behind the contact point at the rim's speed, spread sideways in a fan,
     and fly lunar ballistic arcs (1.62 m/s2, no air). Fine grains (0.3 to 1 mm) are below a pixel, so together they read as a thin curtain"""
     global DUST
-    nf, nc_ = int(E("DUST", 160000)), int(E("CLODS", 1500)); n = nf + nc_; r = np.random.default_rng(8); te = r.uniform(-1.6, DUR + 0.1, n); pod = r.integers(0, 6, n)
+    nf, nc_ = int(E("DUST", 1000000)), int(E("CLODS", 2500)); n = nf + nc_; r = np.random.default_rng(8)          # each fine grain here stands for many real ones (sub-0.1 mm): the fan's density is modelled
+    tg = np.linspace(-2.6, ROVER_STOP, 4000); w = np.array([rover_v(x) for x in tg]); cdf = np.cumsum(w); cdf /= cdf[-1]
+    te = np.interp(r.random(n), cdf, tg); pod = r.integers(0, 6, n)                 # soil thrown in proportion to the ground covered: none once the rover has stopped
     th = np.radians(np.where(np.arange(n) < nf, 8 + 70 * r.random(n) ** 1.3, 15 + 50 * r.random(n))); k = r.uniform(0.55, 1.0, n); lat = r.uniform(-0.15, 0.15, n)
     phi = np.radians(r.uniform(-28, 28, n))                                    # the fan's spread to the sides
-    rad = np.where(np.arange(n) < nf, r.uniform(0.0003, 0.0010, n), r.uniform(0.003, 0.009, n)).astype(np.float32); g, Rw, v = 1.62, 0.38, ROVER_V
-    s = ROVER_S0 + v * te; pc_, f_ = zip(*[at(ROAD, si) for si in s]); pc_ = np.array(pc_); f_ = np.array(f_); nr = np.stack([-f_[:, 1], f_[:, 0]], 1)
+    rad = np.where(np.arange(n) < nf, r.uniform(0.0008, 0.0022, n), r.uniform(0.003, 0.009, n)).astype(np.float32); g, Rw = 1.62, WHEEL_R
+    v = np.array([rover_v(x) for x in te]); s = np.array([rover_s(x) for x in te]); pc_, f_ = zip(*[at(ROAD, si) for si in s]); pc_ = np.array(pc_); f_ = np.array(f_); nr = np.stack([-f_[:, 1], f_[:, 0]], 1)
     axle = np.array([-1.70, 0.0, 1.70])[pod // 2] * -1; side = np.where(pod % 2 == 0, -1.0, 1.0) * GAUGE + lat
     x0 = pc_ + f_ * (axle - Rw * np.sin(th))[:, None] + nr * side[:, None]; gz = np.array([ground_z(x, y) for x, y in x0]); z0 = gz + Rw * (1 - np.cos(th))
-    vx = v * k * (1 - np.cos(th)); vz = v * k * np.sin(th); vlat = np.hypot(vx, vz) * np.tan(phi) * 0.6
+    vx = v * k * (1 - np.cos(th)); vz = v * k * np.sin(th); vlat = np.hypot(vx, vz) * np.tan(phi) * 0.6          # a rim point at angle th behind the contact moves at v(1 - cos th, sin th): no faster
     V = f_ * vx[:, None] + nr * vlat[:, None]; vel = np.stack([V[:, 0], V[:, 1], vz], 1)
+    rim = v * np.sqrt(2 - 2 * np.cos(th)); vel *= np.minimum(1.0, k * rim / np.maximum(np.linalg.norm(vel, axis=1), 1e-9))[:, None]          # the sideways spread takes from, never adds to, the rim's speed
+    vz = vel[:, 2]
+    tl = (vz + np.sqrt(vz * vz + 2 * g * (z0 - gz))) / g                          # flight time to the ground it left from; then it lies where it landed
     me = bpy.data.meshes.new("dust"); me.vertices.add(n); me.vertices.foreach_set("co", np.stack([x0[:, 0], x0[:, 1], z0], 1).astype(np.float32).reshape(-1))
-    for nm, typ, val in (("vel", "FLOAT_VECTOR", vel), ("te", "FLOAT", te), ("rad", "FLOAT", rad), ("gz", "FLOAT", gz)):
+    global DUST_DATA; DUST_DATA = dict(x0=np.stack([x0[:, 0], x0[:, 1], z0], 1), vel=vel, te=te, tl=tl, th=th, k=k, v=v, gz=gz, nf=nf)
+    for nm, typ, val in (("vel", "FLOAT_VECTOR", vel), ("te", "FLOAT", te), ("rad", "FLOAT", rad), ("gz", "FLOAT", gz), ("tl", "FLOAT", tl)):
         a = me.attributes.new(nm, typ, "POINT"); a.data.foreach_set("vector" if typ == "FLOAT_VECTOR" else "value", val.astype(np.float32).reshape(-1))
     m = bpy.data.materials.new("dust"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); o = N_(nt, "ShaderNodeOutputMaterial"); d = N_(nt, "ShaderNodeBsdfDiffuse", i_Roughness=1.0); d.inputs["Color"].default_value = (0.24, 0.225, 0.205, 1); L_(nt, d.outputs[0], o.inputs["Surface"])
     ng = bpy.data.node_groups.new("dust", "GeometryNodeTree"); ng.interface.new_socket(name="Geometry", in_out="INPUT", socket_type="NodeSocketGeometry"); ng.interface.new_socket(name="Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
-    G = ng.nodes.new; Lk = ng.links.new; gi = G("NodeGroupInput"); go = G("NodeGroupOutput"); st = G("GeometryNodeInputSceneTime")
+    ts_ = ng.interface.new_socket(name="Sim time", in_out="INPUT", socket_type="NodeSocketFloat")
+    G = ng.nodes.new; Lk = ng.links.new; gi = G("NodeGroupInput"); go = G("NodeGroupOutput")
     def attr(name, typ): a = G("GeometryNodeInputNamedAttribute"); a.data_type = typ; a.inputs["Name"].default_value = name; return a.outputs["Attribute"]
     def fm(op, a, b): n_ = G("ShaderNodeMath"); n_.operation = op; [Lk(x, n_.inputs[i]) if not isinstance(x, (int, float)) else n_.inputs.__getitem__(i).__setattr__("default_value", x) for i, x in enumerate((a, b))]; return n_.outputs[0]
-    tau = fm("SUBTRACT", st.outputs["Seconds"], attr("te", "FLOAT"))
+    tau0 = fm("SUBTRACT", gi.outputs["Sim time"], attr("te", "FLOAT")); tau = fm("MINIMUM", tau0, attr("tl", "FLOAT"))     # the sim clock, not the frame number
     vs = G("ShaderNodeVectorMath"); vs.operation = "SCALE"; Lk(attr("vel", "FLOAT_VECTOR"), vs.inputs[0]); Lk(tau, vs.inputs["Scale"])
     gz_ = G("ShaderNodeCombineXYZ"); Lk(fm("MULTIPLY", fm("MULTIPLY", tau, tau), -0.5 * g), gz_.inputs[2])
     ad = G("ShaderNodeVectorMath"); ad.operation = "ADD"; Lk(vs.outputs[0], ad.inputs[0]); Lk(gz_.outputs[0], ad.inputs[1])
     sp = G("GeometryNodeSetPosition"); Lk(gi.outputs[0], sp.inputs["Geometry"]); Lk(ad.outputs[0], sp.inputs["Offset"])
     pos = G("GeometryNodeInputPosition"); sz = G("ShaderNodeSeparateXYZ"); Lk(pos.outputs[0], sz.inputs[0])
     m2p = G("GeometryNodeMeshToPoints"); Lk(sp.outputs[0], m2p.inputs["Mesh"])
-    alive = fm("MULTIPLY", fm("GREATER_THAN", tau, 0.0), fm("GREATER_THAN", fm("SUBTRACT", sz.outputs[2], attr("gz", "FLOAT")), 0.0))
+    alive = fm("GREATER_THAN", tau0, 0.0)                                        # thrown, then in flight or lying where it fell
     Lk(fm("MULTIPLY", attr("rad", "FLOAT"), fm("MAXIMUM", alive, 0.0)), m2p.inputs["Radius"])
     smat = G("GeometryNodeSetMaterial"); smat.inputs["Material"].default_value = m; Lk(m2p.outputs[0], smat.inputs["Geometry"]); Lk(smat.outputs[0], go.inputs[0])
     DUST = bpy.data.objects.new("dust", me); scene.collection.objects.link(DUST); DUST.modifiers.new("gn", "NODES").node_group = ng; log("dust grains", n)
+    global DUST_SOCK; DUST_SOCK = ts_.identifier
+def dust_t(t):
+    """sets the sim time the thrown soil is drawn at (the geometry-nodes modifier's input)"""
+    getattr(DUST.modifiers["gn"].properties.inputs, DUST_SOCK).value = t
 
-def lamp_state(i, st):
-    """the lamps switch on one after another once the base is in shadow (frames from LAMP_ON); before that they are off"""
-    on = [E("LAMP_ON0", 32), E("LAMP_ON", 70), E("LAMP_ON", 70) + 4, E("LAMP_ON", 70) + 8]
-    return [min(1.0, max(0.0, (i - on[k]) / 2.0)) for k in range(len(MASTL))]
-def animate(i, u, hrs, st):
-    T = i / FPS if E("ROVERT", -1) < 0 else E("ROVERT", 0.0); v = ROVER_V                     # ROVERT: a still shows the rover where the clip has it at that time
-    on = lamp_state(int(E("LAMPF", i)), st) if E("LAMPS", -1) < 0 else [E("LAMPS", 1)] * len(MASTL)          # LAMPF: a still takes the lamps as the clip has them at that frame
+LAMP_H = [E("LAMP_H0", 10.0), E("LAMP_H", 62.0), E("LAMP_H", 62.0) + 0.05, E("LAMP_H", 62.0) + 0.1]          # sim hours, from lamp-off check renders: the near ground goes dark from 8 to 14 h, the base from about 60 to 76 h
+def flash(t, period, on, phase):
+    """share of the 1/48 s exposure (centred on sim time t) during which a beacon flashing for `on` s every `period` s is lit"""
+    a = t - 1 / 96 - phase; x = a % period; e = 1 / 48
+    return (max(0.0, min(on - x, e)) + max(0.0, min(e - (period - x), on))) / e
+SINK = 0.02                                                                    # wheel sinkage (m)
+WHEEL_SPIN = E("WSPIN", 1.0)                                                   # sign of the wheels' turn about the body x axis for forward travel (rounds 1-2 had it reversed; checked by the contact point's speed)
+def rover_pose(t):
+    p, f = at(ROAD, rover_s(t)); return plane_rot(p[0], p[1], f, 1.7, 1.7) @ Matrix.Translation(Vector((0, -0.87, 2.24 - SINK)))
+def suspension(M):
+    """each wheel pod follows the ground under it (travel limited to 0.15 m): the body sits on the plane fitted under it, each wheel drops or rises to touch"""
+    out = []; up = M.to_3x3() @ Vector((0, 0, 1))
+    for wo, z0 in zip(WHEEL_OBS, WHEEL_Z0):
+        c = M @ Vector((WHEEL_X[WHEEL_OBS.index(wo)], wo.location.y, z0)); want = ground_z(c.x, c.y) + WHEEL_R - SINK; dz = max(-0.15, min(0.15, (want - c.z) / max(up.z, 0.5))); out.append(z0 + dz)
+    return out
+def animate(i, t, u, st):
+    hrs = t / 3600
+    on = [1.0 if hrs >= h else 0.0 for h in LAMP_H] + [1.0 if hrs >= LAMP_H[0] else 0.0] * (len(MASTL) - len(LAMP_H)) if E("LAMPS", -1) < 0 else [E("LAMPS", 1)] * len(MASTL)
     for k, (heads, (bl, ben), mx, my) in enumerate(MASTL):
-        for (ld, en) in heads: ld.energy = E("LAMPW", 4000.0) * on[k]; en.inputs["Strength"].default_value = 20000.0 * on[k]
-        flash = 1.0 if ((T + 0.37 * k) % 1.5) < 0.12 else 0.0; bl.energy = 6.0 * flash; ben.inputs["Strength"].default_value = 3000.0 * flash
-    rf = 1.0 if (T % 0.8) < 0.09 else 0.0; RB_LIGHT.energy = 8.0 * rf; RB_EM.inputs["Strength"].default_value = 4000.0 * rf
+        for (ld, en) in heads: ld.energy = MAST_W[k] * on[k]; en.inputs["Strength"].default_value = MAST_EM[k] * on[k]
+        fl = flash(t, 1.5, 0.12, 0.37 * k) if bl is not None else 0.0
+        if bl is not None: bl.energy = 6.0 * fl; ben.inputs["Strength"].default_value = 3000.0 * fl
+    rf = flash(t, 0.8, 0.09, 0.0); RB_LIGHT.energy = 8.0 * rf; RB_EM.inputs["Strength"].default_value = 4000.0 * rf
     for hl in HEADL: hl.energy = E("HEADW", 600.0)
     for en in HEADL_EM: en.inputs["Strength"].default_value = 3000.0
-    for j in ((i - 1, i + 1, i) if BLUR else (i,)):
-        Tj = (j / FPS) if E("ROVERT", -1) < 0 else E("ROVERT", 0.0); p, f = at(ROAD, ROVER_S0 + v * Tj); M = plane_rot(p[0], p[1], f, 1.7, 1.7) @ Matrix.Translation(Vector((0, -0.87, 2.24 - 0.02)))
-        SEV.matrix_world = M; phi = v * Tj / 0.38
-        for wo in WHEEL_OBS: wo.rotation_euler = (-phi, 0, 0)
+    st.update(rover_s=round(rover_s(t), 4), rover_v=round(rover_v(t), 4), lamps=on); aim_vsats(st["sun_az"])
+    for j, tj in (((i - 1, t - 1 / FPS), (i + 1, t + 1 / FPS), (i, t)) if BLUR else ((i, t),)):
+        M = rover_pose(tj); SEV.matrix_world = M; phi = (rover_s(tj) - ROVER_S0) / WHEEL_R          # rolling: the rim's speed equals the ground speed
+        for wo, z in zip(WHEEL_OBS, suspension(M)): wo.rotation_euler = (WHEEL_SPIN * phi, 0, 0); wo.location.z = z
+        dust_t(tj)
         if BLUR:
             SEV.keyframe_insert("location", frame=j); SEV.rotation_mode = "QUATERNION"; SEV.keyframe_insert("rotation_quaternion", frame=j)
-            for wo in WHEEL_OBS: wo.keyframe_insert("rotation_euler", frame=j)
+            for wo in WHEEL_OBS: wo.keyframe_insert("rotation_euler", frame=j); wo.keyframe_insert("location", frame=j)
+            DUST.keyframe_insert(getattr(DUST.modifiers["gn"].properties.inputs, DUST_SOCK).path_from_id("value"), frame=j)
+    if BLUR:
+        for ob in [SEV, DUST] + WHEEL_OBS: linear_keys(ob)

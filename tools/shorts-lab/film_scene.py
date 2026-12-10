@@ -1,11 +1,13 @@
 # Moon base video 1, film-standard test shot: a base on the Connecting Ridge near the lunar south pole at sunset, 19-22 February 2026,
-# with the full Earth rising over the far mountains. A time-lapse for the Sun and Earth only; everything else moves at real speed.
+# with the full Earth over the far mountains. Round 3: one clock for everything. Each frame has a sim time; the clip runs in real time, ramps
+# into a time-lapse as a filmed one would (the camera rig brakes, then the interval between frames grows), and ramps back to real time at night.
+# The Sun, the Earth, shadows, the rover, its wheels, the thrown soil, beacons and lamps all take their state from that sim time.
 # Measured: terrain (LOLA 5 m, 40 m, 80 m south polar grids), the Sun's and Earth's directions and sizes (JPL DE421 + lunar orientation),
 #           Earth's clouds for the day (NASA GIBS), hardware shapes (NASA 3D Resources).
 # Modelled: everything on the ground under 5 m (craters, rocks, pebbles, tracks, bootprints, fillets), the base layout, weathering,
 #           lamps and masts, cables, the regolith's reflectance law, the camera, its exposure and its noise.
 # usage: python film_scene.py DATA OUT [first last count]
-#   env: TH (hours after the clip's start, for a still; otherwise frames span HOURS), SPP, SCALE, PIX (dicing in pixels), STAGE, LAMPS (0/1 force), CAMT (camera time 0..1 for a still)
+#   env: STILLF (render clip frame k alone, as a still), TH (hours after the clip's start, for a check view), SPP, SCALE, STAGE, LAMPS (0/1 force), CAMT (camera 0..1)
 import os, sys, math, time, numpy as np, bpy, bmesh
 from mathutils import Vector, Matrix, Euler
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -16,6 +18,7 @@ def log(*a): print(f"[{time.time()-t0:6.1f}s]", *a, flush=True)
 CX, CY = E("SITEX", -11.76), E("SITEY", -12.66)            # map km: the camera's spot on the Connecting Ridge, toward its north edge
 UTC0 = (2026, 2, 19, 18.0); HOURS = E("HOURS", 84.0); FPS = 24; STAGE = int(E("STAGE", 9)); RNG = np.random.default_rng(20260216)
 a_, b_, NF = (int(ARGS[0]), int(ARGS[1]), int(ARGS[2])) if ARGS else (0, 0, 1)
+if E("STILLF", -1) >= 0: a_ = b_ = int(E("STILLF", 0)); NF = 120                     # a still is one frame of the clip, at that frame's sim time, without motion blur
 DUR = NF / FPS if NF > 1 else 5.0
 bpy.ops.wm.read_factory_settings(use_empty=True); scene = bpy.context.scene
 def dem(window, full, n, step): p = f"{DATA}/{window}"; return LS.Dem(p if os.path.exists(p) else f"{DATA}/{full}", n, step)
@@ -29,10 +32,7 @@ from skyfield.framelib import itrs
 load = Loader(f"{DATA}/spice"); eph = load("de421.bsp"); ts = load.timescale(builtin=True); pc = PlanetaryConstants()
 pc.read_text(load("moon_080317.tf")); pc.read_text(load("pck00008.tpc")); pc.read_binary(load("moon_pa_de421_1900-2050.bpc")); fr = pc.build_frame_named("MOON_ME_DE421")
 obs = eph["moon"] + pc.build_latlon_degrees(fr, site.lat, site.lon); AM = np.array([[0, 1.0, 0], [1.0, 0, 0], [0, 0, -1.0]])
-# the time-lapse is ramped like a filmed one: slower while the shadows sweep over the near ground (hours 6-16) and while the base goes dark (58-66), faster in between
 from scipy.interpolate import PchipInterpolator
-RAMP = PchipInterpolator([0.0, 0.40, 0.58, 0.86, 1.0], [0.0, 16.0, 50.0, 66.0, HOURS]) if HOURS == 84.0 else (lambda u: HOURS * u)
-def hours_at(i): return E("TH", -1) if E("TH", -1) >= 0 else float(RAMP(i / max(NF - 1, 1)))
 def sky_at(hrs):
     t = ts.utc(UTC0[0], UTC0[1], UTC0[2], UTC0[3] + hrs); out = {"t": t}
     for b in ("sun", "earth"):
@@ -203,7 +203,7 @@ P = site.local(CX + X / 1000, CY + Y / 1000, Hm + h0); grid_mesh("mid", P, [REGC
 def ground_z(x, y):
     """height of the near ground (local metres) at x, y"""
     x0, y0, res, H = NEARH; fi, fj = (x - x0) / res, (y - y0) / res
-    return float(ndimage.map_coordinates(H, [[fj], [fi]], order=1)[0]) if (0 <= fi < H.shape[1] - 1 and 0 <= fj < H.shape[0] - 1) else float(lola(CX + x / 1000, CY + y / 1000)[0] - h0)
+    return float(ndimage.map_coordinates(H, [[fj], [fi]], order=1)[0]) if (0 <= fi < H.shape[1] - 1 and 0 <= fj < H.shape[0] - 1) else float(np.ravel(lola(np.atleast_1d(CX + x / 1000), np.atleast_1d(CY + y / 1000)))[0] - h0)
 # far: a fan toward the Earth side, fine enough for the skyline (40 m grid to 30 km, 80 m beyond), and coarse terrain all round for shadows and bounce light
 def fan(name, az0, az1, r0, r1, nr, naz, dem_, sig):
     hh, xs, ys = dem_.cut(*BOX[name]); hh = ndimage.gaussian_filter(hh, sig) if sig else hh
@@ -276,6 +276,30 @@ def cam_pose(u):
     return Vector((p.x, p.y, z)), d.to_track_quat("-Z", "Y")
 def set_cam(u):
     CAM.rotation_mode = "QUATERNION"; CAM.location, CAM.rotation_quaternion = cam_pose(u); cd.dof.focus_distance = FOCUS
+# ---------------------------------------------------------------- one clock: frame -> sim time (s after 2026-02-19 18:00 UTC)
+# Frames 0..TM_F0 run in real time. Then the camera rig brakes at RIG_A (m/s2) on its track while the interval between frames grows to keep its
+# on-screen step; once the rig is down to RIG_V1 the interval ramps on (log steps) to 1 h per frame while the shadow crosses the near ground (8-14 h),
+# then to a longer interval for the wait until the base goes dark and night falls; the reverse at the end, back to real time from frame TM_F3,
+# which comes HOURS after the start. A time-lapse rig moves the camera between exposures, so during the time-lapse the camera shows no blur.
+TM_F0, TM_F3, RIG_A, RIG_V1, TM_P1, TM_P1N = E("TM_F0", 40), E("TM_F3", 107), E("RIG_A", 1.5), 0.02, E("TM_P1", 3600.0), E("TM_P1N", 19.0)
+def build_time_map():
+    global TM_f, TM_t
+    df = 0.01; f = np.arange(0, 119 + df / 2, df); P = np.array([list(cam_pose(x / 119)[0]) for x in f])
+    S = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); dS = np.gradient(S, df)          # the rig's track length (m) and step per frame
+    RT = math.log10(1 / FPS); lr = np.full(len(f), RT); k0 = int(round(TM_F0 / df)); k3 = int(round(TM_F3 / df))
+    v = np.sqrt(np.maximum((dS[k0] * FPS) ** 2 - 2 * RIG_A * (S - S[k0]), 0)); kd = k0 + int(np.argmax(v[k0:] < RIG_V1)); lr[k0:kd] = np.log10(dS[k0:kd] / v[k0:kd])
+    va = np.sqrt(np.maximum((dS[k3] * FPS) ** 2 - 2 * RIG_A * (S[k3] - S), 0)); ka = k3 - int(np.argmax(va[k3::-1] < RIG_V1)) + 1; lr[ka:k3] = np.log10(dS[ka:k3] / va[ka:k3])
+    fd, fa, ld, la, p1 = f[kd], f[ka], lr[kd - 1], lr[ka], math.log10(TM_P1)
+    def fill(L):
+        kn = [fd, fd + 2.5, fd + 6, fd + TM_P1N, fd + TM_P1N + 4, fa - 6, fa - 2.5, fa]; kv = [ld, ld + 1.6, p1, p1 + 0.08, L, L, la + 1.6, la]
+        q = lr.copy(); m = (f >= fd) & (f < fa); q[m] = PchipInterpolator(kn, kv)(f[m]); r = 10 ** q
+        return np.concatenate([[0], np.cumsum(0.5 * (r[1:] + r[:-1]) * df)])
+    from scipy.optimize import brentq
+    L = brentq(lambda L: fill(L)[k3] - HOURS * 3600, p1, 6.0); TM_f, TM_t = f, fill(L)
+    log("time map: real time to frame %.0f, rig braked by frame %.2f, longest interval %.2f h, back to real time from frame %.2f (hour %.2f)" % (TM_F0, fd, 10 ** L / 3600, TM_F3, TM_t[k3] / 3600))
+def sim_t(fr): return float(np.interp(fr, TM_f, TM_t)) if fr >= 0 else fr / FPS
+def frame_at(t): return float(np.interp(t, TM_t, TM_f)) if t >= 0 else t * FPS
+def rate_at(fr): a, b = max(fr - 0.01, 0.0), min(fr + 0.01, 119.0); return (sim_t(b) - sim_t(a)) / (b - a)
 if E("TOPV", 0):                                     # a check view straight down on the base, to measure shadow directions against the Sun's azimuth
     def set_cam(u):
         cd.type = "ORTHO"; cd.ortho_scale = E("TOPW", 70.0); cd.dof.use_dof = False; CAM.location = Vector((E("TOPX", 0.0), E("TOPY", 60.0), 400.0)); CAM.rotation_mode = "QUATERNION"; CAM.rotation_quaternion = (1, 0, 0, 0)
@@ -287,25 +311,46 @@ cy.max_bounces = 6; cy.diffuse_bounces = int(E("DIFB", 3)); cy.glossy_bounces = 
 cy.light_sampling_threshold = 0.0; cy.sample_clamp_indirect = E("CLAMPI", 10.0); scene.render.use_persistent_data = True
 sc = E("SCALE", 1.0); scene.render.resolution_x, scene.render.resolution_y = int(1080 * sc), int(1920 * sc); scene.render.resolution_percentage = 100
 if E("TOPV", 0): scene.render.resolution_x = scene.render.resolution_y = 1200
+if os.environ.get("BORDER"):                                                  # render only a region (fractions x0,x1,y0,y1 from the bottom left), for 1:1 checks
+    bx0, bx1, by0, by1 = (float(v) for v in os.environ["BORDER"].split(",")); scene.render.use_border = True; scene.render.use_crop_to_border = True
+    scene.render.border_min_x, scene.render.border_max_x, scene.render.border_min_y, scene.render.border_max_y = bx0, bx1, by0, by1
 scene.view_settings.view_transform = "Standard"; scene.render.film_transparent = False
 scene.render.image_settings.file_format = "OPEN_EXR"; scene.render.image_settings.color_depth = "16" if E("EXRH", 0) else "32"; scene.render.image_settings.exr_codec = "ZIP"
 scene.render.fps = FPS
 BLUR = E("BLUR", 1) > 0 and NF > 1
 if BLUR: scene.render.use_motion_blur = True; scene.render.motion_blur_shutter = 0.5       # a 180-degree shutter
 log("scene built")
-def key_cam(i):
-    for j in (i - 1, i, i + 1):
-        set_cam(j / max(NF - 1, 1)); CAM.keyframe_insert("location", frame=j); CAM.keyframe_insert("rotation_quaternion", frame=j)
+if E("CHECK", 0) or E("TESTPOLE", 0): exec(open(f"{HERE}/film_physics.py").read(), globals())
+if E("TESTPOLE", 0): place_test_pole()
+def linear_keys(ob):
+    ad = ob.animation_data if hasattr(ob, "animation_data") else None
+    if ad and ad.action:
+        for fc in getattr(ad.action, "fcurves", []):
+            for kp in fc.keyframe_points: kp.interpolation = "LINEAR"
+        for ly in getattr(ad.action, "layers", []):
+            for sp in ly.strips:
+                for cb in sp.channelbags:
+                    for fc in cb.fcurves:
+                        for kp in fc.keyframe_points: kp.interpolation = "LINEAR"
+def key_cam(i, t):
+    """the shutter is open for 1/48 s of sim time (180 degrees at 24 fps): keys one frame either side hold the pose 1/24 s of sim time away"""
+    for j, tj in ((i - 1, t - 1 / FPS), (i + 1, t + 1 / FPS), (i, t)):
+        set_cam(frame_at(tj) / 119); CAM.keyframe_insert("location", frame=j); CAM.keyframe_insert("rotation_quaternion", frame=j)
+    linear_keys(CAM)
+build_time_map()
 import json
 for i in range(a_, b_ + 1):
-    u = E("CAMT", -1) if E("CAMT", -1) >= 0 else i / max(NF - 1, 1); hrs = hours_at(i)
-    st = set_sky(hrs)
-    if BLUR: CAM.animation_data_clear(); key_cam(i)
+    u = E("CAMT", -1) if E("CAMT", -1) >= 0 else i / max(NF - 1, 1); t = E("TH", -1) * 3600 if E("TH", -1) >= 0 else sim_t(i); hrs = t / 3600
+    if os.environ.get("THS"): t = float(os.environ["THS"].split(",")[i - a_]) * 3600; hrs = t / 3600          # check views: one frame per listed hour
+    st = set_sky(hrs); st.update(sim_t=round(t, 4), rate=round(rate_at(i), 5))
+    if BLUR: CAM.animation_data_clear(); key_cam(i, t)
     set_cam(u)
-    if "animate" in globals(): animate(i, u, hrs, st)
+    if "animate" in globals(): animate(i, t, u, st)
     if BLUR: scene.frame_set(i)
     from bpy_extras.object_utils import world_to_camera_view
     bpy.context.view_layer.update(); ve = world_to_camera_view(scene, CAM, EARTH.matrix_world.translation); st["earth_screen"] = [round(ve.x, 3), round(1 - ve.y, 3), round(ve.z / 1000, 1)]
-    if E("NORENDER", 0): log("earth", st); continue
+    if E("CHECK", 0): physics_frame(i, t, st)
+    if E("NORENDER", 0): log("frame", i, st); continue
     scene.render.filepath = f"{OUT}/f_{i:04d}.exr"; bpy.ops.render.render(write_still=True)
     fw = CAM.matrix_world.to_3x3() @ Vector((0, 0, -1)); st.update(frame=i, cam=list(CAM.location), cam_yaw=math.degrees(math.atan2(fw.x, fw.y))); json.dump(st, open(f"{OUT}/f_{i:04d}.json", "w")); log("frame", i, st)
+if E("CHECK", 0): physics_report()
