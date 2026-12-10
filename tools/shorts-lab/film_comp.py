@@ -53,6 +53,7 @@ for i in range(A, B + 1):
     # lens: veiling glare and halation from what is far brighter than the picture's white (lamps, the Earth, the Sun's glints), colour kept
     hot = np.clip(x - 8.0, 0, 800.0)                                            # what lies beyond the curve's white (about 5.5 stops over mid-grey)
     x = x + E("GLARE", 1.0) * (0.0004 * blur(hot, 110 * k) + 0.0015 * blur(hot, 24 * k) + 0.008 * blur(hot, 5 * k) + 0.0006 * blur(np.clip(x, 0, 16.0), 60 * k))
+    x = x + E("VEIL", 0.006) * blur(np.clip(x, 0, 16.0), 160 * k)          # veiling glare: a lens scatters a little of the light it gets over the whole picture, so shadows next to lit ground are not pure black
     if E("SOFT", 0.45) > 0: x = blur(x, E("SOFT", 0.45) * k)                    # the lens and the sensor's filter are not perfectly sharp
     # lateral colour: red a touch larger, blue a touch smaller, growing toward the edges (about 0.7 px at the corners)
     ca = E("CA", 0.00035)

@@ -33,8 +33,9 @@ jobs:
               assert re.fullmatch(r"[a-z0-9]{1,12}", name), "bad shot name"; assert re.fullmatch(r"[a-z_0-9]+\.py", script), "bad script name"
               per = int(s.get("per_chunk", r.get("per_chunk", 0))) or math.ceil(n / max(1, min(int(s.get("chunks", 20)), n)))
               envs = " ".join(f"{k}={v}" for k, v in s.get("env", {}).items() if re.fullmatch(r"[A-Z0-9_]+", k) and re.fullmatch(r"[0-9.,\-e]+", str(v)))
-              for i in range(math.ceil(n / per)):
-                  inc.append({"id": f"{name}-{i:02d}", "shot": name, "script": script, "envs": envs, "frames": n, "first": i * per, "last": min(n, (i + 1) * per) - 1,
+              f0, f1 = int(s.get("from", 0)), int(s.get("to", n))                  # a part of the shot only (frames f0 to f1 - 1), to redo some frames
+              for i in range(math.ceil((f1 - f0) / per)):
+                  inc.append({"id": f"{name}-{i:02d}", "shot": name, "script": script, "envs": envs, "frames": n, "first": f0 + i * per, "last": min(f1, f0 + (i + 1) * per) - 1,
                               "spp": int(s.get("spp", r.get("spp", 32))), "scale": float(r.get("scale", 1)), "q": float(r.get("q", 1))})
           assert 0 < len(inc) <= 250, "too many chunks"
           print("matrix=" + json.dumps({"include": inc}))
