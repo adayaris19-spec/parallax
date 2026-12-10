@@ -280,7 +280,12 @@ def build(src, dst, cache):
         if kind_ == "bm": im, n0_, w0_ = _tiles("BlueMarble_ShadedRelief_Bathymetry", *ex, ppd_, cache)
         else: im, n0_, w0_, ok_ = _hls(src, *ex, cache, ppd_, views_box=_extent(src, np.array([u for u, q in zip(us, need) if q > steps[0][1] * 0.75][::max(1, n // 9)] or [1.0])) if steps[0][0] == "bm" else (s, w, nn, e))
         img_ = im.astype(np.float32) / 255
-        if ok_ is not None: img_ = np.dstack([img_, cv2.GaussianBlur(ok_, (0, 0), 1.0)])     # 4th channel: where HLS has clear data
+        if ok_ is not None:                                                    # 4th channel: where HLS has clear data
+            # the edge of the sharp imagery (a satellite's swath or tile edge at sea) fades over about a frame-sixtieth instead of
+            # showing as a straight line; only inside the clear area, so no empty pixel is ever shown
+            sig = max(1.0, ppd_ * 0.6 / 60.0)
+            okb = cv2.GaussianBlur(cv2.erode(ok_, np.ones((3, 3), np.uint8), iterations=max(1, int(sig))), (0, 0), sig)
+            img_ = np.dstack([img_, np.minimum(okb, ok_)])
         levels.append({"ppd": ppd_, "img": img_, "n0": n0_, "w0": w0_})
         if need.max() <= ppd_: break
     print(f"[dataplate] imagery levels: {', '.join(str(L['ppd']) for L in levels)} px/degree; the frame needs {need.min():.0f}-{need.max():.0f}", flush=True)
