@@ -26,7 +26,9 @@ def src_times(g):
 
 
 def ramp_frames(path, times, W, H):
-    """frames of a video at arbitrary increasing source times: decoded once at the source rate, the nearest frame taken"""
+    """frames of a video at increasing source times: decoded once at the source rate. When the ramp skips source frames (a
+    time-lapse), each output frame is the average of the frames it covers, like a long exposure, so fast-moving light does not
+    strobe from frame to frame"""
     import subprocess
     from common import probe
     fps = probe(path)["fps"] or 30.0; t0 = max(0.0, times[0] - 1.0 / fps)
@@ -35,11 +37,13 @@ def ramp_frames(path, times, W, H):
     size = W * H * 3; k = -1; cur = None
     try:
         for t in times:
-            want = int(round((t - t0) * fps))
-            while k < want:
+            want = int(round((t - t0) * fps)); acc = None; m = 0
+            while k < want:                                                     # every source frame since the last output frame
                 b = p.stdout.read(size)
                 if len(b) < size: break
-                cur = np.frombuffer(b, np.uint8).reshape(H, W, 3); k += 1
+                f = np.frombuffer(b, np.uint8).reshape(H, W, 3); k += 1
+                if want - k < 12: acc = f.astype(np.float32) if acc is None else acc + f; m += 1   # at most 12 frames: a time-lapse's exposure
+            if acc is not None: cur = np.clip(acc / m + 0.5, 0, 255).astype(np.uint8)
             yield cur
     finally:
         p.kill(); p.stdout.close(); p.wait()

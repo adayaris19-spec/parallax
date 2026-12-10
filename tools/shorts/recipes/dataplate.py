@@ -146,10 +146,12 @@ def _hls(src, s, w, n, e, cache, ppd, views_box=None):
     # each view weighted by its own clear area, feathered at its edges (cloud and swath edges dilated, then softened), so views
     # taken on different dates blend without seams; clouds and gaps never count
     acc = np.zeros(stack[0].shape, np.float32); wsum = np.zeros(stack[0].shape[:2], np.float32)
-    k = np.ones((9, 9), np.uint8); fe = max(3.0, ppd / 120.0)
+    k = np.ones((9, 9), np.uint8); H_, W_ = stack[0].shape[:2]; sm = 8; fe = max(1.0, 0.12 * ppd / sm)   # feather about 0.12 degree
     for im in stack:
         bad = ((im.max(2) < 4) | (im.min(2) > 165)).astype(np.uint8)
-        wv = cv2.GaussianBlur(1.0 - cv2.dilate(bad, k).astype(np.float32), (0, 0), fe) * (1 - bad)
+        good = 1.0 - cv2.dilate(bad, k).astype(np.float32)
+        g_s = cv2.resize(cv2.erode(good, k), (max(1, W_ // sm), max(1, H_ // sm)), interpolation=cv2.INTER_AREA)
+        wv = cv2.resize(cv2.GaussianBlur(g_s, (0, 0), fe), (W_, H_), interpolation=cv2.INTER_LINEAR) * good
         acc += im.astype(np.float32) * wv[..., None]; wsum += wv
     ok = np.clip(wsum, 0, 1).astype(np.float32)
     out = np.clip(acc / np.maximum(wsum, 1e-6)[..., None], 0, 255).astype(np.uint8)
