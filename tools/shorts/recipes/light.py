@@ -88,7 +88,7 @@ class Light:
         lift = self.alb * irr[..., None] * self.tint
         # never pitch black, after the grade too: the darkest shadow sits at `floor` (share of full scale) before the grade, which
         # darkens deep shadows by a few levels (template picture.grade: contrast 1.04, gamma 0.98)
-        tex = np.clip(self.alb / max(1e-6, float(np.median(self.alb))), 0.6, 1.5)      # the ground's own texture, kept in the floor
+        tex = np.clip(self.alb / max(1e-6, float(np.median(self.alb))), 0.9, 1.6)      # the ground's own texture, kept in the floor (never below it)
         lift = np.maximum(lift, float(s.get("floor", 0.08)) * tex * self.tint)
         out = np.maximum(f, lift)
         return np.clip(out * 255 + 0.5, 0, 255).astype(np.uint8)

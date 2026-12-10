@@ -1,1 +1,1 @@
-{"plans": ["tools/shorts/plans/restore-coral-reefs/01-bleaching-heat.json", "tools/shorts/plans/moon-base/03-ice.json"], "round": "coral 1 (wide feather); Moon base 3 (descent from 25 s, time-lapse exposure, textured floor)"}
+{"plans": ["tools/shorts/plans/restore-coral-reefs/01-bleaching-heat.json", "tools/shorts/plans/moon-base/03-ice.json"], "round": "coral 1 (no mirrored imagery past HLS edges); Moon base 3 (floor never dims, time-lapse gate)"}

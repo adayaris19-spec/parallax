@@ -92,7 +92,14 @@ def main():
         if i in cut_frames or i + 1 in cut_frames: continue
         if abs(d[i - 1]) > G["flash_delta"] or (means[i] - means[i - 1] > 15 and means[i] - means[i + 1] > 15): flashes.append(round(i / FPS, 2))
     if flashes: fails.append(f"frame-to-frame flash at {flashes[:6]} s")
-    hard = [f"{i / FPS:.2f} s" for i, sm, dd in struct_jumps if sm < G["struct_min"] or dd > G["cut_diff"]]
+    lapse = set()                                                          # time-lapse frames: shadows sweep by design (as pregate.py)
+    if "take" in res:
+        import take as TK2
+        for g in res["take"]["legs"]:
+            if g.get("time"):
+                st = TK2.src_times(g); i0 = int(round(g["t0"] * FPS))
+                lapse |= {i0 + k for k in range(1, len(st)) if (st[k] - st[k - 1]) * FPS > 3.0}
+    hard = [f"{i / FPS:.2f} s" for i, sm, dd in struct_jumps if sm < (0.15 if i in lapse else G["struct_min"]) or dd > G["cut_diff"]]
     if hard and "take" in res: fails.append(f"a hard cut or jump in the picture at {', '.join(hard[:4])} (one continuous take)")
     jumps = []
     for c in sorted(cut_frames):

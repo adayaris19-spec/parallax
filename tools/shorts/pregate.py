@@ -174,10 +174,20 @@ def main():
     if mn[km] < G["dark_frame_mean"]: fails.append(f"a dark frame at {km / FPS:.2f} s (mean {mn[km]:.0f} of 255)")
     if mn[0] < G["first_frame_mean"]: fails.append(f"first frame too dark to open on (mean {mn[0]:.0f})")
     # no hard cut: consecutive frames keep their structure and brightness
+    # inside a time-lapse (a leg's time keys running the source over 3x), shadows sweep between frames by design: there a cut is a
+    # change of the whole picture (structure under 0.15) or a jump in brightness, not a shadow moving
+    import take as TK2
+    lapse = np.zeros(N, bool)
+    for g in legs:
+        if g.get("time"):
+            st = TK2.src_times(g); i0 = int(round(g["t0"] * FPS))
+            for k_ in range(1, len(st)):
+                if 0 <= i0 + k_ < N and (st[k_] - st[k_ - 1]) * FPS > 3.0: lapse[i0 + k_] = True
     cuts = []
     for i in range(1, len(sigs)):
         sm = float((sigs[i][0] * sigs[i - 1][0]).mean()); dd = float(np.abs(sigs[i][1] - sigs[i - 1][1]).mean())
-        if sm < G["struct_min"] or dd > G["cut_diff"]: cuts.append(f"{i / FPS:.2f} s (structure {sm:.2f}, change {dd:.0f})")
+        lim = 0.15 if (i < N and lapse[i]) else G["struct_min"]
+        if sm < lim or dd > G["cut_diff"]: cuts.append(f"{i / FPS:.2f} s (structure {sm:.2f}, change {dd:.0f})")
     if cuts: fails.append(f"a hard cut or jump in the picture at {', '.join(cuts[:4])}")
     # light continuity: each half second against the next
     h = int(FPS / 2); means = [float(mn[a:a + h].mean()) for a in range(0, len(mn) - h + 1, h)]

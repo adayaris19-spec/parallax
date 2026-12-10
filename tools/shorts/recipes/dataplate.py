@@ -309,6 +309,8 @@ def build(src, dst, cache):
             while len(pyr) <= k: pyr.append(cv2.resize(pyr[-1], (max(1, pyr[-1].shape[1] // 2), max(1, pyr[-1].shape[0] // 2)), interpolation=cv2.INTER_AREA))
             pp = L["ppd"] / 2 ** k
             mx = (((LO - L["w0"]) % 360) * pp).astype(np.float32); my = ((L["n0"] - LA) * pp).astype(np.float32)
+            if pyr[k].shape[2] == 4:                                           # sharp imagery: nothing outside its own area (falls back)
+                return cv2.remap(pyr[k], mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
             return cv2.remap(pyr[k], mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
         fb = np.zeros(LA.shape, np.float32)
         def look(jj):
