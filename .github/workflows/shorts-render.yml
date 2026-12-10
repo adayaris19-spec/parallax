@@ -44,7 +44,7 @@ jobs:
   render:
     needs: queue
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       max-parallel: 20
@@ -82,7 +82,7 @@ jobs:
       - name: Render ${{ matrix.id }}
         run: |
           mkdir -p out/${{ matrix.id }}
-          python tools/shorts/run.py "${{ matrix.plan }}" "out/${{ matrix.id }}" --footage "$PWD/footage" 2>&1 | grep -v -E "UserWarning|warnings.warn" | tee out/${{ matrix.id }}/log.txt
+          PYTHONUNBUFFERED=1 python tools/shorts/run.py "${{ matrix.plan }}" "out/${{ matrix.id }}" --footage "$PWD/footage" 2>&1 | grep --line-buffered -v -E "UserWarning|warnings.warn" | tee out/${{ matrix.id }}/log.txt
           exit ${PIPESTATUS[0]}
       - name: Save the footage cache
         if: always()

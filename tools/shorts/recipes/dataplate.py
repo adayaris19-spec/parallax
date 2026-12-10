@@ -319,8 +319,11 @@ def build(src, dst, cache):
         if levels[j]["ppd"] > levels[0]["ppd"] and src.get("tone_from", "bluemarble") == "bluemarble":
             # NASA's 30 m views render deep water near black and differ in tone from date to date: the broad tone and colour come
             # from Blue Marble (bathymetry shading), the detail (reefs, surf, shoals) from the sharp imagery
-            bm = samp(levels[0])[..., :3]; sg = OH / 90.0
-            fr = fr + cv2.GaussianBlur(bm, (0, 0), sg) - cv2.GaussianBlur(fr, (0, 0), sg)
+            bm = samp(levels[0])[..., :3]; sg = OH / 90.0 / 8
+            def low(x):                                                         # the broad tone, computed at an eighth of the size
+                sm = cv2.GaussianBlur(cv2.resize(x, (OW // 8, OH // 8), interpolation=cv2.INTER_AREA), (0, 0), sg)
+                return cv2.resize(sm, (OW, OH), interpolation=cv2.INTER_LINEAR)
+            fr = fr + low(bm) - low(fr)
         scale_rows.append(q / min(used))           # imagery pixel / output pixel when the whole plate height is shown at out_px (above 1 = enlarged)
         now = min(1.0, max(0.0, (u - hold[0]) / (1 - hold[0] - hold[1]))) * total
         if kind == "crw-baa":
