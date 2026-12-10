@@ -314,6 +314,13 @@ def build(src, dst, cache):
             im_ = samp(levels[jj])
             if im_.shape[2] == 3: return im_, np.zeros(LA.shape, np.float32)
             va = im_[..., 3:4]; rgb = im_[..., :3]
+            if jj > 0 and levels[jj]["ppd"] < float(src.get("hls_open_water_from", 1800)) and levels[0]["ppd"] < levels[jj]["ppd"]:
+                # mid-height: the sharp imagery only over land and shallow water (reefs, shelf), never over open deep water, where
+                # its partial coverage showed as squares and it adds no detail; depth from Blue Marble's own bathymetry shading
+                b0 = samp(levels[0])[..., :3]; bl = b0[..., 0] * 0.2126 + b0[..., 1] * 0.7152 + b0[..., 2] * 0.0722
+                sh = np.clip((bl - 0.16) / 0.10, 0, 1); sh = sh * sh * (3 - 2 * sh)
+                sh = cv2.resize(cv2.GaussianBlur(cv2.resize(sh, (OW // 8, OH // 8), interpolation=cv2.INTER_AREA), (0, 0), 3), (OW, OH))
+                va = va * sh[..., None]
             if jj == 0 or va.min() > 0.999: return rgb, np.zeros(LA.shape, np.float32)
             lo_, f_ = look(jj - 1); return rgb * va + lo_ * (1 - va), np.maximum(1 - va[..., 0], f_)
         fr, fb = look(j); used = [levels[j]["ppd"]]
