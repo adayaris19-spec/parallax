@@ -396,7 +396,7 @@ def dust_t(t):
     """sets the sim time the thrown soil is drawn at (the geometry-nodes modifier's input)"""
     getattr(DUST.modifiers["gn"].properties.inputs, DUST_SOCK).value = t
 
-LAMP_H = [E("LAMP_H0", 10.0), E("LAMP_H", 62.0), E("LAMP_H", 62.0) + 0.05, E("LAMP_H", 62.0) + 0.1]          # sim hours, from lamp-off check renders: the near ground goes dark from 8 to 14 h, the base from about 60 to 76 h
+LAMP_H = [E("LAMP_H0", 7.0), E("LAMP_H", 62.0), E("LAMP_H", 62.0) + 0.05, E("LAMP_H", 62.0) + 0.1]          # sim hours, from lamp-off check renders: the shadow takes the near ground from about 6 to 14 h, the base from about 60 to 76 h
 def flash(t, period, on, phase):
     """share of the 1/48 s exposure (centred on sim time t) during which a beacon flashing for `on` s every `period` s is lit"""
     a = t - 1 / 96 - phase; x = a % period; e = 1 / 48

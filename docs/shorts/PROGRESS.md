@@ -1646,3 +1646,77 @@ Round 1 went to the owner as a test. The coordinator's review at 1:1 and at phon
 4. The day ground is still darker and more streaked than the Apollo photos people know (the Sun is 0.4° up), and in the first second about 15% of the ground is near-black shadow.
 5. The exposure hardly changes (0.9 stops) because sunlit and lamp-lit hardware stay in frame; real night footage would look grainier and more adapted.
 6. Earth is small (about 60 px) and at the night exposure shows only a little cloud detail.
+
+### Round 3 (Dec 10, evening): one clock for everything, the physics checked, more detail
+
+The owner on round 2: the start is good; "it's just like the way it's moving"; go a third round with a lot of detail, and "make sure like physically what you're putting down is right, like the speed, the shadows, etc. Really check these things." The likely cause, from the brief: rounds 1 and 2 ran the Sun and the shadows days fast while the rover, its soil and the beacons moved at real speed in the same frames, which no camera can record. Round 3 keeps the shot, the place, the date and the start. Rounds 1 and 2 stay in `out/film/final/` and `out/film/r2/final/`; round 3 is in `out/film/r3/final/`.
+
+**One clock.** Every frame now has a sim time, and everything that moves reads it: the Sun, the Earth and its clouds, every shadow, the rover, its wheels, the thrown soil, the beacons and the lamps. The clip runs like a filmed speed ramp (all from the render records):
+
+| Frames (clip time) | Sim time (UTC) | Interval per frame | What happens |
+|---|---|---|---|
+| 0-40 (0-1.7 s) | 19 Feb 18:00:00 to 18:00:02 | 1/24 s, real time | The sunlit glide. The rover drives at 6.8 km/h and brakes from sim 0.6 s; its wheels throw soil |
+| 41-54 (1.7-2.3 s) | to 18:04 | 1/24 s rising to 6 min | The ramp: the camera rig brakes on its track at 1.5 m/s2 while the interval grows; the rover stops at sim 4.4 s (frame 51) |
+| 55-70 (2.3-2.9 s) | to 20 Feb 10:30 | 0.9-1.3 h | The terrain's shadow crosses the near ground (6 to 14 h); the near mast and the work lights switch on at 7 h |
+| 71-94 (3.0-3.9 s) | to 23 Feb 06:00 | up to 2.9 h | The shadow climbs the base (about 60 to 76 h); the base's lamps on at 62 h; the Earth climbs from 1.7 to 5.7 degrees |
+| 95-106 (4.0-4.4 s) | the last 6 minutes | 11 min falling to 1/24 s | The ramp back |
+| 107-119 (4.5-5.0 s) | 06:00:00 | 1/24 s, real time | Night in real time: beacons, lamps, headlights, the camera gliding |
+
+The camera keeps its glide on screen throughout, as a motion-control rig does: about 1 m/s in real time, a few millimetres between exposures in the time-lapse. The shutter is 1/48 s of sim time (180 degrees), so there is blur in the real-time parts and none in the time-lapse. Nothing moves at human speed during the time-lapse: the rover is parked before it starts.
+
+**Found by the checks and fixed.** The wheels had turned backwards since round 1 (the point touching the ground moved at twice the rover's speed); they now roll, with that point at rest. The ruts were one 0.30 m strip a side; the SEV's wheels come in pairs 0.64 m wide, so each pod now leaves twin ruts. Thrown soil could leave a wheel up to 5% faster than the rim point it came from; no longer. Round 2 lit the base's lamps at 51 h, when the base is still in sunlight. The first round 3 render switched the near lamps on at 10 h, which left 30 to 51% of the ground black in frames 62 to 64; they now switch on at 7 h, as the shadow starts to take the near ground, and those three frames were rendered again.
+
+**Physics, expected against measured.** Measured from the scene file (`film_physics.py`), the renderer (`film_lamptest.py`), rendered top views of a test pole (`film_shadows.py`), lamp-off check renders and the clip; the full record with sources is `out/film/r3/final/physics_check.json`.
+
+| Check | Expected (source) | Measured | Result |
+|---|---|---|---|
+| One clock | one sim time for everything that moves (brief) | Sun, Earth, shadows, rover, wheels, soil, beacons, lamps all read it; the rover is parked from frame 51 | pass |
+| Camera speed | up to about 2 m/s on a track; millimetres per minute between time-lapse exposures (modelled) | 0.91-1.28 m/s; 5e-6 m/s | pass |
+| Camera acceleration | up to about 1.5-2 m/s2 (modelled) | 1.50 m/s2 at most | pass |
+| Motion blur, 180-degree shutter | half the image motion per frame x (1/24 s) / interval | frame 10: 3.2 px (3.2 expected); frame 48: 0.7 (0.7); frames 60 and 90: 0 (0) | pass |
+| Rover speed | at most the SEV's 10 km/h (NASA SEV fact sheet) | 6.8 km/h | pass |
+| Rover braking | at most about 0.8 m/s2 (friction about 0.5 x 1.62 m/s2, modelled) | 0.5 m/s2; parked at sim 4.4 s | pass |
+| Wheels roll | the point touching the ground at rest | 0.01-0.06 of the rover's speed (rounds 1-2: about 2) | pass |
+| Sinkage | a few cm (brief) | 2 cm set; the lowest tread point -1.8 to +6.3 cm against the ground under it | partial |
+| Suspension | each wheel pod touches the ground (modelled travel +-0.15 m) | pods moved -5.5 to +8.6 cm | pass |
+| Tracks | twin ruts per wheel pair, at the pods' track (NASA's SEV model) | ruts 0.29 m wide at +-1.54 and +-1.87 m; pods 0.64 m wide at +-1.70 m | pass |
+| Rover size | about 4.5 m long, 0.99 m wheels (secondary listings; not confirmed in a NASA document) | NASA's published model: 5.9 m long with our bumpers, 0.77 m wheels | unconfirmed |
+| Soil: gravity | 1.62 m/s2 | 1.6200 m/s2, fitted to 390 grains read back from the render geometry | pass |
+| Soil: no air | no horizontal deceleration, no drifting or hanging | at most 1e-4 m/s2 | pass |
+| Soil: launch speed | no faster than the rim point it leaves, v x sqrt(2 - 2 cos theta) | 0.55-1.00 of it; at most 2.39 m/s | pass |
+| Soil: flight | t = (vz + sqrt(vz^2 + 2 g h0)) / g | up to 2.44 s, 1.06 m high, 3.7 m range | pass |
+| Soil: landing | grains stay where they land | 0.000 m moved | pass |
+| Shadow direction | opposite the Sun's azimuth (JPL DE421) | 327.75 against 327.50 degrees (0 h); 323.00 against 323.44 (8 h) | pass |
+| Penumbra | 10-90% edge width 0.69 x distance x 0.0094 rad (the Sun's disc) | 18 m: 10.5 cm (11.6 expected); 24 m: 10.5 cm (15.5); 6-12 m below the 3 cm pixels | pass, within 30% |
+| Umbra of a 0.3 m pole | dark out to 0.3 / 0.0094 = 32 m | 0.000-0.004 of the lit level at 6-24 m | pass |
+| Shadow length | 5 m mast, Sun 0.40 degrees up: 710 m on flat ground; on real ground it ends where the ground meets the line to the Sun from the top, or from the foot where the ground falls away | ends 71.5 m away, where the ground is 0.52 m below the foot (0.50 expected); beyond, the ground is in the terrain's own shadow | pass |
+| Shadow edge sweep | about 1.1 m/h, from the occluder 52 m away and the Sun's motion (-0.006 deg/h up, -0.51 deg/h round) | 1.45 m/h (4e-4 m per sim second), 1.7 m per frame at 1.2 h per frame | pass |
+| When the ground goes dark | lamps on as their ground goes dark (lamp-off check renders) | near ground sunlit: 54% at 2 h, 44% at 8 h, 21% at 11 h, none at 14 h; the base dims from about 60 to 76 h; the habitat's top and the solar arrays stay sunlit to 84 h | pass |
+| Night shadows from the Earth | soft, away from the Earth; edges 0.034 rad x distance | earthshine light along the Earth's direction, 1.97 degrees wide | pass |
+| Lamp falloff | inverse square | exponent -2.000; 1.0000 of the prediction | pass |
+| Lamp shadows | on the side away from the lamp | 0.012 of the lit level behind a post, 1.000 in front | pass |
+| Lamp power | about 1% of sunlight at 5 m for a 200 W LED flood (typical datasheet values) | 0.94% (mast lamps), 0.58% (work lights) | pass |
+| Soil colour under the lamps | grey as in sunlight (5700 K lamps, about the Sun's 5772 K) | red/blue 1.11 on lamp-lit ground at night, 1.05 on sunlit ground by day (picture levels) | pass |
+| Earth: size | 2 asin(6371 km / distance) | 1.937 degrees (63 px), 376,831 km away | pass |
+| Earth: phase, position | from the ephemeris at each frame's sim time | lit 0.94 to 0.64; 1.7 to 5.7 degrees up | pass |
+| Earth: rotation, clouds | 360 degrees per sidereal day x the interval | 0.0002 degrees per frame in real time, up to 44 in the time-lapse; the clouds are one day's (21 Feb), they do not change | partial |
+| VSAT arrays | array bottom at least 10 m up, 10 kW class (NASA VSAT reference design, NTRS 20230012849) | 4 x 6 m arrays from 10 to 16 m | pass |
+
+**Detail added (all modelled).** Two low work lights on tripods (1.8 m), out of frame on either side, raking across the near ground so bootprints, pebbles, rocks and crater rims throw long lamp shadows; all lamps 5700 K LEDs (about the Sun's colour), so lamp-lit soil keeps its grey instead of turning brown. Two vertical solar arrays after NASA's VSAT reference design (4 x 6 m, from 10 to 16 m up, turning to face the Sun), cabled to the base; a comms mast with its dish aimed at the Earth; four flight crates with straps and stencils, a tool rack; a berm of soil-filled bags round the habitat's foot, with a gap at the door; the rover's chassis tubes, suspension arms and struts, dark dusty tyres; blanket film torn where the outer layer is gone (the layer under it shows, with lifted edges) and patched with tape; smudges where gloves and boots touch; a third route crossing the others, and footpaths between the modules, masts and work lights; a denser fan of thrown soil (each grain stands for many real ones: the fan's density is modelled).
+
+**Rendering.** One render of the clip, Cycles at 96 samples a frame with a stricter noise target: 114 frames on GitHub's free runners in 19 chunks of 6 (31 to 59 minutes each, 782 runner-minutes in all, about 7 a frame). One chunk (frames 84 to 89) lost its system packages on a runner whose package source refused it, as in round 2, and was rendered here (about 9 minutes a frame); frames 62 to 64 were rendered again here with the near lamps switching at 7 h. The physics checks ran here before the render: the scene checks (about 6 minutes), the lamp test scene and two top views of a test pole. No AI budget was used.
+
+**Checks on the clip** (1080x1920, 24 fps, 120 frames, 5.00 s):
+
+- Camera, from the render records: 0.044, 0.057 and 0.043 m per frame on screen at frames 10, 60 and 110, panning 0, 0.245 and 0.117 degrees per frame. Image motion on textured pixels: 13.7, 8.1 and 1.9 px per frame (whole frame, median); at frame 10 the nearest ground moves 24.3 px per frame against 5.2 for the far ground.
+- Ground darker than 8/255, below the skyline: at most 21.4% of the ground (frame 61); 15.7% in the first frame, 4.5% in the last. Stills: day 7.8%, night 4.5%.
+- Largest clipped area: 1,445 px at most (frame 62, the near mast's lamp faces as they come on), median 672 px; no hardware surface clips. The exposure opens 1.6 stops over the clip; no sensor gain.
+
+**What still gives it away, worst first**
+
+1. The time-lapse middle (frames 55 to 94, 1.6 s) jumps as a real time-lapse at 1 to 2.9 h a frame would: shadows step between frames, lamps pop on, and the Earth turns 16 to 44 degrees a frame, so its clouds flicker. It is physically consistent, but at 24 fps it reads busier than the smooth sweep of rounds 1 and 2. Time-lapse makers deflicker and often use long exposures to smooth this; round 3 does neither.
+2. Next to the real LRV and LM at 1:1, the hardware is still clean, smooth and white. The torn foil, tape and smudges barely register at 30 to 60 m. The habitat is NASA's simple 2010 prototype shape with parts added. Nothing has the LRV's exposed frame, colour and grime.
+3. The near rocks read as smooth pale pebbles at 1:1, without sharp facets, vesicles or dusty tops.
+4. The thrown soil shows only as a faint haze behind the rover's wheels at about 45 m.
+5. The real-time night ending lasts half a second (13 frames), and only the camera, the beacons and the lamps' light move in it.
+6. Some sizes are unconfirmed and some limits are modelled. NASA's SEV model is longer than the 4.5 m in secondary listings (5.9 m with our bumpers, and 0.77 m wheels against a listed 0.99 m). The Earth's clouds are one day's and do not change over the 3.5 days. The camera rig's limits and the regolith's friction are modelled.

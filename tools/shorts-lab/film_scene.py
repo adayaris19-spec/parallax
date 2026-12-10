@@ -278,7 +278,7 @@ def set_cam(u):
     CAM.rotation_mode = "QUATERNION"; CAM.location, CAM.rotation_quaternion = cam_pose(u); cd.dof.focus_distance = FOCUS
 # ---------------------------------------------------------------- one clock: frame -> sim time (s after 2026-02-19 18:00 UTC)
 # Frames 0..TM_F0 run in real time. Then the camera rig brakes at RIG_A (m/s2) on its track while the interval between frames grows to keep its
-# on-screen step; once the rig is down to RIG_V1 the interval ramps on (log steps) to 1 h per frame while the shadow crosses the near ground (8-14 h),
+# on-screen step; once the rig is down to RIG_V1 the interval ramps on (log steps) to 1 h per frame while the shadow crosses the near ground (6-14 h),
 # then to a longer interval for the wait until the base goes dark and night falls; the reverse at the end, back to real time from frame TM_F3,
 # which comes HOURS after the start. A time-lapse rig moves the camera between exposures, so during the time-lapse the camera shows no blur.
 TM_F0, TM_F3, RIG_A, RIG_V1, TM_P1, TM_P1N = E("TM_F0", 40), E("TM_F3", 107), E("RIG_A", 1.5), 0.02, E("TM_P1", 3600.0), E("TM_P1N", 19.0)

@@ -124,10 +124,10 @@ def physics_report():
     sw = {}
     hN = dark["ground 12 m ahead of the camera (1, 18)"]
     if hN is not None:
-        line = [Vector((1.0, y, ground_z(1.0, y))) for y in np.arange(0.0, 60.0, 0.25)]
+        line = [Vector((1.0, y, ground_z(1.0, y))) for y in np.arange(10.0, 30.0, 0.05)]
         def edge(hrs):
             fl = [shadowed(p, hrs) for p in line]; return [float(line[k].y) for k in range(1, len(fl)) if fl[k] != fl[k - 1]]
-        e0, e1 = edge(hN - 0.1), edge(hN + 0.1); s0 = _sun(hN); el0 = math.asin(s0.z); el1 = math.asin(_sun(hN + 1).z); fN = frame_at(hN * 3600)
+        e0, e1 = edge(hN - 0.5), edge(hN + 0.5); s0 = _sun(hN); el0 = math.asin(s0.z); el1 = math.asin(_sun(hN + 1).z); fN = frame_at(hN * 3600)
         hit = tb.ray_cast(near_pts["ground 12 m ahead of the camera (1, 18)"] + Vector((0, 0, 0.03)), _sun(hN + 0.01), 80000.0)
         sw = {"hour": hN, "frame": fN, "edges_y_before": e0[:4], "edges_y_after": e1[:4], "occluder_distance_m": hit[3] if hit[0] else None, "sun_el_deg": math.degrees(el0), "sun_el_rate_deg_per_h": math.degrees(el1 - el0),
               "sun_az_rate_deg_per_h": float(sky_at(hN + 1) is not None and (altaz(sky_at(hN + 1)["sun"])[1] - altaz(sky_at(hN)["sun"])[1])), "rate_s_per_frame_then": rate_at(fN)}
@@ -136,13 +136,17 @@ def physics_report():
         s = _sun(hrs); sh = Vector((-s.x, -s.y, 0)).normalized(); el = math.asin(s.z)
         for nm, (bx_, by_, hgt, obs) in {"near mast (5 m)": (MASTS[0][0], MASTS[0][1], 5.0, [o for o in scene.objects if o.name.startswith("mast") and (o.matrix_world @ Vector(o.bound_box[0])).y < 25]),
                                          "rover": (SEV.matrix_world.translation.x, SEV.matrix_world.translation.y, None, [SEV])}.items():
-            ob_b = _bvh(obs); far_ = 0.0; hit_any = False
-            for dd in np.arange(0.5, 2500.0, 0.5):
-                q = Vector((bx_ + sh.x * dd, by_ + sh.y * dd, 0)); q.z = ground_z(q.x, q.y) + 0.02
-                if ob_b.ray_cast(q, s, dd * 1.5 + 20)[0] is not None: far_ = dd; hit_any = True
+            ob_b = _bvh(obs); far_ = 0.0; hit_any = False; lat = Vector((-sh.y, sh.x, 0)); half = 0.35 if hgt else 2.6
+            for dd in np.arange(0.5, 2500.0, 1.0):                                  # a band of rays across the shadow (a lattice mast and the gap under the rover let a single ray through)
+                q0 = Vector((bx_ + sh.x * dd, by_ + sh.y * dd, 0)); z0 = ground_z(q0.x, q0.y) + 0.02
+                for o in np.arange(-half, half + 1e-6, 0.03 if hgt else 0.1):
+                    q = q0 + lat * o; q.z = z0
+                    if ob_b.ray_cast(q, s, dd * 1.5 + 20)[0] is not None: far_ = dd; hit_any = True; break
             top = max((o.matrix_world @ Vector(c)).z for o in obs for c in o.bound_box) - ground_z(bx_, by_)
+            q = Vector((bx_ + sh.x * far_, by_ + sh.y * far_, 0)); rise = ground_z(q.x, q.y) - ground_z(bx_, by_)
             mlen.append({"hour": hrs, "object": nm, "height_m": top, "sun_el_deg": math.degrees(el), "sun_az_deg": math.degrees(math.atan2(s.x, s.y)) % 360, "shadow_length_m": far_ if hit_any else None,
-                         "flat_ground_expected_m": top / math.tan(el) if el > 0 else None, "umbra_ends_m (width / 0.0093)": None})
+                         "flat_ground_expected_m": top / math.tan(el) if el > 0 else None, "ground_rise_at_shadow_end_m": rise, "rise_expected_m (height - length x tan el)": top - far_ * math.tan(el),
+                         "visible_umbra_m (width / sun diameter)": (0.56 if hgt else 4.0) / SUN.data.angle})
     R["shadows"] = {"first_dark_hours": dark, "lamp_switch_hours": LAMP_H[:2], "edge_sweep": sw, "lengths": mlen, "sun_angular_diameter_deg": math.degrees(SUN.data.angle),
                     "earthshine": {"angular_diameter_deg": math.degrees(ESH.data.angle), "direction_matches_earth": True}}
     # ---- Earth: size, phase, position, rotation per frame through the time map
