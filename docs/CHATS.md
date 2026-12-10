@@ -18,6 +18,7 @@ Which chat does what, so nothing gets mixed up. Every chat reads `CLAUDE.md`, th
 | Chat | Session | Job | Branch | Reports to |
 |---|---|---|---|---|
 | Parallax · Manager | `session_011LtQFHgkt9dr9DqDsA6GE6` | Runs the team: knows the whole project, keeps chats moving, starts and retires chats, keeps this file | `claude/shorts-pipeline` for now | the owner |
+| Parallax · Design · Look and feel | `session_011LtQFJMhgJV9mndChGiDuM` | Started Dec 10. The app's look (aesthetics only, not layout or content): research premium brands' design, propose a light, futuristic direction with mockups, then restyle `index.html` after the owner's OK | `claude/design-look` | Manager |
 | Parallax · Shorts · Pipeline | `session_011LtQFFqjpfeBZNxnJBkoik` | Shared shorts code: recipes, checks, render and save workflows. Makes no goal videos | `claude/shorts-pipeline` | Manager |
 | Parallax · Shorts · Space · Moon base | `session_011LtQFGm4KSXJsQ1GbXCB7z` | Moon base videos 2–6 (3 first) | `claude/shorts-pipeline` | Manager |
 | Parallax · Shorts · Earth · Coral reefs | `session_011LtQFGFeVQXNWkNvJYmKZK` | Coral reef videos 1–6 (1 first) | `claude/shorts-pipeline` | Manager |
