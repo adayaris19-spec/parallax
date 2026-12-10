@@ -6,8 +6,8 @@
 # Spec (in a shot's "recipes" list):
 #   {"kind": "light", "scatter": 0.22, "earthshine": 0.08, "radius": 0.035, "tint": [0.93, 0.97, 1.05]}
 #   scatter: share of nearby sunlit brightness that reaches shadow; earthshine: floor, as a share of typical sunlit brightness;
-#   radius: reach of scattered light, as a share of the frame width; floor: the darkest a shadow may be (0.06 of full scale,
-#   about 15 levels, so it stays above the black limit after the grade).
+#   radius: reach of scattered light, as a share of the frame width; floor: the darkest a shadow may be (0.08 of full scale,
+#   about 20 levels: the grade takes 14 levels down to about 6, 18 to about 11).
 #   "clean": "graticule" removes the thin teal latitude/longitude lines NASA's SVS polar plates carry (found in the albedo map
 #   by their colour, replaced by the median of the ground around them).
 import os, subprocess, json
@@ -74,6 +74,6 @@ class Light:
         lift = self.alb * irr[..., None] * self.tint
         # never pitch black, after the grade too: the darkest shadow sits at `floor` (share of full scale) before the grade, which
         # darkens deep shadows by a few levels (template picture.grade: contrast 1.04, gamma 0.98)
-        lift = np.maximum(lift, float(s.get("floor", 0.06)) * self.tint)
+        lift = np.maximum(lift, float(s.get("floor", 0.08)) * self.tint)
         out = np.maximum(f, lift)
         return np.clip(out * 255 + 0.5, 0, 255).astype(np.uint8)

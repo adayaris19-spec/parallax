@@ -129,35 +129,35 @@ def main():
             if min(speed_of(ca), speed_of(cb)) < 0.02: r["fails"].append(f"the dissolve into {g['id']} at {g['t0']:.2f} s is not inside a camera move (both cameras must be moving)")
         rows.append(r)
     # ---------- the take itself, every frame, after the grade
-    import take as TK, threading
-    g_ = subprocess.Popen(["ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{OW}x{OH}", "-r", str(FPS), "-i", "-",
-                           "-vf", T["picture"]["grade"] + ",format=rgb24", "-f", "rawvideo", "-"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    import take as TK
+    # 1) render the take (take.py) to OUT/clips/take.mp4, exactly as the video will use it
     dst = os.path.join(out, "clips", "take.mp4"); os.makedirs(os.path.dirname(dst), exist_ok=True)
     enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{OW}x{OH}", "-r", str(FPS), "-i", "-",
                             "-vf", "scale=in_range=full:out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_int,format=yuv420p",
                             "-c:v", "libx264", "-crf", str(T["picture"]["shot_crf"]), "-preset", "medium", "-g", str(N), "-x264-params", "scenecut=0",
                             "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", dst + ".part.mp4"], stdin=subprocess.PIPE)
+    TK.render(out, footage, frames_cb=lambda i, o: enc.stdin.write(np.ascontiguousarray(o).tobytes()))
+    enc.stdin.close(); enc.wait(); os.replace(dst + ".part.mp4", dst)
+    # 2) measure it through make_video.py's own picture chain (the grade, grain included, and the same conversions), decoded as
+    #    postgate.py decodes the finished video: the two gates see the same pixels
+    mv = T["make_video"]; chain = T["picture"]["grade"] + (f",scale=out_color_matrix=bt709:out_range=tv:flags={mv.get('sws', 'bicubic')},format=yuv420p" if mv.get("bt709") else "")
+    g_ = subprocess.Popen(["ffmpeg", "-v", "error", "-i", dst, "-vf", chain + ",scale=in_color_matrix=bt709:in_range=tv:out_range=full:flags=area,format=rgb24", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
     stats, sigs, thumbs, texts = [], [], {}, []
     gr = take.get("graphic"); every = int(round(1.5 * FPS)); ocr_every = int(round(G["ocr_every"] * FPS))
-    def reader():
-        size = OW * OH * 3; i = 0
-        while True:
-            b = g_.stdout.read(size)
-            if len(b) < size: break
-            f = np.frombuffer(b, np.uint8).reshape(OH, OW, 3); y = luma(f.astype(np.float32))
-            cells = y.reshape(10, 192, 6, 180).transpose(0, 2, 1, 3).reshape(60, -1)
-            stats.append((float((y < G["black_level"]).mean()), float((cells.std(axis=1) < G["flat_cell_std"]).mean()), float(y.mean())))
-            sm = cv2.GaussianBlur(cv2.resize(y, (54, 96), interpolation=cv2.INTER_AREA), (0, 0), 1.2); sigs.append(((sm - sm.mean()) / (sm.std() + 1e-6), cv2.resize(y, (108, 192), interpolation=cv2.INTER_AREA)))
-            if i % every == 0 or i == N - 1: thumbs[i] = f.copy()
-            if i % ocr_every == 0 and not (gr and gr["t0"] - 0.1 <= i / FPS <= gr["t1"] + 0.1):
-                for t in text_in(f):
-                    if t not in texts: texts.append(t)
-            i += 1
-    th = threading.Thread(target=reader); th.start()
-    def cb(i, o):
-        g_.stdin.write(np.ascontiguousarray(o).tobytes()); enc.stdin.write(np.ascontiguousarray(o).tobytes())
-    TK.render(out, footage, frames_cb=cb)
-    g_.stdin.close(); enc.stdin.close(); th.join(); g_.wait(); enc.wait(); os.replace(dst + ".part.mp4", dst)
+    size = OW * OH * 3; i = 0
+    while True:
+        b = g_.stdout.read(size)
+        if len(b) < size: break
+        f = np.frombuffer(b, np.uint8).reshape(OH, OW, 3); y = luma(f.astype(np.float32))
+        cells = y.reshape(10, 192, 6, 180).transpose(0, 2, 1, 3).reshape(60, -1)
+        stats.append((float((y < G["black_level"]).mean()), float((cells.std(axis=1) < G["flat_cell_std"]).mean()), float(y.mean())))
+        sm = cv2.GaussianBlur(cv2.resize(y, (54, 96), interpolation=cv2.INTER_AREA), (0, 0), 1.2); sigs.append(((sm - sm.mean()) / (sm.std() + 1e-6), cv2.resize(y, (108, 192), interpolation=cv2.INTER_AREA)))
+        if i % every == 0 or i == N - 1: thumbs[i] = f.copy()
+        if i % ocr_every == 0 and not (gr and gr["t0"] - 0.1 <= i / FPS <= gr["t1"] + 0.1):
+            for t in text_in(f):
+                if t not in texts: texts.append(t)
+        i += 1
+    g_.wait()
     bl = np.array([x[0] for x in stats]); fl = np.array([x[1] for x in stats]); mn = np.array([x[2] for x in stats])
     accept = {}
     for g in legs: accept.update(g.get("accept") or {})
