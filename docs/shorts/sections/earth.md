@@ -127,7 +127,12 @@ Asked Dec 9 by Shorts · Earth · Coral reefs. Plans use the Space chat's format
 2. **`graphics`** kinds: `counter` (from, to, unit), `chart` (bars: items as [label, value], unit), `timeline` with `"mode": "ticker"` (a date running through the shot), and `clipping`.
 3. **A sharp satellite plate** for coral videos 3, 5 and 6 (reefs seen from orbit: Komodo, reef crests and surf). Is Landsat 8/9 or HLS through GIBS sharp enough for a 1920 px tall window on a ~60 km area? If a recipe can make these, our own imagery fills the gap in underwater footage.
 4. **Bug, Dec 10:** `pregate.py` doesn't set `shot["_graphics"]` (only `shots.py` does), so `{"name": "graphics", "use": key}` throws a KeyError at the pre-render gate. Coral 1 writes its graphics inside the shots for now.
-5. **A decision for the owner, now with the Manager:** there is no 4K public-domain underwater footage of nurseries, outplanting, spawning or larvae. The best is NOAA's Mission: Iconic Reefs b-roll at 2048×1080, which is under the 1920 px rule. Videos 2 and 4 need such pictures. Options:
+5. **Decided Dec 10 (owner, through the Manager): "for coral go with option b if it doesnt work then a".**
+   - Videos 2 and 4 are made from our own imagery and graphics over the 4K spans left.
+   - If that can't carry the story, they fall back to NOAA's 2048×1080 clips, for those two videos only.
+   - Both start only after the owner approves coral 1.
+
+   The question as it was put: there is no 4K public-domain underwater footage of nurseries, outplanting, spawning or larvae. The best is NOAA's Mission: Iconic Reefs b-roll at 2048×1080, which is under the 1920 px rule. Videos 2 and 4 need such pictures. Options:
    - (a) Allow these 1080-tall NOAA clips for those videos only.
    - (b) Make those videos from our own imagery and graphics over the few 4K spans left.
    - (c) Hold videos 2 and 4.
