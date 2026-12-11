@@ -188,14 +188,18 @@ def _s2(src, s, w, n, e, cache, ppd):
     W_, H_ = int(round((e - w) * ppd)), int(round((n - s) * ppd)); tr = from_origin(w, n, 1.0 / ppd, 1.0 / ppd)
     out = np.zeros((3, H_, W_), np.uint8); have = np.zeros((H_, W_), bool); used = []
     for f in feats[: int(src.get("max_scenes", 24))]:
-        href = f["assets"]["visual"]["href"]
+        href = (f.get("assets", {}).get("visual") or {}).get("href", "")
+        if not (href.startswith("https://") and href.endswith(".tif")): continue      # only the open COG copy (some items point at a closed archive)
         res_m = 111320.0 / ppd; ov = int(max(-1, math.floor(math.log2(max(res_m / 10.0, 1.0))) - 1))   # the COG's own overview near the target scale
         ca = os.environ.get("CURL_CA_BUNDLE") or ("/root/.ccr/ca-bundle.crt" if os.path.exists("/root/.ccr/ca-bundle.crt") else None)
         with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif", **({"CURL_CA_BUNDLE": ca} if ca else {})):
-            with rasterio.open(href, **({"overview_level": ov} if ov >= 0 else {})) as ds:
-                dst = np.zeros((3, H_, W_), np.uint8)
-                for bnd in range(3):
-                    reproject(rasterio.band(ds, bnd + 1), dst[bnd], dst_transform=tr, dst_crs="EPSG:4326", resampling=Resampling.average, dst_nodata=0)
+            try:
+                with rasterio.open(href, **({"overview_level": ov} if ov >= 0 else {})) as ds:
+                    dst = np.zeros((3, H_, W_), np.uint8)
+                    for bnd in range(3):
+                        reproject(rasterio.band(ds, bnd + 1), dst[bnd], dst_transform=tr, dst_crs="EPSG:4326", resampling=Resampling.average, dst_nodata=0)
+            except Exception as ex:                                             # a scene that will not open is skipped, not fatal
+                print(f"[dataplate] Sentinel-2 scene {f['id']} skipped: {str(ex)[:100]}", flush=True); continue
         got = (dst.max(0) > 0) & ~have
         if got.mean() < 1e-4: continue
         out[:, got] = dst[:, got]; have |= got; used.append(f["id"])
