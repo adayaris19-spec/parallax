@@ -2575,9 +2575,11 @@ h1,h2,h3{letter-spacing:-.03em}
 .gx h1,.goal-h.space h1{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)!important;
   background:linear-gradient(180deg,#0A0F1F 40%,#2E3AA8)!important;-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important}
 .gx-who .handle{color:var(--ink)}
+/* goal hero photo: a crisp image on its own side, never a ghost behind text */
+.gx-bg{left:auto;width:46%;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%);mask-image:linear-gradient(90deg,transparent 0,#000 22%)}
 .gx-bg img,.gx-bg video{opacity:1}
-.gx-bg::after{background:linear-gradient(90deg,rgba(247,249,255,.97) 0%,rgba(247,249,255,.88) 42%,rgba(247,249,255,.15) 100%),
-  linear-gradient(0deg,rgba(247,249,255,.96) 0%,rgba(247,249,255,0) 50%)}
+.gx-bg::after{display:none}
+.gx-in{position:relative;max-width:60%}
 .gx .btn,.goal-h.space .btn{background:rgba(255,255,255,.72);border-color:rgba(20,30,70,.10);color:var(--ink)}
 .gx .btn.primary,.goal-h.space .btn.primary{background:var(--grad);color:#fff;border-color:transparent}
 .gx .btn.following,.goal-h.space .btn.following{background:var(--accent-soft);color:var(--accent)}
@@ -2603,15 +2605,18 @@ h1,h2,h3{letter-spacing:-.03em}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}.post:hover,.gcard:hover{transform:none}}
 
-/* goal readout: frosted light glass tiles */
-.ro{background:rgba(20,30,70,.06);border:1px solid rgba(255,255,255,.85);box-shadow:inset 0 1px 0 #fff}
-.ro-c{background:rgba(255,255,255,.66);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);color:var(--ink)}
+/* goal readout: separate frosted light tiles */
+.ro{background:none;border:0;box-shadow:none;gap:10px;border-radius:0;overflow:visible}
+.ro-c{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);border-radius:16px;box-shadow:inset 0 1px 0 #fff,0 10px 24px -16px rgba(40,52,120,.35);color:var(--ink)}
 .ro-bar{background:rgba(20,30,70,.08)}
 .ro-bar i,.ro-cols i.on{background:var(--grad)}
 .ro-cols i{background:rgba(20,30,70,.14)}
 .ro-c b{color:var(--ink)}
+.gx .ro{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:760px){
-  .gx-bg::after{background:linear-gradient(180deg,rgba(247,249,255,.80) 0%,rgba(247,249,255,.92) 45%,rgba(247,249,255,.97) 100%)}
+  .gx-bg{left:0;right:0;bottom:auto;width:auto;height:210px;-webkit-mask-image:linear-gradient(180deg,#000 62%,transparent 100%);mask-image:linear-gradient(180deg,#000 62%,transparent 100%)}
+  .gx-in{max-width:none}
+  .gx:has(.gx-bg) .gx-in{padding-top:178px}
 }
 </style>
 </head>
