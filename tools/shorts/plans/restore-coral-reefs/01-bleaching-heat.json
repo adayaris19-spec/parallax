@@ -3,7 +3,7 @@
  "id": "coral-01-bleaching-heat",
  "goal": "restore-coral-reefs",
  "title": "Coral reefs: the Great Barrier Reef overheats, and the heat drains away",
- "status": "v4, Dec 11: owner on v3 (run 48681140321): 'Coral reef idea is good but just more details to get engagement'. v4 keeps the one descent with real data: heat already on screen at the first frame, NOAA alert colours on reef pixels only, a journey along the reef ending low over individual reefs in 10 m imagery, a tighter script with the 2024 specifics. Not rendered: needs Pipeline features (earth.md).",
+ "status": "v4, Dec 11: owner on v3 (run 48681140321): 'Coral reef idea is good but just more details to get engagement'. v4 keeps the one descent with real data: heat already on screen at the first frame, NOAA alert colours on reef pixels only, a journey along the reef ending low over individual reefs in 10 m imagery, a tighter script with the 2024 specifics. Not rendered: needs Pipeline features (earth.md). Dec 11: end date moved to 2024-07-05 so the fade (May to early June, from the Pipeline's data check) lands at the turn.",
  "form": "journey",
  "show": {
   "seventy-three percent": "73%",
@@ -17,7 +17,7 @@
    "plate": "bluemarble",
    "plate_low": "s2",
    "start": "2024-03-01",
-   "end": "2024-09-15",
+   "end": "2024-07-05",
    "step_days": 2,
    "view": {
     "lat": -20.0,
@@ -52,7 +52,7 @@
    "max_views": 12,
    "credit": "NOAA Coral Reef Watch (daily 5 km Degree Heating Weeks, reef mask, alert colours); NASA Blue Marble via NASA GIBS; contains modified Copernicus Sentinel-2 data 2024",
    "page": "https://coralreefwatch.noaa.gov/product/5km/index.php",
-   "describes": "Our own plate: NOAA's measured heat stress on the Great Barrier Reef's own reef pixels, coloured by NOAA's alert levels (Alert 1 from 4 degree heating weeks, Alert 2 from 8), playing through its real dates, Feb to Sep 2024, while the camera travels north along the reef and descends from 1,500 km to 40 km over the Ribbon Reefs near Lizard Island.",
+   "describes": "Our own plate: NOAA's measured heat stress on the Great Barrier Reef's own reef pixels, coloured by NOAA's alert levels (Alert 1 from 4 degree heating weeks, Alert 2 from 8), playing through its real dates, Mar to early Jul 2024, while the camera travels north along the reef and descends from 1,500 km to 40 km over the Ribbon Reefs near Lizard Island.",
    "seconds": "leg",
    "waypoints": [
     {
@@ -127,9 +127,9 @@
    "say": "If the heat drains away in time, it can recover.",
    "claims": [
     {
-     "text": "Corals can recover from short bleaching events; severe or prolonged stress lowers recovery. On screen the reef's DHW falls below the alert level by Jul-Aug 2024",
+     "text": "Corals can recover from short bleaching events; severe or prolonged stress lowers recovery. On screen the reef's DHW falls below the alert level in May to early June 2024 (NOAA reef pixels: 51% at Alert 1+ on 1 May, 25% on 15 May, 6% on 2 Jun, 0% from early July)",
      "source": "https://oceanservice.noaa.gov/facts/coral_bleach.html",
-     "qualifier": "'in time', 'can'; the journey ends Sep 2024 and no line says these reefs recovered"
+     "qualifier": "'in time', 'can'; the journey ends early Jul 2024 and no line says these reefs recovered"
     }
    ]
   },
@@ -167,12 +167,12 @@
     "job": "One continuous journey along the Great Barrier Reef: it opens with the reefs already glowing in NOAA's alert colours (March 2024), travels north and down as the heat holds, then the colours fade off reef by reef as the heat drains (Jul-Aug 2024), ending 40 km up over the Ribbon Reefs in sharp natural colour. The date ticker is the one graphic.",
     "beats": {
      "l1": "0-2.2 s, Mar 2024, 1,500 km: the central reef already glowing in alert colours at the first frame",
-     "l2": "descending north, Mar-Apr: red and dark red at the peak",
-     "l3": "heat holding",
-     "l4": "~500 km, reefs individually readable, still red",
-     "l5": "the turn (~60%), Jun-Jul: colours start to drop off",
-     "l6": "Jul-Aug: reef by reef back to natural colour",
-     "l7": "40 km over the Ribbon Reefs in 10 m detail, Sep 2024, camera still drifting"
+     "l2": "2.2-5.8 s, mid-Mar to early Apr: the peak (83% of reef pixels at Alert 1+ mid-Mar)",
+     "l3": "heat holding, Apr",
+     "l4": "to ~11 s, early May: still about half the reefs in alert",
+     "l5": "the turn (54%), mid-May: colours dropping off fast (25% on 15 May)",
+     "l6": "late May to early Jun: reef by reef back to natural colour (6% on 2 Jun)",
+     "l7": "Jun to early Jul: no reef at alert level; 40 km over the Ribbon Reefs in 10 m detail"
     }
    }
   ],
