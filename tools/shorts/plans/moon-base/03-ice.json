@@ -3,7 +3,7 @@
  "id": "moon-base-03-ice",
  "goal": "moon-base",
  "title": "Moon base: the ice nobody has measured",
- "status": "v3 draft, Dec 10: one continuous camera journey (owner, Dec 10: no montage, at most one graphic). Waits for the Pipeline's continuous-video support; not to render before the Manager's go-ahead. The cut version (v2) is in git history (commit 5b5e288). Converted to plan format 3 by the Pipeline chat (Dec 10), same content: one leg with a speed ramp (time keys) and two lights by source time. Dec 10, about 23:59: descent starts at source 25 s, not 16 s (Manager: the first seconds showed flat grey lifted shadows; less ground in shadow from 25 s).",
+ "status": "v3 draft, Dec 10: one continuous camera journey (owner, Dec 10: no montage, at most one graphic). Waits for the Pipeline's continuous-video support; not to render before the Manager's go-ahead. The cut version (v2) is in git history (commit 5b5e288). Converted to plan format 3 by the Pipeline chat (Dec 10), same content: one leg with a speed ramp (time keys) and two lights by source time. Dec 10, about 23:59: descent starts at source 25 s, not 16 s (Manager: the first seconds showed flat grey lifted shadows; less ground in shadow from 25 s). Dec 11, about 01:30: frame kept at full height and panned left as the camera arrives (cx 0.5 to 0.38 at l4, 0.42 at the end), so Shackleton's never-lit floor sits at the frame's right edge and fills less of it (pregate: 48% flat at 8.46 s, limit 40%). No added texture.",
  "form": "journey",
  "show": {
   "twenty twenty-seven": "2027"
@@ -142,16 +142,22 @@
       "h": 1.0
      },
      {
-      "at": "l4",
-      "cx": 0.5,
+      "at": "l3",
+      "cx": 0.44,
       "cy": 0.5,
-      "h": 0.97
+      "h": 1.0
+     },
+     {
+      "at": "l4",
+      "cx": 0.38,
+      "cy": 0.5,
+      "h": 1.0
      },
      {
       "at": "end",
-      "cx": 0.5,
+      "cx": 0.42,
       "cy": 0.5,
-      "h": 0.9
+      "h": 1.0
      }
     ],
     "recipes": [
