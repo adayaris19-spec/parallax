@@ -105,7 +105,7 @@
   {
    "id": "l6",
    "beat": "end",
-   "say": "NASA plans to land VIPER in late twenty twenty-seven.",
+   "say": "VIPER is planned to land in late twenty twenty-seven.",
    "claims": [
     {
      "text": "Blue Origin selected Sept 2025 to deliver VIPER to the south pole in late 2027 (an option NASA has yet to exercise)",
@@ -127,28 +127,31 @@
      {
       "at": "start",
       "cx": 0.42,
-      "cy": 0.5,
+      "cy": 0.55,
       "h": 0.9
      },
      {
       "at": "end",
       "cx": 0.58,
-      "cy": 0.5,
+      "cy": 0.55,
       "h": 0.9
      }
     ],
     "recipes": [],
-    "job": "This leg shows VIPER rolling over the sunlit polar ground, its long shadow stretching ahead toward the dark, so the viewer meets the machine and where it is going."
+    "job": "This leg shows VIPER rolling over the sunlit polar ground, its long shadow stretching ahead toward the dark, so the viewer meets the machine and where it is going.",
+    "accept": {
+     "black": "real black space sky above NASA's VIPER concept; owner accepted it for this shot (Dec 11, v4 plan approval via the Manager)"
+    }
    },
    {
     "id": "rise",
     "source": "svs4770-journey",
     "in": 44.0,
-    "from": "l2.end-0.6",
+    "from": "l2.end-0.8",
     "dissolve": 1.0,
     "keys": [
      {
-      "at": "l2.end-0.6",
+      "at": "l2.end-0.8",
       "cx": 0.5,
       "cy": 0.5,
       "h": 1.0
@@ -207,7 +210,7 @@
     "plate_moves": true,
     "time": [
      {
-      "at": "l2.end-0.6",
+      "at": "l2.end-0.8",
       "src": 44.0
      },
      {
