@@ -113,6 +113,11 @@ def main():
         if src["kind"] == "made" and os.path.exists(e["file"] + ".scale.txt"):
             sc = [float(x) for x in open(e["file"] + ".scale.txt").read().split()]; worst = max(sc) * scale * H / OH if sc else 0      # the plate's own imagery scale, times the window's zoom into the plate
             r["imagery_scale"] = round(worst, 2)
+            if os.path.exists(e["file"] + ".outside.txt"):                    # a hard fail: imagery drawn from outside what was fetched
+                oo = [float(x) for x in open(e["file"] + ".outside.txt").read().split()]
+                if oo and max(oo) > 0: r["fails"].append(f"{max(oo) * 100:.2f}% of a frame drawn from outside the fetched imagery (frame {int(np.argmax(oo))} of the plate): a tile or extent is missing")
+            elif src["kind"] == "made" and src.get("recipe") == "dataplate":
+                r["fails"].append("the made plate has no outside-imagery record (built by an older recipe): rebuild it")
             if os.path.exists(e["file"] + ".fallback.txt"):
                 fb = [float(x) for x in open(e["file"] + ".fallback.txt").read().split()]
                 if fb and max(fb) > 0.02: r["warns"].append(f"up to {max(fb) * 100:.0f}% of a frame from coarser imagery where HLS has no data (open ocean beyond the coast; enlarged there, deep water has little detail)")

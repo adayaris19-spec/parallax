@@ -87,7 +87,7 @@ def build(src, dst, cache):
             lo = np.radians(lon0) + np.arctan2(X * sc, rho * np.cos(lat0) * cc - Y * np.sin(lat0) * sc)
         LA, LO = np.degrees(la), (np.degrees(lo) + 540) % 360 - 180
         mx = ((LO - w_) * ppd).astype(np.float32); my = ((n_ - LA) * ppd).astype(np.float32)
-        img = cv2.remap(bm, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+        img = cv2.remap(bm, mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
         # the date this frame stands for
         v = min(1.0, max(0.0, (u - hold[0]) / (1 - hold[0] - hold[1]))); now = v * total
         seen = np.where(day <= now, lev, 0).max(2)

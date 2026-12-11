@@ -349,7 +349,7 @@ def build(src, dst, cache):
         levels.append({"ppd": ppd_, "img": img_, "n0": n0_, "w0": w0_})
         if need.max() <= ppd_: break
     print(f"[dataplate] imagery levels: {', '.join(str(L['ppd']) for L in levels)} px/degree; the frame needs {need.min():.0f}-{need.max():.0f}", flush=True)
-    scale_rows = []; fallback_rows = []
+    scale_rows = []; fallback_rows = []; oob_rows = []
     # data
     kind = src["data"]; total = float((np.datetime64(src["end"]) - np.datetime64(src["start"])).astype(int))
     D = _crw_baa_daily(src, s, w, nn, e, cache) if kind == "crw-baa" else _crw_dhw_daily(src, s, w, nn, e, cache)
@@ -359,6 +359,7 @@ def build(src, dst, cache):
     dates = []; glow = float(src.get("glow", 1.2 if kind == "crw-baa" else 0))
     for i in range(n):
         u = i / max(1, n - 1); v = _view_at(src, u); LA, LO, mu = _ortho(v)
+        oob_now = []
         q = need[i]; j = next((k for k, L in enumerate(levels) if L["ppd"] >= q), len(levels) - 1)
         def samp(L):
             # minified through a mip chain (each level half the last, area-averaged), so a large image shrunk far does not shimmer
@@ -369,7 +370,10 @@ def build(src, dst, cache):
             mx = (((LO - L["w0"]) % 360) * pp).astype(np.float32); my = ((L["n0"] - LA) * pp).astype(np.float32)
             if pyr[k].shape[2] == 4:                                           # sharp imagery: nothing outside its own area (falls back)
                 return cv2.remap(pyr[k], mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
-            return cv2.remap(pyr[k], mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+            # never mirrored or padded: outside the fetched imagery is constant, and every such pixel is counted (a hard fail)
+            hh, ww = pyr[k].shape[:2]; outside = (mx < 0) | (my < 0) | (mx > ww - 1) | (my > hh - 1) | ~np.isfinite(mx)
+            if L is levels[0]: oob_now.append(float(outside.mean()))
+            return cv2.remap(pyr[k], mx, my, cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
         fb = np.zeros(LA.shape, np.float32)
         def look(jj):
             """level jj, with the next coarser level wherever HLS has no data (open ocean beyond the coast it covers)"""
@@ -398,6 +402,8 @@ def build(src, dst, cache):
             wf = (q - 0.75 * levels[j]["ppd"]) / (0.25 * levels[j]["ppd"]); wf = wf * wf * (3 - 2 * wf)
             f2, fb2 = look(j + 1); fr = fr * (1 - wf) + f2 * wf; fb = fb * (1 - wf) + fb2 * wf; used.append(levels[j + 1]["ppd"])
         fallback_rows.append(float((fb > 0.5).mean()))
+        if not oob_now: samp(levels[0])                                             # the base level is always checked
+        oob_rows.append(max(oob_now))
         scale_rows.append(q / min(used))           # imagery pixel / output pixel when the whole plate height is shown at out_px (above 1 = enlarged)
         now = min(1.0, max(0.0, (u - hold[0]) / (1 - hold[0] - hold[1]))) * total
         if kind == "crw-baa":
@@ -446,5 +452,6 @@ def build(src, dst, cache):
     enc.stdin.close(); enc.wait(); os.replace(dst + ".part.mp4", dst)
     with open(dst + ".dates.txt", "w") as f: f.write("\n".join(dates))
     with open(dst + ".scale.txt", "w") as f: f.write("\n".join(f"{x:.4f}" for x in scale_rows))
+    with open(dst + ".outside.txt", "w") as f: f.write("\n".join(f"{x:.6f}" for x in oob_rows))   # share of each frame outside the imagery
     with open(dst + ".fallback.txt", "w") as f: f.write("\n".join(f"{x:.4f}" for x in fallback_rows))   # share of each frame shown from coarser imagery
     return dst

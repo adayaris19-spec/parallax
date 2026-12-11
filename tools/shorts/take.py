@@ -116,7 +116,7 @@ def leg_frames(g, lock, footage):
 def view(fr, W, H, cam):
     x, y, w, h = window(cam, W, H); k = OW / w
     M = np.array([[k, 0, -x * k], [0, OH / h, -y * OH / h]], np.float64)
-    return cv2.warpAffine(fr, M, (OW, OH), flags=cv2.INTER_LANCZOS4 if k > 0.75 else cv2.INTER_AREA, borderMode=cv2.BORDER_REFLECT)
+    return cv2.warpAffine(fr, M, (OW, OH), flags=cv2.INTER_LANCZOS4 if k > 0.75 else cv2.INTER_AREA, borderMode=cv2.BORDER_CONSTANT, borderValue=0)   # never mirrored
 
 
 def smooth(u): u = min(1.0, max(0.0, u)); return u * u * (3 - 2 * u)
