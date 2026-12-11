@@ -111,7 +111,8 @@ def _extent(src, us=None):
 # ---------- imagery
 def _tiles(layer, s, w, n, e, ppd, cache, time="", tile=None, workers=8):
     tile = tile or max(0.1, min(10.0, 2000 / ppd))
-    las = np.arange(np.floor(n / tile) * tile, s - 1e-9, -tile); los = np.arange(np.floor(w / tile) * tile, e, tile)
+    las = np.arange(np.ceil(n / tile) * tile, s - 1e-9, -tile)          # from the tile edge at or north of n (ceil: n may be negative)
+    los = np.arange(np.floor(w / tile) * tile, e, tile)
     def one(la, lo):
         lw = (lo + 180) % 360 - 180
         url = GIBS.format(layer=layer, s=la - tile, w=lw, n=la, e=lw + tile, W=int(round(tile * ppd)), H=int(round(tile * ppd)), time=f"&TIME={time}" if time else "")
