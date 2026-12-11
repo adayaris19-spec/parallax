@@ -23,7 +23,7 @@
 #   there is no sharper public-domain imagery and the gate fails). "zoom_from": share of the plate the camera holds first;
 #   "ease": "in" keeps it speeding up at the end, for a dissolve into the next leg; "drift_lon": degrees the Earth turns over the
 #   plate; "data_fade_km": [from, to] fades the data out as the frame height falls from `from` to `to` km.
-#   "base_fade_km": [from, to] (crw_alert_from_dhw) fades the faint reef base the same way, default [600, 300].
+#   "base_fade_km": [from, to] (crw_alert_from_dhw) fades the faint reef base the same way, default [1300, 900].
 #   "seconds": "leg" makes the plate exactly as long as its leg (fetch.py reads voice.py's timeline).
 #   hls adds "views": ["2023-12-01", "2024-03-31"] (the period to take clear views from) and "max_views": 7.
 # Writes a 2160x3840 24 fps MP4 and, next to it, the date each frame stands for (<file>.dates.txt; the "ticker" graphic reads it).
@@ -198,7 +198,7 @@ def _s2(src, s, w, n, e, cache, ppd):
         (rest if tile in seen_t else first).append(f); seen_t.add(tile)
     feats = first + rest
     W_, H_ = int(round((e - w) * ppd)), int(round((n - s) * ppd)); tr = from_origin(w, n, 1.0 / ppd, 1.0 / ppd)
-    out = np.zeros((3, H_, W_), np.uint8); have = np.zeros((H_, W_), bool); used = []
+    out = np.zeros((3, H_, W_), np.uint8); have = np.zeros((H_, W_), bool); used = []; sid = np.zeros((H_, W_), np.uint8)
     for f in feats[: int(src.get("max_scenes", 80))]:
         href = (f.get("assets", {}).get("visual") or {}).get("href", "")
         if not (href.startswith("https://") and href.endswith(".tif")): continue      # only the open COG copy (some items point at a closed archive)
@@ -212,10 +212,21 @@ def _s2(src, s, w, n, e, cache, ppd):
                         reproject(rasterio.band(ds, bnd + 1), dst[bnd], dst_transform=tr, dst_crs="EPSG:4326", resampling=Resampling.average, dst_nodata=0)
             except Exception as ex:                                             # a scene that will not open is skipped, not fatal
                 print(f"[dataplate] Sentinel-2 scene {f['id']} skipped: {str(ex)[:100]}", flush=True); continue
-        got = (dst.max(0) > 0) & ~have
+        val = dst.max(0) > 0; got = val & ~have
         if got.mean() < 1e-4: continue
-        out[:, got] = dst[:, got]; have |= got; used.append(f["id"])
+        ov_ = val & have                                                        # tiles overlap: match this scene's tone to the mosaic there
+        if ov_.sum() > 500:
+            g = out[:, ov_].reshape(3, -1).mean(1) / np.maximum(dst[:, ov_].reshape(3, -1).mean(1), 1.0)
+            dst = np.clip(dst.astype(np.float32) * np.clip(g, 0.7, 1.4)[:, None, None], 0, 255).astype(np.uint8)
+        out[:, got] = dst[:, got]; have |= got; sid[got] = len(used) + 1; used.append(f["id"])
         if have.mean() > 0.995: break
+    if len(used) > 1:                                                           # scene edges: soften the step over a few km, no straight lines
+        R = max(6.0, ppd * float(src.get("s2_seam_km", 3.0)) / 111.32)
+        edge = (cv2.morphologyEx(sid, cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) > 0) & have
+        wgt = np.clip(1.0 - cv2.distanceTransform((~edge).astype(np.uint8), cv2.DIST_L2, 5) / R, 0, 1)
+        wgt = (wgt * wgt * (3 - 2 * wgt))[None]; hv = have.astype(np.float32)
+        blur = np.stack([cv2.GaussianBlur(out[b].astype(np.float32) * hv, (0, 0), R) for b in range(3)]) / (cv2.GaussianBlur(hv, (0, 0), R)[None] + 1e-4)
+        out = np.where(have[None], np.clip(out * (1 - wgt) + blur * wgt, 0, 255), out).astype(np.uint8)
     print(f"[dataplate] Sentinel-2 at {ppd} px/degree: {len(used)} scenes, {have.mean() * 100:.0f}% of the area ({', '.join(used[:6])})", flush=True)
     return np.ascontiguousarray(out.transpose(1, 2, 0)), n, w, have.astype(np.float32)
 
@@ -449,7 +460,7 @@ def build(src, dst, cache):
                 # NOAA's alert levels from DHW: Alert Level 1 from 4 degree heating weeks, Level 2 from 8; reefs below show faintly
                 col = np.zeros(LA.shape + (3,), np.float32); a = np.zeros(LA.shape, np.float32)
                 # the faint base steps aside as the camera comes down: below base_fade_km NOAA's 5 km cells would read as blocks
-                bfk = src.get("base_fade_km", [600, 300]); bf = min(1.0, max(0.0, (v["height_km"] - bfk[1]) / (bfk[0] - bfk[1])))
+                bfk = src.get("base_fade_km", [1300, 900]); bf = min(1.0, max(0.0, (v["height_km"] - bfk[1]) / (bfk[0] - bfk[1])))
                 col[:] = (0.80, 0.95, 1.0); a[:] = 0.45 * bf * bf * (3 - 2 * bf)
                 l1 = np.clip((val - 3.5) / 1.0, 0, 1); l2 = np.clip((val - 7.5) / 1.0, 0, 1)
                 col = col * (1 - l1[..., None]) + np.array(ALERT[3], np.float32) / 255 * l1[..., None]
