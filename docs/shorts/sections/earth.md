@@ -14,7 +14,7 @@ Status: planned → gates passed → sent, waiting for the owner → approved an
 
 | # | Title | Status | Sent (UTC+1) | Owner's verdict | Saved as |
 |---|---|---|---|---|---|
-| 1 | Bleaching heat | v3 (run 48681140321) shown Dec 10–11. Owner: "Coral reef idea is good but just more details to get engagement". v4 plan written Dec 11: voice 21.0 s, all words recognised, turn at 54%. Waits for the Pipeline features below, then the Manager's go | | idea good, needs more detail (Dec 11) | |
+| 1 | Bleaching heat | v3 (run 48681140321) shown Dec 10–11. Owner: "Coral reef idea is good but just more details to get engagement". v4 plan written Dec 11: voice 21.0 s, all words recognised, turn at 54%. Owner OK'd the v4 plan Dec 11; the Pipeline chat builds the needs below and renders it after Moon base 3 | | idea good, needs more detail (Dec 11) | |
 | 2 | Bred for heat | script drafted; footage short (see below) |  |  |  |
 | 3 | Rock piles (Komodo) | script drafted; footage short |  |  |  |
 | 4 | Baby corals | script drafted; footage short |  |  |  |
