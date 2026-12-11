@@ -3,8 +3,7 @@
  "id": "moon-base-03-ice",
  "goal": "moon-base",
  "title": "Moon base: the ice nobody has measured",
- "status": "v3 draft, Dec 10: one continuous camera journey (owner, Dec 10: no montage, at most one graphic). Waits for the Pipeline's continuous-video support; not to render before the Manager's go-ahead. The cut version (v2) is in git history (commit 5b5e288). Converted to plan format 3 by the Pipeline chat (Dec 10), same content: one leg with a speed ramp (time keys) and two lights by source time. Dec 10, about 23:59: descent starts at source 25 s, not 16 s (Manager: the first seconds showed flat grey lifted shadows; less ground in shadow from 25 s). Dec 11, about 01:30: frame kept at full height and panned left as the camera arrives (cx 0.5, 0.40 at l3, 0.34 at l4, 0.40 at the end (run 48681351143 had 43% flat with 0.38)), so Shackleton's never-lit floor sits at the frame's right edge and fills less of it (pregate: 48% flat at 8.46 s, limit 40%). No added texture.",
- "form": "journey",
+ "status": "v4 draft, Dec 11: owner rejected v3 (\"lit so boring... a random design of a moon close up\"). New take: a subject first (VIPER), then rise to orbit where the real ice map appears. For the owner's review via the Manager; not to render.",
  "show": {
   "twenty twenty-seven": "2027"
  },
@@ -23,139 +22,151 @@
    "credit": "NASA's Scientific Visualization Studio",
    "made": true,
    "use": "data only, if it matches the fixed view after 38 s: the never-lit mask for the light recipe (to check)"
+  },
+  "rovers-oct2026": {
+   "kind": "url",
+   "url": "https://images-assets.nasa.gov/video/Moon_Base_Update-Oct-Lunar_Rovers/Moon_Base_Update-Oct-Lunar_Rovers~orig.mp4",
+   "credit": "NASA",
+   "page": "https://images.nasa.gov/details/Moon_Base_Update-Oct-Lunar_Rovers",
+   "describes": "NASA Moon Base update, October 2026 (rovers). 133.5-140.0 s: VIPER concept animation driving on a sunlit polar slope, low Sun, long shadow (one continuous shot, measured: cuts at 133.5 and 140.0).",
+   "made": false
+  },
+  "li2018-ice": {
+   "kind": "data",
+   "what": "Surface-exposed water ice detected by NASA's Moon Mineralogy Mapper (M3), south pole",
+   "source": "Li et al. 2018, PNAS 115(36):8907, https://doi.org/10.1073/pnas.1802345115",
+   "rights": "to confirm: the paper's data/figure licence, or NASA's own 2018 release image of the same map (credit NASA)",
+   "use": "the one graphic"
   }
  },
  "lines": [
   {
    "id": "l1",
    "beat": "hook",
-   "say": "The Moon's darkest craters hold water ice.",
+   "say": "NASA built a rover for the Moon's darkest craters.",
    "claims": [
     {
-     "text": "Orbiters and LCROSS found water in shadowed craters",
-     "source": "Parallax post; https://doi.org/10.1029/2020gl088920"
-    },
-    {
-     "text": "the craters' floors are never sunlit",
-     "source": "NASA SVS 4770 illumination map for 2024 (sp_illum_2deg.tif): never-lit floors at 0; EPSC 2026 abstract: permanently shadowed regions"
+     "text": "VIPER was built (fully assembled and tested) to explore permanently shadowed regions at the south pole",
+     "source": "NASA VIPER mission pages; NASA, July 17 2024 (VIPER fully assembled when cancelled); https://www.nasa.gov/news-release/nasa-selects-blue-origin-to-deliver-viper-rover-to-moons-south-pole/",
+     "check": "confirm wording on nasa.gov before render"
     }
    ]
   },
   {
    "id": "l2",
    "beat": "build",
-   "say": "But no one knows how much is there, or in what form.",
+   "say": "They hold water ice, but nobody knows how much.",
    "claims": [
     {
-     "text": "the physical form, abundance, and spatial distribution of lunar volatiles remain poorly constrained",
-     "source": "https://doi.org/10.5194/epsc2026-1186 (Henderson et al., EPSC Abstracts 2026)"
+     "text": "water found in shadowed craters; form, abundance and distribution poorly constrained",
+     "source": "https://doi.org/10.5194/epsc2026-1186; Parallax post (setback, Oct 25 2026)"
     }
    ]
   },
   {
    "id": "l3",
    "beat": "build",
-   "say": "Without it, planners can't size water mining for a base.",
+   "say": "Without that number, a base can't plan its water mining.",
    "claims": [
     {
      "text": "Without this, planners can't size a base's water mining",
-     "source": "Parallax post (setback)"
+     "source": "Parallax post (setback, Oct 25 2026)"
     }
    ]
   },
   {
    "id": "l4",
    "beat": "peak",
-   "say": "A European lab pulled clean water from fake icy Moon soil.",
+   "pause_before": 0.2,
+   "say": "From orbit, an instrument spotted ice right at the surface.",
    "claims": [
     {
-     "text": "LUWEX heated kilograms of simulated icy soil, captured the vapour and purified it in one process",
-     "source": "https://elib.dlr.de/215973/1/Day-01-Kiewiet-SRW25.pdf"
+     "text": "M3 (a NASA instrument on India's Chandrayaan-1) found direct evidence of surface-exposed water ice in the polar regions",
+     "source": "https://doi.org/10.1073/pnas.1802345115 (Li et al. 2018)"
     }
    ]
   },
   {
    "id": "l5",
    "beat": "build",
-   "say": "It heated the soil, caught the vapour and purified it.",
+   "say": "Only in patches, inside craters the Sun never reaches.",
    "claims": [
     {
-     "text": "as above",
-     "source": "LUWEX, 2025"
+     "text": "the detected ice is patchy and lies in permanently shadowed regions",
+     "source": "https://doi.org/10.1073/pnas.1802345115"
     }
    ]
   },
   {
    "id": "l6",
    "beat": "build",
-   "say": "It's a lab prototype, not yet tested on the Moon.",
+   "say": "What lies below the surface is still unknown.",
    "claims": [
     {
-     "text": "a working lab prototype, not yet tested on the Moon",
-     "source": "Parallax post (LUWEX)"
+     "text": "subsurface ice detectability and abundance poorly constrained",
+     "source": "https://doi.org/10.5194/epsc2026-1186"
     }
    ]
   },
   {
    "id": "l7",
    "beat": "end",
-   "say": "NASA plans to land its ice rover, | VIPER, in late twenty twenty-seven.",
+   "say": "NASA plans to land VIPER in late twenty twenty-seven.",
    "claims": [
     {
-     "text": "VIPER cancelled in 2024; Blue Origin selected Sept 2025 to deliver it to the south pole in late 2027 (delivery is an option NASA has yet to exercise)",
+     "text": "Blue Origin selected Sept 2025 to deliver VIPER to the south pole in late 2027 (an option NASA has yet to exercise)",
      "source": "https://www.nasa.gov/news-release/nasa-selects-blue-origin-to-deliver-viper-rover-to-moons-south-pole/",
      "qualifier": "plans"
     }
    ]
   }
  ],
- "join": "No cut: the source is one continuous NASA camera move; the descent hands straight into the fixed view, and our push keeps the camera moving across the join.",
- "open": [
-  "The descent (25-38 s) still has shadowed ground; lifted by plate_own_shadows. Starting at 25 s avoids the flat grey of 16-25 s.",
-  "Check that sp_illum_1deg.tif matches the fixed view after 38 s.",
-  "Lines l4-l6 (the European lab) play over the pole, not the lab: the picture shows where the water would come from. The one graphic goes to l2 (the evidence that no one knows how much)."
- ],
  "take": {
   "legs": [
    {
-    "id": "pole",
-    "source": "svs4770-journey",
-    "time": [
-     {
-      "at": "start",
-      "src": 25.0
-     },
-     {
-      "at": "l4",
-      "src": 38.0
-     },
-     {
-      "at": "end",
-      "src": 168.5
-     }
-    ],
+    "id": "rover",
+    "source": "rovers-oct2026",
+    "in": 133.6,
+    "out": 139.9,
     "keys": [
      {
       "at": "start",
       "cx": 0.5,
-      "cy": 0.5,
-      "h": 1.0
+      "cy": 0.55,
+      "h": 0.95
      },
+     {
+      "at": "end",
+      "cx": 0.55,
+      "cy": 0.55,
+      "h": 0.9
+     }
+    ],
+    "recipes": [
+     {
+      "kind": "lamps",
+      "note": "VIPER's own lights come on as it rolls toward the shadow ahead (if built; otherwise none)"
+     }
+    ],
+    "job": "This leg shows VIPER rolling over the sunlit polar ground, its long shadow stretching ahead toward the dark, so the viewer meets the machine and where it is going."
+   },
+   {
+    "id": "rise",
+    "source": "svs4770-journey",
+    "in": 34.0,
+    "speed": -1.6,
+    "from": "l3",
+    "dissolve": 1.0,
+    "keys": [
      {
       "at": "l3",
-      "cx": 0.4,
-      "cy": 0.5,
-      "h": 1.0
-     },
-     {
-      "at": "l4",
-      "cx": 0.34,
+      "cx": 0.45,
       "cy": 0.5,
       "h": 1.0
      },
      {
       "at": "end",
-      "cx": 0.4,
+      "cx": 0.5,
       "cy": 0.5,
       "h": 1.0
      }
@@ -163,99 +174,24 @@
     "recipes": [
      {
       "kind": "light",
-      "fill_from": "plate_own_shadows",
-      "src": [
-       25.0,
-       38.0
-      ],
-      "fade": 1.5
-     },
-     {
-      "kind": "light",
-      "fill_from": "plate_year_max",
-      "albedo_span": [
-       38.0,
-       168.7
-      ],
-      "clean": "graticule",
-      "src": [
-       38.0,
-       169.0
-      ],
-      "fade": 1.5
+      "fill_from": "plate_own_shadows"
      }
     ],
-    "job": "The camera comes down over the sunlit rim of the south pole, crater after crater, and arrives over Shackleton, the dark crater at the pole. The camera holds over the pole while a whole year of sunlight wheels round it. Rims flash in and out of light; the crater floors never see the Sun, lit only faintly by light scattered off their rims. The ice the lab copied, and VIPER will hunt, is in that never-lit ground.",
-    "accept": {
-     "flat": "never-lit crater floor, no detail in NASA's source (owner decision, via the Manager, Dec 11)"
-    }
+    "job": "This leg plays NASA's descent backwards: the camera rises from the crater rims at the pole up to orbit over the sunlit southern limb, so the viewer sees the whole polar region where the ice is."
    }
   ],
   "graphic": {
-   "kind": "graphics",
-   "type": "clipping",
-   "venue": "EPSC Abstracts · 2026",
-   "title": "Investigating the Detectability of Subsurface Lunar Water-Ice Beneath Regolith Dust Using Infrared Reflectance Spectroscopy",
-   "authors": "Henderson et al., University of Oxford",
-   "mark": "the physical form, abundance, and spatial distribution of lunar volatiles remain poorly constrained",
-   "line": "l2"
+   "kind": "data",
+   "use": "li2018-ice",
+   "line": "l4",
+   "to": "l5.end+0.5",
+   "note": "the real M3 detections laid over the pole as the camera rises, registered to the view; fallback: the study's own map as a clipping"
   }
  },
- "journey_notes": [
-  {
-   "source": "svs4770-journey",
-   "in": 25.0,
-   "out": 38.0,
-   "speed": "about 1.2x, eased so the descent slows as it arrives",
-   "screen": "about 0-11 s",
-   "lines": [
-    "l1",
-    "l2",
-    "l3"
-   ],
-   "own": [
-    {
-     "kind": "light",
-     "mode": "plate_own_shadows",
-     "note": "moving camera: shadowed ground lifted to scattered light, never pitch black"
-    }
-   ],
-   "graphic": {
-    "kind": "graphics",
-    "type": "clipping",
-    "venue": "EPSC Abstracts · 2026",
-    "title": "Investigating the Detectability of Subsurface Lunar Water-Ice Beneath Regolith Dust Using Infrared Reflectance Spectroscopy",
-    "authors": "Henderson et al., University of Oxford",
-    "mark": "the physical form, abundance, and spatial distribution of lunar volatiles remain poorly constrained",
-    "on": "l2"
-   },
-   "what": "The camera comes down over the sunlit rim of the south pole, crater after crater, and arrives over Shackleton, the dark crater at the pole."
-  },
-  {
-   "source": "svs4770-journey",
-   "in": 38.0,
-   "out": 168.7,
-   "speed": "about 10x (a year of light in about 13 s; time-lapse, the picture says so by the light wheeling round)",
-   "screen": "about 11-24 s",
-   "lines": [
-    "l4",
-    "l5",
-    "l6",
-    "l7"
-   ],
-   "own": [
-    {
-     "kind": "light",
-     "fill_from": "plate_year_max",
-     "mask": "svs4770-illum-1deg if it matches",
-     "clean": "graticule if present"
-    },
-    {
-     "kind": "camera",
-     "note": "our own slow push into the 4K plate (h 1.0 to 0.9) so the camera never stops moving through the join"
-    }
-   ],
-   "what": "The camera holds over the pole while a whole year of sunlight wheels round it. Rims flash in and out of light; the crater floors never see the Sun, lit only faintly by light scattered off their rims. The ice the lab copied, and VIPER will hunt, is in that never-lit ground."
-  }
+ "weak": [
+  "The VIPER leg is NASA's concept animation (not footage on the Moon), with real black space sky above the horizon (about 20-25% of the frame): the owner's decision.",
+  "The ice data must be registered to a moving NASA view (new recipe); if that can't be done right, the fallback is the study's own map as a clipping.",
+  "Reverse playback of the descent (a rise) needs pipeline support; the first rise frames sit near Shackleton's dark floor, so it starts at source 34 s.",
+  "The European lab result (LUWEX) is dropped to keep one visual idea."
  ]
 }
