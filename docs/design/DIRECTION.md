@@ -1,6 +1,6 @@
 # Parallax look: "Daylight Glass" (proposal, Phase 1)
 
-Design chat, Dec 10 2026. Waiting for the owner's OK before anything changes in `index.html`.
+Design chat, Dec 10 2026. Owner approved the proposal on Dec 11; applied to `index.html` on branch `claude/design-look` (screenshots in `docs/design/phase2/`), waiting for the owner to approve the result before merge.
 
 ## Why it looks old today
 

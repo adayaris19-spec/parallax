@@ -7,7 +7,7 @@
 :root{
   /* colour */
   --bg:#F3F5FA; --card:#FFFFFF; --sunk:rgba(20,30,70,.045);
-  --ink:#0A0F1F; --ink2:#323A4E; --muted:#5D6578; --faint:#8E95A6;
+  --ink:#0A0F1F; --ink2:#323A4E; --muted:#5D6578; --faint:#656D80;
   --line:rgba(20,30,70,.08); --line2:rgba(20,30,70,.14);
   --accent:#3A49F5; --accent-2:#7B5CFF; --accent-3:#1FB6E8; --accent-ink:#FFFFFF;
   --accent-soft:rgba(58,73,245,.09); --accent-line:rgba(58,73,245,.32);
@@ -26,7 +26,7 @@
 }
 /* Always light, whatever the phone's dark-mode setting */
 @media (prefers-color-scheme: dark){
-  :root{--bg:#F3F5FA;--card:#FFFFFF;--sunk:rgba(20,30,70,.045);--ink:#0A0F1F;--ink2:#323A4E;--muted:#5D6578;--faint:#8E95A6;
+  :root{--bg:#F3F5FA;--card:#FFFFFF;--sunk:rgba(20,30,70,.045);--ink:#0A0F1F;--ink2:#323A4E;--muted:#5D6578;--faint:#656D80;
     --line:rgba(20,30,70,.08);--line2:rgba(20,30,70,.14);--accent:#3A49F5;--accent-ink:#fff;--accent-soft:rgba(58,73,245,.09);
     --solved:#0B7A53;--progress:#9A5F00;--blocked:#C42F3A;--open:#C7CBD6;--glass:rgba(255,255,255,.58);
     --glass-line:rgba(255,255,255,.95);--glass-edge:rgba(20,30,70,.07);color-scheme:light}
@@ -37,7 +37,8 @@ body{background:
   radial-gradient(70vmax 50vmax at 10% -10%,rgba(150,175,255,.35),transparent 60%),
   radial-gradient(60vmax 45vmax at 100% 0%,rgba(170,230,255,.32),transparent 60%),
   radial-gradient(60vmax 50vmax at 50% 110%,rgba(220,200,255,.30),transparent 60%),
-  var(--bg) fixed;color:var(--ink)}
+  var(--bg);background-attachment:fixed;background-repeat:no-repeat;min-height:100vh;color:var(--ink)}
+html{background:var(--bg)}
 .sheen{opacity:.75}
 h1,h2,h3{letter-spacing:-.03em}
 ::selection{background:rgba(58,73,245,.16)}
@@ -82,7 +83,7 @@ h1,h2,h3{letter-spacing:-.03em}
 .gcard .gp .segbar i{background:revert!important}
 
 /* "space windows" become daylight windows: pale sky glass, dark text */
-.space,.gx{--ink:#0A0F1F;--ink2:#323A4E;--muted:#5D6578;--faint:#8E95A6;--line:rgba(20,30,70,.08);--line2:rgba(20,30,70,.14);
+.space,.gx{--ink:#0A0F1F;--ink2:#323A4E;--muted:#5D6578;--faint:#656D80;--line:rgba(20,30,70,.08);--line2:rgba(20,30,70,.14);
   --card:rgba(255,255,255,.6);--sunk:rgba(20,30,70,.05);--accent:#3A49F5;--accent-soft:rgba(58,73,245,.09);
   --solved:#0B7A53;--progress:#9A5F00;--blocked:#C42F3A;--open:#C7CBD6;--glass:rgba(255,255,255,.62);
   color:var(--ink)!important;
@@ -103,7 +104,7 @@ h1,h2,h3{letter-spacing:-.03em}
 .gx .metrics,.gx [class*="metric"]{color:var(--ink)}
 
 /* post covers: tinted daylight glass instead of dark plates */
-.cover{--ink:#0A0F1F;--ink2:#323A4E;--muted:#5D6578;--faint:#8E95A6;--sunk:rgba(20,30,70,.05);--line:rgba(20,30,70,.08);
+.cover{--ink:#0A0F1F;--ink2:#323A4E;--muted:#5D6578;--faint:#656D80;--sunk:rgba(20,30,70,.05);--line:rgba(20,30,70,.08);
   --solved:#0B7A53;--progress:#9A5F00;--blocked:#C42F3A;--accent:#3A49F5;color:var(--ink);
   background:radial-gradient(120% 150% at 0% 0%,hsl(var(--h) 90% 75% / .55),transparent 60%),
              radial-gradient(120% 150% at 100% 100%,hsl(var(--h2) 90% 80% / .5),transparent 60%),
