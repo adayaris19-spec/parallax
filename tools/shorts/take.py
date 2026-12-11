@@ -50,15 +50,15 @@ def ramp_frames(path, times, W, H):
 
 
 def reversed_proxy(path, a, b, footage):
-    """the source span [a, b] seconds played backwards, as a file (built once: reversed in half-second chunks, which keeps memory
+    """the source span [a, b] seconds played backwards, as a file (built once: reversed in 2-second chunks, which keeps memory
     low, then joined in reverse order); cached next to the footage"""
     import subprocess, hashlib
     key = hashlib.sha1(f"{path}|{a:.3f}|{b:.3f}".encode()).hexdigest()[:12]; dst = os.path.join(footage, f"rev_{key}.mp4")
     if os.path.exists(dst): return dst
     work = dst + "_parts"; os.makedirs(work, exist_ok=True); parts = []; t = a; k = 0
     while t < b - 1e-6:
-        d = min(0.5, b - t); f = os.path.join(work, f"{k:04d}.mp4")      # half a second: the reverse filter holds the chunk in memory
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.4f}", "-i", path, "-t", f"{d:.4f}", "-an", "-vf", "reverse",
+        d = min(2.0, b - t); f = os.path.join(work, f"{k:04d}.mp4")      # the reverse filter holds the chunk in memory
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.4f}", "-t", f"{d:.4f}", "-i", path, "-an", "-vf", "reverse",   # -t on the input: reverse waits for the input's end
                         "-c:v", "libx264", "-crf", "10", "-preset", "fast", "-pix_fmt", "yuv420p", f], check=True)
         parts.append(f); t += d; k += 1
     open(os.path.join(work, "list.txt"), "w").write("".join(f"file '{os.path.abspath(f)}'\n" for f in reversed(parts)))
