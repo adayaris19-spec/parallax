@@ -3,7 +3,7 @@
  "id": "moon-base-03-ice",
  "goal": "moon-base",
  "title": "Moon base: the ice nobody has measured",
- "status": "v4 draft, Dec 11: owner rejected v3 (\"lit so boring... a random design of a moon close up\"). New take: a subject first (VIPER), then rise to orbit where the real ice map appears. For the owner's review via the Manager; not to render.",
+ "status": "v4 draft, Dec 11: owner rejected v3 (\"lit so boring... a random design of a moon close up\"). New take: a subject first (VIPER), then rise to orbit where the real ice map appears. Owner OK'd Dec 11 (\"Plan good, go ahead\"), black sky on the VIPER shot accepted. Waits for the Pipeline's item 9.",
  "show": {
   "twenty twenty-seven": "2027"
  },
@@ -35,7 +35,7 @@
    "kind": "data",
    "what": "Surface-exposed water ice detected by NASA's Moon Mineralogy Mapper (M3), south pole",
    "source": "Li et al. 2018, PNAS 115(36):8907, https://doi.org/10.1073/pnas.1802345115",
-   "rights": "to confirm: the paper's data/figure licence, or NASA's own 2018 release image of the same map (credit NASA)",
+   "rights": "paper and figures CC BY-NC-ND 4.0 (no derivatives, non-commercial): not usable as an overlay. Use the M3 data from NASA PDS (public domain) or NASA's own Aug 2018 release image (credit NASA).",
    "use": "the one graphic"
   }
  },
@@ -185,7 +185,7 @@
    "use": "li2018-ice",
    "line": "l4",
    "to": "l5.end+0.5",
-   "note": "the real M3 detections laid over the pole as the camera rises, registered to the view; fallback: the study's own map as a clipping"
+   "note": "the real M3 detections, from the public-domain PDS data, laid over the pole as the camera rises; fallback NASA's own 2018 release image of the map, not the paper's figure"
   }
  },
  "weak": [
