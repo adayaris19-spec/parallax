@@ -349,7 +349,13 @@ def build(src, dst, cache):
             # showing as a straight line; only inside the clear area, so no empty pixel is ever shown
             sig = max(1.0, ppd_ * 0.6 / 60.0)
             okb = cv2.GaussianBlur(cv2.erode(ok_, np.ones((3, 3), np.uint8), iterations=max(1, int(sig))), (0, 0), sig)
-            img_ = np.dstack([img_, np.minimum(okb, ok_)])
+            va_ = np.minimum(okb, ok_)
+            # and the edge of the fetched area itself (a level's extent) fades too, over about 8% of its size, so no level ends in
+            # a straight line inside a frame
+            hh_, ww_ = va_.shape; ramp = max(4.0, 0.08 * min(hh_, ww_))
+            yy_ = np.minimum(np.arange(hh_), np.arange(hh_)[::-1])[:, None]; xx_ = np.minimum(np.arange(ww_), np.arange(ww_)[::-1])[None, :]
+            va_ = va_ * np.clip(np.minimum(yy_, xx_) / ramp, 0, 1).astype(np.float32)
+            img_ = np.dstack([img_, va_])
         levels.append({"ppd": ppd_, "img": img_, "n0": n0_, "w0": w0_})
         if need.max() <= ppd_: break
     print(f"[dataplate] imagery levels: {', '.join(str(L['ppd']) for L in levels)} px/degree; the frame needs {need.min():.0f}-{need.max():.0f}", flush=True)
@@ -394,7 +400,7 @@ def build(src, dst, cache):
             if jj > 0 and src.get("tone_from", "bluemarble") == "bluemarble":
                 # HLS comes in Sentinel-2/Landsat granule squares with nothing around them. Its broad tone is replaced by Blue Marble's
                 # using only its own clear pixels (normalised blur), before it meets the fallback, so no square edge survives
-                b0 = samp(levels[0])[..., :3]; sg_ = OH / 90.0 / 8; dw = (OW // 8, OH // 8)
+                b0 = samp(levels[0])[..., :3]; sg_ = OH / 40.0 / 8; dw = (OW // 8, OH // 8)   # broad tone: about a fortieth of the frame
                 v_s = cv2.resize(va[..., 0], dw, interpolation=cv2.INTER_AREA)
                 own = cv2.GaussianBlur(cv2.resize(rgb * va, dw, interpolation=cv2.INTER_AREA), (0, 0), sg_) / (cv2.GaussianBlur(v_s, (0, 0), sg_)[..., None] + 1e-4)
                 bml = cv2.GaussianBlur(cv2.resize(b0, dw, interpolation=cv2.INTER_AREA), (0, 0), sg_)
