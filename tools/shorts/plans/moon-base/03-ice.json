@@ -3,7 +3,7 @@
  "id": "moon-base-03-ice",
  "goal": "moon-base",
  "title": "Moon base: the ice nobody has measured",
- "status": "v4 draft, Dec 11: owner rejected v3 (\"lit so boring... a random design of a moon close up\"). New take: a subject first (VIPER), then rise to orbit where the real ice map appears. Owner OK'd Dec 11 (\"Plan good, go ahead\"), black sky on the VIPER shot accepted. Waits for the Pipeline's item 9. Pipeline, Dec 11: lamps not built (not cheap); M3 map not used (CC BY-NC-ND), clipping of the paper's sentence instead; reverse playback built; NASA's own rising camera counts as the move for the dissolve (plate_moves). Dec 11: l4 'an' to 'one' (speech check); rise at speed -1.0 (34 s back to about 16.6 s; the Apollo numbers end near 12 s and the limb's black sky starts there).",
+ "status": "v4 draft, Dec 11: owner rejected v3 (\"lit so boring... a random design of a moon close up\"). New take: a subject first (VIPER), then rise to orbit where the real ice map appears. Owner OK'd Dec 11 (\"Plan good, go ahead\"), black sky on the VIPER shot accepted. Waits for the Pipeline's item 9. Pipeline, Dec 11: lamps not built (not cheap); M3 map not used (CC BY-NC-ND), clipping of the paper's sentence instead; reverse playback built; NASA's own rising camera counts as the move for the dissolve (plate_moves). Dec 11: l4 'an' to 'one' (speech check); rise at speed -1.0 (34 s back to about 16.6 s; the Apollo numbers end near 12 s and the limb's black sky starts there). Dec 11: owner chose (b): the graphic is LRO's permanently shadowed regions over the pole, not ice detections. l4-l5 replaced by one line about where surface ice can last; lines renumbered l1-l6.",
  "show": {
   "twenty twenty-seven": "2027"
  },
@@ -31,12 +31,12 @@
    "describes": "NASA Moon Base update, October 2026 (rovers). 133.5-140.0 s: VIPER concept animation driving on a sunlit polar slope, low Sun, long shadow (one continuous shot, measured: cuts at 133.5 and 140.0).",
    "made": false
   },
-  "li2018-ice": {
+  "lro-psr": {
    "kind": "data",
-   "what": "Surface-exposed water ice detected by NASA's Moon Mineralogy Mapper (M3), south pole",
-   "source": "Li et al. 2018, PNAS 115(36):8907, https://doi.org/10.1073/pnas.1802345115",
-   "rights": "paper and figures CC BY-NC-ND 4.0 (no derivatives, non-commercial): not usable as an overlay. Use the M3 data from NASA PDS (public domain) or NASA's own Aug 2018 release image (credit NASA).",
-   "use": "the one graphic"
+   "what": "Permanently shadowed regions of the lunar south pole, mapped by NASA's Lunar Reconnaissance Orbiter (LOLA)",
+   "source": "NASA PDS (LRO LOLA polar products, permanently shadowed region maps)",
+   "rights": "NASA data, public domain",
+   "use": "the one graphic: these regions light up over the pole; never labelled or described as ice"
   }
  },
  "lines": [
@@ -78,27 +78,20 @@
    "id": "l4",
    "beat": "peak",
    "pause_before": 0.2,
-   "say": "From orbit, one instrument spotted ice right at the surface.",
+   "say": "Ice can last at the surface only in craters the Sun never reaches.",
    "claims": [
     {
-     "text": "M3 (a NASA instrument on India's Chandrayaan-1) found direct evidence of surface-exposed water ice in the polar regions",
-     "source": "https://doi.org/10.1073/pnas.1802345115 (Li et al. 2018)"
+     "text": "permanently shadowed regions, below about 120 K, may preserve water ice; surface-exposed ice was found in them",
+     "source": "https://doi.org/10.5194/epsc2026-1186; https://doi.org/10.1073/pnas.1802345115 (Li et al. 2018)"
+    },
+    {
+     "text": "the regions lit on screen are LRO's mapped permanently shadowed regions (not ice detections)",
+     "source": "NASA LRO/LOLA permanently shadowed regions (PDS)"
     }
    ]
   },
   {
    "id": "l5",
-   "beat": "build",
-   "say": "Only in patches, inside craters the Sun never reaches.",
-   "claims": [
-    {
-     "text": "the detected ice is patchy and lies in permanently shadowed regions",
-     "source": "https://doi.org/10.1073/pnas.1802345115"
-    }
-   ]
-  },
-  {
-   "id": "l6",
    "beat": "build",
    "say": "What lies below the surface is still unknown.",
    "claims": [
@@ -109,7 +102,7 @@
    ]
   },
   {
-   "id": "l7",
+   "id": "l6",
    "beat": "end",
    "say": "NASA plans to land VIPER in late twenty twenty-seven.",
    "claims": [
@@ -177,17 +170,11 @@
    }
   ],
   "graphic": {
-   "kind": "graphics",
-   "type": "clipping",
+   "kind": "data",
+   "use": "lro-psr",
    "line": "l4",
-   "to": "l5.end+0.5",
-   "venue": "PNAS · 2018",
-   "title": "Direct evidence of surface exposed water ice in the lunar polar regions",
-   "authors": "Li et al. (NASA's Moon Mineralogy Mapper data)",
-   "text": "We found direct and definitive evidence for surface-exposed water ice in the lunar polar regions.",
-   "mark": "direct and definitive evidence for surface-exposed water ice",
-   "y": 0.12,
-   "note": "Pipeline, Dec 11: the study's map is CC BY-NC-ND 4.0 (Crossref licence), so the map itself is not used; this is the agreed fallback, the paper's own sentence as a clipping."
+   "to": "l4.end+1.0",
+   "note": "LRO's permanently shadowed regions light up over the pole as the camera rises (owner's choice b, Dec 11)"
   }
  },
  "weak": [
