@@ -3,7 +3,7 @@
  "id": "moon-base-03-ice",
  "goal": "moon-base",
  "title": "Moon base: the ice nobody has measured",
- "status": "v4 draft, Dec 11: owner rejected v3 (\"lit so boring... a random design of a moon close up\"). New take: a subject first (VIPER), then rise to orbit where the real ice map appears. Owner OK'd Dec 11 (\"Plan good, go ahead\"), black sky on the VIPER shot accepted. Waits for the Pipeline's item 9. Pipeline, Dec 11: lamps not built (not cheap); M3 map not used (CC BY-NC-ND), clipping of the paper's sentence instead; reverse playback built; NASA's own rising camera counts as the move for the dissolve (plate_moves). Dec 11: l4 'an' to 'one' (speech check); rise at speed -1.0 (34 s back to about 16.6 s; the Apollo numbers end near 12 s and the limb's black sky starts there). Dec 11: owner chose (b): the graphic is LRO's permanently shadowed regions over the pole, not ice detections. l4-l5 replaced by one line about where surface ice can last; lines renumbered l1-l6. Pipeline, Dec 11: the rise holds on the top-down pole view (source 44 to 38.6 s) while the never-lit regions light up (recipe psr), then rises at about 3.6x; no separate graphic.",
+ "status": "v4 draft, Dec 11: owner rejected v3 (\"lit so boring... a random design of a moon close up\"). New take: a subject first (VIPER), then rise to orbit where the real ice map appears. Owner OK'd Dec 11 (\"Plan good, go ahead\"), black sky on the VIPER shot accepted. Waits for the Pipeline's item 9. Pipeline, Dec 11: lamps not built (not cheap); M3 map not used (CC BY-NC-ND), clipping of the paper's sentence instead; reverse playback built; NASA's own rising camera counts as the move for the dissolve (plate_moves). Dec 11: l4 'an' to 'one' (speech check); rise at speed -1.0 (34 s back to about 16.6 s; the Apollo numbers end near 12 s and the limb's black sky starts there). Dec 11: owner chose (b): the graphic is LRO's permanently shadowed regions over the pole, not ice detections. l4-l5 replaced by one line about where surface ice can last; lines renumbered l1-l6. Pipeline, Dec 11: the rise holds on the top-down pole view (source 44 to 38.6 s) while the never-lit regions light up (recipe psr), then rises at about 3.6x; no separate graphic. Dec 11: pregate fixes (run 48800750969): rover in 133.65, centred h 0.9 window panning (cx 0.46 to 0.56; a push to h 0.82 would enlarge the 4K source); rise from l2.end-0.6; 0.5 s pause before l6; flat on the lit regions marked for the owner.",
  "show": {
   "twenty twenty-seven": "2027"
  },
@@ -112,7 +112,8 @@
      "source": "https://www.nasa.gov/news-release/nasa-selects-blue-origin-to-deliver-viper-rover-to-moons-south-pole/",
      "qualifier": "plans"
     }
-   ]
+   ],
+   "pause_before": 0.5
   }
  ],
  "take": {
@@ -120,19 +121,19 @@
    {
     "id": "rover",
     "source": "rovers-oct2026",
-    "in": 133.6,
+    "in": 133.65,
     "out": 139.9,
     "keys": [
      {
       "at": "start",
-      "cx": 0.5,
-      "cy": 0.55,
-      "h": 0.95
+      "cx": 0.46,
+      "cy": 0.5,
+      "h": 0.9
      },
      {
       "at": "end",
-      "cx": 0.55,
-      "cy": 0.55,
+      "cx": 0.56,
+      "cy": 0.5,
       "h": 0.9
      }
     ],
@@ -143,11 +144,11 @@
     "id": "rise",
     "source": "svs4770-journey",
     "in": 44.0,
-    "from": "l3",
+    "from": "l2.end-0.6",
     "dissolve": 1.0,
     "keys": [
      {
-      "at": "l3",
+      "at": "l2.end-0.6",
       "cx": 0.5,
       "cy": 0.5,
       "h": 1.0
@@ -206,7 +207,7 @@
     "plate_moves": true,
     "time": [
      {
-      "at": "l3",
+      "at": "l2.end-0.6",
       "src": 44.0
      },
      {
@@ -217,7 +218,10 @@
       "at": "end",
       "src": 16.6
      }
-    ]
+    ],
+    "accept": {
+     "flat": "the never-lit regions lit up (the one graphic) carry no detail in NASA's source; owner decision needed"
+    }
    }
   ]
  },
