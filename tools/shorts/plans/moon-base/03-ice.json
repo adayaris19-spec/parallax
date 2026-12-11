@@ -3,7 +3,7 @@
  "id": "moon-base-03-ice",
  "goal": "moon-base",
  "title": "Moon base: the ice nobody has measured",
- "status": "v4 draft, Dec 11: owner rejected v3 (\"lit so boring... a random design of a moon close up\"). New take: a subject first (VIPER), then rise to orbit where the real ice map appears. Owner OK'd Dec 11 (\"Plan good, go ahead\"), black sky on the VIPER shot accepted. Waits for the Pipeline's item 9. Pipeline, Dec 11: lamps not built (not cheap); M3 map not used (CC BY-NC-ND), clipping of the paper's sentence instead; reverse playback built; NASA's own rising camera counts as the move for the dissolve (plate_moves). Dec 11: l4 'an' to 'one' (speech check); rise at speed -1.0 (34 s back to about 16.6 s; the Apollo numbers end near 12 s and the limb's black sky starts there). Dec 11: owner chose (b): the graphic is LRO's permanently shadowed regions over the pole, not ice detections. l4-l5 replaced by one line about where surface ice can last; lines renumbered l1-l6.",
+ "status": "v4 draft, Dec 11: owner rejected v3 (\"lit so boring... a random design of a moon close up\"). New take: a subject first (VIPER), then rise to orbit where the real ice map appears. Owner OK'd Dec 11 (\"Plan good, go ahead\"), black sky on the VIPER shot accepted. Waits for the Pipeline's item 9. Pipeline, Dec 11: lamps not built (not cheap); M3 map not used (CC BY-NC-ND), clipping of the paper's sentence instead; reverse playback built; NASA's own rising camera counts as the move for the dissolve (plate_moves). Dec 11: l4 'an' to 'one' (speech check); rise at speed -1.0 (34 s back to about 16.6 s; the Apollo numbers end near 12 s and the limb's black sky starts there). Dec 11: owner chose (b): the graphic is LRO's permanently shadowed regions over the pole, not ice detections. l4-l5 replaced by one line about where surface ice can last; lines renumbered l1-l6. Pipeline, Dec 11: the rise holds on the top-down pole view (source 44 to 38.6 s) while the never-lit regions light up (recipe psr), then rises at about 3.6x; no separate graphic.",
  "show": {
   "twenty twenty-seven": "2027"
  },
@@ -36,7 +36,8 @@
    "what": "Permanently shadowed regions of the lunar south pole, mapped by NASA's Lunar Reconnaissance Orbiter (LOLA)",
    "source": "NASA PDS (LRO LOLA polar products, permanently shadowed region maps)",
    "rights": "NASA data, public domain",
-   "use": "the one graphic: these regions light up over the pole; never labelled or described as ice"
+   "use": "the one graphic: these regions light up over the pole; never labelled or described as ice",
+   "note": "Pipeline, Dec 11: the regions are read from SVS 4770 itself (a year of 2024 sunlight computed from LRO LOLA terrain; pixels never lit that year), so they sit exactly on the picture with no registration. Credit: NASA's Scientific Visualization Studio, from LRO LOLA data. Never labelled or described as ice."
   }
  },
  "lines": [
@@ -141,16 +142,21 @@
    {
     "id": "rise",
     "source": "svs4770-journey",
-    "in": 34.0,
-    "speed": -1.0,
+    "in": 44.0,
     "from": "l3",
     "dissolve": 1.0,
     "keys": [
      {
       "at": "l3",
-      "cx": 0.45,
+      "cx": 0.5,
       "cy": 0.5,
       "h": 1.0
+     },
+     {
+      "at": "l4.end+1.0",
+      "cx": 0.5,
+      "cy": 0.5,
+      "h": 0.94
      },
      {
       "at": "end",
@@ -162,20 +168,58 @@
     "recipes": [
      {
       "kind": "light",
-      "fill_from": "plate_own_shadows"
+      "fill_from": "plate_year_max",
+      "albedo_span": [
+       38.0,
+       168.7
+      ],
+      "clean": "graticule",
+      "src": [
+       38.2,
+       169.0
+      ],
+      "fade": 1.0
+     },
+     {
+      "kind": "light",
+      "fill_from": "plate_own_shadows",
+      "src": [
+       16.0,
+       38.2
+      ],
+      "fade": 1.0
+     },
+     {
+      "kind": "psr",
+      "albedo_span": [
+       38.0,
+       168.7
+      ],
+      "src": [
+       38.8,
+       41.9
+      ],
+      "fade": 0.6
      }
     ],
-    "job": "This leg plays NASA's descent backwards: the camera rises from the crater rims at the pole up to orbit over the sunlit southern limb, so the viewer sees the whole polar region where the ice is.",
-    "plate_moves": true
+    "job": "This leg holds on NASA's top-down view of the south pole while the ground the Sun never reached in 2024 lights up softly, then plays NASA's descent backwards so the camera rises to orbit over the sunlit limb: where ice can last, and the region around it.",
+    "plate_moves": true,
+    "time": [
+     {
+      "at": "l3",
+      "src": 44.0
+     },
+     {
+      "at": "l4.end+1.0",
+      "src": 38.6
+     },
+     {
+      "at": "end",
+      "src": 16.6
+     }
+    ]
    }
-  ],
-  "graphic": {
-   "kind": "data",
-   "use": "lro-psr",
-   "line": "l4",
-   "to": "l4.end+1.0",
-   "note": "LRO's permanently shadowed regions light up over the pole as the camera rises (owner's choice b, Dec 11)"
-  }
+  ]
  },
  "weak": [
   "The VIPER leg is NASA's concept animation (not footage on the Moon), with real black space sky above the horizon (about 20-25% of the frame): the owner's decision.",

@@ -98,7 +98,7 @@ def main():
         for g in res["take"]["legs"]:
             if g.get("time"):
                 st = TK2.src_times(g); i0 = int(round(g["t0"] * FPS))
-                lapse |= {i0 + k for k in range(1, len(st)) if (st[k] - st[k - 1]) * FPS > 3.0}
+                lapse |= {i0 + k for k in range(1, len(st)) if abs(st[k] - st[k - 1]) * FPS > 3.0}
     hard = [f"{i / FPS:.2f} s" for i, sm, dd in struct_jumps if sm < (0.15 if i in lapse else G["struct_min"]) or dd > G["cut_diff"]]
     if hard and "take" in res: fails.append(f"a hard cut or jump in the picture at {', '.join(hard[:4])} (one continuous take)")
     jumps = []

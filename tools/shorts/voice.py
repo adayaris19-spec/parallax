@@ -149,7 +149,8 @@ def main():
         for key in g.get("time", []): key["t"] = round(anchor(key.get("at", "start"), line_t, total), 3)
         if g.get("time"):
             tk = sorted(g["time"], key=lambda q: q["t"])
-            if any(b_["src"] <= a_["src"] for a_, b_ in zip(tk, tk[1:])): fails.append(f"leg {g['id']}: time keys must move forward through the source")
+            fw = all(b_["src"] > a_["src"] for a_, b_ in zip(tk, tk[1:])); bw = all(b_["src"] < a_["src"] for a_, b_ in zip(tk, tk[1:]))
+            if not (fw or bw): fails.append(f"leg {g['id']}: time keys must move one way through the source (forwards, or backwards for a rise)")
             g["in"] = tk[0]["src"]
         g["keys"] = sorted(g["keys"], key=lambda q: q["t"])
     gr = take.get("graphic")

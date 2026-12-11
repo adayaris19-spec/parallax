@@ -70,6 +70,20 @@ def reversed_proxy(path, a, b, footage):
 def leg_frames(g, lock, footage):
     """the leg's plate, one frame per output frame from t0 to t1, with its source recipes applied"""
     times = src_times(g); n = len(times)
+    if g.get("time") and times[-1] < times[0]:
+        # time keys running backwards through the source (e.g. hold on the pole, then rise): a reversed copy, read with a ramp
+        path0, t_in0, meta0 = local(lock, g["source"], g["id"], min(times))
+        off = t_in0 - min(times); hi = max(times) + off + 2.0 / FPS; lo = min(times) + off
+        rp = reversed_proxy(path0, lo, hi, footage); from common import probe
+        meta = dict(meta0, **probe(rp)); g2 = dict(g, frames=n)
+        rsrc, _ = recipes.prepare(g2, rp, meta, footage, 0.0, source_only=True)
+        src = ramp_frames(rp, [hi - (t + off) for t in times], meta["width"], meta["height"])
+        def gen_t():
+            try:
+                for i, fr in enumerate(src): yield recipes.apply_source(rsrc, fr, i, times[i] if i < n else None)
+            finally:
+                src.close()
+        return gen_t(), meta, n
     if float(g.get("speed", 1.0)) < 0 and not g.get("time"):
         # played backwards (e.g. NASA's descent as a rise): read forward from a reversed copy of the span
         path0, t_in0, meta0 = local(lock, g["source"], g["id"], min(times))

@@ -5,7 +5,7 @@
 import json, os
 import numpy as np
 
-SOURCE_STAGE = {"light"}
+SOURCE_STAGE = {"light", "psr"}
 OUTPUT_STAGE = {"graphics"}
 
 
@@ -48,6 +48,8 @@ def prepare(shot, path, meta, footage, t0, source_only=False):
         if source_only and k not in SOURCE_STAGE: continue
         if k == "light":
             from .light import Light; src.append(Light(spec, path, meta, footage))
+        elif k == "psr":
+            from .psr import PSR; src.append(PSR(spec, path, meta, footage))
         elif k == "graphics":
             from .graphics import Graphics
             spec = dict(spec)
@@ -67,7 +69,7 @@ def apply_source(rsrc, fr, i, t_src=None):
         if tot > 1e-6:
             acc = sum(r.source(fr, i).astype(np.float32) * (w / tot) for r, w in zip(lights, ws) if w > 0)
             fr = np.clip(acc + 0.5, 0, 255).astype(np.uint8)
-    for r in rest: fr = r.source(fr, i)
+    for r in rest: fr = r.source(fr, i, t_src) if hasattr(r, "strength") else r.source(fr, i)
     return fr
 
 

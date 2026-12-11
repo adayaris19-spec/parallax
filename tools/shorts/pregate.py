@@ -94,11 +94,14 @@ def main():
     rows = []
     for k, g in enumerate(legs):
         src = plan["sources"][g["source"]]; e = lock[g["source"]]; path, t_in, meta = local(lock, g["source"], g["id"], float(g.get("in", 0.0)))
-        W, H = meta["width"], meta["height"]; cam = camera(g["keys"]); speed = float(g.get("speed", 1.0)); used = (g["t1"] - g["t0"]) * speed
+        W, H = meta["width"], meta["height"]; cam = camera(g["keys"]); speed = float(g.get("speed", 1.0)); used = (g["t1"] - g["t0"]) * speed; back_span = None
         if g.get("time"):                                                      # a speed ramp: the source span the time keys cover
-            import take as TK_; st = TK_.src_times(g); used = st[-1] - st[0]; speed = max(1.0, used / max(1e-6, g["t1"] - g["t0"]))
+            import take as TK_; st = TK_.src_times(g); used = abs(st[-1] - st[0]); speed = max(1.0, used / max(1e-6, g["t1"] - g["t0"]))
+            back_span = (min(st), max(st)) if st[-1] < st[0] else None          # backwards (a rise): the span is [last, first]
+            if back_span: t_in = t_in - used
         r = {"id": g["id"], "source": g["source"], "credit": src.get("credit"), "kind": e["kind"], "size": f"{W}x{H}", "t0": g["t0"], "t1": g["t1"],
              "in": float(g.get("in", 0.0)), "out_used": round(float(g.get("in", 0.0)) + used, 3), "job": g.get("job", ""), "fails": [], "warns": []}
+        if g.get("time") and back_span: r["in"], r["out_used"] = round(back_span[0], 3), round(back_span[1], 3)
         if not g.get("job"): r["warns"].append("no job sentence (\"This leg shows ... so the viewer understands ...\")")
         scale = 0.0; oob = False
         for i in range(int(round((g["t1"] - g["t0"]) * FPS)) + 1):
@@ -187,7 +190,7 @@ def main():
         if g.get("time"):
             st = TK2.src_times(g); i0 = int(round(g["t0"] * FPS))
             for k_ in range(1, len(st)):
-                if 0 <= i0 + k_ < N and (st[k_] - st[k_ - 1]) * FPS > 3.0: lapse[i0 + k_] = True
+                if 0 <= i0 + k_ < N and abs(st[k_] - st[k_ - 1]) * FPS > 3.0: lapse[i0 + k_] = True
     cuts = []
     for i in range(1, len(sigs)):
         sm = float((sigs[i][0] * sigs[i - 1][0]).mean()); dd = float(np.abs(sigs[i][1] - sigs[i - 1][1]).mean())
