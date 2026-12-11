@@ -23,6 +23,7 @@
 #   there is no sharper public-domain imagery and the gate fails). "zoom_from": share of the plate the camera holds first;
 #   "ease": "in" keeps it speeding up at the end, for a dissolve into the next leg; "drift_lon": degrees the Earth turns over the
 #   plate; "data_fade_km": [from, to] fades the data out as the frame height falls from `from` to `to` km.
+#   "base_fade_km": [from, to] (crw_alert_from_dhw) fades the faint reef base the same way, default [600, 300].
 #   "seconds": "leg" makes the plate exactly as long as its leg (fetch.py reads voice.py's timeline).
 #   hls adds "views": ["2023-12-01", "2024-03-31"] (the period to take clear views from) and "max_views": 7.
 # Writes a 2160x3840 24 fps MP4 and, next to it, the date each frame stands for (<file>.dates.txt; the "ticker" graphic reads it).
@@ -447,7 +448,9 @@ def build(src, dst, cache):
             if src.get("colours") == "crw_alert_from_dhw":
                 # NOAA's alert levels from DHW: Alert Level 1 from 4 degree heating weeks, Level 2 from 8; reefs below show faintly
                 col = np.zeros(LA.shape + (3,), np.float32); a = np.zeros(LA.shape, np.float32)
-                col[:] = (0.80, 0.95, 1.0); a[:] = 0.45
+                # the faint base steps aside as the camera comes down: below base_fade_km NOAA's 5 km cells would read as blocks
+                bfk = src.get("base_fade_km", [600, 300]); bf = min(1.0, max(0.0, (v["height_km"] - bfk[1]) / (bfk[0] - bfk[1])))
+                col[:] = (0.80, 0.95, 1.0); a[:] = 0.45 * bf * bf * (3 - 2 * bf)
                 l1 = np.clip((val - 3.5) / 1.0, 0, 1); l2 = np.clip((val - 7.5) / 1.0, 0, 1)
                 col = col * (1 - l1[..., None]) + np.array(ALERT[3], np.float32) / 255 * l1[..., None]
                 col = col * (1 - l2[..., None]) + np.array(ALERT[4], np.float32) / 255 * l2[..., None]
