@@ -79,7 +79,7 @@
    "id": "l4",
    "beat": "peak",
    "pause_before": 0.2,
-   "say": "Ice can last at the surface only in craters the Sun never reaches.",
+   "say": "Surface ice can last only where the Sun never shines.",
    "claims": [
     {
      "text": "permanently shadowed regions, below about 120 K, may preserve water ice; surface-exposed ice was found in them",
@@ -87,7 +87,7 @@
     },
     {
      "text": "the regions lit on screen are LRO's mapped permanently shadowed regions (not ice detections)",
-     "source": "NASA LRO/LOLA permanently shadowed regions (PDS)"
+     "source": "NASA SVS 4770: ground never sunlit during 2024, computed from LRO LOLA terrain"
     }
    ]
   },
