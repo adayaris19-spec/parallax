@@ -3,7 +3,7 @@
  "id": "coral-01-bleaching-heat",
  "goal": "restore-coral-reefs",
  "title": "Coral reefs: the Great Barrier Reef overheats, and the heat drains away",
- "status": "v4, Dec 11: owner on v3 (run 48681140321): 'Coral reef idea is good but just more details to get engagement'. v4 keeps the one descent with real data: heat already on screen at the first frame, NOAA alert colours on reef pixels only, a journey along the reef ending low over individual reefs in 10 m imagery, a tighter script with the 2024 specifics. Not rendered: needs Pipeline features (earth.md). Dec 11: end date moved to 2024-07-05 so the fade (May to early June, from the Pipeline's data check) lands at the turn.",
+ "status": "v4, Dec 11: owner on v3 (run 48681140321): 'Coral reef idea is good but just more details to get engagement'. v4 keeps the one descent with real data: heat already on screen at the first frame, NOAA alert colours on reef pixels only, a journey along the reef ending low over individual reefs in 10 m imagery, a tighter script with the 2024 specifics. Not rendered: needs Pipeline features (earth.md). Dec 11: end date moved to 2024-07-05 so the fade (May to early June, from the Pipeline's data check) lands at the turn. Dec 11: a second waypoint over the reefs off Cairns/Port Douglas (lat -16.5, lon 146.2, 250 km) keeps mid-descent over the reef matrix, not open ocean.",
  "form": "journey",
  "show": {
   "seventy-three percent": "73%",
@@ -59,6 +59,11 @@
      "lat": -17.5,
      "lon": 147.6,
      "height_km": 500
+    },
+    {
+     "lat": -16.5,
+     "lon": 146.2,
+     "height_km": 250
     }
    ],
    "reef_only": true,
