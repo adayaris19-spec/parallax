@@ -3,7 +3,7 @@
  "id": "coral-01-bleaching-heat",
  "goal": "restore-coral-reefs",
  "title": "Coral reefs: the Great Barrier Reef overheats, and the heat drains away",
- "status": "v4, Dec 11: owner on v3 (run 48681140321): 'Coral reef idea is good but just more details to get engagement'. v4 keeps the one descent with real data: heat already on screen at the first frame, NOAA alert colours on reef pixels only, a journey along the reef ending low over individual reefs in 10 m imagery, a tighter script with the 2024 specifics. Not rendered: needs Pipeline features (earth.md). Dec 11: end date moved to 2024-07-05 so the fade (May to early June, from the Pipeline's data check) lands at the turn. Dec 11: a second waypoint over the reefs off Cairns/Port Douglas (lat -16.5, lon 146.2, 250 km) keeps mid-descent over the reef matrix, not open ocean.",
+ "status": "v4, Dec 11: owner on v3 (run 48681140321): 'Coral reef idea is good but just more details to get engagement'. v4 keeps the one descent with real data: heat already on screen at the first frame, NOAA alert colours on reef pixels only, a journey along the reef ending low over individual reefs in 10 m imagery, a tighter script with the 2024 specifics. Not rendered: needs Pipeline features (earth.md). Dec 11: end date moved to 2024-07-05 so the fade (May to early June, from the Pipeline's data check) lands at the turn. Dec 11: a second waypoint over the reefs off Cairns/Port Douglas (lat -16.5, lon 146.2, 250 km) keeps mid-descent over the reef matrix, not open ocean. Dec 11, last pass: waypoints moved west over the reef (500 km at lat -17.8, lon 146.7; 250 km at lat -16.5, lon 146.1); lines 1, 5 and 6 reworded so every subtitle phrase is on screen at least 1.2 s (voice 21.2 s, all words recognised).",
  "form": "journey",
  "show": {
   "seventy-three percent": "73%",
@@ -56,13 +56,13 @@
    "seconds": "leg",
    "waypoints": [
     {
-     "lat": -17.5,
-     "lon": 147.6,
+     "lat": -17.8,
+     "lon": 146.7,
      "height_km": 500
     },
     {
      "lat": -16.5,
-     "lon": 146.2,
+     "lon": 146.1,
      "height_km": 250
     }
    ],
@@ -75,10 +75,10 @@
   {
    "id": "l1",
    "beat": "hook",
-   "say": "The Great Barrier Reef is overheating.",
+   "say": "The Great Barrier Reef's water is overheating.",
    "claims": [
     {
-     "text": "NOAA Degree Heating Weeks over the Great Barrier Reef peaked in March 2024 (the picture is that data); the Reef's 2024 mass bleaching",
+     "text": "NOAA Degree Heating Weeks (accumulated water heat stress) over the Great Barrier Reef peaked in March 2024 (the picture is that data); the Reef's 2024 mass bleaching",
      "source": "NOAA CRW daily DHW (checked on reef pixels by the Pipeline chat, Dec 10); https://www.gbrmpa.gov.au/news/reef-snapshot-details-widespread-coral-bleaching-great-barrier-reef (GBRMPA, Apr 2024)",
      "qualifier": "present tense over the March 2024 data; the date ticker shows Mar 2024"
     }
@@ -119,7 +119,7 @@
    "id": "l5",
    "beat": "peak",
    "pause_before": 0.2,
-   "say": "But a bleached coral is not dead yet.",
+   "say": "Bleached, but not dead yet.",
    "claims": [
     {
      "text": "When a coral first bleaches, it is not dead yet",
@@ -129,7 +129,7 @@
   },
   {
    "id": "l6",
-   "say": "If the heat drains away in time, it can recover.",
+   "say": "If the heat eases in time, | the corals can recover.",
    "claims": [
     {
      "text": "Corals can recover from short bleaching events; severe or prolonged stress lowers recovery. On screen the reef's DHW falls below the alert level in May to early June 2024 (NOAA reef pixels: 51% at Alert 1+ on 1 May, 25% on 15 May, 6% on 2 Jun, 0% from early July)",
