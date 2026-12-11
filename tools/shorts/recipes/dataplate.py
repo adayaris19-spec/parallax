@@ -272,6 +272,8 @@ def build(src, dst, cache):
         steps = [("hls", p) for p in (450, 900, 1800, 3600)]
     else:
         steps = [("bm", 200)] + ([("hls", p) for p in (450, 900, 1800, 3600)] if src.get("plate") == "hls" or src.get("orbit") else [])
+    if src.get("hls_levels"):                                                    # e.g. [1800]: sharp imagery only for the close-up
+        steps = [st_ for st_ in steps if st_[0] != "hls" or st_[1] in src["hls_levels"]]
     levels = []
     for k, (kind_, ppd_) in enumerate(steps):
         lo_ = 0 if k == 0 else steps[k - 1][1] * 0.75                          # frames that need more than 75% of the coarser level
