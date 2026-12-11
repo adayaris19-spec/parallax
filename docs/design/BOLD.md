@@ -17,3 +17,12 @@ The comparisons are in `docs/design/phase3/`: today, Daylight Glass and Bold sid
 - Doto adds one free Google Font, about 20 KB.
 - The scroll-linked light runs only in browsers that support scroll timelines; others show it still.
 - There is more blur than in Daylight Glass, so old phones may scroll a little less smoothly.
+
+## Applied (Dec 11 2026, owner's pick, with the owner's fixes)
+
+Applied to `index.html` on `claude/design-look` (cache px-v78). Screenshots are in `docs/design/final/`.
+
+- **Goal heroes:** the photo or video sits in an inset, rounded window beside the text (above it on phones), slightly brightened. It no longer fills half the hero. All 26 goals were checked at 360, 900 and 1280 px. Dark areas are now 30% of the hero at most, all inside the media window, and they come from the footage itself (stock video shot on dark backgrounds).
+- **Numbers:** they never wrap, and they shrink on narrow phones. "15–40 yrs" fits at 360 px.
+- **Blur:** cards have no live blur. Bars, the hero panel and Watch buttons use 12–18px blur. With "reduce transparency" turned on, or on low-end phones (2 or fewer CPU cores, or 3 GB of memory or less, checked by a one-line script), all blur and the moving light switch off and surfaces become solid frosted white.
+- **Contrast:** the numeral and button gradient is `#2450E8 → #7B3FE4 → #C2187A`, and every stop is 5:1 or better on the page. A scan of six pages found no text below WCAG AA.
