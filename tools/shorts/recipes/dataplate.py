@@ -325,6 +325,14 @@ def build(src, dst, cache):
                 sh = np.clip((bl - 0.16) / 0.10, 0, 1); sh = sh * sh * (3 - 2 * sh)
                 sh = cv2.resize(cv2.GaussianBlur(cv2.resize(sh, (OW // 8, OH // 8), interpolation=cv2.INTER_AREA), (0, 0), 3), (OW, OH))
                 va = va * sh[..., None]
+            if jj > 0 and src.get("tone_from", "bluemarble") == "bluemarble":
+                # HLS comes in Sentinel-2/Landsat granule squares with nothing around them. Its broad tone is replaced by Blue Marble's
+                # using only its own clear pixels (normalised blur), before it meets the fallback, so no square edge survives
+                b0 = samp(levels[0])[..., :3]; sg_ = OH / 90.0 / 8; dw = (OW // 8, OH // 8)
+                v_s = cv2.resize(va[..., 0], dw, interpolation=cv2.INTER_AREA)
+                own = cv2.GaussianBlur(cv2.resize(rgb * va, dw, interpolation=cv2.INTER_AREA), (0, 0), sg_) / (cv2.GaussianBlur(v_s, (0, 0), sg_)[..., None] + 1e-4)
+                bml = cv2.GaussianBlur(cv2.resize(b0, dw, interpolation=cv2.INTER_AREA), (0, 0), sg_)
+                rgb = rgb + cv2.resize(bml - own, (OW, OH), interpolation=cv2.INTER_LINEAR)
             if jj == 0 or va.min() > 0.999: return rgb, np.zeros(LA.shape, np.float32)
             lo_, f_ = look(jj - 1); return rgb * va + lo_ * (1 - va), np.maximum(1 - va[..., 0], f_)
         fr, fb = look(j); used = [levels[j]["ppd"]]
@@ -332,14 +340,6 @@ def build(src, dst, cache):
             wf = (q - 0.75 * levels[j]["ppd"]) / (0.25 * levels[j]["ppd"]); wf = wf * wf * (3 - 2 * wf)
             f2, fb2 = look(j + 1); fr = fr * (1 - wf) + f2 * wf; fb = fb * (1 - wf) + fb2 * wf; used.append(levels[j + 1]["ppd"])
         fallback_rows.append(float((fb > 0.5).mean()))
-        if levels[j]["ppd"] > levels[0]["ppd"] and src.get("tone_from", "bluemarble") == "bluemarble":
-            # NASA's 30 m views render deep water near black and differ in tone from date to date: the broad tone and colour come
-            # from Blue Marble (bathymetry shading), the detail (reefs, surf, shoals) from the sharp imagery
-            bm = samp(levels[0])[..., :3]; sg = OH / 90.0 / 8
-            def low(x):                                                         # the broad tone, computed at an eighth of the size
-                sm = cv2.GaussianBlur(cv2.resize(x, (OW // 8, OH // 8), interpolation=cv2.INTER_AREA), (0, 0), sg)
-                return cv2.resize(sm, (OW, OH), interpolation=cv2.INTER_LINEAR)
-            fr = fr + low(bm) - low(fr)
         scale_rows.append(q / min(used))           # imagery pixel / output pixel when the whole plate height is shown at out_px (above 1 = enlarged)
         now = min(1.0, max(0.0, (u - hold[0]) / (1 - hold[0] - hold[1]))) * total
         if kind == "crw-baa":
