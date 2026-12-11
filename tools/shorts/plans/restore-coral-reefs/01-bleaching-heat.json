@@ -2,12 +2,12 @@
  "format": 3,
  "id": "coral-01-bleaching-heat",
  "goal": "restore-coral-reefs",
- "title": "Coral reefs: the heat arrives, and drains away",
- "status": "v3.2, Dec 10: fixes after the gates refused the first continuous render (opening brighter over Australia, data fades near the ground, dates re-timed to the real 2024 peak and clearing). Plan format 3 (Pipeline chat). The Pipeline chat renders it. v3.2: opens over the Coral Sea (lat -17, lon 149, 5,000 km) so the path stays over the coast and reef, not inland Queensland.",
+ "title": "Coral reefs: the Great Barrier Reef overheats, and the heat drains away",
+ "status": "v4, Dec 11: owner on v3 (run 48681140321): 'Coral reef idea is good but just more details to get engagement'. v4 keeps the one descent with real data: heat already on screen at the first frame, NOAA alert colours on reef pixels only, a journey along the reef ending low over individual reefs in 10 m imagery, a tighter script with the 2024 specifics. Not rendered: needs Pipeline features (earth.md).",
  "form": "journey",
  "show": {
-  "eighty-four percent": "84%",
-  "twenty twenty-four": "2024"
+  "seventy-three percent": "73%",
+  "twenty sixteen": "2016"
  },
  "sources": {
   "journey": {
@@ -15,19 +15,19 @@
    "recipe": "dataplate",
    "data": "crw-dhw",
    "plate": "bluemarble",
-   "plate_low": "hls",
-   "start": "2023-11-01",
-   "end": "2024-09-30",
-   "step_days": 3,
+   "plate_low": "s2",
+   "start": "2024-03-01",
+   "end": "2024-09-15",
+   "step_days": 2,
    "view": {
-    "lat": -17.0,
-    "lon": 149.0,
-    "height_km": 5000
+    "lat": -20.0,
+    "lon": 150.2,
+    "height_km": 1500
    },
    "to": {
-    "lat": -18.6,
-    "lon": 147.4,
-    "height_km": 120
+    "lat": -14.9,
+    "lon": 145.7,
+    "height_km": 40
    },
    "ease": "inout",
    "hold": [
@@ -37,12 +37,12 @@
    "opacity": 0.75,
    "region": {
     "lat": [
-     -5,
-     -30
+     -10,
+     -25
     ],
     "lon": [
-     140,
-     160
+     142,
+     155
     ]
    },
    "views": [
@@ -50,42 +50,59 @@
     "2024-10-31"
    ],
    "max_views": 12,
-   "credit": "NOAA Coral Reef Watch (daily 5 km Degree Heating Weeks); NASA Blue Marble shaded relief and bathymetry and NASA HLS (Landsat/Sentinel-2), via NASA GIBS",
+   "credit": "NOAA Coral Reef Watch (daily 5 km Degree Heating Weeks, reef mask, alert colours); NASA Blue Marble via NASA GIBS; contains modified Copernicus Sentinel-2 data 2024",
    "page": "https://coralreefwatch.noaa.gov/product/5km/index.php",
-   "describes": "Our own plate: NOAA's measured heat stress (Degree Heating Weeks) playing through its real dates, Nov 2023 to Sep 2024 (the build-up, the March 2024 peak and the clearing by Jul-Aug 2024), while the camera descends from 5,000 km over the Coral Sea with Queensland's coast in view to 120 km over the central Great Barrier Reef; NASA's Blue Marble high up, NASA's 30 m HLS imagery near the reef.",
+   "describes": "Our own plate: NOAA's measured heat stress on the Great Barrier Reef's own reef pixels, coloured by NOAA's alert levels (Alert 1 from 4 degree heating weeks, Alert 2 from 8), playing through its real dates, Feb to Sep 2024, while the camera travels north along the reef and descends from 1,500 km to 40 km over the Ribbon Reefs near Lizard Island.",
    "seconds": "leg",
-   "data_fade_km": [
-    1200,
-    250
-   ]
+   "waypoints": [
+    {
+     "lat": -17.5,
+     "lon": 147.6,
+     "height_km": 500
+    }
+   ],
+   "reef_only": true,
+   "colours": "crw_alert_from_dhw",
+   "heading_drift_deg": 8
   }
  },
  "lines": [
   {
    "id": "l1",
    "beat": "hook",
-   "say": "Bleaching heat has hit eighty-four percent of reefs.",
+   "say": "The Great Barrier Reef is overheating.",
    "claims": [
     {
-     "text": "From 1 January 2023 to 30 September 2025, bleaching-level heat stress impacted ~84.4% of the world's coral reef area",
-     "source": "https://coralreefwatch.noaa.gov/satellite/research/coral_bleaching_report.php (updated June 2, 2026); goal facts",
-     "qualifier": "reef area; NOAA's period is Jan 2023 to Sep 2025 (the journey shows the reef's 2024 event, Nov 2023 to Sep 2024)"
+     "text": "NOAA Degree Heating Weeks over the Great Barrier Reef peaked in March 2024 (the picture is that data); the Reef's 2024 mass bleaching",
+     "source": "NOAA CRW daily DHW (checked on reef pixels by the Pipeline chat, Dec 10); https://www.gbrmpa.gov.au/news/reef-snapshot-details-widespread-coral-bleaching-great-barrier-reef (GBRMPA, Apr 2024)",
+     "qualifier": "present tense over the March 2024 data; the date ticker shows Mar 2024"
     }
    ]
   },
   {
    "id": "l2",
-   "say": "Here it builds over the Great Barrier Reef in twenty twenty-four.",
+   "say": "From the air, seventy-three percent of reefs surveyed showed bleaching.",
    "claims": [
     {
-     "text": "NOAA Degree Heating Weeks over Great Barrier Reef reef pixels build from Dec 2023 and peak in Mar 2024 (the picture is that data)",
-     "source": "NOAA CRW daily DHW (checked by the Pipeline chat on reef pixels, Dec 10); GBR 2024 mass bleaching: GBRMPA"
+     "text": "Aerial surveys of about 1,000 reefs (Mar 2024) found coral bleaching on 73% of surveyed reefs within the Marine Park",
+     "source": "https://www.gbrmpa.gov.au/news/reef-snapshot-details-widespread-coral-bleaching-great-barrier-reef (GBRMPA, AIMS, CSIRO, Apr 2024)",
+     "qualifier": "surveyed reefs, Marine Park; 'showed bleaching' (any level)"
     }
    ]
   },
   {
    "id": "l3",
-   "say": "Too much heat, and corals expel the algae that feed them.",
+   "say": "Its fifth mass bleaching since twenty sixteen.",
+   "claims": [
+    {
+     "text": "The 2024 event was the fifth mass bleaching on the Great Barrier Reef since 2016",
+     "source": "AIMS and GBRMPA, Mar-Apr 2024 (https://www.aims.gov.au/sites/default/files/2024-04/FINAL-Aerial%20Bleaching%20GBR2024Report_AIMS_Final_15Apr2024_0.pdf)"
+    }
+   ]
+  },
+  {
+   "id": "l4",
+   "say": "Heat makes corals expel the algae that feed them.",
    "claims": [
     {
      "text": "When water is too warm, corals expel the algae living in their tissues; without them the coral loses its major source of food",
@@ -94,32 +111,32 @@
    ]
   },
   {
-   "id": "l4",
-   "say": "They turn white, but they are not dead yet.",
-   "claims": [
-    {
-     "text": "The coral turns white; when it first bleaches it is not dead yet",
-     "source": "https://oceanservice.noaa.gov/facts/coral_bleach.html; https://oceanservice.noaa.gov/podcast/dec23/nop71-coral-bleaching.html"
-    }
-   ]
-  },
-  {
    "id": "l5",
    "beat": "peak",
    "pause_before": 0.2,
-   "say": "When the heat drains away in time, they can recover.",
+   "say": "But a bleached coral is not dead yet.",
    "claims": [
     {
-     "text": "Corals can recover from short bleaching events; severe or prolonged stress lowers recovery; on screen the reef's DHW falls to zero by Jul-Aug 2024 (it returned in Dec 2024, which this journey doesn't show, and no line claims otherwise)",
-     "source": "https://oceanservice.noaa.gov/facts/coral_bleach.html",
-     "qualifier": "'in time' and 'can'"
+     "text": "When a coral first bleaches, it is not dead yet",
+     "source": "https://oceanservice.noaa.gov/podcast/dec23/nop71-coral-bleaching.html"
     }
    ]
   },
   {
    "id": "l6",
+   "say": "If the heat drains away in time, it can recover.",
+   "claims": [
+    {
+     "text": "Corals can recover from short bleaching events; severe or prolonged stress lowers recovery. On screen the reef's DHW falls below the alert level by Jul-Aug 2024",
+     "source": "https://oceanservice.noaa.gov/facts/coral_bleach.html",
+     "qualifier": "'in time', 'can'; the journey ends Sep 2024 and no line says these reefs recovered"
+    }
+   ]
+  },
+  {
+   "id": "l7",
    "beat": "end",
-   "say": "Satellites now track that heat over reefs every day.",
+   "say": "Satellites now watch that heat over reefs every day.",
    "claims": [
     {
      "text": "NOAA Coral Reef Watch publishes daily global 5 km satellite heat-stress products",
@@ -147,14 +164,15 @@
       "h": 1.0
      }
     ],
-    "job": "One continuous descent over the Great Barrier Reef's 2024 event: NOAA's measured heat builds to its March 2024 peak and drains to zero by Jul-Aug 2024 as the camera comes down to the reef itself. The date ticker is the one graphic.",
+    "job": "One continuous journey along the Great Barrier Reef: it opens with the reefs already glowing in NOAA's alert colours (March 2024), travels north and down as the heat holds, then the colours fade off reef by reef as the heat drains (Jul-Aug 2024), ending 40 km up over the Ribbon Reefs in sharp natural colour. The date ticker is the one graphic.",
     "beats": {
-     "l1": "0-3 s, Nov-Dec 2023, 5,000 km over the Coral Sea, Queensland's coast in view: first heat",
-     "l2": "3-6.5 s, Dec 2023-Feb 2024: heat builds over the reef",
-     "l3": "6.5-10 s, Mar 2024: the peak",
-     "l4": "10-12.4 s, Apr-May 2024: still hot, starting to fall",
-     "l5": "12.6-15.6 s, May-early Jul 2024: draining away (the turn, 62%)",
-     "l6": "15.6-20 s, Jul-Sep 2024: zero, the reef clear in HLS detail at 120 km"
+     "l1": "0-2.2 s, Mar 2024, 1,500 km: the central reef already glowing in alert colours at the first frame",
+     "l2": "descending north, Mar-Apr: red and dark red at the peak",
+     "l3": "heat holding",
+     "l4": "~500 km, reefs individually readable, still red",
+     "l5": "the turn (~60%), Jun-Jul: colours start to drop off",
+     "l6": "Jul-Aug: reef by reef back to natural colour",
+     "l7": "40 km over the Ribbon Reefs in 10 m detail, Sep 2024, camera still drifting"
     }
    }
   ],

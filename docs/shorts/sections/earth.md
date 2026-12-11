@@ -14,7 +14,7 @@ Status: planned → gates passed → sent, waiting for the owner → approved an
 
 | # | Title | Status | Sent (UTC+1) | Owner's verdict | Saved as |
 |---|---|---|---|---|---|
-| 1 | Bleaching heat | v2 (a cut of 7 shots, render 2, run 48522024368) not approved Dec 10: the owner wants a continuous video. v3 plan written Dec 10: one camera journey on `dataplate`, voice 20.1 s. The owner OK'd the v3 plan Dec 10 (all from above, no underwater ending); the Pipeline chat renders it | Dec 10, 11:20 | "The structure is wrong… i want a continuous video" (Dec 10) |
+| 1 | Bleaching heat | v3 (run 48681140321) shown Dec 10–11. Owner: "Coral reef idea is good but just more details to get engagement". v4 plan written Dec 11: voice 21.0 s, all words recognised, turn at 54%. Waits for the Pipeline features below, then the Manager's go | | idea good, needs more detail (Dec 11) | |
 | 2 | Bred for heat | script drafted; footage short (see below) |  |  |  |
 | 3 | Rock piles (Komodo) | script drafted; footage short |  |  |  |
 | 4 | Baby corals | script drafted; footage short |  |  |  |
@@ -119,6 +119,14 @@ Status: planned → gates passed → sent, waiting for the owner → approved an
 
 
 ## Needs from the pipeline chat
+
+**Dec 11, coral 1 v4** (`dataplate` source `journey`):
+1. **`reef_only` for `crw-dhw`:** draw DHW only on reef pixels (CRW reef mask, dilated just enough to read on a phone). No full-frame wash, and no rectangle edge where the data region ends (v3 showed both).
+2. **`colours: "crw_alert_from_dhw"`:** NOAA's alert colours by DHW: Alert 1 from 4 DHW, Alert 2 from 8, levels 3–5 from 12/16/20 (CRW v3.1). Nothing below 4, so reefs fall back to their natural colour as the heat drains.
+3. **`waypoints`:** a path along the reef: 1,500 km over lat −20, lon 150.2 → 500 km over lat −17.5, lon 147.6 → 40 km over the Ribbon Reefs (lat −14.9, lon 145.7). Please check it stays over the reef.
+4. **`plate_low: "s2"`:** Sentinel-2 10 m true colour for the low end, so individual reefs are sharp at 40 km (HLS 30 m would be enlarged about 4×). Copernicus data is free and open; credit "contains modified Copernicus Sentinel-2 data 2024". Element84 Earth Search on AWS needs no account. Pick clear scenes from Jul–Sep 2024.
+5. **`heading_drift_deg: 8`:** a slow turn of the view over the take, so there's motion in every second.
+6. **Check from the data:** central reef pixels are at Alert 1+ on 1 Mar 2024, and most are below Alert 1 by Jul–Aug 2024.
 
 **Dec 10, for continuous videos (coral 1 v3):**
 - **A shot spanning every line:** `"line": "*"`. `common.load_plan` refuses it today, and `voice.py` fails every line that has no shot.
