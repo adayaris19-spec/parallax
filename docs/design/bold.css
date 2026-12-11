@@ -1,0 +1,106 @@
+/* ============================================================
+   Parallax · "Bold" option (Phase 3 mockup only, not in the app)
+   Loaded on top of index.html (which already has Daylight Glass).
+   Still light. Vivid light behind layered glass, dot-matrix
+   instrument numerals, glowing progress, photo-first goal heroes.
+   ============================================================ */
+@import url("https://fonts.googleapis.com/css2?family=Doto:wght@800;900&display=swap");
+:root{
+  --num:"Doto","Geist Mono",ui-monospace,monospace;
+  --v1:#2F5BFF; --v2:#B14DFF; --v3:#FF4FA3; --v4:#18C8E8;
+  --vivid:linear-gradient(100deg,var(--v1) 0%,var(--v2) 45%,var(--v3) 100%);
+  --grad:var(--vivid);
+  --bg:#F5F6FB;
+}
+/* vivid daylight: saturated colour light behind everything */
+body{background:
+  radial-gradient(55vmax 40vmax at 0% 0%,rgba(47,91,255,.30),transparent 62%),
+  radial-gradient(45vmax 38vmax at 100% 8%,rgba(255,79,163,.22),transparent 62%),
+  radial-gradient(50vmax 40vmax at 85% 70%,rgba(24,200,232,.22),transparent 62%),
+  radial-gradient(50vmax 40vmax at 10% 95%,rgba(177,77,255,.20),transparent 62%),
+  var(--bg);background-attachment:fixed}
+.sheen{opacity:1}
+.sheen i:nth-child(1){background:radial-gradient(circle,rgba(47,91,255,.38),transparent 62%)}
+.sheen i:nth-child(2){background:radial-gradient(circle,rgba(255,79,163,.26),transparent 62%)}
+.sheen i:nth-child(3){background:radial-gradient(circle,rgba(24,200,232,.30),transparent 62%)}
+/* light shifts as you scroll (Chromium/Safari 18+, ignored elsewhere) */
+@supports (animation-timeline:scroll()){
+  @keyframes px-hue{to{filter:blur(70px) hue-rotate(50deg)}}
+  .sheen{animation:px-hue linear both;animation-timeline:scroll(root)}
+}
+
+/* display type: heavier, tighter, light-filled second line */
+.hm-hero h1,.page-h,.gx h1{font-weight:750;letter-spacing:-.055em}
+.hm-hero h1{font-size:clamp(44px,6.4vw,76px);line-height:.98}
+.hm-k{background:var(--vivid);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:600}
+
+/* layered glass with a specular edge */
+.post,.gcard,.hm-gc,.metrics,.bneck,.hm-f{
+  background:linear-gradient(160deg,rgba(255,255,255,.82),rgba(255,255,255,.52)) padding-box,
+             linear-gradient(140deg,#fff 0%,rgba(255,255,255,.35) 40%,rgba(140,120,255,.55) 100%) border-box!important;
+  border:1px solid transparent!important;
+  backdrop-filter:blur(30px) saturate(2);-webkit-backdrop-filter:blur(30px) saturate(2);
+  box-shadow:inset 0 1px 0 #fff,inset 0 -12px 24px -18px rgba(120,110,255,.25),0 30px 60px -30px rgba(60,70,200,.38)!important}
+.hm-gc:hover,.post:hover{box-shadow:inset 0 1px 0 #fff,0 40px 70px -28px rgba(60,70,200,.48)!important}
+
+/* instrument numerals: dot matrix, vivid */
+.ro-c b,.metric .v,.hm-stats b,.cover .big,.sw-num,.counts b,.sc b{font-family:var(--num)!important;font-weight:900;letter-spacing:-.02em;
+  background:var(--vivid);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.ro-c b small,.metric .v small,.hm-stats b small{font-family:var(--f);-webkit-text-fill-color:var(--muted)}
+.hm-stats b{font-size:clamp(34px,4.4vw,52px)}
+.ro-c b{font-size:clamp(40px,4.6vw,56px)}
+.sw-num{background:linear-gradient(180deg,#fff,#C9D4FF);-webkit-background-clip:text;background-clip:text}
+
+/* signature: progress that glows as it fills, with a lit bead at the front */
+.stbar,.segbar,.bar,.ro-bar{height:8px!important;border-radius:999px;background:rgba(20,30,70,.07);overflow:visible!important;
+  box-shadow:inset 0 1px 2px rgba(20,30,70,.08)}
+.stbar i,.segbar i,.ro-bar i{border-radius:999px;box-shadow:0 0 14px -1px currentColor,0 0 4px currentColor}
+.stbar i.st-in_progress,.segbar i[style*="progress"]{background:linear-gradient(90deg,#FFB547,#FF7A3D)!important;color:#FF8A3D}
+.stbar i.st-solved{color:#16C784}
+.stbar i.st-blocked{color:#FF4F6A}
+.ro-bar i{position:relative;background:var(--vivid)!important;color:#7A5CFF}
+.ro-bar i::after,.stbar i.st-in_progress:last-of-type::after{content:"";position:absolute;right:-5px;top:50%;width:13px;height:13px;border-radius:50%;
+  transform:translateY(-50%);background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.8),0 0 18px 6px rgba(177,77,255,.55)}
+.stbar i{position:relative}
+
+/* buttons: a lit capsule */
+.btn.primary,.gx .btn.primary,.hm-cta .btn.primary{background:var(--vivid)!important;color:#fff;border-color:transparent;border-radius:999px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -8px 16px -8px rgba(80,0,120,.35),0 14px 32px -10px rgba(177,77,255,.6),0 4px 14px -6px rgba(47,91,255,.6)!important}
+.hm-cta .btn{border-radius:999px}
+
+/* goal hero: the photo is the hero, text sits on a floating glass panel */
+.gx{background:linear-gradient(135deg,#DDE6FF,#F6E8FF 50%,#DFF7FF)!important}
+.gx-bg{left:0!important;width:auto!important;-webkit-mask-image:none!important;mask-image:none!important}
+.gx-in{max-width:620px!important;margin:22px;padding:28px 30px 24px!important;border-radius:26px;
+  background:linear-gradient(160deg,rgba(255,255,255,.93),rgba(255,255,255,.80));backdrop-filter:blur(26px) saturate(1.9);-webkit-backdrop-filter:blur(26px) saturate(1.9);
+  box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.7),0 30px 70px -30px rgba(20,20,60,.55)}
+.gx h1{margin-top:20px!important}
+.gx h1,.goal-h.space h1{background:linear-gradient(180deg,#0A0F1F 45%,var(--v1))!important;-webkit-background-clip:text!important;background-clip:text!important}
+.ro-c{background:rgba(255,255,255,.7)}
+@media (max-width:760px){
+  .gx-bg{height:auto!important;bottom:0!important}
+  .gx:has(.gx-bg) .gx-in{margin:190px 10px 10px;padding:20px 18px 18px!important}
+  .gx-in{margin:10px;padding:20px 18px!important}
+  .ro-c b{font-size:34px!important}
+}
+
+/* post covers: vivid light plates */
+.cover:not(.has-img){background:
+  radial-gradient(90% 120% at 0% 0%,hsl(var(--h) 95% 70% / .75),transparent 60%),
+  radial-gradient(90% 120% at 100% 100%,hsl(calc(var(--h2) + 60) 95% 72% / .65),transparent 60%),
+  linear-gradient(160deg,#fff,#F4F0FF)!important}
+.cover.has-img{background:var(--img) center/cover no-repeat!important;padding-top:120px}
+.cover.has-img > *:not(.kind){position:relative}
+.cover.has-img h3,.cover.has-img .big{background:rgba(255,255,255,.78);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:14px;padding:10px 12px;margin-left:-4px;margin-right:-4px}
+
+/* phone tab bar: the active tab is a lit glass bead */
+@media (max-width:760px){
+  .bnav{background:linear-gradient(160deg,rgba(255,255,255,.75),rgba(255,255,255,.5))!important;box-shadow:inset 0 1px 0 #fff,0 20px 44px -16px rgba(60,70,200,.45)!important}
+  .bnav .on{color:var(--v1)}
+  .bnav .on svg{filter:drop-shadow(0 0 6px rgba(47,91,255,.6))}
+}
+
+/* Watch: clear glass controls with a coloured rim */
+.sw-b,.sw-x{background:linear-gradient(160deg,rgba(255,255,255,.35),rgba(255,255,255,.12)) padding-box,linear-gradient(140deg,rgba(255,255,255,.9),rgba(255,255,255,.1),rgba(177,77,255,.7)) border-box;border:1px solid transparent}
+.sw-cta{background:linear-gradient(160deg,#fff,rgba(255,255,255,.85));box-shadow:inset 0 1px 0 #fff,0 16px 36px -12px rgba(177,77,255,.55)}
+.sw-card{box-shadow:0 40px 80px -30px rgba(60,70,200,.55)}
