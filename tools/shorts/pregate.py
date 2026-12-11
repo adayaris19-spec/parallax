@@ -117,6 +117,8 @@ def main():
         if e["kind"] == "image":
             if not src.get("made"): r["fails"].append("a still photo as a plate (stills only for made pictures, with a move)")
         else:
+            if speed < 0:                                                       # played backwards: the span ends at `in`
+                used = abs(used); r["out_used"] = r["in"]; r["in"] = round(r["in"] - used, 3); t_in = t_in - used; speed = abs(speed)
             if speed < 1.0 and e["fps"] < FPS / speed - 0.5: r["fails"].append(f"speed {speed} needs {FPS / speed:.0f} fps footage; the source is {e['fps']}")
             avail = min(float(g.get("out", 1e9)), e["duration"] or 1e9)
             if r["out_used"] > avail + 1e-3: r["fails"].append(f"needs {used:.2f} s of source from {r['in']:.2f} s; only {avail - r['in']:.2f} s before out/end")
@@ -128,7 +130,8 @@ def main():
             def speed_of(cf):
                 a_, b_ = cf(tm - 0.2), cf(tm + 0.2); return abs(math.log(b_["h"] / a_["h"])) / 0.4 + math.hypot(b_["cx"] - a_["cx"], b_["cy"] - a_["cy"]) / 0.4
             if d < 0.75: r["fails"].append(f"dissolve {d:.2f} s (at least 0.75 s)")
-            if min(speed_of(ca), speed_of(cb)) < 0.02: r["fails"].append(f"the dissolve into {g['id']} at {g['t0']:.2f} s is not inside a camera move (both cameras must be moving)")
+            moving = [speed_of(ca) >= 0.02 or legs[k - 1].get("plate_moves"), speed_of(cb) >= 0.02 or g.get("plate_moves")]
+            if not all(moving): r["fails"].append(f"the dissolve into {g['id']} at {g['t0']:.2f} s is not inside a camera move (both cameras must be moving)")
         rows.append(r)
     # ---------- the take itself, every frame, after the grade
     import take as TK

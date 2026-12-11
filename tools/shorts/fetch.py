@@ -76,7 +76,8 @@ def main():
         if mb and mb > max_full and ext in (".mp4", ".mov", ".m4v", ".mxf", ".webm"):
             entry["spans"] = []
             for s in shots:
-                a = max(0.0, float(s.get("in", 0)) - 0.25); b = float(s.get("out", s.get("in", 0) + (s["t1"] - s["t0"] if "t1" in s else 30) * float(s.get("speed", 1)))) + 0.5
+                i0 = float(s.get("in", 0)); i1 = float(s.get("out", i0 + (s["t1"] - s["t0"] if "t1" in s else 30) * float(s.get("speed", 1))))
+                a = max(0.0, min(i0, i1) - 0.5); b = max(i0, i1) + 0.5              # a negative speed plays backwards from `in`
                 f = os.path.join(out, f"{sid}__{a:.2f}-{b:.2f}.mp4")
                 if not os.path.exists(f):
                     print(f"[fetch] {sid}: span {a:.2f}-{b:.2f} s of {mb:.0f} MB original", flush=True)

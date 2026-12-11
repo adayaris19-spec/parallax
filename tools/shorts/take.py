@@ -49,9 +49,41 @@ def ramp_frames(path, times, W, H):
         p.kill(); p.stdout.close(); p.wait()
 
 
+def reversed_proxy(path, a, b, footage):
+    """the source span [a, b] seconds played backwards, as a file (built once: reversed in 2-second chunks, which keeps memory
+    low, then joined in reverse order); cached next to the footage"""
+    import subprocess, hashlib
+    key = hashlib.sha1(f"{path}|{a:.3f}|{b:.3f}".encode()).hexdigest()[:12]; dst = os.path.join(footage, f"rev_{key}.mp4")
+    if os.path.exists(dst): return dst
+    work = dst + "_parts"; os.makedirs(work, exist_ok=True); parts = []; t = a; k = 0
+    while t < b - 1e-6:
+        d = min(2.0, b - t); f = os.path.join(work, f"{k:04d}.mp4")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{t:.4f}", "-i", path, "-t", f"{d:.4f}", "-an", "-vf", "reverse",
+                        "-c:v", "libx264", "-crf", "10", "-preset", "fast", "-pix_fmt", "yuv420p", f], check=True)
+        parts.append(f); t += d; k += 1
+    open(os.path.join(work, "list.txt"), "w").write("".join(f"file '{os.path.abspath(f)}'\n" for f in reversed(parts)))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", os.path.join(work, "list.txt"), "-c", "copy", dst + ".part.mp4"], check=True)
+    os.replace(dst + ".part.mp4", dst)
+    return dst
+
+
 def leg_frames(g, lock, footage):
     """the leg's plate, one frame per output frame from t0 to t1, with its source recipes applied"""
     times = src_times(g); n = len(times)
+    if float(g.get("speed", 1.0)) < 0 and not g.get("time"):
+        # played backwards (e.g. NASA's descent as a rise): read forward from a reversed copy of the span
+        path0, t_in0, meta0 = local(lock, g["source"], g["id"], min(times))
+        a = t_in0; b = t_in0 + (max(times) - min(times)) + 2.0 / FPS
+        rp = reversed_proxy(path0, a, b, footage); from common import probe
+        meta = dict(meta0, **probe(rp)); g2 = dict(g, frames=n)
+        rsrc, _ = recipes.prepare(g2, rp, meta, footage, 0.0, source_only=True)
+        src = frames_from(rp, "video", 0.0, n, abs(float(g["speed"])), meta["fps"])
+        def gen_r():
+            try:
+                for i, fr in enumerate(src): yield recipes.apply_source(rsrc, fr, i, times[i] if i < n else None)
+            finally:
+                src.close()
+        return gen_r(), meta, n
     path, t_in, meta = local(lock, g["source"], g["id"], float(g.get("in", times[0])))
     off = t_in - float(g.get("in", times[0]))                                 # a fetched span starts later than the original
     g2 = dict(g, frames=n); rsrc, _ = recipes.prepare(g2, path, meta, footage, t_in, source_only=True)

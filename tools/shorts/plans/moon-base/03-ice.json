@@ -3,7 +3,7 @@
  "id": "moon-base-03-ice",
  "goal": "moon-base",
  "title": "Moon base: the ice nobody has measured",
- "status": "v4 draft, Dec 11: owner rejected v3 (\"lit so boring... a random design of a moon close up\"). New take: a subject first (VIPER), then rise to orbit where the real ice map appears. Owner OK'd Dec 11 (\"Plan good, go ahead\"), black sky on the VIPER shot accepted. Waits for the Pipeline's item 9.",
+ "status": "v4 draft, Dec 11: owner rejected v3 (\"lit so boring... a random design of a moon close up\"). New take: a subject first (VIPER), then rise to orbit where the real ice map appears. Owner OK'd Dec 11 (\"Plan good, go ahead\"), black sky on the VIPER shot accepted. Waits for the Pipeline's item 9. Pipeline, Dec 11: lamps not built (not cheap); M3 map not used (CC BY-NC-ND), clipping of the paper's sentence instead; reverse playback built; NASA's own rising camera counts as the move for the dissolve (plate_moves).",
  "show": {
   "twenty twenty-seven": "2027"
  },
@@ -142,12 +142,7 @@
       "h": 0.9
      }
     ],
-    "recipes": [
-     {
-      "kind": "lamps",
-      "note": "VIPER's own lights come on as it rolls toward the shadow ahead (if built; otherwise none)"
-     }
-    ],
+    "recipes": [],
     "job": "This leg shows VIPER rolling over the sunlit polar ground, its long shadow stretching ahead toward the dark, so the viewer meets the machine and where it is going."
    },
    {
@@ -177,15 +172,22 @@
       "fill_from": "plate_own_shadows"
      }
     ],
-    "job": "This leg plays NASA's descent backwards: the camera rises from the crater rims at the pole up to orbit over the sunlit southern limb, so the viewer sees the whole polar region where the ice is."
+    "job": "This leg plays NASA's descent backwards: the camera rises from the crater rims at the pole up to orbit over the sunlit southern limb, so the viewer sees the whole polar region where the ice is.",
+    "plate_moves": true
    }
   ],
   "graphic": {
-   "kind": "data",
-   "use": "li2018-ice",
+   "kind": "graphics",
+   "type": "clipping",
    "line": "l4",
    "to": "l5.end+0.5",
-   "note": "the real M3 detections, from the public-domain PDS data, laid over the pole as the camera rises; fallback NASA's own 2018 release image of the map, not the paper's figure"
+   "venue": "PNAS · 2018",
+   "title": "Direct evidence of surface exposed water ice in the lunar polar regions",
+   "authors": "Li et al. (NASA's Moon Mineralogy Mapper data)",
+   "text": "We found direct and definitive evidence for surface-exposed water ice in the lunar polar regions.",
+   "mark": "direct and definitive evidence for surface-exposed water ice",
+   "y": 0.12,
+   "note": "Pipeline, Dec 11: the study's map is CC BY-NC-ND 4.0 (Crossref licence), so the map itself is not used; this is the agreed fallback, the paper's own sentence as a clipping."
   }
  },
  "weak": [
