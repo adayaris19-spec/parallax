@@ -272,11 +272,13 @@ def build(src, dst, cache):
         steps = [("hls", p) for p in (450, 900, 1800, 3600)]
     else:
         steps = [("bm", 200)] + ([("hls", p) for p in (450, 900, 1800, 3600)] if src.get("plate") == "hls" or src.get("orbit") else [])
-    if src.get("hls_levels"):                                                    # e.g. [1800]: sharp imagery only for the close-up
+    if src.get("hls_levels"):                                                    # e.g. [1800]: sharp imagery only for the close-up;
+        # above it Blue Marble is shown beyond its own detail (it says so: the frames count as fallback in the gate's warning)
         steps = [st_ for st_ in steps if st_[0] != "hls" or st_[1] in src["hls_levels"]]
     levels = []
     for k, (kind_, ppd_) in enumerate(steps):
         lo_ = 0 if k == 0 else steps[k - 1][1] * 0.75                          # frames that need more than 75% of the coarser level
+        if src.get("hls_levels") and kind_ == "hls": lo_ = max(lo_, ppd_ * 0.375)   # close-up only: fetched just where it is used
         sel = [u for u, q in zip(us, need) if q > lo_ and (k == 0 or True)]
         if not sel or (k and need.max() <= lo_): break
         ex = _extent(src, np.array(sel[:: max(1, len(sel) // 9)] + [sel[-1]]))
