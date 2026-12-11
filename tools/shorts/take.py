@@ -76,7 +76,7 @@ def leg_frames(g, lock, footage):
         off = t_in0 - min(times); hi = max(times) + off + 2.0 / FPS; lo = min(times) + off
         rp = reversed_proxy(path0, lo, hi, footage); from common import probe
         meta = dict(meta0, **probe(rp)); g2 = dict(g, frames=n)
-        rsrc, _ = recipes.prepare(g2, rp, meta, footage, 0.0, source_only=True)
+        rsrc, _ = recipes.prepare(g2, path0, meta0, footage, 0.0, source_only=True)   # maps from the original film (same pixels)
         src = ramp_frames(rp, [hi - (t + off) for t in times], meta["width"], meta["height"])
         def gen_t():
             try:
@@ -90,7 +90,7 @@ def leg_frames(g, lock, footage):
         a = t_in0; b = t_in0 + (max(times) - min(times)) + 2.0 / FPS
         rp = reversed_proxy(path0, a, b, footage); from common import probe
         meta = dict(meta0, **probe(rp)); g2 = dict(g, frames=n)
-        rsrc, _ = recipes.prepare(g2, rp, meta, footage, 0.0, source_only=True)
+        rsrc, _ = recipes.prepare(g2, path0, meta0, footage, 0.0, source_only=True)   # maps from the original film (same pixels)
         src = frames_from(rp, "video", 0.0, n, abs(float(g["speed"])), meta["fps"])
         def gen_r():
             try:
