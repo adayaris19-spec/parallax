@@ -180,14 +180,25 @@ def _s2(src, s, w, n, e, cache, ppd):
     from rasterio.warp import reproject, Resampling
     from rasterio.transform import from_origin
     a, b = src.get("views", ["2024-06-01", "2024-10-31"])
-    body = json.dumps({"collections": ["sentinel-2-l2a"], "bbox": [w, s, e, n], "datetime": f"{a}T00:00:00Z/{b}T23:59:59Z",
-                       "query": {"eo:cloud_cover": {"lt": float(src.get("max_cloud", 10))}}, "limit": 100}).encode()
-    req = urllib.request.Request("https://earth-search.aws.element84.com/v1/search", data=body, headers={"content-type": "application/json"})
-    feats = json.load(urllib.request.urlopen(req, timeout=120)).get("features", [])
-    feats.sort(key=lambda f: f["properties"].get("eo:cloud_cover", 100))
+    feats, nxt = [], None
+    for _ in range(10):                                                         # every page of results, not only the first
+        q = {"collections": ["sentinel-2-l2a"], "bbox": [w, s, e, n], "datetime": f"{a}T00:00:00Z/{b}T23:59:59Z",
+             "query": {"eo:cloud_cover": {"lt": float(src.get("max_cloud", 10))}}, "limit": 100}
+        if nxt: q["next"] = nxt
+        req = urllib.request.Request("https://earth-search.aws.element84.com/v1/search", data=json.dumps(q).encode(), headers={"content-type": "application/json"})
+        page = json.load(urllib.request.urlopen(req, timeout=120)); feats += page.get("features", [])
+        nxt = next((l.get("body", {}).get("next") for l in page.get("links", []) if l.get("rel") == "next"), None)
+        if not nxt: break
+    # the clearest scene for each Sentinel-2 tile first (newer processing preferred on ties), then the rest as fill
+    feats.sort(key=lambda f: (f["properties"].get("eo:cloud_cover", 100), -int(f["id"].rsplit("_", 2)[-2] == "1")))
+    seen_t, first, rest = set(), [], []
+    for f in feats:
+        tile = f["properties"].get("s2:mgrs_tile") or f["id"].split("_")[1]
+        (rest if tile in seen_t else first).append(f); seen_t.add(tile)
+    feats = first + rest
     W_, H_ = int(round((e - w) * ppd)), int(round((n - s) * ppd)); tr = from_origin(w, n, 1.0 / ppd, 1.0 / ppd)
     out = np.zeros((3, H_, W_), np.uint8); have = np.zeros((H_, W_), bool); used = []
-    for f in feats[: int(src.get("max_scenes", 24))]:
+    for f in feats[: int(src.get("max_scenes", 80))]:
         href = (f.get("assets", {}).get("visual") or {}).get("href", "")
         if not (href.startswith("https://") and href.endswith(".tif")): continue      # only the open COG copy (some items point at a closed archive)
         res_m = 111320.0 / ppd; ov = int(max(-1, math.floor(math.log2(max(res_m / 10.0, 1.0))) - 1))   # the COG's own overview near the target scale
@@ -444,6 +455,8 @@ def build(src, dst, cache):
             else:
                 col, a = _dhw_rgba(np.clip(val, 0, None))
             a = a * float(src.get("opacity", 0.55)) * np.clip((ok - 0.5) * 2, 0, 1)   # nothing on land or where NOAA has no value
+            rfk = src.get("reef_fade_km", [150, 60])                           # close in, NOAA's 5 km pixels would be blocks: the real reef takes over
+            a = a * min(1.0, max(0.0, (v["height_km"] - rfk[1]) / (rfk[0] - rfk[1])))
             if src.get("reef_only"):                                           # only NOAA's reef pixels, spread a little to read on a phone
                 rf = _sample(D["reef"], D["lat"], D["lon"], LA, LO)
                 rf = np.maximum(rf, cv2.GaussianBlur(rf, (0, 0), float(src.get("glow", 1.2)) * 4) * 1.6)
