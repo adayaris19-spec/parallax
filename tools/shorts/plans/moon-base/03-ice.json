@@ -3,7 +3,7 @@
  "id": "moon-base-03-ice",
  "goal": "moon-base",
  "title": "Moon base: the ice nobody has measured",
- "status": "v4 draft, Dec 11: owner rejected v3 (\"lit so boring... a random design of a moon close up\"). New take: a subject first (VIPER), then rise to orbit where the real ice map appears. Owner OK'd Dec 11 (\"Plan good, go ahead\"), black sky on the VIPER shot accepted. Waits for the Pipeline's item 9. Pipeline, Dec 11: lamps not built (not cheap); M3 map not used (CC BY-NC-ND), clipping of the paper's sentence instead; reverse playback built; NASA's own rising camera counts as the move for the dissolve (plate_moves).",
+ "status": "v4 draft, Dec 11: owner rejected v3 (\"lit so boring... a random design of a moon close up\"). New take: a subject first (VIPER), then rise to orbit where the real ice map appears. Owner OK'd Dec 11 (\"Plan good, go ahead\"), black sky on the VIPER shot accepted. Waits for the Pipeline's item 9. Pipeline, Dec 11: lamps not built (not cheap); M3 map not used (CC BY-NC-ND), clipping of the paper's sentence instead; reverse playback built; NASA's own rising camera counts as the move for the dissolve (plate_moves). Dec 11: l4 'an' to 'one' (speech check); rise at speed -1.0 (34 s back to about 16.6 s; the Apollo numbers end near 12 s and the limb's black sky starts there).",
  "show": {
   "twenty twenty-seven": "2027"
  },
@@ -78,7 +78,7 @@
    "id": "l4",
    "beat": "peak",
    "pause_before": 0.2,
-   "say": "From orbit, an instrument spotted ice right at the surface.",
+   "say": "From orbit, one instrument spotted ice right at the surface.",
    "claims": [
     {
      "text": "M3 (a NASA instrument on India's Chandrayaan-1) found direct evidence of surface-exposed water ice in the polar regions",
@@ -149,7 +149,7 @@
     "id": "rise",
     "source": "svs4770-journey",
     "in": 34.0,
-    "speed": -1.6,
+    "speed": -1.0,
     "from": "l3",
     "dissolve": 1.0,
     "keys": [
