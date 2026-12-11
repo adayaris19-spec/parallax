@@ -61,20 +61,33 @@ def _reef_mask():
 
 # ---------- views: an orthographic camera over (lat, lon), height_km of ground in the frame height
 def _view_at(src, u):
+    if src.get("waypoints"):
+        # a path through waypoints: smooth through every view (shape-preserving), travel spread evenly in log height
+        from scipy.interpolate import PchipInterpolator
+        vs = [src["view"]] + list(src["waypoints"]) + [src["to"]]
+        lh = np.log([q["height_km"] for q in vs]); seg = np.abs(np.diff(lh)) + 0.15; kn = np.concatenate([[0], np.cumsum(seg)]) / seg.sum()
+        e = u * u * (3 - 2 * u) if src.get("ease", "inout") == "inout" else u
+        lon0 = vs[0]["lon"]; lons = [lon0 + ((q["lon"] - lon0 + 180) % 360 - 180) for q in vs]
+        f = lambda ys: float(PchipInterpolator(kn, ys)(e))
+        return {"lat": f([q["lat"] for q in vs]), "lon": f(lons), "height_km": math.exp(f(lh)),
+                "heading": float(src.get("heading_drift_deg", 0.0)) * u}
     a, b = src["view"], src.get("to", src["view"]); z0 = float(src.get("zoom_from", 0.0))
     v = min(1.0, max(0.0, (u - z0) / max(1e-6, 1 - z0)))                     # the camera holds until zoom_from, then travels
     e = v * v if src.get("ease", "inout") == "in" else v * v * (3 - 2 * v)       # "in": still speeding up at the end (a dissolve can sit there)
     lon_b = a["lon"] + ((b["lon"] - a["lon"] + 180) % 360 - 180)
     drift = float(src.get("drift_lon", 0.0)) * u                                # a slow turn of the Earth throughout
     return {"lat": a["lat"] + (b["lat"] - a["lat"]) * e, "lon": a["lon"] + (lon_b - a["lon"]) * e + drift,
-            "height_km": a["height_km"] * (b["height_km"] / a["height_km"]) ** e}
+            "height_km": a["height_km"] * (b["height_km"] / a["height_km"]) ** e, "heading": float(src.get("heading_drift_deg", 0.0)) * u}
 
 
 def _ortho(v, step=1):
     """latitude and longitude (degrees) of every output pixel for view v; nan off the Earth"""
     kmpx = v["height_km"] / OH; lat0 = np.radians(v["lat"])
     ys, xs = np.mgrid[0:OH:step, 0:OW:step].astype(np.float32)
-    X = (xs - OW / 2) * kmpx / R_KM; Y = -(ys - OH / 2) * kmpx / R_KM; rho = np.sqrt(X * X + Y * Y)
+    X = (xs - OW / 2) * kmpx / R_KM; Y = -(ys - OH / 2) * kmpx / R_KM
+    hd = math.radians(v.get("heading", 0.0))
+    if hd: X, Y = X * math.cos(hd) - Y * math.sin(hd), X * math.sin(hd) + Y * math.cos(hd)   # the camera slowly turning
+    rho = np.sqrt(X * X + Y * Y)
     c = np.arcsin(np.clip(rho, 0, 1)); sc, cc = np.sin(c), np.cos(c)
     with np.errstate(invalid="ignore", divide="ignore"):
         la = np.arcsin(cc * np.sin(lat0) + np.where(rho > 0, Y * sc * np.cos(lat0) / rho, 0))
@@ -158,6 +171,38 @@ def _hls(src, s, w, n, e, cache, ppd, views_box=None):
     return out, n0, w0, ok
 
 
+def _s2(src, s, w, n, e, cache, ppd):
+    """Sentinel-2 L2A true colour (10 m, Copernicus, via the free Earth Search archive on AWS), the clearest scenes in the `views`
+    period mosaicked onto a lat/lon grid at `ppd` px/degree; each pixel from the clearest scene that sees it. Returns the image,
+    its top-left corner, and where it has data"""
+    import rasterio
+    from rasterio.warp import reproject, Resampling
+    from rasterio.transform import from_origin
+    a, b = src.get("views", ["2024-06-01", "2024-10-31"])
+    body = json.dumps({"collections": ["sentinel-2-l2a"], "bbox": [w, s, e, n], "datetime": f"{a}T00:00:00Z/{b}T23:59:59Z",
+                       "query": {"eo:cloud_cover": {"lt": float(src.get("max_cloud", 10))}}, "limit": 100}).encode()
+    req = urllib.request.Request("https://earth-search.aws.element84.com/v1/search", data=body, headers={"content-type": "application/json"})
+    feats = json.load(urllib.request.urlopen(req, timeout=120)).get("features", [])
+    feats.sort(key=lambda f: f["properties"].get("eo:cloud_cover", 100))
+    W_, H_ = int(round((e - w) * ppd)), int(round((n - s) * ppd)); tr = from_origin(w, n, 1.0 / ppd, 1.0 / ppd)
+    out = np.zeros((3, H_, W_), np.uint8); have = np.zeros((H_, W_), bool); used = []
+    for f in feats[: int(src.get("max_scenes", 24))]:
+        href = f["assets"]["visual"]["href"]
+        res_m = 111320.0 / ppd; ov = int(max(-1, math.floor(math.log2(max(res_m / 10.0, 1.0))) - 1))   # the COG's own overview near the target scale
+        ca = os.environ.get("CURL_CA_BUNDLE") or ("/root/.ccr/ca-bundle.crt" if os.path.exists("/root/.ccr/ca-bundle.crt") else None)
+        with rasterio.Env(GDAL_DISABLE_READDIR_ON_OPEN="EMPTY_DIR", CPL_VSIL_CURL_ALLOWED_EXTENSIONS=".tif", **({"CURL_CA_BUNDLE": ca} if ca else {})):
+            with rasterio.open(href, **({"overview_level": ov} if ov >= 0 else {})) as ds:
+                dst = np.zeros((3, H_, W_), np.uint8)
+                for bnd in range(3):
+                    reproject(rasterio.band(ds, bnd + 1), dst[bnd], dst_transform=tr, dst_crs="EPSG:4326", resampling=Resampling.average, dst_nodata=0)
+        got = (dst.max(0) > 0) & ~have
+        if got.mean() < 1e-4: continue
+        out[:, got] = dst[:, got]; have |= got; used.append(f["id"])
+        if have.mean() > 0.995: break
+    print(f"[dataplate] Sentinel-2 at {ppd} px/degree: {len(used)} scenes, {have.mean() * 100:.0f}% of the area ({', '.join(used[:6])})", flush=True)
+    return np.ascontiguousarray(out.transpose(1, 2, 0)), n, w, have.astype(np.float32)
+
+
 # ---------- data
 def _crw_baa_daily(src, s, w, n, e, cache):
     """running maximum alert level and, per level, the first date it was reached (days since start)"""
@@ -205,7 +250,11 @@ def _crw_dhw_daily(src, s, w, n, e, cache):
         if lat[0] < lat[-1]: lat, v = lat[::-1], v[:, ::-1]; cubes[-1] = v
         days += [float((d - np.datetime64(src["start"])).astype(int)) for d in tt]
     cube = np.concatenate(cubes)
-    return {"cube": cube, "days": np.array(days, np.float32), "lat": lat, "lon": lon}
+    if src.get("reef_only"):
+        gl = _reef_mask(); rr = np.round((89.975 - lat) / 0.05).astype(int); cc_ = np.round((lon + 179.975) / 0.05).astype(int) % 7200
+        reef_grid = gl[rr][:, cc_].astype(np.float32)
+    else: reef_grid = None
+    return {"cube": cube, "days": np.array(days, np.float32), "lat": lat, "lon": lon, "reef": reef_grid}
 
 
 def _dhw_star(dates, s, w, n, e, cache):
@@ -268,10 +317,12 @@ def build(src, dst, cache):
     # sharper level dissolves in during the zoom before the coarser one would run out of detail
     us = np.linspace(0, 1, n); need = np.array([111.32 * float(src.get("out_px", 1920)) / _view_at(src, u)["height_km"] for u in us])   # pixels a degree the frame needs
     if src.get("plate_low") == "hls": src = dict(src, plate="hls", orbit=True)          # Blue Marble high up, HLS near the ground
+    if src.get("plate_low") == "s2": src = dict(src, plate="s2", orbit=True)            # Blue Marble high up, Sentinel-2 10 m near the ground
     if src.get("plate", "bluemarble") == "hls" and not src.get("orbit"):
         steps = [("hls", p) for p in (450, 900, 1800, 3600)]
     else:
-        steps = [("bm", 200)] + ([("hls", p) for p in (450, 900, 1800, 3600)] if src.get("plate") == "hls" or src.get("orbit") else [])
+        steps = [("bm", 200)] + ([("s2", p) for p in (900, 2700, 8100)] if src.get("plate") == "s2" else
+                                 [("hls", p) for p in (450, 900, 1800, 3600)] if src.get("plate") == "hls" or src.get("orbit") else [])
     if src.get("hls_levels"):                                                    # e.g. [1800]: sharp imagery only for the close-up;
         # above it Blue Marble is shown beyond its own detail (it says so: the frames count as fallback in the gate's warning)
         steps = [st_ for st_ in steps if st_[0] != "hls" or st_[1] in src["hls_levels"]]
@@ -279,11 +330,13 @@ def build(src, dst, cache):
     for k, (kind_, ppd_) in enumerate(steps):
         lo_ = 0 if k == 0 else steps[k - 1][1] * 0.75                          # frames that need more than 75% of the coarser level
         if src.get("hls_levels") and kind_ == "hls": lo_ = max(lo_, ppd_ * 0.375)   # close-up only: fetched just where it is used
+        if kind_ == "s2": lo_ = max(lo_, ppd_ * 0.25)                            # each Sentinel-2 level only where the frame needs it
         sel = [u for u, q in zip(us, need) if q > lo_ and (k == 0 or True)]
         if not sel or (k and need.max() <= lo_): break
         ex = _extent(src, np.array(sel[:: max(1, len(sel) // 9)] + [sel[-1]]))
         ok_ = None
         if kind_ == "bm": im, n0_, w0_ = _tiles("BlueMarble_ShadedRelief_Bathymetry", *ex, ppd_, cache)
+        elif kind_ == "s2": im, n0_, w0_, ok_ = _s2(src, *ex, cache, ppd_)
         else: im, n0_, w0_, ok_ = _hls(src, *ex, cache, ppd_, views_box=_extent(src, np.array([u for u, q in zip(us, need) if q > steps[0][1] * 0.75][::max(1, n // 9)] or [1.0])) if steps[0][0] == "bm" else (s, w, nn, e))
         img_ = im.astype(np.float32) / 255
         if ok_ is not None:                                                    # 4th channel: where HLS has clear data
@@ -363,7 +416,21 @@ def build(src, dst, cache):
                             ((D["lat"][0] - LA) / (D["lat"][0] - D["lat"][1])).astype(np.float32), cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
             ok = cv2.remap(np.isfinite(grid).astype(np.float32), (((LO - D["lon"][0]) % 360) / (D["lon"][1] - D["lon"][0])).astype(np.float32),
                            ((D["lat"][0] - LA) / (D["lat"][0] - D["lat"][1])).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
-            col, a = _dhw_rgba(np.clip(val, 0, None)); a = a * float(src.get("opacity", 0.55)) * np.clip((ok - 0.5) * 2, 0, 1)   # nothing on land or where NOAA has no value
+            if src.get("colours") == "crw_alert_from_dhw":
+                # NOAA's alert levels from DHW: Alert Level 1 from 4 degree heating weeks, Level 2 from 8; reefs below show faintly
+                col = np.zeros(LA.shape + (3,), np.float32); a = np.zeros(LA.shape, np.float32)
+                col[:] = (0.80, 0.95, 1.0); a[:] = 0.45
+                l1 = np.clip((val - 3.5) / 1.0, 0, 1); l2 = np.clip((val - 7.5) / 1.0, 0, 1)
+                col = col * (1 - l1[..., None]) + np.array(ALERT[3], np.float32) / 255 * l1[..., None]
+                col = col * (1 - l2[..., None]) + np.array(ALERT[4], np.float32) / 255 * l2[..., None]
+                a = a + (0.95 - a) * l1
+            else:
+                col, a = _dhw_rgba(np.clip(val, 0, None))
+            a = a * float(src.get("opacity", 0.55)) * np.clip((ok - 0.5) * 2, 0, 1)   # nothing on land or where NOAA has no value
+            if src.get("reef_only"):                                           # only NOAA's reef pixels, spread a little to read on a phone
+                rf = _sample(D["reef"], D["lat"], D["lon"], LA, LO)
+                rf = np.maximum(rf, cv2.GaussianBlur(rf, (0, 0), float(src.get("glow", 1.2)) * 4) * 1.6)
+                a = a * np.clip(rf, 0, 1)
             rgba = np.dstack([col * a[..., None], a])
         if src.get("data_fade_km"):                                            # close in, the data steps aside for the real reef
             f0, f1 = src["data_fade_km"]; fa = min(1.0, max(0.0, (v["height_km"] - f1) / (f0 - f1))); rgba = rgba * (fa * fa * (3 - 2 * fa))
