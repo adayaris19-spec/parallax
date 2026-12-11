@@ -185,7 +185,10 @@
       "fade": 1.5
      }
     ],
-    "job": "The camera comes down over the sunlit rim of the south pole, crater after crater, and arrives over Shackleton, the dark crater at the pole. The camera holds over the pole while a whole year of sunlight wheels round it. Rims flash in and out of light; the crater floors never see the Sun, lit only faintly by light scattered off their rims. The ice the lab copied, and VIPER will hunt, is in that never-lit ground."
+    "job": "The camera comes down over the sunlit rim of the south pole, crater after crater, and arrives over Shackleton, the dark crater at the pole. The camera holds over the pole while a whole year of sunlight wheels round it. Rims flash in and out of light; the crater floors never see the Sun, lit only faintly by light scattered off their rims. The ice the lab copied, and VIPER will hunt, is in that never-lit ground.",
+    "accept": {
+     "flat": "never-lit crater floor, no detail in NASA's source (owner decision, via the Manager, Dec 11)"
+    }
    }
   ],
   "graphic": {

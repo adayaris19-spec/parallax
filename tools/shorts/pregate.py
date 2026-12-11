@@ -168,7 +168,9 @@ def main():
     if bl[kb] > G["black_fail"] - G["pre_margin"]: (warns.append(f"OWNER DECISION NEEDED ({accept['black']}): {msg}") if "black" in accept else fails.append(msg))
     elif bl[kb] > G["black_warn"]: warns.append(f"up to {bl[kb] * 100:.1f}% black at {kb / FPS:.2f} s")
     kf = int(fl.argmax())
-    if fl[kf] > G["flat_fail"]: fails.append(f"{fl[kf] * 100:.0f}% of a frame flat at {kf / FPS:.2f} s")
+    if fl[kf] > G["flat_fail"]:
+        msg_f = f"{fl[kf] * 100:.0f}% of a frame flat at {kf / FPS:.2f} s"
+        (warns.append(f"OWNER DECISION NEEDED ({accept['flat']}): {msg_f}") if "flat" in accept else fails.append(msg_f))
     elif fl[kf] > G["flat_warn"]: warns.append(f"{fl[kf] * 100:.0f}% flat at {kf / FPS:.2f} s")
     km = int(mn.argmin())
     if mn[km] < G["dark_frame_mean"]: fails.append(f"a dark frame at {km / FPS:.2f} s (mean {mn[km]:.0f} of 255)")
