@@ -17,7 +17,7 @@ d={"newTitle":"parallax-ai-video-moon-test","text":open(sys.argv[1]).read(),"lan
 if os.path.exists(sys.argv[2]): d["slug"]=open(sys.argv[2]).read().strip()
 print(json.dumps(d))' "$DIR/wan_clip.py" "$STATE")
     r=$(call SaveKernel "$body"); echo "$r" | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d.get("error") or d.get("url"))'
-    echo "$r" | python3 -c 'import json,sys;r=json.load(sys.stdin).get("ref","");print(r.strip("/"),end="")' > "$STATE.new"
+    echo "$r" | python3 -c 'import json,sys;r=json.load(sys.stdin).get("ref","").strip("/");r=r[5:] if r.startswith("code/") else r;print(r,end="")' > "$STATE.new"
     [ -s "$STATE.new" ] && mv "$STATE.new" "$STATE" || rm -f "$STATE.new";;
   status) call GetKernelSessionStatus "$(ref_json)"; echo;;
   fetch)
