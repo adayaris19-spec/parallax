@@ -7,10 +7,14 @@ t0 = time.time()
 def log(*a):
     print(f"[{time.time()-t0:7.0f}s]", *a, flush=True)
 
-subprocess.run([sys.executable, "-m", "pip", "install", "-q",
-                "git+https://github.com/huggingface/diffusers",
+import urllib.request
+for u in ("https://pypi.org/simple/diffusers/", "https://huggingface.co/api/models/Wan-AI/Wan2.2-TI2V-5B-Diffusers"):
+    try:
+        log("net", u, urllib.request.urlopen(u, timeout=20).status)
+    except Exception as e:
+        log("net FAIL", u, repr(e)); raise SystemExit("no internet in this Kaggle session")
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "diffusers>=0.35",
                 "transformers>=4.49", "accelerate", "ftfy", "imageio", "imageio-ffmpeg"], check=True)
-
 import torch, numpy as np
 from diffusers import WanPipeline, AutoencoderKLWan, WanTransformer3DModel
 from diffusers.utils import export_to_video
