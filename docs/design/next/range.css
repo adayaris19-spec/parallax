@@ -1,0 +1,44 @@
+/* Concept 2 · "Range" — the instrument is the hero. On top of base.css + a-editorial.css. */
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap");
+:root{--rg-ink:#0B0F1A;--rg-red:#C42F3A;--rg-mono:"IBM Plex Mono",ui-monospace,monospace}
+.stbar.rg-done{display:none!important}
+.rg{display:block;width:100%;overflow:visible}
+.rg line{stroke:var(--rg-ink);vector-effect:non-scaling-stroke}
+.rg .rg-base{stroke:var(--rg-ink);stroke-width:1}
+.rg .rg-s line{stroke-width:3}
+.rg .rg-m line{stroke-width:1.5}
+.rg .rg-o line{stroke:#A3A9B6;stroke-width:1}
+.rg .rg-b line{stroke:var(--rg-red);stroke-width:2}
+.rg .rg-b path{fill:var(--rg-red)}
+.rg .rg-br{stroke:#C9CED8;stroke-width:1}
+.rg text{font:500 10px var(--rg-mono);fill:#5D6578;letter-spacing:.08em}
+.rg .rg-ret line{stroke:#3A2FD0;stroke-width:1.25;stroke-dasharray:2 3}
+.rg .rg-ret text{fill:#3A2FD0}
+.rg a:hover line,.rg a:focus line{stroke:#3A2FD0!important}
+.rg a:hover path{fill:#3A2FD0}
+.rg-mini{height:30px;margin:12px 0 6px}
+.rg:not(.rg-mini){height:150px}
+@media (prefers-reduced-motion:no-preference){
+  .rg .rg-t{transform-box:fill-box;transform-origin:bottom;animation:rg-in .42s cubic-bezier(.2,.8,.2,1) both}
+  .rg .rg-ret{transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+}
+/* the sweep waits until the instrument is in view */
+.rg-box:not(.in) .rg-t{animation-play-state:paused}
+@keyframes rg-in{from{opacity:0;transform:scaleY(0)}}
+.rg-box{margin:40px 0 8px;padding:20px 0 4px;border-top:1px solid var(--rg-ink)}
+.rg-head{display:flex;justify-content:space-between;gap:16px;font:500 11px var(--rg-mono);letter-spacing:.12em;color:#5D6578;margin-bottom:10px}
+.rg-head span:first-child{color:var(--rg-ink)}
+.rg-tip{letter-spacing:0;text-align:right;min-height:1.3em;color:#3A2FD0}
+.rg-legend{display:flex;flex-wrap:wrap;gap:6px 16px;font:500 10.5px var(--rg-mono);letter-spacing:.06em;color:#5D6578;margin:6px 0 18px;align-items:center}
+.rg-legend i{display:inline-block;width:2px;height:12px;background:var(--rg-ink);margin-right:-10px;vertical-align:-1px}
+.rg-legend i.m{height:8px;width:1.5px}.rg-legend i.o{height:5px;width:1px;background:#A3A9B6}.rg-legend i.b{background:var(--rg-red)}
+.rg-time{display:block;width:100%;height:64px}
+.rg-time line{stroke:var(--rg-ink);stroke-width:1;vector-effect:non-scaling-stroke}
+.rg-time text{font:500 10px var(--rg-mono);fill:#5D6578}
+.rg-time .rg-win{fill:rgba(58,47,208,.12);stroke:#3A2FD0;stroke-width:1;vector-effect:non-scaling-stroke}
+.rg-time .rg-lab{fill:#3A2FD0;letter-spacing:.08em}
+/* numbers read like instrument readouts */
+.ro-l,.kind,.hm-k,.gx-built{font-family:var(--rg-mono)!important;font-size:11px!important;letter-spacing:.12em!important;text-transform:uppercase!important}
+.gx .ro{margin-top:8px!important}
+.gx-bg{height:min(46vh,460px)!important}
+@media (max-width:760px){.rg:not(.rg-mini){height:120px}.rg text{font-size:12px}.gx-bg{height:220px!important}}
