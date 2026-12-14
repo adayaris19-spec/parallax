@@ -1,31 +1,33 @@
 #!/usr/bin/env bash
-# Push / check / fetch the Wan test clip on Kaggle through the legacy REST API.
-# Auth: the session proxy injects the owner's Kaggle key for www.kaggle.com (nothing stored here).
-# Usage: KAGGLE_USER=<kaggle username> ./kaggle_run.sh push|status|fetch [outdir]
+# Push / check / fetch the Wan test clip on Kaggle (api.kaggle.com, new-style API token).
+# Auth: the session proxy injects the owner's Kaggle token (Authorization: Bearer); nothing is stored here.
+# The Kaggle username is learned from the push reply and kept only in a local state file, never in git.
+# Usage: ./kaggle_run.sh push | status | fetch <outdir>
 set -euo pipefail
-U="${KAGGLE_USER:?set KAGGLE_USER to the Kaggle username}"; SLUG="parallax-ai-video-test"
-API=https://www.kaggle.com/api/v1; DIR="$(cd "$(dirname "$0")" && pwd)"
+API=https://api.kaggle.com/v1/kernels.KernelsApiService
+DIR="$(cd "$(dirname "$0")" && pwd)"
+STATE="${PX_KAGGLE_STATE:-${TMPDIR:-/tmp}/px-kaggle-ref}"   # holds "user/slug"
+call() { curl -sS -X POST -H 'Content-Type: application/json' --data "$2" "$API/$1"; }
+ref_json() { python3 -c 'import json,sys;u,s=open(sys.argv[1]).read().strip().split("/");print(json.dumps({"userName":u,"kernelSlug":s}))' "$STATE"; }
 case "${1:-}" in
   push)
-    python3 - "$DIR/wan_clip.py" "$U/$SLUG" > /tmp/kpush.json <<'PY'
-import json,sys
-print(json.dumps({"slug":sys.argv[2],"newTitle":"parallax-ai-video-test","text":open(sys.argv[1]).read(),
- "language":"python","kernelType":"script","isPrivate":True,"enableGpu":True,"enableTpu":False,
- "enableInternet":True,"datasetDataSources":[],"competitionDataSources":[],"kernelDataSources":[],
- "modelDataSources":[],"categoryIds":[],"machineShape":"NvidiaTeslaT4"}))
-PY
-    curl -sS -X POST -H 'Content-Type: application/json' --data @/tmp/kpush.json "$API/kernels/push"; echo;;
-  status) curl -sS "$API/kernels/status?userName=$U&kernelSlug=$SLUG"; echo;;
+    body=$(python3 -c 'import json,sys,os
+d={"newTitle":"parallax-ai-video-test","text":open(sys.argv[1]).read(),"language":"python","kernelType":"script",
+ "isPrivate":True,"enableGpu":True,"enableTpu":False,"enableInternet":True,"machineShape":"NvidiaTeslaT4"}
+if os.path.exists(sys.argv[2]): d["slug"]=open(sys.argv[2]).read().strip()
+print(json.dumps(d))' "$DIR/wan_clip.py" "$STATE")
+    r=$(call SaveKernel "$body"); echo "$r" | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d.get("error") or d.get("url"))'
+    echo "$r" | python3 -c 'import json,sys;r=json.load(sys.stdin).get("ref","");print(r.strip("/"),end="")' > "$STATE.new"
+    [ -s "$STATE.new" ] && mv "$STATE.new" "$STATE" || rm -f "$STATE.new";;
+  status) call GetKernelSessionStatus "$(ref_json)"; echo;;
   fetch)
-    OUT="${2:?outdir}"; mkdir -p "$OUT"
-    curl -sS "$API/kernels/output?userName=$U&kernelSlug=$SLUG" > "$OUT/output.json"
+    OUT="${2:?outdir}"; mkdir -p "$OUT"; call ListKernelSessionOutput "$(ref_json)" > "$OUT/output.json"
     python3 -I - "$OUT/output.json" "$OUT" <<'PY'
 import json,sys,urllib.request,os
-d=json.load(open(sys.argv[1]))
-open(os.path.join(sys.argv[2],"log.txt"),"w").write(d.get("log") or "")
+d=json.load(open(sys.argv[1])); open(os.path.join(sys.argv[2],"log.txt"),"w").write(d.get("log") or "")
 for f in d.get("files",[]):
-    n=os.path.basename(f["fileName"]); urllib.request.urlretrieve(f["url"], os.path.join(sys.argv[2],n)); print(n)
+    n=os.path.basename(f["fileName"]); urllib.request.urlretrieve(f["url"],os.path.join(sys.argv[2],n)); print(n)
 PY
     ;;
-  *) echo "push|status|fetch"; exit 1;;
+  *) echo "push | status | fetch <outdir>"; exit 1;;
 esac
