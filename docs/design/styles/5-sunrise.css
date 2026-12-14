@@ -1,0 +1,14 @@
+/* 5 · Sunrise: optimism. Warm dawn light (peach, rose, gold) behind white glass, a rounded modern sans. */
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap");
+:root{--bg:#FFF5EE;--ink:#2A1420;--ink2:#56384A;--muted:#7A5A6A;--faint:#7A5A6A;--accent:#C0365A;--f:"Outfit",system-ui,sans-serif;--num:"Outfit",sans-serif;--vivid:linear-gradient(90deg,#C0365A,#C25A0E);--grad:linear-gradient(120deg,#D2345E,#E2661F)}
+body{background:radial-gradient(70vmax 50vmax at 50% -10%,rgba(255,180,120,.55),transparent 60%),radial-gradient(60vmax 45vmax at 100% 30%,rgba(255,130,170,.35),transparent 60%),radial-gradient(60vmax 45vmax at 0% 80%,rgba(255,210,120,.40),transparent 60%),#FFF5EE!important;background-attachment:fixed!important;font-family:var(--f)!important}
+.sheen{display:none!important}
+h1,h2,h3,.hm-hero h1,.gx h1,.page-h{font-family:var(--f)!important;font-weight:600!important;letter-spacing:-.04em!important;background:none!important;-webkit-text-fill-color:#2A1420!important}
+.post,.gcard,.hm-gc,.metrics,.gx,.ro-c,.itile,.chal,.hm-f{background:rgba(255,255,255,.7)!important;border:1px solid rgba(255,255,255,.95)!important;border-radius:28px!important;box-shadow:inset 0 1px 0 #fff,0 26px 50px -28px rgba(190,70,60,.45)!important}
+.gx-in{background:rgba(255,255,255,.8)!important}
+.hm-k,.kind,.ro-l{color:#C0365A!important;-webkit-text-fill-color:#C0365A!important;background:none!important;font-family:var(--f)!important}
+.ro-c b,.hm-stats b,.metric .v{font-family:var(--f)!important;font-weight:300!important;letter-spacing:-.05em!important;background:none!important;-webkit-text-fill-color:#2A1420!important}
+.btn.primary,.hm-cta .btn.primary,.gx .btn.primary{background:linear-gradient(120deg,#D2345E,#B8501A)!important;color:#fff!important;box-shadow:0 12px 26px -12px rgba(210,52,94,.7)!important}
+.stbar i,.segbar i{box-shadow:none!important}.stbar i.st-in_progress{background:linear-gradient(90deg,#E2661F,#D2345E)!important}
+.ro-bar i{background:linear-gradient(90deg,#E2661F,#D2345E)!important}
+.bnav .on{color:#C0365A!important}

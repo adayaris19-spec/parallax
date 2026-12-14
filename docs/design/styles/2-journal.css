@@ -1,0 +1,17 @@
+/* 2 · Journal: a premium science journal. Warm paper, serif headlines, ink, one terracotta accent. */
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Source+Sans+3:wght@400;500;600&display=swap");
+:root{--bg:#F5F0E6;--card:#FFFDF8;--ink:#1F1A14;--ink2:#4A4136;--muted:#6E6455;--faint:#6E6455;--line:#E2D9C8;--line2:#CFC3AE;--accent:#B4471F;--f:"Source Sans 3",system-ui,sans-serif;--num:"Fraunces",Georgia,serif;--vivid:linear-gradient(90deg,#B4471F,#B4471F);--grad:var(--vivid)}
+body{background:#F5F0E6!important;font-family:var(--f)!important;color:var(--ink)}
+.sheen{display:none!important}
+*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+h1,h2,h3,.hm-hero h1,.gx h1,.page-h{font-family:"Fraunces",Georgia,serif!important;font-weight:500!important;letter-spacing:-.02em!important;background:none!important;-webkit-text-fill-color:#1F1A14!important}
+.post,.gcard,.hm-gc,.metrics,.gx,.ro-c,.itile,.chal,.hm-f{background:#FFFDF8!important;border:1px solid #E2D9C8!important;box-shadow:0 1px 0 #E2D9C8,0 18px 30px -26px rgba(60,40,10,.35)!important;border-radius:6px!important}
+.gx-in{background:#FFFDF8!important;box-shadow:none!important;border-radius:4px!important}
+.hm-k,.kind,.ro-l{font-family:var(--f)!important;color:#B4471F!important;-webkit-text-fill-color:#B4471F!important;background:none!important;letter-spacing:.14em!important}
+.ro-c b,.hm-stats b,.metric .v{font-family:"Fraunces",serif!important;font-weight:400!important;background:none!important;-webkit-text-fill-color:#1F1A14!important}
+.btn.primary,.hm-cta .btn.primary,.gx .btn.primary{background:#1F1A14!important;color:#F5F0E6!important;border-color:#1F1A14!important;box-shadow:none!important;border-radius:4px!important}
+.btn{border-radius:4px!important;box-shadow:none!important;background:#FFFDF8!important}
+.stbar i,.ro-bar i,.segbar i{box-shadow:none!important}.ro-bar i::after,.stbar i::after{display:none!important}
+.stbar i.st-in_progress{background:#B4471F!important}.ro-bar i{background:#B4471F!important}
+.top,.bnav{background:rgba(245,240,230,.96)!important;box-shadow:none!important;border-color:#E2D9C8!important}
+.bnav .on{color:#B4471F!important}.bnav .on svg{background:none!important;filter:none!important}

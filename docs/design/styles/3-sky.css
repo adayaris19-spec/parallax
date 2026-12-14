@@ -1,0 +1,14 @@
+/* 3 · Sky: bright and confident. Clear sky blue, white cards with soft depth, a friendly geometric sans. */
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+:root{--bg:#E6F0FF;--ink:#0A1B3D;--ink2:#2E4166;--muted:#526284;--faint:#526284;--accent:#1458E6;--f:"Plus Jakarta Sans",system-ui,sans-serif;--num:"Plus Jakarta Sans",sans-serif;--vivid:linear-gradient(90deg,#1458E6,#1458E6);--grad:linear-gradient(135deg,#1A6BFF,#1240C9)}
+body{background:linear-gradient(180deg,#D7E7FF 0%,#EEF4FF 45%,#F7FAFF 100%)!important;background-attachment:fixed!important;font-family:var(--f)!important}
+.sheen{display:none!important}
+h1,h2,h3,.hm-hero h1,.gx h1,.page-h{font-family:var(--f)!important;font-weight:800!important;letter-spacing:-.035em!important;background:none!important;-webkit-text-fill-color:#0A1B3D!important}
+.post,.gcard,.hm-gc,.metrics,.gx,.ro-c,.itile,.chal,.hm-f{background:#fff!important;border:0!important;border-radius:24px!important;backdrop-filter:none!important;box-shadow:0 2px 4px rgba(20,60,140,.06),0 24px 48px -24px rgba(20,60,140,.28)!important}
+.gx-in{background:#fff!important;box-shadow:none!important}
+.hm-k,.kind,.ro-l{color:#1458E6!important;-webkit-text-fill-color:#1458E6!important;background:none!important;font-family:var(--f)!important;letter-spacing:.1em!important}
+.ro-c b,.hm-stats b,.metric .v{font-family:var(--f)!important;font-weight:800!important;letter-spacing:-.04em!important;background:none!important;-webkit-text-fill-color:#0A1B3D!important}
+.btn.primary,.hm-cta .btn.primary,.gx .btn.primary{background:linear-gradient(135deg,#1A6BFF,#1240C9)!important;box-shadow:0 10px 24px -10px rgba(20,88,230,.7)!important}
+.stbar i,.segbar i{box-shadow:none!important}.stbar i.st-in_progress{background:#1458E6!important}
+.ro-bar i{background:#1458E6!important;box-shadow:none!important}.ro-bar i::after,.stbar i::after{display:none!important}
+.bnav .on{color:#1458E6!important}

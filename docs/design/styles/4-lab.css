@@ -1,0 +1,17 @@
+/* 4 · Lab: a research lab notebook. Soft lilac grid paper, graphite type, technical sans, precise pills. */
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
+:root{--bg:#F1EEF8;--ink:#1C1A26;--ink2:#3E3A4E;--muted:#625D74;--faint:#625D74;--accent:#5B3FD9;--f:"Space Grotesk",system-ui,sans-serif;--num:"JetBrains Mono",monospace;--vivid:linear-gradient(90deg,#5B3FD9,#5B3FD9);--grad:#1C1A26}
+body{background-color:#F1EEF8!important;background-image:linear-gradient(rgba(91,63,217,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(91,63,217,.07) 1px,transparent 1px)!important;background-size:24px 24px!important;font-family:var(--f)!important}
+.sheen{display:none!important}
+*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+h1,h2,h3,.hm-hero h1,.gx h1,.page-h{font-family:var(--f)!important;font-weight:600!important;letter-spacing:-.04em!important;background:none!important;-webkit-text-fill-color:#1C1A26!important}
+.post,.gcard,.hm-gc,.metrics,.gx,.ro-c,.itile,.chal,.hm-f{background:#FDFCFF!important;border:1.5px solid #1C1A26!important;border-radius:14px!important;box-shadow:4px 4px 0 #1C1A26!important}
+.gx-in{background:#FDFCFF!important;box-shadow:none!important;border:0!important}
+.hm-k,.kind,.ro-l{font-family:"JetBrains Mono",monospace!important;color:#5B3FD9!important;-webkit-text-fill-color:#5B3FD9!important;background:none!important}
+.ro-c b,.hm-stats b,.metric .v{font-family:"JetBrains Mono",monospace!important;font-weight:500!important;background:none!important;-webkit-text-fill-color:#1C1A26!important;letter-spacing:-.04em!important}
+.btn{border:1.5px solid #1C1A26!important;border-radius:999px!important;box-shadow:2px 2px 0 #1C1A26!important;background:#fff!important;color:#1C1A26!important}
+.btn.primary,.hm-cta .btn.primary,.gx .btn.primary{background:#5B3FD9!important;color:#fff!important}
+.stbar i,.segbar i,.ro-bar i{box-shadow:none!important}.ro-bar i::after,.stbar i::after{display:none!important}
+.stbar i.st-in_progress,.ro-bar i{background:#1C1A26!important}
+.top,.bnav{background:#FDFCFF!important;border-color:#1C1A26!important;box-shadow:none!important}
+.bnav .on{color:#5B3FD9!important}.bnav .on svg{background:none!important;filter:none!important}
