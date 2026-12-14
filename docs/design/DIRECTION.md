@@ -2,6 +2,13 @@
 
 Design chat, Dec 10 2026. Owner approved the proposal on Dec 11; applied to `index.html` on branch `claude/design-look` (screenshots in `docs/design/phase2/`), waiting for the owner to approve the result before merge.
 
+## Rule (owner, Dec 14 2026)
+
+**Parallax's identity is credible, premium science and progress, not playful or gamey.** Futuristic means precise, real and refined, like Apple's product pages, Stripe and high-end editorial science. It never means illustrated toys. So:
+- No decorative illustrations, spheres, orbit rings or pastel washes behind media.
+- Goal heroes use real photography or footage: bright, crisp, framed editorially and credited. A goal with no good bright image gets a clean light surface and no image.
+- Accents such as the progress bead stay small and quiet.
+
 ## Why it looks old today
 
 1. **It turns dark on its own.** `index.html` follows the phone's dark-mode setting (`prefers-color-scheme: dark`), so on a phone in dark mode the whole app is near-black.
