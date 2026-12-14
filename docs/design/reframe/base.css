@@ -1,0 +1,20 @@
+/* Reframe mockups: shared reset. Strips Bold's aurora, glass, gradients and dot-matrix
+   numerals so each direction starts from a clean, neutral page. */
+:root{--grad:none;--vivid:none}
+body{background:var(--bg)!important;background-image:none!important}
+.sheen{display:none!important}
+*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.post,.gcard,.hm-gc,.metrics,.bneck,.hm-f,.itile,.chal,.ro-c,.cover,.gx,.gx-in,.note{background:var(--surface)!important;box-shadow:none!important;border:0!important}
+.post::after,.gcard::after{display:none!important}
+.ro-c b,.metric .v,.hm-stats b,.cover .big,.counts b,.sc b,.itile-cost .mono{font-family:var(--numf)!important;background:none!important;-webkit-text-fill-color:currentColor!important;color:var(--ink)!important}
+.hm-k,.gx h1,.goal-h.space h1,.page-h,main h1,.hm-hero h1{background:none!important;-webkit-text-fill-color:currentColor!important;color:var(--ink)!important}
+.btn.primary,.gx .btn.primary,.hm-cta .btn.primary{background:var(--ink)!important;color:var(--bg)!important;box-shadow:none!important;border-color:var(--ink)!important}
+.btn{box-shadow:none!important}
+.stbar,.segbar,.bar,.ro-bar{box-shadow:none!important;background:var(--line)!important}
+.stbar i,.segbar i,.ro-bar i{box-shadow:none!important}
+.ro-bar i::after,.stbar i::after{display:none!important}
+.ro-bar i{background:var(--ink)!important}
+.top{box-shadow:none!important}
+.bnav{box-shadow:none!important}
+.bnav .on svg{filter:none!important;background:none!important}
+.gx-in{background:transparent!important;border-radius:0!important}

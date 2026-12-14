@@ -1,0 +1,43 @@
+/* Direction B · "Instrument" — NASA 1976 Graphics Standards + Polestar spec sheets + Swiss grid.
+   Data-forward, technical type, hairline grid, one signal red. Paper-white. */
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap");
+:root{--bg:#F4F4F1;--surface:#FFFFFF;--ink:#111111;--ink2:#333333;--muted:#5E5E5A;--faint:#5E5E5A;--line:#D9D9D3;--line2:#BDBDB5;
+  --accent:#D62A12;--f:"IBM Plex Sans",system-ui,sans-serif;--numf:"IBM Plex Mono",ui-monospace,monospace;--m:"IBM Plex Mono",ui-monospace,monospace;--r:2px}
+body{font-family:var(--f);font-size:15.5px;color:var(--ink);
+  background-image:linear-gradient(var(--line) 1px,transparent 1px)!important;background-size:100% 64px!important;background-color:var(--bg)!important}
+h1,h2,h3{font-weight:500;letter-spacing:-.02em}
+.top{background:var(--bg)!important;border-bottom:1px solid var(--ink)!important}
+.search input{background:var(--surface)!important;border:1px solid var(--line2)!important;border-radius:2px!important;box-shadow:none!important;font-family:var(--m)!important;font-size:13px!important}
+.kind,.metric .l,.ro-l,.hm-k,.kick,.prom-h,.oplist-h,.cal-d,.gx-built,.hm-stats span,.when{font-family:var(--m)!important;font-size:11px!important;letter-spacing:.12em!important;text-transform:uppercase!important;color:var(--muted)!important}
+.hm-k{color:var(--accent)!important}
+.hm-hero h1{font-size:clamp(40px,5.6vw,72px)!important;font-weight:500!important;letter-spacing:-.035em!important;line-height:1.02!important}
+.hm-gc,.post,.gcard,.ro-c,.hm-stats div,.itile,.chal{border-radius:2px!important;border:1px solid var(--ink)!important;background:var(--surface)!important}
+.hm-gc{transform:none!important}
+.hm-stats{border-top:1px solid var(--ink)!important;border-bottom:1px solid var(--ink)!important}
+.hm-stats div+div{border-left:1px solid var(--ink)!important}
+.hm-stats b{font-size:clamp(34px,4.4vw,54px)!important;font-weight:400!important;letter-spacing:-.04em!important}
+.btn,.hm-cta .btn{border-radius:2px!important;border:1px solid var(--ink)!important;font-family:var(--m)!important;font-size:12.5px!important;text-transform:uppercase;letter-spacing:.08em}
+.btn.primary,.gx .btn.primary,.hm-cta .btn.primary{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+.stbar,.segbar,.bar,.ro-bar{height:10px!important;border-radius:0!important;background:repeating-linear-gradient(90deg,var(--line2) 0 1px,transparent 1px 8px)!important}
+.stbar i,.segbar i,.ro-bar i{border-radius:0!important}
+.stbar i.st-in_progress{background:var(--ink)!important}
+.stbar i.st-blocked{background:var(--accent)!important}
+/* goal page: figure + spec sheet */
+.gx{border-radius:2px!important;border:1px solid var(--ink)!important;background:var(--surface)!important}
+.gx-bg{left:auto!important;right:0!important;top:0!important;bottom:0!important;width:44%!important;border-radius:0!important;border-left:1px solid var(--ink)!important}
+.px-credit{background:var(--surface)!important;color:var(--ink)!important;font-family:var(--m)!important;font-size:10px!important;letter-spacing:.06em;text-transform:uppercase;border-radius:0!important;left:0!important;right:auto!important;bottom:0!important;border-top:1px solid var(--ink);border-right:1px solid var(--ink)}
+.px-credit::before{content:"FIG. 1 — "}
+.gx-in{padding:32px!important;max-width:min(600px,56%)!important;margin:0!important}
+.gx h1{font-size:clamp(36px,4.6vw,60px)!important;font-weight:500!important;letter-spacing:-.035em!important;line-height:1.02!important}
+.gx .ro{gap:0!important;border:1px solid var(--ink);margin-top:28px}
+.gx .ro-c{border:0!important;border-right:1px solid var(--ink)!important}
+.gx .ro-c:last-child{border-right:0!important}
+.ro-c b{font-size:clamp(36px,4vw,52px)!important;font-weight:400!important;letter-spacing:-.04em!important}
+@media (max-width:760px){.gx-bg{width:auto!important;left:0!important;height:220px!important;bottom:auto!important;border-left:0!important;border-bottom:1px solid var(--ink)!important}.gx-in{max-width:none!important;padding:20px!important}.gx:has(.gx-bg) .gx-in{margin-top:220px!important}}
+.tab{font-family:var(--m)!important;font-size:12px!important;text-transform:uppercase;letter-spacing:.1em}
+.tab[aria-selected=true]{border-bottom:2px solid var(--accent)!important;box-shadow:none!important}
+.bnav{background:var(--bg)!important;border:0!important;border-top:1px solid var(--ink)!important;left:0!important;right:0!important;bottom:0!important;border-radius:0!important;height:calc(62px + env(safe-area-inset-bottom))!important}
+.bnav a,.bnav button{font-family:var(--m)!important;font-size:9.5px!important;text-transform:uppercase;letter-spacing:.08em}
+.bnav .on{color:var(--accent)!important}
+.sw-b{border-radius:2px!important;background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.5)!important}
+.sw-cta,.rl-dive{border-radius:2px!important;font-family:var(--m)!important;text-transform:uppercase;letter-spacing:.08em;font-size:13px!important}

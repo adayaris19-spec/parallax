@@ -5,7 +5,7 @@
   const HERO = {
     'moon-base': {
       src: 'https://images-assets.nasa.gov/image/as17-145-22162/as17-145-22162~medium.jpg',
-      pos: '50% 70%',
+      pos: '50% 42%',
       credit: 'Apollo 17, Taurus-Littrow valley, 1972 · NASA'
     },
     'restore-coral-reefs': {

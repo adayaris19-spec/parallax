@@ -1,0 +1,42 @@
+/* Direction C · "Stark" — SpaceX + ESA, translated to light.
+   Condensed uppercase display, full-bleed photography, black on white, zero radius, no shadows. */
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500&display=swap");
+:root{--bg:#FFFFFF;--surface:#FFFFFF;--ink:#000000;--ink2:#2B2B2B;--muted:#5C5C5C;--faint:#5C5C5C;--line:#E3E3E3;--line2:#000;
+  --accent:#000;--f:"Barlow",system-ui,sans-serif;--numf:"Barlow Semi Condensed",system-ui,sans-serif;--m:"Barlow Semi Condensed",system-ui,sans-serif;--r:0}
+body{font-family:var(--f);font-size:16px;color:var(--ink)}
+h1,h2,h3,.hm-hero h1,.gx h1,.page-h{font-family:"Barlow Semi Condensed",sans-serif!important;text-transform:uppercase;font-weight:700!important;letter-spacing:.005em!important}
+.top{background:#fff!important;border-bottom:1px solid #000!important}
+.brand{text-transform:uppercase;letter-spacing:.32em;font-family:"Barlow Semi Condensed",sans-serif;font-weight:600}
+.search input{border-radius:0!important;border:1px solid #000!important;background:#fff!important;box-shadow:none!important}
+.kind,.metric .l,.ro-l,.hm-k,.kick,.gx-built,.hm-stats span,.when,.tab,.bnav a,.bnav button{font-family:"Barlow Semi Condensed",sans-serif!important;text-transform:uppercase!important;letter-spacing:.14em!important;font-weight:600!important}
+.hm-hero h1{font-size:clamp(52px,8.4vw,112px)!important;line-height:.92!important}
+.hm-sub{font-size:18px!important}
+.hm-gc,.post,.gcard,.ro-c,.hm-stats div,.itile,.chal{border-radius:0!important;border:0!important;border-top:2px solid #000!important}
+.hm-gc{transform:none!important}
+.hm-stats{border:0!important}
+.hm-stats div+div{border-left:0!important}
+.hm-stats div{border-top:2px solid #000!important}
+.hm-stats b{font-size:clamp(44px,6vw,80px)!important;font-weight:700!important}
+.btn,.hm-cta .btn{border-radius:0!important;border:1.5px solid #000!important;background:#fff!important;color:#000!important;text-transform:uppercase;letter-spacing:.14em;font-family:"Barlow Semi Condensed",sans-serif;font-weight:600;font-size:13px!important}
+.btn.primary,.gx .btn.primary,.hm-cta .btn.primary{background:#000!important;color:#fff!important}
+.stbar,.segbar,.bar,.ro-bar{height:3px!important;border-radius:0!important}
+.stbar i,.segbar i,.ro-bar i{border-radius:0!important}
+.stbar i.st-in_progress{background:#000!important}
+/* goal page: full-bleed photo, title set large beneath */
+.gx{border-radius:0!important;margin:0 calc(50% - 50vw)!important;width:100vw;max-width:none!important;overflow:visible!important}
+.gx-bg{position:relative!important;inset:auto!important;width:100%!important;height:min(70vh,700px)!important;border-radius:0!important}
+.px-credit{background:none!important;color:#fff!important;font-family:"Barlow Semi Condensed",sans-serif!important;text-transform:uppercase;letter-spacing:.14em;font-size:11px!important;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.gx-in{max-width:1180px!important;margin:0 auto!important;padding:40px 24px 8px!important}
+.gx h1{font-size:clamp(48px,8vw,120px)!important;line-height:.9!important;max-width:none!important}
+.gx .sum{font-size:19px!important;max-width:52ch}
+.gx .ro{grid-template-columns:repeat(2,minmax(0,320px))!important;gap:32px!important;margin-top:36px}
+.ro-c{padding:16px 0 0!important}
+.ro-c b{font-size:clamp(48px,6vw,84px)!important;font-weight:700!important}
+@media (max-width:760px){.gx-bg{height:340px!important}.gx-in{padding:28px 16px 8px!important}.gx:has(.gx-bg) .gx-in{margin-top:0!important}.gx .ro{gap:16px!important}}
+.tab[aria-selected=true]{border-bottom:3px solid #000!important;box-shadow:none!important}
+.bnav{background:#fff!important;border:0!important;border-top:1px solid #000!important;left:0!important;right:0!important;bottom:0!important;border-radius:0!important;height:calc(62px + env(safe-area-inset-bottom))!important}
+.bnav .on{color:#000!important}
+.bnav a:not(.on),.bnav button:not(.on){color:#8A8A8A!important}
+.sw-b{border-radius:0!important;background:transparent!important;border:1.5px solid #fff!important}
+.sw-cta,.rl-dive{border-radius:0!important;background:transparent!important;color:#fff!important;border:1.5px solid #fff!important;text-transform:uppercase;letter-spacing:.14em;font-family:"Barlow Semi Condensed",sans-serif;font-weight:600}
+.sw-text h2,.rl-text h2{font-family:"Barlow Semi Condensed",sans-serif!important;text-transform:uppercase;font-weight:700}
