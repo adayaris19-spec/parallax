@@ -16,6 +16,20 @@ For any chat working on Parallax's short videos. Read this first, then the board
 
 ## 2. Owner's decisions, newest first (don't re-ask)
 
+**Dec 14** (owner, in the Manager chat, after seeing coral 1 v4 and Moon base 3 v4):
+- **Verdict: "The videos are bad."** The visual quality must be extremely high, and the cost must stay free. "Maybe the technique is strong enough but the context and all is bad."
+- **The new visual bar:** five AI-generated short videos the owner sent (TikTok, 12–30 s). The owner: "Dont really look at the context just the visuals, they are amazing, exactly what we need to aim for." What they share:
+  - A huge, beautiful subject fills the frame: the Sun, Jupiter's cloud tops, Saturn over a desert, Earth's rim at sunrise, astronauts at a base.
+  - Cinematic light: strong contrast, rich colour, volumetric atmosphere (haze, dust, clouds, lightning, glow).
+  - A camera that never stops, often first-person (a fall into Jupiter, a hand reaching into the frame).
+  - Minimal, clean text: small centred captions with real facts (e.g. "NASA Galileo probe, 1995 · Last signal: ~23 atm").
+- **AI video is now allowed.** This replaces the Dec 9 "AI motion: not used". Owner: "we can use ai video i just meant it that i want it to LOOK realistic and for accuracy as long as its close to being realistic it will do for now as long as the ai tries its best to make it as accurate as possible". So:
+  - AI visuals must look photoreal and be as physically plausible as the model allows (right shapes, colours and scales where we can steer them).
+  - Every fact in the voice or captions stays sourced, exactly as before.
+  - Videos are labelled as AI-generated.
+- **Free only.** First route: open-source video models on free GPU time (Kaggle), tested with one 5-second clip before anything else.
+- The story-first method stands: the owner approves short pitches before footage work, one pilot before scaling, and fewer re-renders.
+
 **Dec 10, about 14:50** (owner, in the Manager chat, after seeing coral 1 and Moon base 3):
 - **Structure: a continuous video, not an edit.** Owner: "The structure is wrong: i dont want short clips merge toegther like an edit, i want a continuous video".
   - Allowed forms: **one unbroken shot** (one take, 20–25 s, the picture changes inside it: light, data, events), or **one continuous journey** (the camera travels, e.g. from space down to the reef and along it, and scenes flow into each other through the move; never a hard cut).
