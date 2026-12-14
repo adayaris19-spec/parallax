@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parallax · Story</title>
+<link rel="stylesheet" href="px.css">
+<style>
+.top{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:16px 24px;background:rgba(247,249,252,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.back{font-size:13.5px;color:var(--ink2)}
+.wrap{max-width:720px;margin:0 auto;padding:56px 24px 120px}
+h1{font:400 clamp(40px,9vw,72px)/1.02 var(--serif);letter-spacing:-.02em;margin:20px 0 28px;text-wrap:balance}
+.lede{font:400 clamp(19px,2.6vw,22px)/1.55 var(--sans);color:var(--ink2);margin:0}
+.ph{margin:44px -24px 0;aspect-ratio:16/9;overflow:hidden;position:relative}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph span{position:absolute;right:16px;bottom:12px;font:500 9.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+.moves{margin-top:48px;padding:30px;border-radius:28px;display:grid;grid-template-columns:150px 1fr;gap:28px;align-items:center}
+.moves .dial{width:150px;height:150px}
+.moves h2{font:400 28px/1.1 var(--serif);margin:8px 0 10px}
+.moves p{margin:0;color:var(--ink2);font-size:15px}
+.moves .n{margin-top:14px;display:flex;gap:22px}
+.moves .n b{font:200 34px/1 var(--sans);letter-spacing:-.04em;font-feature-settings:"tnum"}
+.moves .n span{display:block;font-size:12px;color:var(--muted);margin-top:6px}
+.srcs{margin-top:48px;border-top:1px solid var(--silver);padding-top:22px}
+.srcs a{display:block;margin-top:12px;font:400 22px/1.3 var(--serif)}
+.srcs a::after{content:" ↗";font-family:var(--sans);font-size:14px;color:var(--blue)}
+.srcs small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+@media (max-width:600px){.moves{grid-template-columns:1fr}.ph{margin:36px -24px 0}}
+</style></head>
+<body>
+<header class="top"><span class="back">← Feed</span><span class="mark" id="mark"></span><span class="back">Share</span></header>
+<main class="wrap" id="main"></main>
+<script src="px.js"></script>
+<script>
+(async () => {
+  document.getElementById('mark').innerHTML = PX.MARK + 'Parallax';
+  const data = await PX.load(), stories = await (await fetch('stories.json')).json();
+  const s = stories[+(new URLSearchParams(location.search).get('i') || 0)], g = data.find((x) => x.slug === s.goal), st = PX.stats(g), img = PX.IMG[s.goal];
+  document.getElementById('main').innerHTML = `
+    <div class="cap">${s.kind} · ${s.when} · ${g.name}</div>
+    <h1>${s.title}</h1><p class="lede">${s.body}</p>
+    ${img ? `<figure class="ph"><img src="${img.src}" alt="" style="object-position:${img.pos}"><span>${img.credit}</span></figure>` : ''}
+    <section class="moves glass">${PX.dial(g, 150, { anim: true })}<div><div class="cap">What it moves</div><h2>${s.about || g.name}</h2>
+      <p>One of ${st.total} problems standing between us and ${g.name.charAt(0).toLowerCase() + g.name.slice(1)}.</p>
+      <div class="n"><div><b>${st.solved}/${st.total}</b><span>solved</span></div><div><b>${st.lo}–${st.hi}</b><span>years to go</span></div></div></div></section>
+    <section class="srcs"><div class="cap">Source${s.srcs.length > 1 ? 's' : ''}</div>${s.srcs.map((x) => `<a href="${x.u}">${x.t}</a><small>${x.m || ''}</small>`).join('')}</section>`;
+})();
+</script>
+</body></html>

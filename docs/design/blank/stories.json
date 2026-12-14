@@ -1,0 +1,172 @@
+[
+ {
+  "kind": "STEP FORWARD",
+  "kclass": "k-advance",
+  "title": "Plastic mixed with fake lunar soil 3D-printed in Moon-like gravity",
+  "when": "4d",
+  "body": "During an ESA flight that briefly copied Moon gravity, researchers printed flexible plastic containing 20% simulated lunar soil. It is an early sign some soil-based parts could be made on the Moon instead of shipped from Earth.",
+  "about": "Build structures from local lunar soil (regolith)",
+  "srcs": [
+   {
+    "t": "",
+    "u": "https://doi.org/10.1016/j.actaastro.2026.12.012",
+    "m": ""
+   }
+  ],
+  "goal": "moon-base"
+ },
+ {
+  "kind": "STEP FORWARD",
+  "kclass": "k-advance",
+  "title": "WEST tokamak cools its tungsten divertor using nitrogen to radiate heat",
+  "when": "Dec 1",
+  "body": "In France's WEST tokamak, injected nitrogen made a glowing zone near the X-point, a magnetic weak spot at the plasma edge, cutting divertor heat flux. This worked only in low-confinement plasmas but could protect tungsten during long pulses.",
+  "about": "Build divertor parts that survive extreme heat",
+  "srcs": [
+   {
+    "t": "",
+    "u": "https://doi.org/10.1088/1741-4326/aec30e",
+    "m": ""
+   }
+  ],
+  "goal": "fusion"
+ },
+ {
+  "kind": "STEP FORWARD",
+  "kclass": "k-advance",
+  "title": "Three more PBO bed nets match the original against resistant mosquitoes",
+  "when": "Nov 25",
+  "body": "In hut tests in Côte d'Ivoire and Tanzania, PermaNet 3.0, Tsara Boost and Veeralin killed Anopheles mosquitoes as well as Olyset Plus. More proven options mean more supply of nets that work against resistant mosquitoes.",
+  "about": "Beat mosquito resistance to bed net and spray insecticides",
+  "srcs": [
+   {
+    "t": "",
+    "u": "https://doi.org/10.21203/rs.3.rs-11627205/v1",
+    "m": ""
+   }
+  ],
+  "goal": "end-malaria"
+ },
+ {
+  "kind": "STEP FORWARD",
+  "kclass": "k-advance",
+  "title": "3D-printed reef structures kept more staghorn corals alive for two years",
+  "when": "Dec 5",
+  "body": "Threatened Caribbean staghorn corals planted on 3D-printed structures survived better than those at plain sites, through several disturbances, though they grew no faster. Field results like this show which artificial structures help restored corals last.",
+  "about": "Build artificial reefs that corals actually move onto",
+  "srcs": [
+   {
+    "t": "",
+    "u": "https://doi.org/10.1111/rec.70607",
+    "m": ""
+   }
+  ],
+  "goal": "restore-coral-reefs"
+ },
+ {
+  "kind": "STEP FORWARD",
+  "kclass": "k-advance",
+  "title": "Tumor DNA measured from dried finger-prick-style blood spots",
+  "when": "4d",
+  "body": "A team found an extraction kit that recovered 77-84% of added tumor DNA from blood, then measured mutant KRAS in dried blood spots from lung cancer patients. Dried spots need no vein draw or plasma processing, which could help remote testing.",
+  "about": "Make blood sample handling work outside specialist labs",
+  "srcs": [
+   {
+    "t": "",
+    "u": "https://doi.org/10.1002/1878-0261.70364",
+    "m": ""
+   }
+  ],
+  "goal": "cancer-blood-test"
+ },
+ {
+  "kind": "STEP FORWARD",
+  "kclass": "k-advance",
+  "title": "Over a quarter of Bangladeshi households hit by disasters lost drinking water",
+  "when": "5d",
+  "body": "A national survey of 61,207 households found 27.2% of those hit by natural hazards couldn't keep using their main water source, and the source type mattered most. Planners now have rare national evidence on which supplies hold up.",
+  "about": "Protect water supplies from climate-driven droughts and floods",
+  "srcs": [
+   {
+    "t": "",
+    "u": "https://doi.org/10.64898/2026.12.01.26369405",
+    "m": ""
+   }
+  ],
+  "goal": "clean-water"
+ },
+ {
+  "kind": "STEP FORWARD",
+  "kclass": "k-advance",
+  "title": "Lab tests find standard oxygen-making electrodes wear out fast",
+  "when": "Nov 25",
+  "body": "In lab tests of solid oxide electrolysis cells, the type MOXIE used, common air electrodes broke down quickly while making oxygen. Researchers are testing other materials, since a Mars plant needs cells that last over a year unattended.",
+  "about": "Make oxygen from Martian air at useful scale",
+  "srcs": [
+   {
+    "t": "",
+    "u": "https://doi.org/10.1039/d6fd00119j",
+    "m": ""
+   }
+  ],
+  "goal": "mars"
+ },
+ {
+  "kind": "STEP FORWARD",
+  "kclass": "k-advance",
+  "title": "APOE4 carriers' brains run low on DHA despite high blood levels",
+  "when": "4d",
+  "body": "A preprint on donated human brains finds APOE4 carriers lack the fatty acid DHA in the brain before Alzheimer's begins, despite plenty in their blood. This points to faulty fat transport as an early, testable way APOE4 raises risk.",
+  "about": "Explain why the APOE4 gene variant raises risk",
+  "srcs": [
+   {
+    "t": "",
+    "u": "https://doi.org/10.64898/2026.12.01.770658",
+    "m": ""
+   }
+  ],
+  "goal": "end-alzheimers"
+ },
+ {
+  "kind": "STEP FORWARD",
+  "kclass": "k-advance",
+  "title": "Oil droplets let a flow battery skip its costly membrane",
+  "when": "Dec 3",
+  "body": "Researchers kept a flow battery's active chemicals inside tiny oil droplets, too big to pass through a cheap porous separator. Expensive, fragile membranes are a major cost for flow batteries, so this could make grid storage cheaper.",
+  "about": "Scale up flow batteries with cheap liquids",
+  "srcs": [
+   {
+    "t": "",
+    "u": "https://doi.org/10.1039/d6mh01712f",
+    "m": ""
+   }
+  ],
+  "goal": "grid-storage"
+ },
+ {
+  "kind": "STEP FORWARD",
+  "kclass": "k-advance",
+  "title": "10 to 20 airport sewage sites could warn the world",
+  "when": "Nov 8",
+  "body": "A 2025 model found a small, well-placed network of airplane wastewater sites could work as an early warning system. Pilots at JFK and Kigali already tracked COVID-19 variants in travelers' waste this way.",
+  "about": "Watch airports for incoming germs",
+  "srcs": [
+   {
+    "t": "",
+    "u": "https://doi.org/10.1038/s41591-025-03501-4",
+    "m": ""
+   },
+   {
+    "t": "",
+    "u": "https://doi.org/10.15585/mmwr.mm7208a3",
+    "m": ""
+   },
+   {
+    "t": "",
+    "u": "https://doi.org/10.2196/71104",
+    "m": ""
+   }
+  ],
+  "goal": "stop-pandemics"
+ }
+]

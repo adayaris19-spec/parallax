@@ -1,0 +1,4261 @@
+[
+ {
+  "handle": "@Fusion",
+  "name": "Fusion power on the grid",
+  "summary": "Fusion machines keep getting better, but plants will need enriched lithium-6 that nobody makes at scale, and the old method relies on mercury.",
+  "avatar": "http://localhost:8765/t/fusion_pv121245-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n0 of 22\n18 moving · 1 blocked · 3 barely started",
+   "TIME TO GO\n12–30 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Sustained net energy from the plasma",
+    "desc": "A plant must get far more energy out of fusion reactions than it puts in to heat and hold the fuel.",
+    "problems": [
+     {
+      "title": "Reach a plasma gain well above 1 in a magnetic confinement device",
+      "state": "in_progress",
+      "meta": "In progress · next step $500M–$1.5B"
+     },
+     {
+      "title": "Hold a burning plasma steady for hours instead of seconds",
+      "state": "in_progress",
+      "meta": "In progress · next step $100–900M"
+     },
+     {
+      "title": "Prevent or soften plasma disruptions",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–80M"
+     },
+     {
+      "title": "Control edge bursts that erode the inner wall",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     },
+     {
+      "title": "Fire laser-driven fuel pellets at high gain many times per second",
+      "state": "in_progress",
+      "meta": "In progress · next step $100M–$1B"
+     }
+    ]
+   },
+   {
+    "name": "Materials that survive the reactor",
+    "desc": "The walls facing the plasma take intense heat and neutron bombardment that degrade ordinary materials.",
+    "problems": [
+     {
+      "title": "Develop structural steels that tolerate years of fusion neutron damage",
+      "state": "in_progress",
+      "meta": "In progress · next step $100–480M"
+     },
+     {
+      "title": "Build divertor parts that handle extreme heat loads",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Build a test facility with fusion-like neutron energies",
+      "state": "in_progress",
+      "meta": "In progress · next step $870M–$1.1B"
+     },
+     {
+      "title": "Limit long-lived radioactive waste from activated parts",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–30M"
+     }
+    ]
+   },
+   {
+    "name": "Fuel supply and the tritium cycle",
+    "desc": "The leading fuel, tritium, is rare and must be bred inside the plant itself.",
+    "problems": [
+     {
+      "title": "Breed more tritium in a lithium blanket than the plant burns",
+      "state": "in_progress",
+      "meta": "In progress · next step $100–300M"
+     },
+     {
+      "title": "Extract and recycle tritium quickly with small losses",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–150M"
+     },
+     {
+      "title": "Keep tritium from soaking into and leaking through reactor materials",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–100M"
+     },
+     {
+      "title": "Secure enough enriched lithium-6 for blankets",
+      "state": "blocked",
+      "meta": "Blocked · bottleneck · next step $20–100M"
+     }
+    ]
+   },
+   {
+    "name": "Magnets, lasers and plant engineering",
+    "desc": "The machines that confine or compress the fuel must be built reliably and turn heat into electricity.",
+    "problems": [
+     {
+      "title": "Build reliable high-field superconducting magnets at large scale",
+      "state": "in_progress",
+      "meta": "In progress · next step $1.6–3.5B"
+     },
+     {
+      "title": "Make efficient, durable lasers or pulsed power drivers",
+      "state": "in_progress",
+      "meta": "In progress · next step $100–300M"
+     },
+     {
+      "title": "Convert fusion heat into electricity efficiently",
+      "state": "in_progress",
+      "meta": "In progress · next step $200–500M"
+     },
+     {
+      "title": "Replace worn reactor parts by remote handling",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–300M"
+     },
+     {
+      "title": "Demonstrate a full plant that sends net electricity to the grid",
+      "state": "open",
+      "meta": "Barely started · next step $3–10B"
+     }
+    ]
+   },
+   {
+    "name": "Cost, regulation and grid fit",
+    "desc": "Even a working plant must be affordable, licensable and useful to grid operators.",
+    "problems": [
+     {
+      "title": "Bring fusion electricity cost down to compete with other low-carbon sources",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–10B"
+     },
+     {
+      "title": "Set a clear safety and licensing framework for fusion plants",
+      "state": "in_progress",
+      "meta": "In progress"
+     },
+     {
+      "title": "Achieve high plant availability over decades of operation",
+      "state": "open",
+      "meta": "Barely started · next step $500M–$1.5B"
+     },
+     {
+      "title": "Fit fusion output into grids with variable renewables",
+      "state": "open",
+      "meta": "Barely started · next step $1–10M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 5,040 papers · updated 52m ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "fusion"
+ },
+ {
+  "handle": "@EndAlzheimers",
+  "name": "A cure for Alzheimer's",
+  "summary": "Antibody drugs can now slow early Alzheimer's, but none stops it. Scientists still don't know which other disease processes must be blocked too.",
+  "avatar": "http://localhost:8765/t/end-alzheimers_pv206173-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n0 of 25\n24 moving · 0 blocked · 1 barely started",
+   "TIME TO GO\n15–35 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Understand what drives the disease",
+    "desc": "Treatments keep failing partly because we still do not fully know which brain changes cause the damage and which are side effects.",
+    "problems": [
+     {
+      "title": "Establish whether amyloid plaques cause memory loss or only accompany it",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Map how tau tangles spread from one brain region to the next",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Pin down the role of brain inflammation and immune cells called microglia",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     },
+     {
+      "title": "Explain why the APOE4 gene variant raises risk",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–80M"
+     },
+     {
+      "title": "Determine how blood vessel damage in the brain adds to dementia",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–60M"
+     }
+    ]
+   },
+   {
+    "name": "Detect it early and cheaply",
+    "desc": "Brain damage starts years before symptoms, and treatments likely work best before much of the brain is lost.",
+    "problems": [
+     {
+      "title": "Validate a blood test that reliably flags Alzheimer's before symptoms",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–100M"
+     },
+     {
+      "title": "Predict who with early brain changes will go on to develop dementia",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Make biomarker tests accurate across ages, ethnicities and health conditions",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Develop simple digital tests that spot subtle early memory changes",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–30M"
+     }
+    ]
+   },
+   {
+    "name": "Build treatments that stop or reverse decline",
+    "desc": "Current approved drugs slow decline modestly; a cure needs much stronger effects.",
+    "problems": [
+     {
+      "title": "Develop drugs that clearly halt decline, not just modestly slow it",
+      "state": "in_progress",
+      "meta": "In progress · bottleneck · next step $30–150M"
+     },
+     {
+      "title": "Create effective treatments that target tau",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–150M"
+     },
+     {
+      "title": "Get drugs across the blood-brain barrier efficiently",
+      "state": "in_progress",
+      "meta": "In progress · next step $150–500M"
+     },
+     {
+      "title": "Test combination therapies that hit several disease drivers at once",
+      "state": "in_progress",
+      "meta": "In progress · next step $100–300M"
+     },
+     {
+      "title": "Find ways to repair or replace lost brain connections",
+      "state": "open",
+      "meta": "Barely started · next step $20–80M"
+     }
+    ]
+   },
+   {
+    "name": "Make treatment safe",
+    "desc": "A cure is not usable if its side effects are severe or unpredictable.",
+    "problems": [
+     {
+      "title": "Reduce brain swelling and bleeding caused by anti-amyloid antibodies",
+      "state": "in_progress",
+      "meta": "In progress · next step $12–50M"
+     },
+     {
+      "title": "Identify which patients are at high risk of treatment side effects",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Show that long-term or preventive treatment is safe over many years",
+      "state": "in_progress",
+      "meta": "In progress · next step $100–500M"
+     }
+    ]
+   },
+   {
+    "name": "Prevent it before it starts",
+    "desc": "Stopping the disease in people at risk may be easier than reversing damage later.",
+    "problems": [
+     {
+      "title": "Prove whether treating people before symptoms prevents dementia",
+      "state": "in_progress",
+      "meta": "In progress · next step $150–400M"
+     },
+     {
+      "title": "Measure how much lifestyle and health factors cut real risk",
+      "state": "in_progress",
+      "meta": "In progress · next step $100–300M"
+     },
+     {
+      "title": "Develop a vaccine against amyloid or tau",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–100M"
+     },
+     {
+      "title": "Prevent the disease in people with inherited early-onset forms",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–150M"
+     }
+    ]
+   },
+   {
+    "name": "Reach every patient affordably",
+    "desc": "A cure helps little if it is too costly, too complex or too slow to deliver to the tens of millions affected.",
+    "problems": [
+     {
+      "title": "Cut the cost of treatment and the scans needed to monitor it",
+      "state": "in_progress",
+      "meta": "In progress"
+     },
+     {
+      "title": "Develop pills or simple injections instead of hospital infusions",
+      "state": "in_progress",
+      "meta": "In progress"
+     },
+     {
+      "title": "Train primary care doctors to diagnose and refer early",
+      "state": "in_progress",
+      "meta": "In progress"
+     },
+     {
+      "title": "Include diverse groups in clinical trials",
+      "state": "in_progress",
+      "meta": "In progress"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 7,076 papers · updated 4d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "end-alzheimers"
+ },
+ {
+  "handle": "@MoonBase",
+  "name": "A permanent human base on the Moon",
+  "summary": "Small landers have survived the 2-week lunar night by shutting down. Keeping a crewed base powered through that darkness is still unsolved.",
+  "avatar": "https://images-assets.nasa.gov/image/as11-40-5964/as11-40-5964~medium.jpg",
+  "ro": [
+   "PROBLEMS SOLVED\n0 of 26\n25 moving · 1 blocked · 0 barely started",
+   "TIME TO GO\n15–35 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Getting there and back reliably",
+    "desc": "A permanent base needs regular, safe trips for crew and cargo between Earth and the Moon.",
+    "problems": [
+     {
+      "title": "Land heavy cargo precisely near the base site",
+      "state": "in_progress",
+      "meta": "In progress · next step $200–600M"
+     },
+     {
+      "title": "Stop landing rocket exhaust from blasting dust and rocks at nearby structures",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–150M"
+     },
+     {
+      "title": "Refuel spacecraft with propellant stored in space or on the Moon",
+      "state": "in_progress",
+      "meta": "In progress · next step $100–500M"
+     },
+     {
+      "title": "Return crews safely to Earth on demand in an emergency",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     }
+    ]
+   },
+   {
+    "name": "Shelter and life support",
+    "desc": "Crews need a sealed, protected home that keeps them alive with little help from Earth.",
+    "problems": [
+     {
+      "title": "Shield living quarters from radiation and solar storms",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–200M"
+     },
+     {
+      "title": "Recycle nearly all water and oxygen in a closed loop",
+      "state": "in_progress",
+      "meta": "In progress · next step $100–400M"
+     },
+     {
+      "title": "Keep fine lunar dust out of habitats, suits and seals",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–150M"
+     },
+     {
+      "title": "Build habitats that hold pressure and survive micrometeorite impacts for years",
+      "state": "in_progress",
+      "meta": "In progress · next step $200M–$1B"
+     },
+     {
+      "title": "Protect equipment through extreme temperature swings",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–3B"
+     }
+    ]
+   },
+   {
+    "name": "Power through the lunar night",
+    "desc": "Everything at a base depends on steady electricity, including life support.",
+    "problems": [
+     {
+      "title": "Supply power through the roughly two-week lunar night",
+      "state": "in_progress",
+      "meta": "In progress · bottleneck · next step $15–50M"
+     },
+     {
+      "title": "Deploy a small fission reactor on the lunar surface",
+      "state": "in_progress",
+      "meta": "In progress · next step $350M–$1.5B"
+     },
+     {
+      "title": "Use near-continuous sunlight on polar crater rims",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–60M"
+     },
+     {
+      "title": "Distribute power across the base and to remote sites",
+      "state": "in_progress",
+      "meta": "In progress · next step $35–46M"
+     }
+    ]
+   },
+   {
+    "name": "Living off local resources",
+    "desc": "Making water, oxygen and building materials on the Moon cuts the cost of supplying from Earth.",
+    "problems": [
+     {
+      "title": "Map how much water ice exists in polar craters and how accessible it is",
+      "state": "in_progress",
+      "meta": "In progress · next step $190–250M"
+     },
+     {
+      "title": "Extract and purify water from icy regolith",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–150M"
+     },
+     {
+      "title": "Produce oxygen from lunar regolith",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–200M"
+     },
+     {
+      "title": "Build structures from local regolith",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     },
+     {
+      "title": "Grow food in lunar habitats",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     }
+    ]
+   },
+   {
+    "name": "Crew health and daily life",
+    "desc": "People must stay healthy and functional over long stays far from Earth's hospitals.",
+    "problems": [
+     {
+      "title": "Understand health effects of long-term one-sixth gravity",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     },
+     {
+      "title": "Provide emergency medical and surgical care without evacuation",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Maintain crew mental health in isolation and confinement",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–60M"
+     },
+     {
+      "title": "Design spacesuits for frequent, long surface work",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–300M"
+     }
+    ]
+   },
+   {
+    "name": "Cost, operations and rules",
+    "desc": "A base is only permanent if it can be paid for, run smoothly and governed fairly over decades.",
+    "problems": [
+     {
+      "title": "Lower the cost per kilogram delivered to the lunar surface",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–400M"
+     },
+     {
+      "title": "Communicate with sites on the far side and in deep craters",
+      "state": "in_progress",
+      "meta": "In progress · next step $39–190M"
+     },
+     {
+      "title": "Use robots to build and maintain the base between crews",
+      "state": "in_progress",
+      "meta": "In progress · next step $70–250M"
+     },
+     {
+      "title": "Agree on international rules for using lunar sites and resources",
+      "state": "blocked",
+      "meta": "Blocked · next step $1–10M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 4,840 papers · updated 4d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "moon-base"
+ },
+ {
+  "handle": "@CureHIV",
+  "name": "A cure for HIV",
+  "summary": "Scientists can wake hidden HIV, edit CCR5 out of stem cells, and stretch antibodies for months. But no test can reliably count the virus that causes rebound.",
+  "avatar": "http://localhost:8765/t/cure-hiv_pv33646-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n0 of 24\n21 moving · 0 blocked · 3 barely started",
+   "TIME TO GO\n15–40 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Clear or silence the hidden virus",
+    "desc": "HIV hides as dormant DNA inside long-lived cells, so stopping drugs lets it come back.",
+    "problems": [
+     {
+      "title": "Measure the true size of the reservoir of intact, rebound-capable virus",
+      "state": "in_progress",
+      "meta": "In progress · bottleneck · next step $3–10M"
+     },
+     {
+      "title": "Map where the reservoir hides outside blood, such as gut, lymph node and brain",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–25M"
+     },
+     {
+      "title": "Wake dormant virus safely so the immune system or drugs can find it",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–50M"
+     },
+     {
+      "title": "Lock the virus into permanent silence instead of clearing it",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Explain why infected cells multiply and persist for decades",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–15M"
+     }
+    ]
+   },
+   {
+    "name": "Make the immune system control the virus alone",
+    "desc": "A few people control HIV without drugs, and copying that is the most scalable route to a cure.",
+    "problems": [
+     {
+      "title": "Learn what makes elite controllers suppress HIV without treatment",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Design a therapeutic vaccine that boosts killer T cells against conserved viral parts",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–60M"
+     },
+     {
+      "title": "Deliver broadly neutralizing antibodies that keep working for months",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–50M"
+     },
+     {
+      "title": "Stop immune exhaustion that leaves HIV-specific T cells weak",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–30M"
+     },
+     {
+      "title": "Prevent escape mutants from undoing an immune-based cure",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     }
+    ]
+   },
+   {
+    "name": "Gene and cell approaches",
+    "desc": "Stem cell transplants have cured a handful of people, showing a genetic route exists.",
+    "problems": [
+     {
+      "title": "Make the CCR5 gene edit work without a toxic transplant",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Cut HIV DNA out of infected cells in the body",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–80M"
+     },
+     {
+      "title": "Deliver editing tools to enough cells to matter",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–25M"
+     },
+     {
+      "title": "Engineer CAR T cells that find and kill HIV-infected cells",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–30M"
+     },
+     {
+      "title": "Show gene edits cause no off-target damage or cancer risk",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     }
+    ]
+   },
+   {
+    "name": "Prove a cure actually worked",
+    "desc": "Cure claims only count if they survive stopping treatment, and testing that carries risk.",
+    "problems": [
+     {
+      "title": "Find blood markers that predict rebound without stopping drugs",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–25M"
+     },
+     {
+      "title": "Run treatment interruption studies that protect participants and partners",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Agree on what counts as cure versus long-term remission",
+      "state": "in_progress",
+      "meta": "In progress · next step $300K–$2M"
+     },
+     {
+      "title": "Build animal models that predict human rebound",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     }
+    ]
+   },
+   {
+    "name": "Reach everyone, everywhere",
+    "desc": "A cure that only rich health systems can give would leave most of the world's 39 million patients behind.",
+    "problems": [
+     {
+      "title": "Cut the cost of a cell or antibody therapy to a price low-income systems can pay",
+      "state": "open",
+      "meta": "Barely started"
+     },
+     {
+      "title": "Make a cure deliverable in a clinic without specialist equipment",
+      "state": "open",
+      "meta": "Barely started"
+     },
+     {
+      "title": "Show the cure works against the viral subtypes common in Africa and Asia",
+      "state": "in_progress",
+      "meta": "In progress"
+     },
+     {
+      "title": "Make it work for children, pregnant women and people with co-infections",
+      "state": "open",
+      "meta": "Barely started"
+     },
+     {
+      "title": "Understand what patients will accept in risk and side effects",
+      "state": "in_progress",
+      "meta": "In progress"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 5,492 papers · updated 4d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "cure-hiv"
+ },
+ {
+  "handle": "@CureType1Diabetes",
+  "name": "A cure for type 1 diabetes",
+  "summary": "Scientists can make and transplant insulin-making cells, but no implant capsule yet shields them from the immune system while keeping them fed with oxygen.",
+  "avatar": "http://localhost:8765/t/cure-type-1-diabetes_pv352552-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n0 of 20\n18 moving · 1 blocked · 1 barely started",
+   "TIME TO GO\n10–25 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Replace the lost insulin-making cells",
+    "desc": "Type 1 diabetes destroys the beta cells in the pancreas, so a cure needs a reliable new source of them.",
+    "problems": [
+     {
+      "title": "Grow fully working beta cells from stem cells at scale",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–300M"
+     },
+     {
+      "title": "Make lab-grown cells release insulin as precisely as natural ones",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–30M"
+     },
+     {
+      "title": "Keep transplanted cells alive and working for decades",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–150M"
+     },
+     {
+      "title": "Prevent transplanted stem cells from forming tumors or wrong tissue",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     }
+    ]
+   },
+   {
+    "name": "Stop the immune attack",
+    "desc": "The body's own immune system kills beta cells, and it will kill new ones too unless it is stopped.",
+    "problems": [
+     {
+      "title": "Retrain the immune system to tolerate beta cells without broad suppression",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–100M"
+     },
+     {
+      "title": "Use engineered regulatory T cells to calm the autoimmune attack",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–50M"
+     },
+     {
+      "title": "Show that delaying drugs like teplizumab can be extended into lasting prevention",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–150M"
+     },
+     {
+      "title": "Prevent the original autoimmunity from returning after a transplant",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     }
+    ]
+   },
+   {
+    "name": "Protect new cells from rejection",
+    "desc": "Transplanted cells from other people or stem cell lines are seen as foreign and attacked.",
+    "problems": [
+     {
+      "title": "Gene-edit cells so the immune system cannot see them",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–100M"
+     },
+     {
+      "title": "Build implant capsules that let insulin out but keep immune cells away",
+      "state": "blocked",
+      "meta": "Blocked · bottleneck · next step $10–40M"
+     },
+     {
+      "title": "Stop scar tissue from forming around implanted devices",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Supply enough oxygen and blood vessels to implanted cells",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–60M"
+     }
+    ]
+   },
+   {
+    "name": "Catch and protect people early",
+    "desc": "Treating the disease before most beta cells are gone could preserve a person's own insulin.",
+    "problems": [
+     {
+      "title": "Screen children cheaply for diabetes-related autoantibodies",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     },
+     {
+      "title": "Predict accurately who will progress to full diabetes and when",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–30M"
+     },
+     {
+      "title": "Preserve remaining beta cells in newly diagnosed patients",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–150M"
+     },
+     {
+      "title": "Understand what triggers the autoimmunity in the first place",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–80M"
+     }
+    ]
+   },
+   {
+    "name": "Prove it safe and make it available",
+    "desc": "A cure only matters if it is shown to work and reaches the people who need it.",
+    "problems": [
+     {
+      "title": "Run trials showing insulin independence without serious side effects",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–250M"
+     },
+     {
+      "title": "Manufacture cell therapies consistently at affordable cost",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–150M"
+     },
+     {
+      "title": "Make the treatment reachable in low- and middle-income countries",
+      "state": "open",
+      "meta": "Barely started · next step $2–10M"
+     },
+     {
+      "title": "Agree on how to measure a cure, such as long-term blood sugar targets",
+      "state": "in_progress",
+      "meta": "In progress · next step $500K–$3M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 4,979 papers · updated 4d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "cure-type-1-diabetes"
+ },
+ {
+  "handle": "@EndMalaria",
+  "name": "A world free of malaria",
+  "summary": "Nets, drugs and vaccines already cut malaria deaths, but funding has stalled and is falling, and malaria returns when programs weaken.",
+  "avatar": "http://localhost:8765/t/end-malaria_pv274935-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n0 of 24\n22 moving · 2 blocked · 0 barely started",
+   "TIME TO GO\n20–45 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Vaccines that stop infection",
+    "desc": "A strong, lasting vaccine could protect whole populations and block the parasite before it spreads.",
+    "problems": [
+     {
+      "title": "Build a vaccine that protects for years, not months",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–60M"
+     },
+     {
+      "title": "Develop a vaccine that blocks transmission back to mosquitoes",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–25M"
+     },
+     {
+      "title": "Create an effective vaccine against Plasmodium vivax",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Make vaccines that work in adults as well as young children",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     }
+    ]
+   },
+   {
+    "name": "Drugs that cure and keep working",
+    "desc": "Every infected person must be cured, and the parasite must not outrun the medicines.",
+    "problems": [
+     {
+      "title": "Contain artemisinin resistance in Africa and Southeast Asia",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–200M"
+     },
+     {
+      "title": "Bring new drug classes to market with novel targets",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–150M"
+     },
+     {
+      "title": "Achieve a single-dose cure",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Safely clear dormant vivax liver parasites in everyone",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     }
+    ]
+   },
+   {
+    "name": "Controlling the mosquitoes",
+    "desc": "Malaria only spreads through Anopheles mosquitoes, so cutting their numbers or ability to carry parasites stops transmission.",
+    "problems": [
+     {
+      "title": "Overcome mosquito resistance to insecticides on bed nets and sprays",
+      "state": "in_progress",
+      "meta": "In progress · next step $250–400M"
+     },
+     {
+      "title": "Show a gene drive can safely suppress malaria mosquitoes in the wild",
+      "state": "blocked",
+      "meta": "Blocked · next step $50–150M"
+     },
+     {
+      "title": "Control mosquitoes that bite outdoors and in the early evening",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–40M"
+     },
+     {
+      "title": "Track and stop the invasive Anopheles stephensi in cities",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–30M"
+     }
+    ]
+   },
+   {
+    "name": "Finding every infection",
+    "desc": "Many infected people feel fine but still spread parasites, so they must be found and treated.",
+    "problems": [
+     {
+      "title": "Make cheap rapid tests that detect low-level infections",
+      "state": "in_progress",
+      "meta": "In progress · next step $500K–$3M"
+     },
+     {
+      "title": "Detect parasites with gene deletions that fool rapid tests",
+      "state": "in_progress",
+      "meta": "In progress · next step $100–600K"
+     },
+     {
+      "title": "Build surveillance that spots and responds to every case in low-transmission areas",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–10M"
+     },
+     {
+      "title": "Monitor drug and insecticide resistance using parasite and mosquito genetics",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–5M"
+     }
+    ]
+   },
+   {
+    "name": "Money, delivery and health systems",
+    "desc": "Tools only work if they reach people reliably for many years.",
+    "problems": [
+     {
+      "title": "Secure steady long-term funding for malaria programs",
+      "state": "blocked",
+      "meta": "Blocked · bottleneck · next step $1.5–2.5B"
+     },
+     {
+      "title": "Deliver vaccines, nets and drugs to remote and conflict areas",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Keep drug and test costs low enough for poor countries",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     },
+     {
+      "title": "Coordinate across borders to stop reintroduction",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–30M"
+     }
+    ]
+   },
+   {
+    "name": "People and environment",
+    "desc": "Human behavior, trust and a changing climate shape whether malaria can be pushed out for good.",
+    "problems": [
+     {
+      "title": "Raise consistent bed net use and treatment completion",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Win community consent for gene drive and mass drug programs",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–100M"
+     },
+     {
+      "title": "Predict how climate change shifts where malaria spreads",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–15M"
+     },
+     {
+      "title": "Prevent malaria from coming back in places where it has been cleared",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–150M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 5,810 papers · updated 4d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "end-malaria"
+ },
+ {
+  "handle": "@EndTB",
+  "name": "A world free of tuberculosis",
+  "summary": "Treatments and tests keep improving, but no vaccine has yet been proven in a large trial to stop lung TB in teens and adults.",
+  "avatar": "http://localhost:8765/t/end-tuberculosis_pv166062-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n2 of 23\n21 moving · 0 blocked · 0 barely started",
+   "TIME TO GO\n20–50 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "A vaccine that actually prevents TB",
+    "desc": "The only licensed TB vaccine, BCG, protects young children but does little to stop adults from catching and spreading the disease.",
+    "problems": [
+     {
+      "title": "Prove a vaccine prevents lung TB in adolescents and adults in a large trial",
+      "state": "in_progress",
+      "meta": "In progress · bottleneck · next step $150–550M"
+     },
+     {
+      "title": "Find reliable immune markers that predict protection from TB",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–80M"
+     },
+     {
+      "title": "Develop a vaccine that stops latent infection from turning into active disease",
+      "state": "in_progress",
+      "meta": "In progress · next step $60–200M"
+     },
+     {
+      "title": "Build controlled human infection models for testing TB vaccines",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–100M"
+     }
+    ]
+   },
+   {
+    "name": "Short, simple, effective treatment",
+    "desc": "Standard TB treatment takes months of daily pills, and many people struggle to finish it.",
+    "problems": [
+     {
+      "title": "Cure drug-sensitive TB with a regimen of a few weeks",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–200M"
+     },
+     {
+      "title": "Cure drug-resistant TB with short, all-oral, low-toxicity regimens",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–150M"
+     },
+     {
+      "title": "Discover new TB drugs that work in new ways",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     },
+     {
+      "title": "Create a short, safe preventive treatment for latent TB",
+      "state": "solved",
+      "meta": "Solved"
+     },
+     {
+      "title": "Develop safe child-friendly TB drug formulations and doses",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–30M"
+     }
+    ]
+   },
+   {
+    "name": "Fast, cheap diagnosis everywhere",
+    "desc": "Many people with TB are never diagnosed or are diagnosed late, so they keep spreading it.",
+    "problems": [
+     {
+      "title": "Make an accurate point-of-care TB test that does not need sputum",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–30M"
+     },
+     {
+      "title": "Detect drug resistance quickly at the first diagnosis",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Find people with TB who have no symptoms through active screening",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     },
+     {
+      "title": "Use chest X-ray with AI reading for screening where radiologists are scarce",
+      "state": "solved",
+      "meta": "Solved · next step $100K–$1M"
+     },
+     {
+      "title": "Identify which latently infected people will progress to active TB",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–60M"
+     }
+    ]
+   },
+   {
+    "name": "Stopping transmission",
+    "desc": "TB spreads through the air, so ending it means breaking the chain of infection between people.",
+    "problems": [
+     {
+      "title": "Reduce airborne TB spread in clinics, prisons and crowded housing",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Map who infects whom using pathogen genome sequencing",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–20M"
+     },
+     {
+      "title": "Trace and test household contacts of every TB patient",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–200M"
+     },
+     {
+      "title": "Lower TB risk in people living with HIV",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–500M"
+     }
+    ]
+   },
+   {
+    "name": "Reaching people and paying for it",
+    "desc": "Tools only end TB if the people who need them can get, afford and complete care.",
+    "problems": [
+     {
+      "title": "Bring the price of new TB tests and drugs low enough for poor countries",
+      "state": "in_progress",
+      "meta": "In progress · next step $17–100M"
+     },
+     {
+      "title": "Reduce the costs that push TB patients' households into poverty",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Help patients finish treatment through support and digital adherence tools",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Cut TB risk factors like undernutrition, diabetes and smoking",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     },
+     {
+      "title": "Reduce stigma that keeps people from seeking TB care",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 5,777 papers · updated 4d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "end-tuberculosis"
+ },
+ {
+  "handle": "@BrainInterfaces",
+  "name": "Brain implants that restore movement and speech",
+  "summary": "Brain implants already turn attempted speech into text with few errors, but electrodes lose their signal over the years as scar tissue forms.",
+  "avatar": "http://localhost:8765/t/brain-computer-interfaces_pv337736-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n1 of 21\n17 moving · 0 blocked · 3 barely started",
+   "TIME TO GO\n5–15 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Hardware that lasts in the brain",
+    "desc": "An implant is only useful if it keeps recording clear signals safely for many years.",
+    "problems": [
+     {
+      "title": "Keep electrode signal quality stable for 10+ years",
+      "state": "in_progress",
+      "meta": "In progress · bottleneck · next step $60–150M"
+     },
+     {
+      "title": "Record from thousands of neurons at once",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–60M"
+     },
+     {
+      "title": "Send power and data through the skin without wires",
+      "state": "solved",
+      "meta": "Solved · next step $10–40M"
+     },
+     {
+      "title": "Reach useful signal quality with less invasive surgery",
+      "state": "in_progress",
+      "meta": "In progress · next step $25–100M"
+     }
+    ]
+   },
+   {
+    "name": "Decoding intent from brain signals",
+    "desc": "Software must turn raw neural activity into the words or movements a person means, quickly and accurately.",
+    "problems": [
+     {
+      "title": "Decode attempted speech at conversational speed with low error",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–25M"
+     },
+     {
+      "title": "Decode smooth, multi-joint arm and hand movement",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Keep decoders accurate without daily recalibration",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     },
+     {
+      "title": "Cut decoding delay low enough to feel natural",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–15M"
+     }
+    ]
+   },
+   {
+    "name": "Turning decoded signals into action",
+    "desc": "Decoded intent has to drive a body, a robot or a voice that works in the real world.",
+    "problems": [
+     {
+      "title": "Reanimate a person's own paralyzed limbs with muscle stimulation",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–15M"
+     },
+     {
+      "title": "Give touch feedback from a robotic hand to the brain",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–10M"
+     },
+     {
+      "title": "Produce a natural-sounding voice that resembles the user's own",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Bridge brain signals to the spinal cord to restore walking",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–60M"
+     }
+    ]
+   },
+   {
+    "name": "Safety and long-term medical evidence",
+    "desc": "Regulators, doctors and patients need proof that implants are safe over a lifetime.",
+    "problems": [
+     {
+      "title": "Reduce scarring and inflammation around implanted electrodes",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–15M"
+     },
+     {
+      "title": "Show low rates of infection and surgical complications in larger trials",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–60M"
+     },
+     {
+      "title": "Safely remove or upgrade an implant years later",
+      "state": "open",
+      "meta": "Barely started · next step $1–5M"
+     },
+     {
+      "title": "Measure real gains in daily life and independence",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–8M"
+     }
+    ]
+   },
+   {
+    "name": "Access, cost and trust",
+    "desc": "The technology only matters if the people who need it can get it, afford it and rely on it.",
+    "problems": [
+     {
+      "title": "Win regulatory approval for a home-use implant",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–75M"
+     },
+     {
+      "title": "Bring total cost low enough for insurers to cover",
+      "state": "open",
+      "meta": "Barely started · next step $200K–$2M"
+     },
+     {
+      "title": "Let users run the system at home without technicians",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     },
+     {
+      "title": "Guarantee device support if the maker shuts down",
+      "state": "open",
+      "meta": "Barely started · next step $500K–$5M"
+     },
+     {
+      "title": "Protect the privacy of recorded brain data",
+      "state": "in_progress",
+      "meta": "In progress · next step $500K–$5M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 4,155 papers · updated 4d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "brain-computer-interfaces"
+ },
+ {
+  "handle": "@CheapDesalination",
+  "name": "Cheap desalination of seawater",
+  "summary": "Energy-saving tricks like brine pressure recovery already work, but small plants in poorer places keep breaking down from missing parts, money and trained staff.",
+  "avatar": "http://localhost:8765/t/cheap-desalination_pv136149-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n1 of 23\n20 moving · 2 blocked · 0 barely started",
+   "TIME TO GO\n10–25 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Use less energy per liter",
+    "desc": "Energy is one of the biggest running costs of desalination, so cutting it drives the price down.",
+    "problems": [
+     {
+      "title": "Bring reverse osmosis energy use closer to the theoretical minimum",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Make membranes that let water through faster at the same salt rejection",
+      "state": "in_progress",
+      "meta": "In progress · next step $40–90M"
+     },
+     {
+      "title": "Recover more of the pressure energy left in the outgoing brine",
+      "state": "solved",
+      "meta": "Solved · next step $2–10M"
+     },
+     {
+      "title": "Design plant layouts that cut pumping and pretreatment energy",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–25M"
+     }
+    ]
+   },
+   {
+    "name": "Keep membranes clean and long-lived",
+    "desc": "Membranes that clog or wear out quickly raise both downtime and replacement costs.",
+    "problems": [
+     {
+      "title": "Prevent biofouling from bacteria and algae growing on membranes",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–10M"
+     },
+     {
+      "title": "Build membranes that tolerate chlorine and cleaning chemicals",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Remove boron to drinking and irrigation standards in a single pass",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–8M"
+     },
+     {
+      "title": "Reduce mineral scaling at high water recovery",
+      "state": "in_progress",
+      "meta": "In progress · next step $4–15M"
+     }
+    ]
+   },
+   {
+    "name": "Protect the ocean",
+    "desc": "Desalination can only scale widely if its brine, intakes and chemicals do not damage coastal ecosystems.",
+    "problems": [
+     {
+      "title": "Discharge or dispose of brine without harming seabed life",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–5M"
+     },
+     {
+      "title": "Design intakes that do not kill fish larvae and plankton",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–100M"
+     },
+     {
+      "title": "Cut the use of treatment chemicals released to sea",
+      "state": "in_progress",
+      "meta": "In progress · next step $500K–$5M"
+     },
+     {
+      "title": "Recover valuable minerals from brine to offset cost",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–50M"
+     }
+    ]
+   },
+   {
+    "name": "Run on cheap clean power",
+    "desc": "Desalination powered by fossil fuels adds emissions and ties water prices to fuel prices.",
+    "problems": [
+     {
+      "title": "Couple reverse osmosis plants directly to solar or wind power",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–150M"
+     },
+     {
+      "title": "Operate plants flexibly when power supply rises and falls",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     },
+     {
+      "title": "Build small off-grid units for remote coastal communities",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     }
+    ]
+   },
+   {
+    "name": "Try cheaper alternative methods",
+    "desc": "Other approaches may beat reverse osmosis for certain waters, scales or heat sources, but most are less proven at large scale.",
+    "problems": [
+     {
+      "title": "Raise the efficiency of solar-driven evaporation",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–5M"
+     },
+     {
+      "title": "Make membrane distillation work with low-grade waste heat",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     },
+     {
+      "title": "Show forward osmosis can cut total energy use",
+      "state": "blocked",
+      "meta": "Blocked · next step $5–20M"
+     },
+     {
+      "title": "Scale electrochemical methods like capacitive deionization",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     }
+    ]
+   },
+   {
+    "name": "Cut total cost and get water to people",
+    "desc": "Even an efficient plant only helps if building, financing, running and delivering water is affordable.",
+    "problems": [
+     {
+      "title": "Lower the capital cost of building plants",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–85M"
+     },
+     {
+      "title": "Cut the cost of piping desalinated water inland and uphill",
+      "state": "in_progress",
+      "meta": "In progress · next step $500K–$50M"
+     },
+     {
+      "title": "Keep plants running reliably in places with few trained staff",
+      "state": "blocked",
+      "meta": "Blocked · bottleneck · next step $2–10M"
+     },
+     {
+      "title": "Make desalinated water cheap enough for farm irrigation",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 4,137 papers · updated 2d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "cheap-desalination"
+ },
+ {
+  "handle": "@GridStorage",
+  "name": "Cheap grid-scale storage for renewable power",
+  "summary": "Storage that shifts power by hours already works. Storing it for days still costs more than burning gas in peaker plants.",
+  "avatar": "http://localhost:8765/t/grid-storage_pv11578-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n2 of 21\n18 moving · 0 blocked · 1 barely started",
+   "TIME TO GO\n8–20 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Batteries for daily cycling",
+    "desc": "Most grids first need storage that shifts solar power from midday into the evening, every day, for years.",
+    "problems": [
+     {
+      "title": "Make lithium-ion grid batteries last 20 years of daily cycling",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–75M"
+     },
+     {
+      "title": "Commercialize sodium-ion batteries for stationary storage",
+      "state": "in_progress",
+      "meta": "In progress · next step $100–500M"
+     },
+     {
+      "title": "Prevent thermal runaway fires in large battery installations",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Scale flow batteries with low-cost electrolytes",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     }
+    ]
+   },
+   {
+    "name": "Long-duration and seasonal storage",
+    "desc": "Grids heavy on wind and solar must ride through multi-day lulls and seasonal shortfalls, which daily batteries cannot cover.",
+    "problems": [
+     {
+      "title": "Build iron-air batteries that store energy for 100 hours",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–300M"
+     },
+     {
+      "title": "Store hydrogen made from surplus power in underground salt caverns",
+      "state": "solved",
+      "meta": "Solved · next step $11–55M"
+     },
+     {
+      "title": "Raise the round-trip efficiency of power-to-gas-to-power",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     },
+     {
+      "title": "Store heat cheaply in hot sand, rock or molten salt and turn it back into power",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–100M"
+     }
+    ]
+   },
+   {
+    "name": "Mechanical and geographic storage",
+    "desc": "Proven physical methods like pumped water already provide most of the world's stored grid energy, but they need suitable sites.",
+    "problems": [
+     {
+      "title": "Build closed-loop pumped hydro at sites without rivers",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–3B"
+     },
+     {
+      "title": "Make compressed-air storage efficient without burning gas",
+      "state": "in_progress",
+      "meta": "In progress · next step $1.5–2.5B"
+     },
+     {
+      "title": "Show that gravity storage using heavy blocks or old mine shafts is cost-competitive",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–5M"
+     }
+    ]
+   },
+   {
+    "name": "Materials and supply chains",
+    "desc": "Storing energy for whole grids needs enormous quantities of materials, mined and refined responsibly.",
+    "problems": [
+     {
+      "title": "Cut reliance on cobalt and nickel in grid batteries",
+      "state": "solved",
+      "meta": "Solved"
+     },
+     {
+      "title": "Recycle grid batteries at scale and recover most of their metals",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–150M"
+     },
+     {
+      "title": "Secure enough lithium and vanadium supply for terawatt-hour deployment",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–4B"
+     }
+    ]
+   },
+   {
+    "name": "Grid integration and control",
+    "desc": "Storage only helps if grids can connect it, run it, and keep power stable.",
+    "problems": [
+     {
+      "title": "Use inverter-based storage to keep grid frequency stable without spinning generators",
+      "state": "in_progress",
+      "meta": "In progress · next step $25–130M"
+     },
+     {
+      "title": "Size the mix of storage durations a renewable-heavy grid needs",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Shorten interconnection queues for new storage projects",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Use parked electric vehicles as grid storage",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     }
+    ]
+   },
+   {
+    "name": "Cost, markets and acceptance",
+    "desc": "Storage must be cheap enough and rewarded fairly by markets, and communities must accept the sites.",
+    "problems": [
+     {
+      "title": "Bring the cost of long-duration storage low enough to compete with gas peaker plants",
+      "state": "in_progress",
+      "meta": "In progress · bottleneck · next step $300M–$5B"
+     },
+     {
+      "title": "Design electricity markets that pay storage for all its services",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–20M"
+     },
+     {
+      "title": "Win local approval for battery and pumped hydro sites",
+      "state": "open",
+      "meta": "Barely started · next step $1–10M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 4,606 papers · updated 4d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "grid-storage"
+ },
+ {
+  "handle": "@SolidStateBattery",
+  "name": "Cheap, safe solid-state batteries",
+  "summary": "Solid materials that replace flammable liquid electrolytes already work in labs. The main hurdle: most cells still need heavy clamping pressure to run reliably.",
+  "avatar": "http://localhost:8765/t/solid-state-batteries_pv159935-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n0 of 21\n19 moving · 0 blocked · 2 barely started",
+   "TIME TO GO\n6–15 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "A solid electrolyte that works",
+    "desc": "The solid layer that carries lithium ions between electrodes must match a liquid's performance while staying stable.",
+    "problems": [
+     {
+      "title": "Conduct lithium ions as fast as liquid electrolytes at room temperature",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–40M"
+     },
+     {
+      "title": "Stay chemically stable against both a lithium anode and a high-voltage cathode",
+      "state": "in_progress",
+      "meta": "In progress · next step $25–50M"
+     },
+     {
+      "title": "Make sulfide electrolytes tolerate air and moisture",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Find electrolytes that are both conductive and mechanically workable",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     }
+    ]
+   },
+   {
+    "name": "Stable interfaces and lithium metal anodes",
+    "desc": "Most of the promised energy gain comes from using lithium metal, and most failures happen where solid layers touch.",
+    "problems": [
+     {
+      "title": "Stop lithium dendrites from growing through the solid electrolyte",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Keep electrodes in contact as they swell and shrink during cycling",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     },
+     {
+      "title": "Charge quickly without exceeding the critical current density",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Prevent harmful reactions between cathode particles and the electrolyte",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     },
+     {
+      "title": "Run reliably without heavy external stack pressure",
+      "state": "in_progress",
+      "meta": "In progress · bottleneck · next step $10–40M"
+     }
+    ]
+   },
+   {
+    "name": "Manufacturing at scale",
+    "desc": "A lab cell is not a product until it can be built millions of times with few defects.",
+    "problems": [
+     {
+      "title": "Produce thin, defect-free solid electrolyte layers on fast production lines",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–50M"
+     },
+     {
+      "title": "Adapt roll-to-roll or dry electrode processes to solid-state materials",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–20M"
+     },
+     {
+      "title": "Build large-format cells, not just small coin cells",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Detect internal flaws quickly during production",
+      "state": "open",
+      "meta": "Barely started · next step $2–15M"
+     }
+    ]
+   },
+   {
+    "name": "Low cost and secure materials",
+    "desc": "The goal is cheap batteries, so materials and processing must compete with today's lithium-ion.",
+    "problems": [
+     {
+      "title": "Reach a cost per kilowatt-hour competitive with liquid lithium-ion cells",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–300M"
+     },
+     {
+      "title": "Avoid scarce or expensive elements such as germanium in electrolytes",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     },
+     {
+      "title": "Make thin lithium metal foil cheaply or form the anode in place",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     },
+     {
+      "title": "Recover materials from used solid-state cells",
+      "state": "open",
+      "meta": "Barely started · next step $2–10M"
+     }
+    ]
+   },
+   {
+    "name": "Proven safety and real-world performance",
+    "desc": "Safety is the main promise, and it must be demonstrated under realistic use and abuse.",
+    "problems": [
+     {
+      "title": "Show full cells resist thermal runaway in nail, crush and overheat tests",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–10M"
+     },
+     {
+      "title": "Deliver long cycle life in full cells under realistic conditions",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     },
+     {
+      "title": "Work well in cold weather",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–8M"
+     },
+     {
+      "title": "Predict aging and failure with reliable models and diagnostics",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 4,165 papers · updated 4d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "solid-state-batteries"
+ },
+ {
+  "handle": "@CleanAir",
+  "name": "Clean air in every city",
+  "summary": "Cities know how to measure and cut pollution, but many low-income cities can't afford even basic monitors or cleanup programs.",
+  "avatar": "https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/clean-air/pv40251-poster.jpg",
+  "ro": [
+   "PROBLEMS SOLVED\n0 of 23\n20 moving · 1 blocked · 2 barely started",
+   "TIME TO GO\n25–60 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Know what is in the air everywhere",
+    "desc": "Cities cannot cut pollution they cannot measure, and many places have few or no monitors.",
+    "problems": [
+     {
+      "title": "Make low-cost air sensors accurate enough to trust for official decisions",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–15M"
+     },
+     {
+      "title": "Estimate ground-level fine particle levels from satellites in cities without monitors",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–5M"
+     },
+     {
+      "title": "Trace each city's pollution back to its main sources",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–30M"
+     },
+     {
+      "title": "Forecast bad air days a few days in advance",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–10M"
+     }
+    ]
+   },
+   {
+    "name": "Clean up transport",
+    "desc": "Vehicle exhaust is a leading source of nitrogen dioxide and fine particles in most cities.",
+    "problems": [
+     {
+      "title": "Make electric buses, trucks and motorbikes cheaper than diesel and petrol versions",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–150M"
+     },
+     {
+      "title": "Cut particle pollution from brake and tire wear",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Measure whether low-emission zones and congestion charges actually improve air",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–30M"
+     },
+     {
+      "title": "Cut emissions from ships and aircraft near port and airport cities",
+      "state": "in_progress",
+      "meta": "In progress · next step $57–100M"
+     }
+    ]
+   },
+   {
+    "name": "Clean up homes, power and industry",
+    "desc": "Burning coal, wood and waste for power, heat and cooking pollutes air indoors and outdoors.",
+    "problems": [
+     {
+      "title": "Replace solid-fuel cooking and heating stoves with clean options that households keep using",
+      "state": "in_progress",
+      "meta": "In progress · next step $4–15M"
+     },
+     {
+      "title": "Retire or clean up coal power plants near cities",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–500M"
+     },
+     {
+      "title": "Cut emissions from small factories, brick kilns and diesel generators",
+      "state": "in_progress",
+      "meta": "In progress · next step $4–15M"
+     },
+     {
+      "title": "Stop open burning of household and municipal waste",
+      "state": "open",
+      "meta": "Barely started · next step $5–15M"
+     }
+    ]
+   },
+   {
+    "name": "Tackle pollution that crosses city lines",
+    "desc": "Much of a city's dirty air is blown in from farms, fires, deserts and neighboring regions.",
+    "problems": [
+     {
+      "title": "Cut ammonia from farm fertilizer and manure",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–100M"
+     },
+     {
+      "title": "Give farmers affordable alternatives to burning crop stubble",
+      "state": "in_progress",
+      "meta": "In progress · next step $1.2–20M"
+     },
+     {
+      "title": "Reduce the smoke reaching cities from wildfires",
+      "state": "open",
+      "meta": "Barely started · next step $10–100M"
+     },
+     {
+      "title": "Lower ground-level ozone by controlling the gases that form it",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–10M"
+     }
+    ]
+   },
+   {
+    "name": "Protect people while air is still dirty",
+    "desc": "Cleanup takes decades, so people need ways to breathe safer air now.",
+    "problems": [
+     {
+      "title": "Show that home and school air purifiers improve health over the long term",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–30M"
+     },
+     {
+      "title": "Pin down which pollution exposures cause which diseases, and at what levels",
+      "state": "in_progress",
+      "meta": "In progress"
+     },
+     {
+      "title": "Learn whether city trees and green barriers reduce pollution exposure",
+      "state": "in_progress",
+      "meta": "In progress"
+     }
+    ]
+   },
+   {
+    "name": "Pay for it and make it stick",
+    "desc": "Clean air depends on money, laws and public support as much as technology.",
+    "problems": [
+     {
+      "title": "Fund monitoring and cleanup in low-income cities",
+      "state": "blocked",
+      "meta": "Blocked · bottleneck · next step $1–5M"
+     },
+     {
+      "title": "Show which policies cut pollution most per dollar spent",
+      "state": "in_progress",
+      "meta": "In progress · next step $500K–$3M"
+     },
+     {
+      "title": "Enforce emission rules when polluters falsify or skip reporting",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–10M"
+     },
+     {
+      "title": "Coordinate air plans across cities and countries that share an airshed",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–5M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 5,895 papers · updated 2d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "clean-air"
+ },
+ {
+  "handle": "@CleanWater",
+  "name": "Clean drinking water for everyone",
+  "summary": "We know how to build water systems and what they cost over their lifetime. But too little money pays for upkeep, so many rural systems break down.",
+  "avatar": "http://localhost:8765/t/clean-water_pv37712-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n1 of 24\n23 moving · 0 blocked · 0 barely started",
+   "TIME TO GO\n15–40 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Find and secure enough fresh water",
+    "desc": "Many regions simply lack reliable fresh water, and droughts and overuse are making that worse.",
+    "problems": [
+     {
+      "title": "Make seawater desalination cheap and low-energy enough for poor coastal regions",
+      "state": "in_progress",
+      "meta": "In progress · next step $25–100M"
+     },
+     {
+      "title": "Safely dispose of or reuse salty brine left over from desalination",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Pull useful amounts of drinking water from air in dry places",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–100M"
+     },
+     {
+      "title": "Map groundwater and stop aquifers from being pumped dry",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–10M"
+     },
+     {
+      "title": "Reuse treated wastewater safely as drinking water",
+      "state": "solved",
+      "meta": "Solved · next step $300M–$2B"
+     }
+    ]
+   },
+   {
+    "name": "Remove germs from water",
+    "desc": "Diarrheal diseases from contaminated water still kill many people, especially young children.",
+    "problems": [
+     {
+      "title": "Build a household water filter that removes bacteria and viruses for a few dollars a year",
+      "state": "in_progress",
+      "meta": "In progress · next step $3.5–12M"
+     },
+     {
+      "title": "Make solar disinfection of water fast and reliable",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–5M"
+     },
+     {
+      "title": "Get families to keep using home water treatment over years, not weeks",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     },
+     {
+      "title": "Prevent germs from re-entering water during storage and transport",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–5M"
+     }
+    ]
+   },
+   {
+    "name": "Remove chemical contaminants",
+    "desc": "Water free of germs can still be poisoned by arsenic, fluoride, lead, nitrates or industrial chemicals.",
+    "problems": [
+     {
+      "title": "Remove naturally occurring arsenic from well water cheaply",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Destroy PFAS 'forever chemicals' rather than just filtering them out",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Replace or neutralize lead pipes in old water systems",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–300M"
+     },
+     {
+      "title": "Remove excess fluoride and nitrate from rural water supplies",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     }
+    ]
+   },
+   {
+    "name": "Test water quality quickly and cheaply",
+    "desc": "People cannot fix contamination they cannot detect, and lab testing is out of reach for many communities.",
+    "problems": [
+     {
+      "title": "Build a field test that detects fecal bacteria in under an hour without a lab",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     },
+     {
+      "title": "Make low-cost sensors that continuously monitor water in pipes and wells",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–5M"
+     },
+     {
+      "title": "Create cheap paper or phone-based tests for arsenic and lead",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–5M"
+     }
+    ]
+   },
+   {
+    "name": "Deliver and maintain water systems",
+    "desc": "Treated water only helps if pipes, pumps and taps reach homes and keep working.",
+    "problems": [
+     {
+      "title": "Keep rural hand pumps and small water systems working after installation",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–5M"
+     },
+     {
+      "title": "Cut leaks in city water networks",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–30M"
+     },
+     {
+      "title": "Extend piped water to fast-growing informal settlements",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–15M"
+     },
+     {
+      "title": "Make small water systems run on solar power with remote fault alerts",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–8M"
+     }
+    ]
+   },
+   {
+    "name": "Pay for it and make it fair",
+    "desc": "The technology matters little if the poorest households cannot afford water or are left out by policy.",
+    "problems": [
+     {
+      "title": "Find financing models that cover long-term upkeep, not just construction",
+      "state": "in_progress",
+      "meta": "In progress · bottleneck · next step $3–30M"
+     },
+     {
+      "title": "Design water tariffs that are affordable for the poorest households",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     },
+     {
+      "title": "Protect water supplies against climate-driven droughts and floods",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     },
+     {
+      "title": "Reduce the burden of water collection that falls mostly on women and girls",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 5,728 papers · updated 5d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "clean-water"
+ },
+ {
+  "handle": "@EndDepression",
+  "name": "Depression treatment that works for everyone",
+  "summary": "Many treatments help many people, but nobody can yet sort depression into confirmed biological types that predict which treatment will work for whom.",
+  "avatar": "http://localhost:8765/t/end-depression_pv201906-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n0 of 21\n21 moving · 0 blocked · 0 barely started",
+   "TIME TO GO\n15–40 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Understand what causes depression",
+    "desc": "Treatments are hard to aim when the biology behind depression is still poorly understood and likely differs between people.",
+    "problems": [
+     {
+      "title": "Identify distinct biological subtypes of depression",
+      "state": "in_progress",
+      "meta": "In progress · bottleneck · next step $10–40M"
+     },
+     {
+      "title": "Map the brain circuits that change in depression",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–50M"
+     },
+     {
+      "title": "Clarify the role of inflammation in depression",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–30M"
+     },
+     {
+      "title": "Find the genetic risk factors for depression",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     }
+    ]
+   },
+   {
+    "name": "Better treatments for people current options fail",
+    "desc": "Roughly a third of patients do not improve enough on standard antidepressants and talk therapy, by commonly cited estimates.",
+    "problems": [
+     {
+      "title": "Prove rapid-acting drugs like ketamine are safe for long-term use",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–60M"
+     },
+     {
+      "title": "Test whether psilocybin-assisted therapy works in large trials",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–150M"
+     },
+     {
+      "title": "Make brain stimulation treatments faster and more effective",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Develop antidepressants that work through new mechanisms",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–80M"
+     }
+    ]
+   },
+   {
+    "name": "Match each person to the right treatment",
+    "desc": "Patients often try several treatments over months before one works, so predicting the right one first would save time and suffering.",
+    "problems": [
+     {
+      "title": "Find reliable biomarkers that predict antidepressant response",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Validate gene tests for choosing antidepressants",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–40M"
+     },
+     {
+      "title": "Build prediction models that hold up in new patient groups",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–10M"
+     }
+    ]
+   },
+   {
+    "name": "Reach everyone who needs care",
+    "desc": "Most people with depression worldwide, especially in poorer countries, get no treatment at all.",
+    "problems": [
+     {
+      "title": "Train non-specialist health workers to deliver talk therapy",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–10M"
+     },
+     {
+      "title": "Show that digital therapy apps work as well as in-person care",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Cut the cost of effective treatments in low-income countries",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Screen and diagnose depression in primary care",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–15M"
+     }
+    ]
+   },
+   {
+    "name": "Remove human and social barriers",
+    "desc": "Stigma, side effects and quitting treatment early stop many people from getting better.",
+    "problems": [
+     {
+      "title": "Reduce stigma that stops people seeking help",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     },
+     {
+      "title": "Reduce side effects that make people stop antidepressants",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–30M"
+     },
+     {
+      "title": "Adapt treatments to different cultures and languages",
+      "state": "in_progress",
+      "meta": "In progress · next step $4–13M"
+     }
+    ]
+   },
+   {
+    "name": "Prevent depression and relapse",
+    "desc": "Treating everyone is easier if fewer people fall ill and fewer relapse after recovery.",
+    "problems": [
+     {
+      "title": "Prove programs that prevent depression in at-risk teenagers",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Lower relapse rates after recovery",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–60M"
+     },
+     {
+      "title": "Prevent and treat depression during and after pregnancy",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–25M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 5,625 papers · updated 5d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "end-depression"
+ },
+ {
+  "handle": "@CancerBloodTest",
+  "name": "Early cancer detection from a blood test",
+  "summary": "Blood tests already spot many advanced cancers. The hard part is catching early tumors, which leave only a few traces of DNA in the blood.",
+  "avatar": "http://localhost:8765/t/cancer-blood-test_pv189681-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n1 of 19\n15 moving · 0 blocked · 3 barely started",
+   "TIME TO GO\n6–15 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Finding the faint signal",
+    "desc": "Early tumors shed very little material into the blood, so tests must catch tiny traces among huge amounts of normal DNA and protein.",
+    "problems": [
+     {
+      "title": "Detect tumor DNA present at very low fractions in early-stage cancer",
+      "state": "in_progress",
+      "meta": "In progress · bottleneck · next step $5–30M"
+     },
+     {
+      "title": "Use DNA methylation patterns to tell cancer DNA from normal DNA",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–60M"
+     },
+     {
+      "title": "Combine DNA, protein and fragment-size signals into one test",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     },
+     {
+      "title": "Separate cancer signals from blood-cell mutations that come with aging",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     }
+    ]
+   },
+   {
+    "name": "Accuracy and locating the cancer",
+    "desc": "A test used on healthy people must rarely give false alarms and must point doctors to the right organ.",
+    "problems": [
+     {
+      "title": "Keep false positive rates very low when screening large healthy populations",
+      "state": "in_progress",
+      "meta": "In progress · next step $130–260M"
+     },
+     {
+      "title": "Predict the tissue of origin of a detected cancer",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     },
+     {
+      "title": "Detect cancers that have no screening test today, such as pancreatic and ovarian",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Avoid finding slow cancers that would never cause harm",
+      "state": "open",
+      "meta": "Barely started · next step $390–780M"
+     }
+    ]
+   },
+   {
+    "name": "Proof that it saves lives",
+    "desc": "Finding cancer earlier only matters if it means fewer people die, which needs large, long trials.",
+    "problems": [
+     {
+      "title": "Run randomized trials showing blood screening lowers cancer deaths",
+      "state": "in_progress",
+      "meta": "In progress · next step $150–500M"
+     },
+     {
+      "title": "Show a shift toward earlier stage at diagnosis in screened groups",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Validate tests prospectively in people without symptoms",
+      "state": "solved",
+      "meta": "Solved"
+     },
+     {
+      "title": "Confirm accuracy across ages, sexes and ethnic groups",
+      "state": "open",
+      "meta": "Barely started · next step $20–80M"
+     }
+    ]
+   },
+   {
+    "name": "Care after a positive result",
+    "desc": "A positive test starts a chain of scans and biopsies that must be safe, fast and clear.",
+    "problems": [
+     {
+      "title": "Define standard follow-up pathways after a positive blood test",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–20M"
+     },
+     {
+      "title": "Improve imaging to find very small tumors flagged by blood tests",
+      "state": "open",
+      "meta": "Barely started · next step $5–20M"
+     },
+     {
+      "title": "Measure and reduce patient anxiety and harm from false alarms",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–5M"
+     }
+    ]
+   },
+   {
+    "name": "Cost and access",
+    "desc": "For a screening test to help most people it must be cheap, routine and paid for.",
+    "problems": [
+     {
+      "title": "Cut sequencing and lab cost per test to routine-screening levels",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Show cost-effectiveness for health systems and insurers",
+      "state": "in_progress",
+      "meta": "In progress · next step $250M–$1B"
+     },
+     {
+      "title": "Make sample collection and processing work outside specialist labs",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–30M"
+     },
+     {
+      "title": "Set regulatory standards for approving multi-cancer screening tests",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 4,053 papers · updated 4d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "cancer-blood-test"
+ },
+ {
+  "handle": "@FeedTenBillion",
+  "name": "Feeding 10 billion people sustainably",
+  "summary": "Farms already feed most of the world, but groundwater is running out because pumping goes unchecked and governments have been slow to set limits.",
+  "avatar": "http://localhost:8765/t/feed-ten-billion_pv339922-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n0 of 25\n23 moving · 2 blocked · 0 barely started",
+   "TIME TO GO\n25–60 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Grow more food on the same land",
+    "desc": "Clearing more forest for farms would destroy ecosystems, so yields per hectare must rise instead.",
+    "problems": [
+     {
+      "title": "Close the yield gap on smallholder farms in sub-Saharan Africa",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–100M"
+     },
+     {
+      "title": "Breed staple crops that keep yields up under heat and drought",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Improve photosynthesis efficiency in major crops",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Bring gene-edited crop varieties from lab to farmers' fields",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–20M"
+     }
+    ]
+   },
+   {
+    "name": "Farm without degrading soil, water and climate",
+    "desc": "Food production that exhausts its own resources or heats the planet cannot last.",
+    "problems": [
+     {
+      "title": "Cut nitrogen fertilizer losses to water and air",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Make low-carbon ammonia fertilizer at competitive cost",
+      "state": "in_progress",
+      "meta": "In progress · next step $35–300M"
+     },
+     {
+      "title": "Reduce methane from rice paddies and cattle",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–50M"
+     },
+     {
+      "title": "Rebuild and maintain soil health on degraded farmland",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Irrigate without draining aquifers",
+      "state": "blocked",
+      "meta": "Blocked · bottleneck · next step $5–50M"
+     }
+    ]
+   },
+   {
+    "name": "New sources of protein",
+    "desc": "Meat from animals uses a large share of farmland and emissions, so cheaper low-impact protein would ease pressure.",
+    "problems": [
+     {
+      "title": "Bring cultivated meat production cost near conventional meat",
+      "state": "in_progress",
+      "meta": "In progress · next step $200M–$1B"
+     },
+     {
+      "title": "Make plant-based proteins that people choose to keep eating",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–200M"
+     },
+     {
+      "title": "Scale microbial and fermentation protein production",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–300M"
+     },
+     {
+      "title": "Farm fish and seafood without harming wild stocks",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–300M"
+     }
+    ]
+   },
+   {
+    "name": "Protect harvests from pests, disease and climate shocks",
+    "desc": "Losses in the field can wipe out gains in yield and hit the poorest hardest.",
+    "problems": [
+     {
+      "title": "Control wheat rust and other fast-spreading crop diseases",
+      "state": "in_progress",
+      "meta": "In progress · next step $25–80M"
+     },
+     {
+      "title": "Manage fall armyworm and invasive pests without heavy pesticide use",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–50M"
+     },
+     {
+      "title": "Give farmers reliable seasonal weather and drought forecasts",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–5M"
+     },
+     {
+      "title": "Keep pollinator populations healthy enough to support crops",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–5M"
+     }
+    ]
+   },
+   {
+    "name": "Waste less food between farm and fork",
+    "desc": "Roughly a large share of food produced is lost or thrown away, so saving it stretches supply without new farmland.",
+    "problems": [
+     {
+      "title": "Cheap cold storage for farmers without reliable electricity",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Reduce grain losses in on-farm storage",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–30M"
+     },
+     {
+      "title": "Cut household and retail food waste in rich countries",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     },
+     {
+      "title": "Measure food loss and waste accurately across supply chains",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–60M"
+     }
+    ]
+   },
+   {
+    "name": "Make sure everyone can get and afford good food",
+    "desc": "Hunger today is mostly a problem of poverty and access, not just total supply.",
+    "problems": [
+     {
+      "title": "Biofortify staple crops with iron, zinc and vitamin A",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–150M"
+     },
+     {
+      "title": "Give smallholder farmers access to credit, inputs and markets",
+      "state": "in_progress",
+      "meta": "In progress · next step $300M–$1B"
+     },
+     {
+      "title": "Keep food prices stable during global supply shocks",
+      "state": "blocked",
+      "meta": "Blocked · next step $10–50M"
+     },
+     {
+      "title": "Shift diets toward healthy, low-impact foods at scale",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–200M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 6,271 papers · updated 5d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "feed-ten-billion"
+ },
+ {
+  "handle": "@CoralReefs",
+  "name": "Healthy coral reefs restored worldwide",
+  "summary": "Scientists can grow and plant corals, but most young corals still die in their first months after settling on a reef.",
+  "avatar": "https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/restore-coral-reefs/pv263235-poster.jpg",
+  "ro": [
+   "PROBLEMS SOLVED\n0 of 23\n21 moving · 0 blocked · 2 barely started",
+   "TIME TO GO\n25–80 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Corals that survive hotter oceans",
+    "desc": "Marine heatwaves cause mass bleaching, so restored corals must cope with warmer water or they will die again.",
+    "problems": [
+     {
+      "title": "Breed heat-tolerant corals through selective crossing",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     },
+     {
+      "title": "Use heat-tolerant algae partners in coral tissue",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–5M"
+     },
+     {
+      "title": "Boost coral heat resistance with beneficial microbes",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–5M"
+     },
+     {
+      "title": "Show heat tolerance lasts in the wild without trade-offs",
+      "state": "open",
+      "meta": "Barely started · next step $3–15M"
+     }
+    ]
+   },
+   {
+    "name": "Growing and planting corals at scale",
+    "desc": "Today's restoration covers tiny areas, while reef loss spans thousands of square kilometers.",
+    "problems": [
+     {
+      "title": "Raise coral larvae in large numbers from spawning",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–10M"
+     },
+     {
+      "title": "Cut the death rate of young corals after settling",
+      "state": "in_progress",
+      "meta": "In progress · bottleneck · next step $2–8M"
+     },
+     {
+      "title": "Plant corals without divers placing each one by hand",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–10M"
+     },
+     {
+      "title": "Run land-based coral nurseries efficiently",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–3M"
+     }
+    ]
+   },
+   {
+    "name": "Fixing the local threats that kill reefs",
+    "desc": "Planted corals die if pollution, overfishing, predators and disease are not controlled.",
+    "problems": [
+     {
+      "title": "Control crown-of-thorns starfish outbreaks",
+      "state": "in_progress",
+      "meta": "In progress · next step $6.5–20M"
+     },
+     {
+      "title": "Reduce farm runoff and sediment reaching reefs",
+      "state": "in_progress",
+      "meta": "In progress · next step $130–400M"
+     },
+     {
+      "title": "Protect plant-eating fish that keep seaweed down",
+      "state": "in_progress",
+      "meta": "In progress"
+     },
+     {
+      "title": "Stop the spread of coral diseases like stony coral tissue loss",
+      "state": "in_progress",
+      "meta": "In progress"
+     }
+    ]
+   },
+   {
+    "name": "Rebuilding reef structure and habitat",
+    "desc": "Corals need solid, complex surfaces to settle on, and dead reefs often crumble into rubble.",
+    "problems": [
+     {
+      "title": "Stabilize loose coral rubble so new corals can settle",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–6M"
+     },
+     {
+      "title": "Design artificial reef structures that corals actually colonize",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–15M"
+     },
+     {
+      "title": "Use sound and chemical cues to draw in coral larvae and fish",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–6M"
+     }
+    ]
+   },
+   {
+    "name": "Measuring whether restoration works",
+    "desc": "Without reliable monitoring, no one can tell which methods are worth scaling up.",
+    "problems": [
+     {
+      "title": "Map reef health across large areas with satellites or drones",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     },
+     {
+      "title": "Agree on standard measures of restoration success",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–5M"
+     },
+     {
+      "title": "Track restored reefs for years, not months",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–25M"
+     },
+     {
+      "title": "Automate reef surveys with image analysis",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–8M"
+     }
+    ]
+   },
+   {
+    "name": "Cost, funding and people",
+    "desc": "Restoration only lasts if it is affordable and supported by the communities who live by reefs.",
+    "problems": [
+     {
+      "title": "Bring the cost per hectare of restoration down sharply",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–25M"
+     },
+     {
+      "title": "Fund reefs through their value for coastal protection",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     },
+     {
+      "title": "Involve local communities in running restoration",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Set rules for releasing bred or modified corals",
+      "state": "open",
+      "meta": "Barely started · next step $1–5M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 4,124 papers · updated 2d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "restore-coral-reefs"
+ },
+ {
+  "handle": "@Mars",
+  "name": "Humans living on Mars",
+  "summary": "Models predict space radiation well and small-scale oxygen-making has worked on Mars. But nothing light yet shields crews from cosmic rays on the long trip.",
+  "avatar": "http://localhost:8765/t/mars_pv145733-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n0 of 25\n20 moving · 1 blocked · 4 barely started",
+   "TIME TO GO\n15–40 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Getting there and back",
+    "desc": "No one can live on Mars until crews and heavy cargo can be moved between Earth and Mars reliably and affordably.",
+    "problems": [
+     {
+      "title": "Land payloads of 20+ tonnes safely on the Martian surface",
+      "state": "in_progress",
+      "meta": "In progress · next step $500M–$3B"
+     },
+     {
+      "title": "Make Mars launch costs low enough to send cargo every launch window",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–15B"
+     },
+     {
+      "title": "Refuel spacecraft in orbit with cryogenic propellant",
+      "state": "in_progress",
+      "meta": "In progress · next step $100–500M"
+     },
+     {
+      "title": "Launch a crewed ascent vehicle from the Martian surface",
+      "state": "open",
+      "meta": "Barely started · next step $50–300M"
+     }
+    ]
+   },
+   {
+    "name": "Keeping bodies healthy",
+    "desc": "Deep-space radiation, low gravity and distance from hospitals threaten crew health over long stays.",
+    "problems": [
+     {
+      "title": "Shield crews from deep-space radiation on a 6–9 month transit",
+      "state": "blocked",
+      "meta": "Blocked · bottleneck · next step $60–300M"
+     },
+     {
+      "title": "Measure and counter the health effects of Mars's 38% gravity",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–200M"
+     },
+     {
+      "title": "Prevent vision and brain changes from long spaceflight",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Provide surgery and emergency care with no Earth evacuation",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–80M"
+     },
+     {
+      "title": "Determine whether humans can safely conceive and give birth on Mars",
+      "state": "open",
+      "meta": "Barely started · next step $50–200M"
+     }
+    ]
+   },
+   {
+    "name": "Habitats and life support",
+    "desc": "Mars has thin, unbreathable air, freezing temperatures and toxic dust, so people need sealed homes that do not fail.",
+    "problems": [
+     {
+      "title": "Run a closed-loop air and water system for years without resupply",
+      "state": "in_progress",
+      "meta": "In progress · next step $100–500M"
+     },
+     {
+      "title": "Build radiation-shielded habitats from Martian soil",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–300M"
+     },
+     {
+      "title": "Neutralize toxic perchlorates in Martian dust and soil",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–20M"
+     },
+     {
+      "title": "Keep seals, suits and machines working in abrasive Martian dust",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     }
+    ]
+   },
+   {
+    "name": "Living off the land",
+    "desc": "A settlement only becomes sustainable if it makes its own fuel, water, food and parts on Mars.",
+    "problems": [
+     {
+      "title": "Produce oxygen from Martian air at useful scale",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–200M"
+     },
+     {
+      "title": "Mine and purify water ice from below the surface",
+      "state": "in_progress",
+      "meta": "In progress · next step $155–500M"
+     },
+     {
+      "title": "Make methane rocket fuel on Mars",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–150M"
+     },
+     {
+      "title": "Grow enough food in Martian greenhouses to feed a crew",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     },
+     {
+      "title": "Manufacture spare parts from local materials",
+      "state": "open",
+      "meta": "Barely started · next step $10–50M"
+     }
+    ]
+   },
+   {
+    "name": "Power and communications",
+    "desc": "Everything in a Mars base runs on electricity, and crews need dependable links to Earth.",
+    "problems": [
+     {
+      "title": "Deliver steady power through months-long dust storms",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Deploy a compact nuclear fission reactor on Mars",
+      "state": "in_progress",
+      "meta": "In progress · next step $250M–$1B"
+     },
+     {
+      "title": "Provide high-bandwidth Earth–Mars communication, including during solar conjunction",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     }
+    ]
+   },
+   {
+    "name": "Human factors and governance",
+    "desc": "People must stay mentally well, work together and live under fair rules far from Earth.",
+    "problems": [
+     {
+      "title": "Keep small crews mentally healthy through long isolation and delay",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–150M"
+     },
+     {
+      "title": "Let crews make decisions without real-time help from mission control",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Prevent contaminating Mars with Earth microbes and bringing back harmful ones",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Set legal rules for property, resources and governance on Mars",
+      "state": "open",
+      "meta": "Barely started · next step $1–10M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 5,391 papers · updated 4d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "mars"
+ },
+ {
+  "handle": "@LabGrownOrgans",
+  "name": "Lab-grown organs for transplant",
+  "summary": "Labs can grow tiny vessel networks in thin tissue, but nobody can yet build a full branching blood-vessel tree through an organ-sized piece.",
+  "avatar": "http://localhost:8765/t/lab-grown-organs_pv324008-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n0 of 21\n14 moving · 3 blocked · 4 barely started",
+   "TIME TO GO\n15–35 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Make enough of the right cells",
+    "desc": "An organ needs billions of cells of many types, and they must come from a reliable, safe source.",
+    "problems": [
+     {
+      "title": "Turn stem cells into mature, fully working organ cell types",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–60M"
+     },
+     {
+      "title": "Grow billions of cells per organ at clinical quality",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     },
+     {
+      "title": "Prove grown cells do not form tumors",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–30M"
+     },
+     {
+      "title": "Use the patient's own or matched cells to avoid rejection",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–150M"
+     }
+    ]
+   },
+   {
+    "name": "Build the organ's structure",
+    "desc": "Cells alone do not arrange themselves into a whole organ; they need a scaffold or a precise build method.",
+    "problems": [
+     {
+      "title": "Strip donor or animal organs to a clean scaffold and reseed them with human cells",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–40M"
+     },
+     {
+      "title": "Bioprint tissue at full human organ size",
+      "state": "blocked",
+      "meta": "Blocked · next step $10–30M"
+     },
+     {
+      "title": "Recreate fine internal structures like kidney filters and lung air sacs",
+      "state": "open",
+      "meta": "Barely started · next step $5–20M"
+     },
+     {
+      "title": "Grow organoids that join into larger working tissue",
+      "state": "in_progress",
+      "meta": "In progress · next step $8–25M"
+     }
+    ]
+   },
+   {
+    "name": "Give the organ a blood supply",
+    "desc": "Thick tissue dies within hours without blood vessels bringing oxygen and nutrients.",
+    "problems": [
+     {
+      "title": "Build branching networks of vessels down to capillary size",
+      "state": "in_progress",
+      "meta": "In progress · bottleneck · next step $5–30M"
+     },
+     {
+      "title": "Connect engineered vessels to the patient's circulation by surgery",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     },
+     {
+      "title": "Line vessels with cells that prevent blood clots",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–20M"
+     }
+    ]
+   },
+   {
+    "name": "Grow and keep organs alive outside the body",
+    "desc": "Organs take weeks to mature and must be kept healthy until surgery.",
+    "problems": [
+     {
+      "title": "Design bioreactors that feed and exercise organs as they mature",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–15M"
+     },
+     {
+      "title": "Test whether a grown organ works before transplant",
+      "state": "open",
+      "meta": "Barely started · next step $5–20M"
+     },
+     {
+      "title": "Store or ship grown organs without damage",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     }
+    ]
+   },
+   {
+    "name": "Prove safety and benefit in people",
+    "desc": "Lab-grown organs must work for years in patients and win regulatory approval.",
+    "problems": [
+     {
+      "title": "Show long-term function of grown organs in large animals",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Run first human trials of grown whole organs",
+      "state": "blocked",
+      "meta": "Blocked · next step $50–150M"
+     },
+     {
+      "title": "Create clear regulatory rules for living engineered organs",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     },
+     {
+      "title": "Track patients for years after transplant",
+      "state": "blocked",
+      "meta": "Blocked · next step $1–5M"
+     }
+    ]
+   },
+   {
+    "name": "Make it affordable and available",
+    "desc": "The goal is met only if grown organs reach the many patients waiting, not a few.",
+    "problems": [
+     {
+      "title": "Automate organ manufacturing to cut cost and errors",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–300M"
+     },
+     {
+      "title": "Compare cost with dialysis and donor transplant",
+      "state": "open",
+      "meta": "Barely started · next step $100K–$1M"
+     },
+     {
+      "title": "Train surgical and lab teams in many hospitals",
+      "state": "open",
+      "meta": "Barely started · next step $100K–$2M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 4,966 papers · updated 4d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "lab-grown-organs"
+ },
+ {
+  "handle": "@UsefulQuantum",
+  "name": "Quantum computers that solve useful problems",
+  "summary": "Error correction is starting to work: Google's logical qubits get better as codes grow. But the gains are small, and big gains need many more, cleaner qubits.",
+  "avatar": "https://images.unsplash.com/photo-1681908571122-97f349e1ace0?ixid=M3wxMTEzMTcxfDB8MXxzZWFyY2h8MXx8cXVhbnR1bSUyMGNvbXB1dGVyfGVufDF8MXx8fDE3OTMxODA4MzN8MA&ixlib=rb-4.1.0&w=320&q=70&fm=jpg",
+  "ro": [
+   "PROBLEMS SOLVED\n1 of 23\n22 moving · 0 blocked · 0 barely started",
+   "TIME TO GO\n6–15 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Reliable qubits",
+    "desc": "Today's qubits make errors too often to run long calculations.",
+    "problems": [
+     {
+      "title": "Push two-qubit gate error rates well below 0.1 percent",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Extend qubit coherence times without slowing gates",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–25M"
+     },
+     {
+      "title": "Identify and remove material defects that cause qubit noise",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Make qubits on one chip behave uniformly from run to run",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     }
+    ]
+   },
+   {
+    "name": "Error correction that works",
+    "desc": "Useful algorithms need logical qubits built from many physical ones that correct their own mistakes.",
+    "problems": [
+     {
+      "title": "Show logical qubits whose error rate drops as the code grows",
+      "state": "in_progress",
+      "meta": "In progress · bottleneck · next step $30–150M"
+     },
+     {
+      "title": "Decode errors in real time fast enough to keep up with hardware",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Run fault-tolerant non-Clifford gates efficiently",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–60M"
+     },
+     {
+      "title": "Cut the number of physical qubits needed per logical qubit",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–300M"
+     }
+    ]
+   },
+   {
+    "name": "Scaling the hardware",
+    "desc": "Useful problems are expected to need far more qubits than any machine has today.",
+    "problems": [
+     {
+      "title": "Wire and control thousands of qubits inside a cryostat",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     },
+     {
+      "title": "Link separate quantum processors with high-fidelity connections",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–30M"
+     },
+     {
+      "title": "Trap and move large arrays of atoms or ions with low error",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–250M"
+     },
+     {
+      "title": "Build photonic qubits with low enough loss to compute",
+      "state": "in_progress",
+      "meta": "In progress · next step $100M–$1B"
+     }
+    ]
+   },
+   {
+    "name": "Algorithms with real advantage",
+    "desc": "A big machine is only useful if there are problems where it clearly beats classical computers.",
+    "problems": [
+     {
+      "title": "Find chemistry problems where quantum simulation beats classical methods",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–50M"
+     },
+     {
+      "title": "Prove speedups for optimization that survive realistic noise and overhead",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     },
+     {
+      "title": "Estimate total resources for running Shor's algorithm on real key sizes",
+      "state": "solved",
+      "meta": "Solved · next step $1–5M"
+     },
+     {
+      "title": "Show useful results from noisy machines before full error correction",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–150M"
+     }
+    ]
+   },
+   {
+    "name": "Proof and verification",
+    "desc": "People need to trust that a quantum answer is correct and that classical computers could not do better.",
+    "problems": [
+     {
+      "title": "Verify quantum outputs that classical computers cannot recompute",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–30M"
+     },
+     {
+      "title": "Benchmark quantum machines against best classical algorithms fairly",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Agree on standard measures of whole-system performance",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     }
+    ]
+   },
+   {
+    "name": "Cost, software and people",
+    "desc": "Useful machines must be affordable, programmable and staffed.",
+    "problems": [
+     {
+      "title": "Build compilers that map algorithms onto hardware with minimal overhead",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Reduce the cost and power of cooling and control systems",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     },
+     {
+      "title": "Deploy quantum-safe encryption before large machines arrive",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–500M"
+     },
+     {
+      "title": "Train enough engineers and scientists in quantum technology",
+      "state": "in_progress",
+      "meta": "In progress · next step $100–500M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 5,600 papers · updated 4d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "useful-quantum-computing"
+ },
+ {
+  "handle": "@CarbonRemoval",
+  "name": "Removing billions of tons of CO2 from the air",
+  "summary": "Ways to pull CO2 from the air exist and are improving, but nobody pays enough, for long enough, to remove billions of tons.",
+  "avatar": "http://localhost:8765/t/carbon-removal_pv206689-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n0 of 23\n21 moving · 0 blocked · 2 barely started",
+   "TIME TO GO\n24–45 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Capture chemistry that works in open air",
+    "desc": "CO2 is only about 0.04% of air, so capturing it takes materials that grab it strongly yet release it cheaply.",
+    "problems": [
+     {
+      "title": "Sorbents that capture CO2 from air and release it with low-temperature heat",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–60M"
+     },
+     {
+      "title": "Sorbents that survive thousands of capture cycles without degrading",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     },
+     {
+      "title": "Capture processes that work in humid, hot and cold climates",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–25M"
+     },
+     {
+      "title": "Electrochemical capture and release driven by electricity alone",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     }
+    ]
+   },
+   {
+    "name": "Energy and cost per ton",
+    "desc": "Gigaton removal is only affordable if each ton costs far less and uses far less energy than today's small plants.",
+    "problems": [
+     {
+      "title": "Cut the energy needed per ton of CO2 captured from air",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–50M"
+     },
+     {
+      "title": "Lower the cost per ton of direct air capture",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–10M"
+     },
+     {
+      "title": "Run capture plants on intermittent renewable power",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–30M"
+     },
+     {
+      "title": "Mass-produce standard capture units to drive down cost",
+      "state": "open",
+      "meta": "Barely started · next step $50–300M"
+     }
+    ]
+   },
+   {
+    "name": "Permanent storage",
+    "desc": "Captured CO2 only helps the climate if it stays out of the air for centuries or longer.",
+    "problems": [
+     {
+      "title": "Map underground rock formations with enough room for gigatons of CO2",
+      "state": "in_progress",
+      "meta": "In progress · next step $300M–$1.5B"
+     },
+     {
+      "title": "Turn injected CO2 into stone inside basalt rock",
+      "state": "in_progress",
+      "meta": "In progress · next step $150–600M"
+     },
+     {
+      "title": "Detect and prevent leaks from storage sites over long periods",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–300M"
+     },
+     {
+      "title": "Limit earthquakes triggered by large-scale CO2 injection",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     }
+    ]
+   },
+   {
+    "name": "Nature-based and hybrid removal methods",
+    "desc": "Machines alone may not reach gigaton scale, so other approaches using land, rock and ocean probably need to contribute.",
+    "problems": [
+     {
+      "title": "Measure how much CO2 enhanced rock weathering on farmland removes",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–40M"
+     },
+     {
+      "title": "Capture and store CO2 from bioenergy plants without harming food supply",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Show that ocean alkalinity enhancement removes CO2 safely",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–80M"
+     },
+     {
+      "title": "Keep carbon stored in biochar and forests from returning to the air",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–30M"
+     }
+    ]
+   },
+   {
+    "name": "Verification and accounting",
+    "desc": "People paying for removal need trustworthy proof that a ton was actually removed and stored.",
+    "problems": [
+     {
+      "title": "Standard methods to measure, report and verify removed tons",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–100M"
+     },
+     {
+      "title": "Full life-cycle accounting of emissions from removal projects",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     },
+     {
+      "title": "Prevent double counting of removal credits",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     }
+    ]
+   },
+   {
+    "name": "Scale-up, funding and public acceptance",
+    "desc": "Going from thousands of tons to billions takes huge buildouts, steady funding and local support.",
+    "problems": [
+     {
+      "title": "Long-term demand or policy that pays for removal",
+      "state": "in_progress",
+      "meta": "In progress · bottleneck · next step $1–5B"
+     },
+     {
+      "title": "Build CO2 pipelines and transport networks safely",
+      "state": "in_progress",
+      "meta": "In progress · next step $4–9B"
+     },
+     {
+      "title": "Win local community support for capture and storage sites",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Supply enough land, water and materials for gigaton capacity",
+      "state": "open",
+      "meta": "Barely started · next step $5–30M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 4,477 papers · updated 3h ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "carbon-removal"
+ },
+ {
+  "handle": "@SpinalCordRepair",
+  "name": "Repairing spinal cord injuries",
+  "summary": "Implanted stimulators already help some paralyzed people stand and step. The big obstacle is running large enough trials when patients are few and their injuries differ widely.",
+  "avatar": "http://localhost:8765/t/spinal-cord-repair_pv366796-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n0 of 24\n22 moving · 1 blocked · 1 barely started",
+   "TIME TO GO\n15–40 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Protect the cord right after injury",
+    "desc": "Much of the lasting damage happens in the hours and days after the first blow, so limiting it preserves function to rebuild on.",
+    "problems": [
+     {
+      "title": "Find a drug that reliably limits secondary damage in the first 48 hours",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–120M"
+     },
+     {
+      "title": "Establish the best timing for surgery to relieve pressure on the cord",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–25M"
+     },
+     {
+      "title": "Set proven blood pressure and blood flow targets for the injured cord",
+      "state": "in_progress",
+      "meta": "In progress · next step $8–30M"
+     },
+     {
+      "title": "Control harmful inflammation without blocking helpful immune repair",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     }
+    ]
+   },
+   {
+    "name": "Regrow and reconnect nerve fibers",
+    "desc": "Adult spinal nerve fibers rarely regrow on their own, so restoring lost signals means getting them to grow and connect correctly.",
+    "problems": [
+     {
+      "title": "Switch on the growth programs of adult spinal neurons",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     },
+     {
+      "title": "Break down or bypass the glial scar that blocks regrowth",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     },
+     {
+      "title": "Guide regrowing fibers to form working connections with the right targets",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Show nerve fiber regrowth works in long-standing chronic injuries",
+      "state": "in_progress",
+      "meta": "In progress · next step $4–12M"
+     }
+    ]
+   },
+   {
+    "name": "Fill the gap with cells and materials",
+    "desc": "Many injuries leave a cavity of lost tissue that needs a bridge for nerves to cross.",
+    "problems": [
+     {
+      "title": "Transplant stem-cell-derived neurons that survive and relay signals across the injury",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–50M"
+     },
+     {
+      "title": "Rebuild the insulating myelin around surviving fibers",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     },
+     {
+      "title": "Design implantable scaffolds that bridge the cavity and support growth",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Prove transplanted cells are safe long term, with no tumors or harmful pain",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     }
+    ]
+   },
+   {
+    "name": "Restore function with technology",
+    "desc": "Devices can restore movement and other functions now, even before biology fully repairs the cord.",
+    "problems": [
+     {
+      "title": "Use epidural spinal stimulation to restore standing and walking in paralyzed people",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–80M"
+     },
+     {
+      "title": "Build a brain-spine interface that turns intended movement into stimulation",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–100M"
+     },
+     {
+      "title": "Restore hand and arm function in people with neck injuries",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–30M"
+     },
+     {
+      "title": "Restore bladder, bowel and blood pressure control with neuromodulation",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–25M"
+     }
+    ]
+   },
+   {
+    "name": "Rehabilitation and proving it works",
+    "desc": "Treatments need training to turn into real function, and reliable trials to show they help.",
+    "problems": [
+     {
+      "title": "Determine how intensive rehabilitation best combines with repair therapies",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–40M"
+     },
+     {
+      "title": "Develop outcome measures sensitive enough to detect small but meaningful gains",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–15M"
+     },
+     {
+      "title": "Find imaging or blood biomarkers that predict recovery and track treatment",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–25M"
+     },
+     {
+      "title": "Run adequately sized trials despite small, varied patient groups",
+      "state": "blocked",
+      "meta": "Blocked · bottleneck · next step $15–40M"
+     }
+    ]
+   },
+   {
+    "name": "Access, cost and living well",
+    "desc": "A cure only matters if injured people can get it and it improves the lives they actually lead.",
+    "problems": [
+     {
+      "title": "Bring the cost of implants and cell therapies within reach of health systems",
+      "state": "open",
+      "meta": "Barely started · next step $1–5M"
+     },
+     {
+      "title": "Effectively treat chronic nerve pain after spinal cord injury",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–15M"
+     },
+     {
+      "title": "Make specialized injury care and rehabilitation available in low-income countries",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–10M"
+     },
+     {
+      "title": "Set research priorities based on what injured people say matters most",
+      "state": "in_progress",
+      "meta": "In progress · next step $200K–$1M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 5,054 papers · updated 3d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "spinal-cord-repair"
+ },
+ {
+  "handle": "@RestoreSight",
+  "name": "Restoring sight to the blind",
+  "summary": "Gene therapy for one inherited blindness is already approved. The main hurdle is safely getting large working genes into the eye's light-sensing cells.",
+  "avatar": "http://localhost:8765/t/restore-sight_pv323775-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n0 of 24\n23 moving · 0 blocked · 1 barely started",
+   "TIME TO GO\n15–40 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Fix the genes behind inherited blindness",
+    "desc": "Many forms of childhood and adult blindness come from faulty genes in the retina, the light-sensing layer at the back of the eye.",
+    "problems": [
+     {
+      "title": "Deliver working gene copies to photoreceptors safely",
+      "state": "in_progress",
+      "meta": "In progress · bottleneck · next step $5–20M"
+     },
+     {
+      "title": "Treat the many rare genes, not just one at a time",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–60M"
+     },
+     {
+      "title": "Edit genes directly inside the living eye",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–50M"
+     },
+     {
+      "title": "Make blind cells light-sensitive with optogenetics",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–50M"
+     }
+    ]
+   },
+   {
+    "name": "Replace lost retinal cells",
+    "desc": "In late-stage disease the light-sensing cells are gone and must be rebuilt rather than repaired.",
+    "problems": [
+     {
+      "title": "Grow transplantable photoreceptors from stem cells",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–30M"
+     },
+     {
+      "title": "Get transplanted cells to wire into the existing retina",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Replace the support layer lost in macular degeneration",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–60M"
+     },
+     {
+      "title": "Keep transplants alive without lifelong immune suppression",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–15M"
+     }
+    ]
+   },
+   {
+    "name": "Build electronic and brain-connected vision",
+    "desc": "Devices can bypass damaged eyes or optic nerves when biology cannot be fixed.",
+    "problems": [
+     {
+      "title": "Raise the resolution of retinal implants",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–25M"
+     },
+     {
+      "title": "Stimulate the visual cortex directly",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Make brain and eye implants last for decades",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     },
+     {
+      "title": "Turn camera images into stimulation patterns the brain understands",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–6M"
+     }
+    ]
+   },
+   {
+    "name": "Regrow the optic nerve",
+    "desc": "Glaucoma, injury and other diseases kill the nerve cells that carry signals from eye to brain, and adult nerves do not naturally regrow.",
+    "problems": [
+     {
+      "title": "Keep retinal ganglion cells from dying in glaucoma",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–60M"
+     },
+     {
+      "title": "Make optic nerve fibers regrow over long distances",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Guide regrown fibers to the right brain targets",
+      "state": "in_progress",
+      "meta": "In progress · next step $8–30M"
+     },
+     {
+      "title": "Replace lost retinal ganglion cells",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–60M"
+     }
+    ]
+   },
+   {
+    "name": "Cure blindness from the front of the eye",
+    "desc": "Cataracts, corneal scarring and infections cause a large share of blindness worldwide and are often more treatable.",
+    "problems": [
+     {
+      "title": "Make lab-grown or artificial corneas widely available",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–30M"
+     },
+     {
+      "title": "Restore the cornea's stem cells after burns or disease",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–40M"
+     },
+     {
+      "title": "Treat cataracts without surgery or with simpler surgery",
+      "state": "open",
+      "meta": "Barely started · next step $5–20M"
+     },
+     {
+      "title": "Prevent and treat infectious blindness like trachoma",
+      "state": "in_progress",
+      "meta": "In progress · next step $268–334M"
+     }
+    ]
+   },
+   {
+    "name": "Reach patients and help the brain adapt",
+    "desc": "A treatment only matters if people can get it and learn to use restored vision.",
+    "problems": [
+     {
+      "title": "Cut the cost of gene and cell therapies",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–100M"
+     },
+     {
+      "title": "Diagnose eye disease early in low-resource settings",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     },
+     {
+      "title": "Train the brain to use newly restored vision",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     },
+     {
+      "title": "Measure functional vision gains in everyday tasks",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–8M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 6,088 papers · updated 4d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "restore-sight"
+ },
+ {
+  "handle": "@SlowAging",
+  "name": "Slowing human aging",
+  "summary": "Scientists can measure aging with clocks that predict disease and death. The big obstacle: regulators accept no aging marker as a stand-in for health in trials.",
+  "avatar": "http://localhost:8765/t/slow-aging_pv27019-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n0 of 21\n16 moving · 3 blocked · 2 barely started",
+   "TIME TO GO\n15–40 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Understand why we age",
+    "desc": "Treatments need clear targets, and scientists still debate which biological changes drive aging and which are side effects.",
+    "problems": [
+     {
+      "title": "Show which hallmarks of aging cause decline rather than just accompany it",
+      "state": "in_progress",
+      "meta": "In progress · next step $40–150M"
+     },
+     {
+      "title": "Explain how cells lose epigenetic information with age",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Pin down the role of senescent cells in tissue damage",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–80M"
+     },
+     {
+      "title": "Explain why stem cells lose their repair ability with age",
+      "state": "in_progress",
+      "meta": "In progress · next step $15–60M"
+     }
+    ]
+   },
+   {
+    "name": "Measure aging reliably",
+    "desc": "Without a fast, trusted way to measure biological age, trials would take decades to show whether a drug works.",
+    "problems": [
+     {
+      "title": "Validate an aging clock that predicts health outcomes, not just calendar age",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–30M"
+     },
+     {
+      "title": "Show that a biomarker changes when an intervention truly slows aging",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–20M"
+     },
+     {
+      "title": "Get regulators to accept a surrogate endpoint for aging trials",
+      "state": "blocked",
+      "meta": "Blocked · bottleneck · next step $5–20M"
+     },
+     {
+      "title": "Build simple measures of healthspan and functional decline",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     }
+    ]
+   },
+   {
+    "name": "Develop treatments that slow aging",
+    "desc": "Several candidate drugs and therapies extend life in animals, but none is proven to slow aging in people.",
+    "problems": [
+     {
+      "title": "Test whether rapamycin or similar mTOR inhibitors slow aging in humans",
+      "state": "in_progress",
+      "meta": "In progress · next step $40–100M"
+     },
+     {
+      "title": "Show that clearing senescent cells improves health in people",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–20M"
+     },
+     {
+      "title": "Test whether metformin delays age-related diseases",
+      "state": "in_progress",
+      "meta": "In progress · next step $45–75M"
+     },
+     {
+      "title": "Make partial cellular reprogramming safe in living animals",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–200M"
+     },
+     {
+      "title": "Find drugs that mimic the effects of calorie restriction",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–60M"
+     }
+    ]
+   },
+   {
+    "name": "Prove it works in people",
+    "desc": "Human aging takes decades, so proving a treatment works safely is slow and expensive.",
+    "problems": [
+     {
+      "title": "Run a large trial of an aging drug with multiple age-related diseases as the outcome",
+      "state": "blocked",
+      "meta": "Blocked · next step $50–75M"
+     },
+     {
+      "title": "Confirm animal results replicate across labs and species",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–30M"
+     },
+     {
+      "title": "Establish long-term safety of drugs taken by healthy people for decades",
+      "state": "open",
+      "meta": "Barely started · next step $5–30M"
+     },
+     {
+      "title": "Study why some people age slowly, such as healthy centenarians",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–25M"
+     }
+    ]
+   },
+   {
+    "name": "Make it accessible and accepted",
+    "desc": "A treatment helps few people if it is unaffordable, unapproved, or distrusted.",
+    "problems": [
+     {
+      "title": "Create a regulatory path for drugs that target aging rather than one disease",
+      "state": "blocked",
+      "meta": "Blocked · next step $45–75M"
+     },
+     {
+      "title": "Keep aging therapies affordable for most people",
+      "state": "open",
+      "meta": "Barely started · next step $1–5M"
+     },
+     {
+      "title": "Understand public attitudes toward aging treatments",
+      "state": "in_progress",
+      "meta": "In progress · next step $500K–$3M"
+     },
+     {
+      "title": "Estimate effects of longer healthy lives on pensions and health systems",
+      "state": "in_progress",
+      "meta": "In progress · next step $100K–$3M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 5,470 papers · updated 4d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "slow-aging"
+ },
+ {
+  "handle": "@StopPandemics",
+  "name": "Stopping pandemics before they spread",
+  "summary": "Tools to spot, test and treat new germs exist in pieces. The biggest gap: reading unknown germs straight from patient samples is still too costly and slow for routine use.",
+  "avatar": "https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/stop-pandemics/pv42279-poster.jpg",
+  "ro": [
+   "PROBLEMS SOLVED\n0 of 23\n23 moving · 0 blocked · 0 barely started",
+   "TIME TO GO\n15–40 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Spot outbreaks early",
+    "desc": "You cannot stop what you have not noticed, so new threats must be found while cases are still few.",
+    "problems": [
+     {
+      "title": "Detect new pathogens in city wastewater within days of first spread",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–30M"
+     },
+     {
+      "title": "Sequence unknown pathogens directly from patient samples without knowing what to look for",
+      "state": "in_progress",
+      "meta": "In progress · bottleneck · next step $5–20M"
+     },
+     {
+      "title": "Monitor air travel hubs for incoming pathogens",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     },
+     {
+      "title": "Share outbreak data across countries within hours",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     }
+    ]
+   },
+   {
+    "name": "Prevent spillover from animals",
+    "desc": "Most new human infections come from animals, so cutting those jumps lowers the number of outbreaks to fight.",
+    "problems": [
+     {
+      "title": "Track viruses circulating in bats, birds and other wildlife reservoirs",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–100M"
+     },
+     {
+      "title": "Stop bird flu spreading in poultry and dairy farms",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–100M"
+     },
+     {
+      "title": "Reduce disease risk in live animal markets and wildlife trade",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–50M"
+     },
+     {
+      "title": "Predict which animal viruses can infect human cells",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–15M"
+     }
+    ]
+   },
+   {
+    "name": "Fast tests for everyone",
+    "desc": "Containing spread depends on finding infected people quickly, including those without symptoms.",
+    "problems": [
+     {
+      "title": "Build a cheap home test for a new pathogen within weeks of its discovery",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–80M"
+     },
+     {
+      "title": "Make tests that detect many pathogens at once",
+      "state": "in_progress",
+      "meta": "In progress · next step $30–100M"
+     },
+     {
+      "title": "Scale test manufacturing to billions of units quickly",
+      "state": "in_progress",
+      "meta": "In progress · next step $100–400M"
+     }
+    ]
+   },
+   {
+    "name": "Vaccines and drugs in 100 days",
+    "desc": "Medical countermeasures end pandemics, and the sooner they arrive the fewer people die.",
+    "problems": [
+     {
+      "title": "Prepare prototype vaccines for every major virus family in advance",
+      "state": "in_progress",
+      "meta": "In progress · next step $150–600M"
+     },
+     {
+      "title": "Develop broad vaccines that protect against whole groups of viruses",
+      "state": "in_progress",
+      "meta": "In progress · next step $100–400M"
+     },
+     {
+      "title": "Build broad-spectrum antiviral pills that work against unknown viruses",
+      "state": "in_progress",
+      "meta": "In progress · next step $100–400M"
+     },
+     {
+      "title": "Run trustworthy clinical trials in weeks instead of years",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–200M"
+     },
+     {
+      "title": "Make vaccines on every continent with enough capacity for the world",
+      "state": "in_progress",
+      "meta": "In progress · next step $300M–$1B"
+     }
+    ]
+   },
+   {
+    "name": "Block transmission",
+    "desc": "Cutting how easily a pathogen passes between people buys time before medicines arrive.",
+    "problems": [
+     {
+      "title": "Clean indoor air cheaply using far-UVC light or better ventilation",
+      "state": "in_progress",
+      "meta": "In progress"
+     },
+     {
+      "title": "Make comfortable, reusable respirators that fit most faces",
+      "state": "in_progress",
+      "meta": "In progress"
+     },
+     {
+      "title": "Measure which control measures actually slow spread",
+      "state": "in_progress",
+      "meta": "In progress"
+     }
+    ]
+   },
+   {
+    "name": "Health systems and public trust",
+    "desc": "Tools only work if hospitals can cope, governments act fast and people follow advice.",
+    "problems": [
+     {
+      "title": "Keep hospitals supplied with staff, oxygen and protective gear during surges",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–150M"
+     },
+     {
+      "title": "Fund rapid response so money flows in the first days of an outbreak",
+      "state": "in_progress",
+      "meta": "In progress · next step $50–500M"
+     },
+     {
+      "title": "Build public trust so people accept testing and vaccination",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–60M"
+     },
+     {
+      "title": "Prevent lab accidents and misuse of dangerous pathogen research",
+      "state": "in_progress",
+      "meta": "In progress · next step $5–40M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 5,575 papers · updated 23h ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "stop-pandemics"
+ },
+ {
+  "handle": "@RoomTempSupercon",
+  "name": "Superconductors that work at room temperature",
+  "summary": "Some materials superconduct near room temperature, but only under crushing pressure. Nobody has kept that state alive once the pressure is released.",
+  "avatar": "http://localhost:8765/t/room-temperature-superconductors_pv30158-a.webp",
+  "ro": [
+   "PROBLEMS SOLVED\n0 of 22\n21 moving · 0 blocked · 1 barely started",
+   "TIME TO GO\n15–60 yrs\nat today’s pace"
+  ],
+  "chaps": [
+   {
+    "name": "Understand why superconductivity happens",
+    "desc": "Without a working theory, the search for new materials is mostly trial and error.",
+    "problems": [
+     {
+      "title": "Explain the pairing mechanism in copper-oxide (cuprate) superconductors",
+      "state": "in_progress",
+      "meta": "In progress · next step $12–40M"
+     },
+     {
+      "title": "Predict a material's critical temperature reliably from first principles",
+      "state": "in_progress",
+      "meta": "In progress · next step $12–18M"
+     },
+     {
+      "title": "Find whether any physical limit caps the maximum critical temperature",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     },
+     {
+      "title": "Explain superconductivity in nickel-oxide (nickelate) materials",
+      "state": "in_progress",
+      "meta": "In progress · next step $12–20M"
+     }
+    ]
+   },
+   {
+    "name": "Discover a material that superconducts at room temperature",
+    "desc": "The core of the goal is a real, confirmed material that works near everyday temperatures.",
+    "problems": [
+     {
+      "title": "Use machine learning to screen databases for new superconductor candidates",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     },
+     {
+      "title": "Raise the critical temperature of hydrogen-rich compounds (hydrides)",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     },
+     {
+      "title": "Design ternary hydrides with high critical temperature at lower pressure",
+      "state": "in_progress",
+      "meta": "In progress · next step $3–15M"
+     },
+     {
+      "title": "Engineer interfaces and thin layers that boost critical temperature",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–15M"
+     }
+    ]
+   },
+   {
+    "name": "Remove the need for extreme pressure",
+    "desc": "Materials that only work squeezed in a diamond anvil cannot become wires or devices.",
+    "problems": [
+     {
+      "title": "Keep a high-pressure superconducting phase stable after the pressure is released",
+      "state": "in_progress",
+      "meta": "In progress · bottleneck · next step $1–18M"
+     },
+     {
+      "title": "Use chemical pre-compression to mimic high pressure inside the crystal",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–18M"
+     },
+     {
+      "title": "Use strain in thin films to reproduce pressure effects",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–5M"
+     }
+    ]
+   },
+   {
+    "name": "Verify claims reliably",
+    "desc": "Several high-profile room-temperature claims have been retracted or failed to replicate, so trust depends on solid proof.",
+    "problems": [
+     {
+      "title": "Agree on standard evidence: zero resistance, magnetic field expulsion and heat-capacity signatures",
+      "state": "in_progress",
+      "meta": "In progress · next step $200K–$1M"
+     },
+     {
+      "title": "Measure magnetic signals reliably in tiny samples inside pressure cells",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–6M"
+     },
+     {
+      "title": "Independently reproduce reported high-temperature superconductors",
+      "state": "in_progress",
+      "meta": "In progress · next step $500K–$2M"
+     },
+     {
+      "title": "Share raw data and samples openly for disputed claims",
+      "state": "open",
+      "meta": "Barely started · next step $100–500K"
+     }
+    ]
+   },
+   {
+    "name": "Turn the material into usable products",
+    "desc": "A lab sample has to become wires, tapes and devices that survive real use.",
+    "problems": [
+     {
+      "title": "Carry high current density in strong magnetic fields",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     },
+     {
+      "title": "Make long, flexible wires or tapes from brittle materials",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Keep the material stable in air and moisture over years",
+      "state": "in_progress",
+      "meta": "In progress · next step $1–5M"
+     },
+     {
+      "title": "Pin magnetic vortices to stop energy losses",
+      "state": "in_progress",
+      "meta": "In progress · next step $2–10M"
+     }
+    ]
+   },
+   {
+    "name": "Make it cheap and scalable",
+    "desc": "The payoff only arrives if the material can be produced in bulk at reasonable cost.",
+    "problems": [
+     {
+      "title": "Build superconductors from abundant, low-cost elements",
+      "state": "in_progress",
+      "meta": "In progress · next step $10–50M"
+     },
+     {
+      "title": "Develop high-throughput manufacturing for kilometer-length conductors",
+      "state": "in_progress",
+      "meta": "In progress · next step $20–300M"
+     },
+     {
+      "title": "Show lower lifetime cost than copper in grid cables and motors",
+      "state": "in_progress",
+      "meta": "In progress · next step $60–150M"
+     }
+    ]
+   }
+  ],
+  "built": "Built on 5,021 papers · updated 4d ago · how these numbers work",
+  "why": null,
+  "posts": [],
+  "slug": "room-temperature-superconductors"
+ }
+]

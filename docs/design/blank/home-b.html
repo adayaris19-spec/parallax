@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parallax · Home B (feed)</title>
+<link rel="stylesheet" href="px.css">
+<style>
+.top{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:16px 24px;background:rgba(247,249,252,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.top nav{display:flex;gap:22px;font-size:13.5px;color:var(--ink2)}
+.wrap{max-width:760px;margin:0 auto;padding:0 24px 140px}
+.mast{padding:72px 0 40px;text-align:center}
+.mast .h{font:400 clamp(46px,11vw,92px)/.95 var(--serif);letter-spacing:-.02em;margin:18px 0 22px}
+.mast .h i{font-style:italic;color:var(--blue)}
+.tot{display:flex;justify-content:center;gap:clamp(20px,6vw,56px);margin-top:34px}
+.tot b{display:block;font:200 clamp(34px,8vw,52px)/1 var(--sans);letter-spacing:-.04em;font-feature-settings:"tnum"}
+.tot span{display:block;font-size:12px;color:var(--muted);margin-top:8px}
+.story{display:block;padding:44px 0 40px;border-top:1px solid var(--hair)}
+.story .meta{display:flex;gap:12px;align-items:center}
+.story .meta .dot{width:6px;height:6px;border-radius:50%;background:var(--blue)}
+.story h2{font:400 clamp(30px,6.4vw,44px)/1.06 var(--serif);letter-spacing:-.015em;margin:16px 0 14px;text-wrap:balance}
+.story p{margin:0;color:var(--ink2);font-size:16.5px;line-height:1.6;max-width:60ch}
+.goalline{display:flex;align-items:center;gap:12px;margin-top:22px;font-size:13.5px;color:var(--ink2)}
+.goalline .dial{width:34px;height:34px}
+.goalline b{font-weight:500;color:var(--ink)}
+.src{margin-top:10px;font-size:12.5px;color:var(--muted)}
+.status{margin:8px 0 8px;border-radius:28px;overflow:hidden;display:grid;grid-template-columns:1fr}
+.status .ph{aspect-ratio:16/9;position:relative}
+.status .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.status .ph span{position:absolute;right:14px;bottom:10px;font:500 9px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.45)}
+.status .in{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center;padding:26px 26px 28px}
+.status .in .dial{width:120px;height:120px}
+.status h3{font:400 30px/1.05 var(--serif);margin:8px 0 10px}
+.status .n{display:flex;gap:22px}
+.status .n b{font:200 38px/1 var(--sans);letter-spacing:-.04em;font-feature-settings:"tnum"}
+.status .n span{display:block;font-size:12px;color:var(--muted);margin-top:6px}
+.tabs{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:10;display:flex;gap:2px;padding:5px;border-radius:999px}
+.tabs a{font:500 12.5px var(--sans);padding:9px 14px;border-radius:999px;color:var(--ink2)}
+.tabs a.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(13,21,34,.08)}
+.rise{opacity:0;transform:translateY(22px);transition:opacity 1s var(--ease),transform 1s var(--ease)}
+.rise.in{opacity:1;transform:none}
+@media (max-width:640px){.top nav{display:none}.status .in{grid-template-columns:1fr}.status .in .dial{width:96px;height:96px}}
+@media (min-width:900px){.tabs{display:none}}
+@media (prefers-reduced-motion:reduce){.rise{opacity:1;transform:none;transition:none}}
+</style></head>
+<body>
+<header class="top"><span class="mark" id="mark"></span><nav><a>Goals</a><a style="color:var(--ink)">Feed</a><a>Watch</a><a>Ideas</a><a>Plus</a></nav></header>
+<main class="wrap" id="main"></main>
+<nav class="tabs glass"><a>Goals</a><a class="on">Feed</a><a>Watch</a><a>Ideas</a></nav>
+<script src="px.js"></script>
+<script>
+(async () => {
+  document.getElementById('mark').innerHTML = PX.MARK + 'Parallax';
+  const data = await PX.load(), stories = await (await fetch('stories.json')).json();
+  const G = Object.fromEntries(data.map((g) => [g.slug, g]));
+  const solved = data.reduce((a, g) => a + PX.stats(g).solved, 0), total = data.reduce((a, g) => a + PX.stats(g).total, 0);
+  const day = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' }).format(new Date('2026-12-14T10:00:00Z'));
+  const story = (s) => { const g = G[s.goal]; const src = s.srcs && s.srcs[0];
+    return `<a class="story rise" href="story.html?i=${stories.indexOf(s)}"><div class="meta"><span class="dot"></span><span class="cap">${s.kind} · ${s.when}</span></div>
+      <h2>${s.title}</h2><p>${s.body}</p>
+      <div class="goalline">${PX.dial(g, 34)}<span><b>${g.name}</b> · ${PX.stats(g).solved} of ${PX.stats(g).total} solved</span></div>
+      ${src && src.t ? `<div class="src">Source: ${src.t} ${src.m || ''}</div>` : ''}</a>`; };
+  const status = (slug) => { const g = G[slug], s = PX.stats(g), img = PX.IMG[slug];
+    return `<section class="status glass rise">${img ? `<div class="ph"><img src="${img.src}" alt="" style="object-position:${img.pos}"><span>${img.credit}</span></div>` : ''}
+      <div class="in">${PX.dial(g, 120)}<div><div class="cap">Goal status</div><h3>${g.name}</h3><div class="n"><div><b>${s.solved}/${s.total}</b><span>solved</span></div><div><b>${s.lo}–${s.hi}</b><span>years to go</span></div></div></div></div></section>`; };
+  const order = ['moon-base', 'fusion', 'restore-coral-reefs', 'cancer-blood-test', 'end-malaria', 'grid-storage', 'clean-water', 'mars', 'end-alzheimers', 'stop-pandemics'];
+  const list = order.map((g) => stories.find((s) => s.goal === g)).filter(Boolean);
+  let html = `<section class="mast"><div class="cap">${day}</div><h1 class="h">The feed of <i>human</i> progress</h1>
+    <p style="color:var(--ink2);max-width:46ch;margin:0 auto">What moved this week across humanity’s 26 biggest goals, with every claim linked to its source.</p>
+    <div class="tot"><div><b>26</b><span>goals</span></div><div><b>${total}</b><span>problems mapped</span></div><div><b>${solved}</b><span>solved</span></div></div></section>`;
+  list.forEach((s, i) => { html += story(s); if (i === 1) html += status('moon-base'); if (i === 5) html += status('restore-coral-reefs'); });
+  document.getElementById('main').innerHTML = html;
+  const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add('in')), { threshold: 0.15 });
+  document.querySelectorAll('.rise').forEach((e) => io.observe(e));
+})();
+</script>
+</body></html>

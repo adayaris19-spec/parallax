@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parallax · Goal</title>
+<link rel="stylesheet" href="px.css">
+<style>
+.top{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:16px 24px;background:rgba(247,249,252,.7);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.top nav{display:flex;gap:22px;font-size:13.5px;color:var(--ink2)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.hero{display:grid;grid-template-columns:1fr;gap:12px;padding:40px 0 24px;text-align:center;justify-items:center}
+.hero .dial{width:min(88vw,560px);height:auto}
+.dialbox{position:relative;display:grid;place-items:center}
+.dialbox .center{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.center .num{font-size:clamp(96px,26vw,184px)}
+.center .of{font-size:14px;color:var(--ink2);margin-top:6px}
+.h{font:400 clamp(40px,8vw,76px)/1 var(--serif);letter-spacing:-.02em;margin:18px 0 10px;max-width:16ch;text-wrap:balance}
+.sum{color:var(--ink2);font-size:17px;max-width:52ch;margin:0 auto}
+.acts{display:flex;gap:10px;justify-content:center;margin-top:24px}
+.btn{font:500 14px var(--sans);padding:12px 22px;border-radius:999px;border:1px solid var(--silver);background:rgba(255,255,255,.7)}
+.btn.p{background:var(--ink);color:#fff;border-color:var(--ink)}
+.figs{display:grid;grid-template-columns:repeat(3,1fr);margin:40px 0 0;border-top:1px solid var(--silver);border-bottom:1px solid var(--silver)}
+.figs div{padding:28px 8px 26px;text-align:center}
+.figs div+div{border-left:1px solid var(--silver)}
+.figs .num{font-size:clamp(44px,8vw,88px)}
+.figs .lab{display:block;margin-top:12px;font-size:13px;color:var(--muted)}
+.legend{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:18px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:2px;background:var(--ink);vertical-align:middle;margin-right:6px}
+.legend i.m{background:var(--ink2);height:1px}.legend i.b{background:var(--red)}.legend i.o{background:var(--silver2);height:1px}.legend i.y{background:var(--blue);height:3px;border-radius:2px}
+.photo{position:relative;margin:56px 0 0;border-radius:28px;overflow:hidden;aspect-ratio:21/8}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.photo span{position:absolute;right:16px;bottom:12px;font:500 9.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+.sec{padding:64px 0 24px}
+.sec h2{font:400 clamp(32px,4.4vw,48px)/1.05 var(--serif);margin:10px 0 28px;letter-spacing:-.015em}
+.ch{display:grid;grid-template-columns:56px 1fr auto;gap:18px;align-items:center;padding:22px 0;border-top:1px solid var(--hair)}
+.ch .n{font:300 22px var(--sans);color:var(--steel);font-feature-settings:"tnum"}
+.ch b{font:400 24px/1.15 var(--serif);display:block}
+.ch p{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.ticks{display:flex;gap:6px;align-items:flex-end;height:26px}
+.ticks i{width:2px;background:var(--ink2);height:16px;border-radius:1px}
+.ticks i.s{height:26px;background:var(--ink);width:3px}.ticks i.b{background:var(--red);height:26px}.ticks i.o{background:var(--silver2);height:8px}
+@media (min-width:900px){
+  .hero{grid-template-columns:1fr 1.05fr;text-align:left;justify-items:start;align-items:center;padding:48px 0 16px}
+  .hero .txt{order:-1}
+  .sum{margin:0}.acts{justify-content:flex-start}
+  .legend{justify-content:flex-start}
+}
+@media (max-width:600px){.top nav{display:none}.figs{grid-template-columns:1fr}.figs div+div{border-left:0;border-top:1px solid var(--silver)}.ch{grid-template-columns:40px 1fr}.ch .ticks{grid-column:2}.photo{aspect-ratio:4/3;border-radius:20px}}
+</style></head>
+<body>
+<header class="top"><span class="mark" id="mark"></span><nav><a>Goals</a><a>Feed</a><a>Watch</a><a>Ideas</a><a>Plus</a></nav></header>
+<main class="wrap" id="main"></main>
+<script src="px.js"></script>
+<script>
+(async () => {
+  document.getElementById('mark').innerHTML = PX.MARK + 'Parallax';
+  const slug = new URLSearchParams(location.search).get('g') || 'moon-base';
+  const g = (await PX.load()).find((x) => x.slug === slug), s = PX.stats(g), img = PX.IMG[slug];
+  const k = { solved: 's', in_progress: 'm', blocked: 'b', open: 'o' };
+  document.getElementById('main').innerHTML = `
+  <section class="hero">
+    <div class="dialbox">${PX.dial(g, 560, { anim: true, labels: true })}<div class="center"><span class="num">${s.solved}</span><span class="of">of ${s.total} problems solved</span></div></div>
+    <div class="txt"><div class="cap">@${(g.handle || '').replace('@', '')}</div><h1 class="h">${g.name}</h1><p class="sum">${g.summary || ''}</p>
+      <div class="acts"><a class="btn p">Follow</a><a class="btn">Watch</a><a class="btn">Share</a></div>
+      <div class="legend"><span><i></i>Solved</span><span><i class="m"></i>Moving</span><span><i class="b"></i>Blocked</span><span><i class="o"></i>Not started</span><span><i class="y"></i>${2026 + s.lo}–${2026 + s.hi} at today’s pace</span></div></div>
+  </section>
+  <section class="figs">
+    <div><span class="num">${s.lo}–${s.hi}</span><span class="lab">years to go at today’s pace</span></div>
+    <div><span class="num">${s.moving}</span><span class="lab">problems moving now</span></div>
+    <div><span class="num">${s.blocked}</span><span class="lab">blocked</span></div>
+  </section>
+  ${img ? `<figure class="photo"><img src="${img.src}" alt="" style="object-position:${img.pos}"><span>${img.credit}</span></figure>` : ''}
+  <section class="sec"><div class="cap">What it would take</div><h2>${g.chaps.length} chapters, ${s.total} problems</h2>
+    ${g.chaps.map((c, i) => `<div class="ch"><span class="n">${String(i + 1).padStart(2, '0')}</span><div><b>${c.name}</b><p>${c.desc || ''}</p></div><span class="ticks">${c.problems.map((p) => `<i class="${k[p.state] || 'o'}"></i>`).join('')}</span></div>`).join('')}
+  </section>`;
+})();
+</script>
+</body></html>

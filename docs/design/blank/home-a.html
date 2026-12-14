@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parallax · Home A (swipe)</title>
+<link rel="stylesheet" href="px.css">
+<style>
+html,body{height:100%;overflow:hidden}
+.deck{height:100svh;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}
+.deck::-webkit-scrollbar{display:none}
+.slide{position:relative;height:100svh;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;display:grid;grid-template-rows:50% 1fr}
+.slide.noimg{grid-template-rows:1fr auto}
+.ph{position:relative;overflow:hidden}
+.ph img{position:absolute;inset:0;width:100%;height:112%;object-fit:cover;transform:translateY(var(--py,0))}
+.ph::after{content:"";position:absolute;inset:auto 0 0 0;height:55%;background:linear-gradient(180deg,rgba(238,243,248,0),var(--ice1) 96%)}
+.credit{position:absolute;right:14px;top:62px;z-index:2;font:500 9.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.92);text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.body{position:relative;padding:0 24px 128px;margin-top:-64px;z-index:1;display:flex;flex-direction:column}
+.noimg .body{margin-top:0;justify-content:flex-end}
+.dialwrap{display:grid;place-items:center;padding-top:72px}
+.dialwrap .dial{width:min(64vw,420px)!important}
+.dialwrap .dial{width:min(76vw,420px);height:auto}
+.h{font:400 clamp(40px,11vw,64px)/.98 var(--serif);letter-spacing:-.015em;margin:10px 0 22px;text-wrap:balance}
+.big{display:flex;align-items:baseline;gap:12px}
+.big .num{font-size:clamp(76px,22vw,140px)}
+.big .lab{font-size:15px;color:var(--ink2);line-height:1.3}
+.row{display:flex;gap:28px;margin-top:18px;align-items:baseline}
+.row b{font:300 28px/1 var(--sans);letter-spacing:-.03em;font-feature-settings:"tnum"}
+.row span{display:block;font-size:12.5px;color:var(--muted);margin-top:6px}
+.bn{margin-top:20px;font-size:14.5px;color:var(--ink2);max-width:42ch;line-height:1.5}
+.bn em{font-style:normal;color:var(--red);font-weight:500}
+/* chrome */
+.top{position:fixed;inset:0 0 auto 0;z-index:10;display:flex;justify-content:space-between;align-items:center;padding:18px 22px;pointer-events:none}
+.top .mark{color:var(--ink);pointer-events:auto}
+.slide:not(.noimg) ~ .top .mark{color:#fff}
+.count{font:500 11px var(--sans);letter-spacing:.18em;color:var(--ink2)}
+.rail{position:fixed;right:10px;top:50%;transform:translateY(-50%);z-index:10;display:flex;flex-direction:column;gap:5px}
+.rail i{display:block;width:10px;height:1px;background:var(--silver2);transition:width .4s var(--ease),background .4s}
+.rail i.on{width:22px;background:var(--ink)}
+.hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);font:500 10px var(--sans);letter-spacing:.22em;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:8px}
+.hint::before{content:"";width:1px;height:26px;background:linear-gradient(var(--silver2),transparent)}
+.tabs{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:10;display:flex;gap:2px;padding:5px;border-radius:999px}
+.tabs a{font:500 12.5px var(--sans);padding:9px 14px;border-radius:999px;color:var(--ink2)}
+.tabs a.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(13,21,34,.08)}
+.slide .hint{bottom:76px}
+.slide .hint::before{height:16px}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.slide.in .reveal{opacity:1;transform:none}
+.slide.in .reveal:nth-child(2){transition-delay:.08s}.slide.in .reveal:nth-child(3){transition-delay:.16s}.slide.in .reveal:nth-child(4){transition-delay:.24s}.slide.in .reveal:nth-child(5){transition-delay:.32s}
+@media (min-width:900px){
+  .slide{grid-template-rows:none;grid-template-columns:44% 56%}
+  .slide .ph{order:2;margin:20px 20px 20px 0;border-radius:28px}
+  .ph::after{display:none}
+  .body{margin:0;justify-content:center;padding:0 56px 0 72px}
+  .slide.noimg{grid-template-columns:44% 56%}
+  .slide.noimg .dialwrap{order:2;padding:0}
+  .slide.noimg .body{justify-content:center}
+  .credit{top:auto;bottom:16px;right:18px}
+  .h{font-size:clamp(52px,5.4vw,84px)}
+  .big .num{font-size:clamp(110px,10vw,168px)}
+  .slide:not(.noimg) ~ .top .mark{color:var(--ink)}
+}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+</style></head>
+<body>
+<div class="deck" id="deck"></div>
+<div class="top"><span class="mark" id="mark"></span><span class="count" id="count">01 / 26</span></div>
+<div class="rail" id="rail"></div>
+<nav class="tabs glass"><a class="on">Goals</a><a>Feed</a><a>Watch</a><a>Ideas</a></nav>
+<script src="px.js"></script>
+<script>
+(async () => {
+  document.getElementById('mark').innerHTML = PX.MARK + 'Parallax';
+  const data = await PX.load();
+  const order = ['moon-base', 'restore-coral-reefs', 'fusion', 'mars', 'end-malaria', 'clean-water'];
+  const goals = [...order.map((s) => data.find((g) => g.slug === s)).filter(Boolean), ...data.filter((g) => !order.includes(g.slug))];
+  const deck = document.getElementById('deck'), rail = document.getElementById('rail');
+  deck.innerHTML = goals.map((g, i) => {
+    const s = PX.stats(g), img = PX.IMG[g.slug];
+    const bnP = g.chaps.flatMap((c) => c.problems).find((p) => p.state === 'blocked');
+    const body = `<div class="body">
+        <div class="cap reveal">@${(g.handle || '').replace('@', '')}</div>
+        <h2 class="h reveal">${g.name}</h2>
+        <div class="big reveal"><span class="num">${s.solved}</span><span class="lab">of ${s.total} problems<br>solved</span></div>
+        <div class="row reveal"><div><b>${s.lo}–${s.hi}</b><span>years at today’s pace</span></div><div><b>${s.moving}</b><span>moving now</span></div></div>
+        ${bnP ? `<p class="bn reveal"><em>Blocked</em> · ${bnP.title}</p>` : ''}
+      </div>`;
+    return img
+      ? `<section class="slide" data-i="${i}"><div class="ph"><img src="${img.src}" alt="" style="object-position:${img.pos}"><span class="credit">${img.credit}</span></div>${body}<div class="hint">SWIPE</div></section>`
+      : `<section class="slide noimg" data-i="${i}"><div class="dialwrap">${PX.dial(g, 420, { anim: true })}</div>${body}<div class="hint">SWIPE</div></section>`;
+  }).join('');
+  rail.innerHTML = goals.map(() => '<i></i>').join('');
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) { const i = +e.target.dataset.i; e.target.classList.add('in'); document.getElementById('count').textContent = `${String(i + 1).padStart(2, '0')} / ${goals.length}`;
+      rail.querySelectorAll('i').forEach((x, k) => x.classList.toggle('on', k === i)); }
+  }), { threshold: 0.6 });
+  deck.querySelectorAll('.slide').forEach((s) => io.observe(s));
+  deck.addEventListener('scroll', () => deck.querySelectorAll('.slide:not(.noimg)').forEach((s) => {
+    const r = s.getBoundingClientRect(); s.querySelector('img').style.setProperty('--py', `${(-r.top * 0.18).toFixed(1)}px`);
+  }), { passive: true });
+})();
+</script>
+</body></html>
