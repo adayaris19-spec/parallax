@@ -12,7 +12,7 @@ ref_json() { python3 -c 'import json,sys;u,s=open(sys.argv[1]).read().strip().sp
 case "${1:-}" in
   push)
     body=$(python3 -c 'import json,sys,os
-d={"newTitle":"parallax-ai-video-test","text":open(sys.argv[1]).read(),"language":"python","kernelType":"script",
+d={"newTitle":"parallax-ai-video-moon-test","text":open(sys.argv[1]).read(),"language":"python","kernelType":"script",
  "isPrivate":True,"enableGpu":True,"enableTpu":False,"enableInternet":True,"machineShape":"NvidiaTeslaT4"}
 if os.path.exists(sys.argv[2]): d["slug"]=open(sys.argv[2]).read().strip()
 print(json.dumps(d))' "$DIR/wan_clip.py" "$STATE")
