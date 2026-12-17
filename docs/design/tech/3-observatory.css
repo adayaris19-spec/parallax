@@ -1,0 +1,31 @@
+/* 3 · Observatory. A research instrument: pure white, deep navy ink, measurement rulers on every
+   panel, a thin light-spectrum rule under the header, Space Grotesk and Space Mono. */
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap");
+:root{--bg:#FFFFFF;--surface:#FFFFFF;--ink:#0A1030;--ink2:#2B3358;--muted:#4C5478;--faint:#4C5478;--line:#E1E4EE;--line2:#C3C8DA;--accent:#2B2FD9;
+  --f:"Space Grotesk",system-ui,sans-serif;--m:"Space Mono",ui-monospace,monospace;--numf:"Space Grotesk",system-ui,sans-serif;
+  --ruler:repeating-linear-gradient(90deg,#0A1030 0 1px,transparent 1px 10px) top left/100% 5px no-repeat,repeating-linear-gradient(90deg,#0A1030 0 1px,transparent 1px 50px) top left/100% 10px no-repeat}
+body{font-family:var(--f)!important;background:#FFFFFF!important;background-image:none!important}
+.top{background:#fff!important;border-bottom:0!important;position:sticky}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,#5B2BD9,#2B5BE8,#11A5C9,#2E9E5B,#E0B020,#E06A1C,#C42F3A)}
+h1,h2,h3,.hm-hero h1,.gx h1,.page-h{font-family:var(--f)!important;font-weight:500!important;letter-spacing:-.045em!important}
+.hm-hero h1{font-size:clamp(46px,6.6vw,86px)!important;line-height:.96!important}
+.gx h1{font-size:clamp(34px,4.8vw,62px)!important}
+.hm-k,.kind,.ro-l,.metric .l,.gx-built,.when,.hm-stats span,.hm-gc .m,.prom-h,.kick,.tab{font-family:var(--m)!important;font-size:10.5px!important;letter-spacing:.1em!important;text-transform:uppercase!important;color:var(--muted)!important}
+.hm-k{color:var(--accent)!important}
+.post,.gcard,.hm-gc,.ro-c,.itile,.chal,.hm-f,.metrics{background:var(--ruler),#fff!important;border:1px solid var(--line2)!important;border-radius:0!important;padding-top:22px!important}
+.hm-gc{transform:none!important}
+.gx{background:#fff!important;border:1px solid var(--line2)!important;border-radius:0!important}
+.gx-bg{border-radius:0!important;box-shadow:none!important}
+.ro-c b,.hm-stats b,.metric .v{font-family:var(--f)!important;font-weight:400!important;letter-spacing:-.06em!important;color:var(--ink)!important}
+.hm-stats b{font-size:clamp(40px,5.4vw,68px)!important}
+.hm-stats{border-top:1px solid var(--ink)!important;border-bottom:1px solid var(--ink)!important}
+.btn{border-radius:0!important;border:1px solid var(--ink)!important;background:#fff!important;color:var(--ink)!important;font-family:var(--m)!important;font-size:11.5px!important;text-transform:uppercase;letter-spacing:.08em}
+.btn.primary,.hm-cta .btn.primary,.gx .btn.primary{background:var(--ink)!important;color:#fff!important}
+.stbar,.segbar,.ro-bar{height:6px!important;border-radius:0!important;background:repeating-linear-gradient(90deg,var(--line2) 0 1px,transparent 1px 5px)!important}
+.stbar i,.segbar i,.ro-bar i{border-radius:0!important}
+.stbar i.st-in_progress,.ro-bar i{background:var(--accent)!important}
+.bnav{background:#fff!important;border:0!important;border-top:1px solid var(--ink)!important;left:0!important;right:0!important;bottom:0!important;border-radius:0!important;height:calc(62px + env(safe-area-inset-bottom))!important}
+.bnav a,.bnav button{font-family:var(--m)!important;font-size:9px!important;text-transform:uppercase;letter-spacing:.06em}
+.bnav .on{color:var(--accent)!important}
+.tab[aria-selected=true]{color:var(--ink)!important;border-bottom:2px solid var(--accent)!important;box-shadow:none!important}
+html body .gx .gx-act .btn.primary{background:#0A1030!important;border-color:#0A1030!important;color:#fff!important;box-shadow:none!important}

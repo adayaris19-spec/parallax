@@ -1,0 +1,33 @@
+/* 2 · Spectral Lab. A clean-room instrument panel: cool white over a blueprint grid, frosted panels
+   with a fine blue edge, Geist and Geist Mono, one electric blue and a cyan signal light. */
+:root{--bg:#EEF3F8;--surface:rgba(255,255,255,.8);--ink:#0B1324;--ink2:#2A3550;--muted:#475572;--faint:#475572;--line:rgba(29,78,216,.16);--line2:rgba(29,78,216,.28);--accent:#1D4ED8;
+  --f:"Geist",system-ui,sans-serif;--m:"Geist Mono",ui-monospace,monospace;--numf:"Geist Mono",ui-monospace,monospace}
+body{font-family:var(--f)!important;background-color:#EEF3F8!important;
+  background-image:linear-gradient(rgba(29,78,216,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(29,78,216,.10) 1px,transparent 1px),linear-gradient(rgba(29,78,216,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(29,78,216,.045) 1px,transparent 1px)!important;
+  background-size:120px 120px,120px 120px,24px 24px,24px 24px!important;background-attachment:fixed!important}
+h1,h2,h3,.hm-hero h1,.gx h1,.page-h{font-family:var(--f)!important;font-weight:600!important;letter-spacing:-.05em!important}
+.hm-hero h1{font-size:clamp(44px,6.4vw,82px)!important;line-height:.98!important}
+.gx h1{font-size:clamp(34px,4.8vw,60px)!important;line-height:1!important}
+.hm-k,.kind,.ro-l,.metric .l,.gx-built,.when,.hm-stats span,.hm-gc .m,.prom-h,.kick{font-family:var(--m)!important;font-size:10.5px!important;letter-spacing:.16em!important;text-transform:uppercase!important;color:var(--muted)!important}
+.hm-k{color:var(--accent)!important}
+.hm-k::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#06B6D4;box-shadow:0 0 0 3px rgba(6,182,212,.18),0 0 10px #06B6D4;margin-right:10px;vertical-align:1px}
+.post,.gcard,.hm-gc,.ro-c,.itile,.chal,.hm-f,.metrics,.gx{background:rgba(255,255,255,.8)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important;border:1px solid var(--line)!important;border-radius:10px!important;
+  box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(11,19,36,.04),0 20px 40px -30px rgba(29,78,216,.45)!important}
+.post,.ro-c,.itile{position:relative}
+.hm-gc{transform:none!important}
+.post::before,.ro-c::before,.itile::before{content:"";position:absolute;left:14px;right:14px;top:-1px;height:1px;background:linear-gradient(90deg,transparent,#06B6D4 30%,#1D4ED8 70%,transparent)}
+.gx-in{background:transparent!important;box-shadow:none!important}
+.gx-bg{border-radius:8px!important;box-shadow:0 0 0 1px var(--line2)!important}
+.ro-c b,.hm-stats b,.metric .v{font-family:var(--m)!important;font-weight:500!important;letter-spacing:-.06em!important;color:var(--ink)!important}
+.hm-stats b{font-size:clamp(36px,4.8vw,60px)!important}
+.btn{border-radius:8px!important;border:1px solid var(--line2)!important;background:rgba(255,255,255,.85)!important;font-family:var(--m)!important;font-size:12px!important;letter-spacing:.06em}
+.btn.primary,.hm-cta .btn.primary,.gx .btn.primary{background:#1D4ED8!important;color:#fff!important;border-color:#1D4ED8!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 22px -10px rgba(29,78,216,.8)!important}
+.stbar,.segbar,.ro-bar{height:4px!important;border-radius:0!important;background:rgba(29,78,216,.12)!important;position:relative}
+.stbar i,.segbar i,.ro-bar i{border-radius:0!important}
+.stbar i.st-in_progress,.ro-bar i{background:linear-gradient(90deg,#1D4ED8,#06B6D4)!important;box-shadow:0 0 8px rgba(6,182,212,.6)!important}
+.top{background:rgba(238,243,248,.85)!important;backdrop-filter:blur(14px)!important;border-bottom:1px solid var(--line2)!important}
+.bnav{background:rgba(255,255,255,.9)!important;border:1px solid var(--line2)!important;box-shadow:0 14px 30px -18px rgba(29,78,216,.5)!important;border-radius:14px!important}
+.bnav a,.bnav button{font-family:var(--m)!important;font-size:9.5px!important;letter-spacing:.08em;text-transform:uppercase}
+.bnav .on{color:#1D4ED8!important}.bnav .on svg{background:rgba(29,78,216,.08)!important;filter:none!important}
+.tab[aria-selected=true]{border-bottom:2px solid #1D4ED8!important;box-shadow:0 6px 12px -10px #06B6D4!important}
+html body .gx .gx-act .btn.primary{background:#1D4ED8!important;border-color:#1D4ED8!important;color:#fff!important}

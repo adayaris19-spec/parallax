@@ -1,0 +1,35 @@
+/* 1 · Mission Control. A flight-operations console in daylight: graphite on white, a fine grid,
+   registration marks on every panel, monospace readouts, one signal orange. */
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+:root{--bg:#F4F5F6;--surface:#FFFFFF;--ink:#0F1419;--ink2:#2F3842;--muted:#4D5762;--faint:#4D5762;--line:#D6DADF;--line2:#B9C0C8;--accent:#C2410C;
+  --f:"IBM Plex Sans",system-ui,sans-serif;--m:"IBM Plex Mono",ui-monospace,monospace;--numf:"IBM Plex Mono",ui-monospace,monospace;
+  --reg:linear-gradient(#0F1419,#0F1419) top left/9px 1.5px no-repeat,linear-gradient(#0F1419,#0F1419) top left/1.5px 9px no-repeat,linear-gradient(#0F1419,#0F1419) top right/9px 1.5px no-repeat,linear-gradient(#0F1419,#0F1419) top right/1.5px 9px no-repeat,linear-gradient(#0F1419,#0F1419) bottom left/9px 1.5px no-repeat,linear-gradient(#0F1419,#0F1419) bottom left/1.5px 9px no-repeat,linear-gradient(#0F1419,#0F1419) bottom right/9px 1.5px no-repeat,linear-gradient(#0F1419,#0F1419) bottom right/1.5px 9px no-repeat}
+body{font-family:var(--f)!important;color:var(--ink);background-color:#F4F5F6!important;
+  background-image:linear-gradient(rgba(15,20,25,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(15,20,25,.055) 1px,transparent 1px)!important;background-size:32px 32px!important;background-attachment:fixed!important}
+h1,h2,h3,.hm-hero h1,.gx h1,.page-h{font-family:var(--f)!important;font-weight:600!important;letter-spacing:-.035em!important}
+.hm-hero h1{font-size:clamp(42px,6vw,76px)!important;line-height:1!important}
+.gx h1{font-size:clamp(34px,4.6vw,58px)!important;line-height:1.02!important}
+.hm-k,.kind,.ro-l,.metric .l,.gx-built,.when,.hm-stats span,.hm-gc .m,.tab,.prom-h,.kick{font-family:var(--m)!important;font-size:10.5px!important;letter-spacing:.14em!important;text-transform:uppercase!important;color:var(--muted)!important}
+.hm-k{color:var(--accent)!important}.hm-k::before{content:"■ ";color:var(--accent)}
+.post,.gcard,.hm-gc,.ro-c,.itile,.chal,.hm-f,.metrics{background:var(--reg),#fff!important;border:1px solid var(--line)!important;border-radius:2px!important}
+.hm-gc{transform:none!important}
+.gx{background:var(--reg),#fff!important;border:1px solid var(--line)!important;border-radius:2px!important}
+.gx-bg{border-radius:0!important;box-shadow:none!important;border:1px solid var(--line)!important}
+.gx-bg::before{content:"IMG · REF 01";position:absolute;left:10px;top:10px;z-index:3;font:500 10px var(--m);letter-spacing:.14em;color:#fff;background:rgba(15,20,25,.55);padding:3px 6px}
+.ro-c b,.hm-stats b,.metric .v{font-family:var(--m)!important;font-weight:500!important;letter-spacing:-.05em!important}
+.hm-stats{counter-reset:k}
+.hm-stats div{counter-increment:k;position:relative}
+.hm-stats div::before{content:"K" counter(k,decimal-leading-zero);position:absolute;top:10px;right:10px;font:500 10px var(--m);letter-spacing:.12em;color:var(--line2)}
+.btn{border-radius:2px!important;font-family:var(--m)!important;font-size:12px!important;letter-spacing:.1em;text-transform:uppercase;border:1px solid var(--ink)!important;background:#fff!important;color:var(--ink)!important}
+.btn.primary,.hm-cta .btn.primary,.gx .btn.primary{background:var(--accent)!important;border-color:var(--accent)!important;color:#fff!important}
+.stbar,.segbar,.ro-bar{height:10px!important;border-radius:0!important;background:#E6E9EC!important;-webkit-mask:repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 8px);mask:repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 8px)}
+.stbar i,.segbar i,.ro-bar i{border-radius:0!important}
+.stbar i.st-in_progress,.ro-bar i{background:var(--ink)!important}
+.stbar i.st-blocked{background:#C42F3A!important}
+.top{background:rgba(255,255,255,.96)!important;border-bottom:1px solid var(--ink)!important}
+.bnav{background:#fff!important;border:0!important;border-top:1px solid var(--ink)!important;left:0!important;right:0!important;bottom:0!important;border-radius:0!important;height:calc(62px + env(safe-area-inset-bottom))!important}
+.bnav a,.bnav button{font-family:var(--m)!important;font-size:9.5px!important;letter-spacing:.1em;text-transform:uppercase}
+.bnav .on{color:var(--accent)!important}
+.tab[aria-selected=true]{color:var(--ink)!important;border-bottom:2px solid var(--accent)!important;box-shadow:none!important}
+.itile-cost{background:#F4F5F6!important;border-radius:2px!important}
+html body .gx .gx-act .btn.primary{background:#C2410C!important;border-color:#C2410C!important;color:#fff!important;box-shadow:none!important}
