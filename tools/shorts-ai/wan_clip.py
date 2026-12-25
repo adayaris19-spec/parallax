@@ -15,6 +15,7 @@ for u in ("https://pypi.org/simple/diffusers/", "https://huggingface.co/api/mode
         log("net FAIL", u, repr(e)); raise SystemExit("no internet in this Kaggle session")
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "diffusers>=0.35",
                 "transformers>=4.49", "accelerate", "ftfy", "imageio", "imageio-ffmpeg"], check=True)
+os.environ.setdefault('PYTORCH_CUDA_ALLOC_CONF', 'expandable_segments:True')
 import torch, numpy as np
 from diffusers import WanPipeline, AutoencoderKLWan, WanTransformer3DModel
 from diffusers.utils import export_to_video
@@ -40,7 +41,9 @@ def build(tdtype):
     te = UMT5EncoderModel.from_pretrained(MID, subfolder="text_encoder", torch_dtype=torch.bfloat16)
     tr = WanTransformer3DModel.from_pretrained(MID, subfolder="transformer", torch_dtype=tdtype)
     pipe = WanPipeline.from_pretrained(MID, vae=vae, text_encoder=te, transformer=tr, torch_dtype=tdtype)
-    pipe.enable_model_cpu_offload()
+    # Weights stay in CPU RAM and stream to the GPU layer by layer, so the 720p
+    # activations (~27k tokens) fit in the T4's 15 GB.
+    pipe.enable_sequential_cpu_offload()
     try:
         pipe.vae.enable_tiling()
     except Exception as e:
@@ -67,8 +70,15 @@ if not ok(pre):
 else:
     log("fp16 preflight ok, std", float(np.asarray(pre).std()))
 
-log("main render 704x1280x121, steps", STEPS)
-frames = run(pipe, 1280, 704, 121, STEPS, SEED)
+frames = None
+for (h, w) in ((1280, 704), (832, 480)):
+    log(f"main render {w}x{h}x121, steps", STEPS)
+    try:
+        frames = run(pipe, h, w, 121, STEPS, SEED); break
+    except torch.OutOfMemoryError as e:
+        log("OOM at", w, h, "->", str(e)[:120]); torch.cuda.empty_cache()
+if frames is None:
+    raise SystemExit("out of memory at both sizes")
 log("render done, ok:", ok(frames))
 os.makedirs("/kaggle/working", exist_ok=True)
 export_to_video(frames, "/kaggle/working/clip.mp4", fps=24)
