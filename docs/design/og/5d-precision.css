@@ -1,0 +1,8 @@
+/* 5D · Adaptive precision: option 5 with option 4's technical touches: monospace labels,
+   larger tabular numbers, a faint grid, crisp focus. Follows light and dark mode. */
+@import url("5-adaptive.css");
+body{background-image:linear-gradient(rgba(16,17,40,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(16,17,40,.035) 1px,transparent 1px)!important;background-size:40px 40px!important;background-attachment:fixed!important}
+.kind,.metric .l,.ro-l,.hm-k,.kick,.prom-h,.gx-built,.when,.hm-stats span{font-family:var(--m)!important;font-size:10.5px!important;letter-spacing:.14em!important;text-transform:uppercase!important}
+.hm-stats b,.metric .v,.ro-c b{font-size:clamp(34px,4.6vw,54px)!important;letter-spacing:-.05em!important;font-feature-settings:"tnum"}
+:focus-visible{outline:2px solid #3D4BF2!important;outline-offset:3px}
+@media (prefers-color-scheme: dark){body{background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px)!important}:focus-visible{outline-color:#8B95FF!important}}
