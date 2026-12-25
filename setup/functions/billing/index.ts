@@ -5,7 +5,7 @@
 // details only ever go to Stripe's own pages.
 //
 // Request: POST {"action": "checkout" | "portal" | "status" | "delete_account"} with the person's access token.
-// Answer:  {"url": "..."} for checkout and portal; {"status": "...", "price": "$55/month"} for status.
+// Answer:  {"url": "..."} for checkout and portal; {"status": "...", "price": "$15/month"} for status.
 //
 // The Terminal's product and price are created in Stripe on first use (lookup key
 // `parallax_terminal_monthly`), so there is nothing to set up in Stripe by hand
