@@ -1,0 +1,9 @@
+/* 1 · Glass bars: the original, with Liquid Glass only on the chrome (top bar, search, phone tab bar). */
+.top{background:rgba(255,255,255,.55)!important;backdrop-filter:blur(24px) saturate(1.8)!important;-webkit-backdrop-filter:blur(24px) saturate(1.8)!important;border-bottom:0!important;box-shadow:inset 0 -1px 0 rgba(255,255,255,.8),0 8px 24px -20px rgba(16,17,40,.35)}
+.search input{background:rgba(255,255,255,.65)!important;border:1px solid rgba(16,17,40,.06)!important;border-radius:999px!important;box-shadow:inset 0 1px 0 #fff}
+@media (max-width:760px){
+  .bnav{left:12px!important;right:12px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;height:64px!important;padding-bottom:0!important;border-radius:32px!important;border:1px solid rgba(255,255,255,.85)!important;
+    background:rgba(255,255,255,.55)!important;backdrop-filter:blur(24px) saturate(1.8)!important;-webkit-backdrop-filter:blur(24px) saturate(1.8)!important;box-shadow:inset 0 1px 0 #fff,0 18px 40px -16px rgba(16,17,40,.35)!important}
+  .bnav .on svg{box-sizing:content-box;padding:3px 14px;border-radius:999px;background:rgba(16,17,40,.06)}
+  :root{--navh:calc(84px + env(safe-area-inset-bottom))}
+}

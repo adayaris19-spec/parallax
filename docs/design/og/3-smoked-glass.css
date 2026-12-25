@@ -1,0 +1,12 @@
+/* 3 · Smoked glass: option 2, and the original dark "space" panels become smoked glass:
+   lighter, translucent, with a bright glass edge, so they read as glass rather than black. */
+@import url("2-glass-cards.css");
+.space,.gx,.cover:not(.has-img){background:linear-gradient(160deg,rgba(28,32,62,.86),rgba(14,16,34,.80))!important;backdrop-filter:blur(20px) saturate(1.6)!important;-webkit-backdrop-filter:blur(20px) saturate(1.6)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.10),0 30px 60px -30px rgba(40,45,140,.55)!important}
+.gx-bg img,.gx-bg video{opacity:.72!important}
+.gx-bg::after{background:linear-gradient(90deg,rgba(14,16,34,.86) 0%,rgba(14,16,34,.45) 55%,rgba(14,16,34,.10) 100%),linear-gradient(0deg,rgba(14,16,34,.85) 0%,rgba(14,16,34,0) 50%)!important}
+.ro{background:rgba(255,255,255,.10)!important;border-radius:18px}
+.ro-c{background:rgba(255,255,255,.08)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important}
+.ro-bar i{box-shadow:0 0 10px rgba(255,255,255,.6)}
+.gx .btn{background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.22)!important;color:#fff!important}
+.gx .btn.primary{background:#fff!important;color:#0E1022!important}
