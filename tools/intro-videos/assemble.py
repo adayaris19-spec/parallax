@@ -3,15 +3,20 @@ import json, os, re, subprocess, sys
 import numpy as np, soundfile as sf
 
 S = os.path.dirname(os.path.abspath(__file__))
-VOICE = "/home/user/parallax/review/v2/voice"
+VOICE = os.environ.get("VOICE", "/home/user/parallax/review/v2/voice")
 PLANS = {  # line id -> start time in the video (s)
     "moon":   {"m1": 0.4, "m2": 5.6, "m3": 10.0, "m4": 12.65},
     "coral":  {"c1": 0.4, "c2": 4.4, "c3": 11.0, "c4": 14.3},
-    "fusion": {"f1": 0.4, "f2": 8.6, "f3": 12.6},
+    "fusion": {"f1": 0.4, "f2": 7.4, "f3": 12.7},
+    "mars":    {"ma1": 0.3, "ma2": 3.4, "ma3": 7.0, "ma4": 10.6},
+    "water":   {"w1": 0.3, "w3": 5.6, "w4": 10.5},
+    "malaria": {"ml1": 0.4, "ml2": 4.75, "ml3": 7.6, "ml4": 12.5},
+    "alz":     {"a1": 0.3, "a2": 5.2, "a3": 9.2, "a4": 14.1},
+    "cancer":  {"k1": 0.3, "k2": 3.2, "k3": 7.1, "k4": 11.9},
 }
 RETIME = {"moon": [(0, 10, 1.5), (10, None, 0.75)], "fusion": [(0, 6, 1.5), (6, None, 1.0)]}   # (from, to, speed) on the raw clip
-TAILS = {"moon": 1.7, "coral": 0.8, "fusion": 2.3}
-SHOW = {"twenty twenty-three": "2023", "eighty-four percent": "84%", "fourteen": "14"}
+TAILS = {"moon": 1.7, "coral": 0.8, "fusion": 2.6, "mars": 1.0, "water": 0.9, "malaria": 0.9, "alz": 1.0, "cancer": 1.3}
+SHOW = {"twenty twenty-three": "2023", "eighty-four percent": "84%", "fourteen": "14", "two point two billion": "2.2 billion", "six hundred thousand": "600,000", "fifty-seven million": "57 million", "ten million": "10 million", "twenty tonnes": "20 tonnes"}
 MAXC = 28
 PHR = {"m1": "A base on the Moon | would run on sunlight.",
        "m2": "Then the long night comes, | about fourteen days, | and the panels go dark.",
@@ -22,12 +27,31 @@ PHR = {"m1": "A base on the Moon | would run on sunlight.",
        "c3": "Scientists are breeding corals | that handle heat better.",
        "c4": "Can they keep up?",
        "f1": "Fusion, the power source | of the Sun, can happen | in machines like this.",
-       "f2": "But none has yet made | more fusion energy | than the heat put in.",
-       "f3": "The machines built | to pass that line | are still under construction."}
+       "f2": "No magnetic fusion machine | has yet made more fusion energy | than the heat put in.",
+       "f3": "The machines built | to pass that line | are still under construction.",
+       "ma1": "No human has ever travelled | farther than the Moon.",
+       "ma2": "To live on Mars, we would | have to land heavy cargo there.",
+       "ma3": "The heaviest Mars landings | so far are about one tonne.",
+       "ma4": "A base needs twenty tonnes or more, | and parachutes don't scale up.",
+       "w1": "About two point two billion people | still lack safely managed | drinking water.",
+       "w3": "Cheap clay pot filters | remove most bacteria, | but too few viruses.",
+       "w4": "Better low-cost filters | look promising in labs, | but are unproven in homes.",
+       "ml1": "Malaria killed about | six hundred thousand people | in twenty twenty-three.",
+       "ml2": "Most were children under five.",
+       "ml3": "Bed nets carry insecticide, | but the mosquitoes keep | evolving resistance.",
+       "ml4": "Newer nets work better. | Can they stay ahead?",
+       "a1": "About fifty-seven million people | live with dementia, | mostly from Alzheimer's.",
+       "a2": "In the brain, sticky | amyloid plaques build up | between nerve cells.",
+       "a3": "New drugs clear them, | but slow decline only by about | a quarter to a third.",
+       "a4": "None has stopped it.",
+       "k1": "Cancer kills about | ten million people a year.",
+       "k2": "Most cancers have | no screening test, | so many are found late.",
+       "k3": "An early tumour may leave | only a few pieces of DNA | in a tube of blood.",
+       "k4": "Blood tests that search | for them haven't yet | been shown to save lives."}
 
 goal, video, out = sys.argv[1:4]
-lines = dict(json.load(open(os.path.join(S, "lines.json")))[goal])
-words = json.load(open(os.path.join(S, "words.json"))) if os.path.exists(os.path.join(S, "words.json")) else {}
+lines = dict(json.load(open(os.environ.get("LINES", os.path.join(S, "lines.json"))))[goal])
+words = json.load(open(os.environ.get("WORDS", os.path.join(S, "words.json")))) if os.path.exists(os.environ.get("WORDS", os.path.join(S, "words.json"))) else {}
 rawdur = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", video]))
 segs = [(a, b if b is not None else rawdur, sp) for a, b, sp in RETIME.get(goal, [(0, None, 1.0)])]
 vdur = sum((b - a) / sp for a, b, sp in segs); TAIL = TAILS[goal]; dur = vdur + TAIL
@@ -84,7 +108,7 @@ ass = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 1080", "PlayResY: 1920"
        "[V4+ Styles]",
        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
        "Style: Sub,Inter Display Medium,58,&H00FFFFFF,&H00FFFFFF,&H64000000,&H78000000,0,0,0,0,100,100,0,0,1,3.6,2.4,2,80,170,420,1",
-       "Style: Label,Inter Display Medium,30,&H40FFFFFF,&H40FFFFFF,&H96000000,&H00000000,0,0,0,0,100,100,1,0,1,1.6,0,9,0,48,120,1",
+       "Style: Label,Inter Display Medium,32,&H10FFFFFF,&H10FFFFFF,&H60000000,&H00000000,0,0,0,0,100,100,1,0,1,2.2,0,9,0,48,120,1",
        "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
 for a, b, t in events: ass.append(f"Dialogue: 0,{ts(a)},{ts(b)},Sub,,0,0,0,,{{\\fad(80,80)}}{t}")
 ass.append(f"Dialogue: 0,{ts(0)},{ts(dur)},Label,,0,0,0,,AI-generated")

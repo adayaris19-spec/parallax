@@ -71,3 +71,17 @@ Method: one Kling 4.5 Preview 16 s clip per goal (1080p, 40 credits), with the t
 **Lessons:** write the beats with seconds in the prompt, then retime in assembly rather than regenerate. Kling ignores exact timings but does stage events in order. Asking for "score only, no sound effects" in the prompt gave a usable score for the Moon.
 
 **Reuse:** `tools/intro-videos/` has `tts.py` (Kokoro voice lines from `lines.json`), `assemble.py` (retime, mix, captions, label; per-goal timings in PLANS, RETIME, TAILS and PHR) and `lines.json`. Word timings come from faster-whisper small.en.
+
+## Batch 2: 5 new intros (Dec 26, ~02:45 UTC+1): sent to the Manager
+
+One 15 s Kling 4.5 clip each (1080p, 37.5 credits) from a checked Nano Banana Pro frame (2 credits). Each has its own camera move. Same assembly as v2, plus a stronger "AI-generated" label: the old one vanished on sand. Narration is in `tools/intro-videos/lines-batch2.json`; every line was checked with whisper.
+
+| # | Goal (section) | Camera move | Blocker (nodes) | Event on screen | Narration sources | Known problems |
+|---|---|---|---|---|---|---|
+| 1 | Mars (Space) | First-person fall beside the entry capsule | b1.1 landing 20+ t payloads | Plasma entry, the heat shield drops (~6 s), braking rockets fire and kick up dust (~11 s) | goal-why ("No human has travelled farther than the Moon"); b1.1 (heaviest landings ~1 t; parachutes don't scale) | The lander design is invented; it ends before touchdown |
+| 2 | Clean water (Earth) | Rising crane and pull-back reveal | b2.1 a cheap household filter | One jerrycan by a muddy hole, then a queue of cans and walkers, then a vast dry plain | WHO/UNICEF 2022 (2.2 billion); b2.1 (clay pot filters: most bacteria, too few viruses; better ones unproven in homes) | The cans form a neat spiral that looks staged; the "diarrhoea" line was cut for length |
+| 3 | Malaria (Infections) | Locked off | b3.1 insecticide resistance | A mosquito on a treated net, unharmed; three more land | WHO World Malaria Report 2024 (~600,000 deaths in 2023, most children under five); b3.1 (resistance; newer PBO and chlorfenapyr nets work better) | The mosquitoes read as dark silhouettes; "unharmed" is implied, not shown |
+| 4 | Alzheimer's (Brain) | Orbit around a neuron | b3.1 drugs only slow decline | Plaques grow, the antibody drugs swarm in and break them up, the neuron still dims | WHO 2021 (57 million); b1.1 and b3.1 (lecanemab and donanemab slow early decline by about a quarter to a third; none stops it) | A stylised science visualisation; the orbit is subtle |
+| 5 | Cancer blood test (Medicine) | Tracking alongside the blood flow | b1.1 a faint signal | Passes a tumour on the vessel wall that sheds a few gold DNA pieces, which get lost among the rest | WHO 2020 (10 million a year; most cancers have no screening test); b1.1 (a stage I tumour: a few DNA pieces per tube); b1.2 (no trial has yet shown lives saved) | Gold strands already appear briefly before the tumour |
+
+**Spend for batch 2:** 197.5 credits (5 frames at 10, 5 clips at 187.5) of the 230 cap. Balance 908.5 → 711. All of it is Higgsfield credits; no other cost.

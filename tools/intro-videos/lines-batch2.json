@@ -1,0 +1,92 @@
+{
+ "mars": [
+  [
+   "ma1",
+   "No human has ever travelled farther than the Moon."
+  ],
+  [
+   "ma2",
+   "To live on Mars, we would have to land heavy cargo there."
+  ],
+  [
+   "ma3",
+   "The heaviest Mars landings so far are about one tonne."
+  ],
+  [
+   "ma4",
+   "A base needs twenty tonnes or more, and parachutes don't scale up."
+  ]
+ ],
+ "water": [
+  [
+   "w1",
+   "About two point two billion people still lack safely managed drinking water."
+  ],
+  [
+   "w2",
+   "Dirty water spreads diarrhoea, which hits young children hardest."
+  ],
+  [
+   "w3",
+   "Cheap clay pot filters remove most bacteria, but too few viruses."
+  ],
+  [
+   "w4",
+   "Better low-cost filters look promising in labs, but are unproven in homes."
+  ]
+ ],
+ "malaria": [
+  [
+   "ml1",
+   "Malaria killed about six hundred thousand people in twenty twenty-three."
+  ],
+  [
+   "ml2",
+   "Most were children under five."
+  ],
+  [
+   "ml3",
+   "Bed nets carry insecticide, but the mosquitoes keep evolving resistance."
+  ],
+  [
+   "ml4",
+   "Newer nets work better. Can they stay ahead?"
+  ]
+ ],
+ "alz": [
+  [
+   "a1",
+   "About fifty-seven million people live with dementia, mostly from Alzheimer's."
+  ],
+  [
+   "a2",
+   "In the brain, sticky amyloid plaques build up between nerve cells."
+  ],
+  [
+   "a3",
+   "New drugs clear them, but slow decline only by about a quarter to a third."
+  ],
+  [
+   "a4",
+   "None has stopped it."
+  ]
+ ],
+ "cancer": [
+  [
+   "k1",
+   "Cancer kills about ten million people a year."
+  ],
+  [
+   "k2",
+   "Most cancers have no screening test, so many are found late."
+  ],
+  [
+   "k3",
+   "An early tumour may leave only a few pieces of DNA in a tube of blood."
+  ],
+  [
+   "k4",
+   "Blood tests that search for them haven't yet been shown to save lives."
+  ]
+ ]
+}
