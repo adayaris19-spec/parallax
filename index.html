@@ -2611,6 +2611,61 @@ details.ws-fold[open]>summary{margin-bottom:12px}
 /* Watch is hidden for now: four tabs. */
 .bnav [hidden]{display:none!important}
 @media (max-width:899px){.bnav{grid-template-columns:repeat(4,1fr)}}
+
+/* ---- Goal briefing (docs/briefing/README.md): a calm, structured fact sheet, distinct from stories ---- */
+.bfx-open{gap:8px}
+.bfx-ico{display:inline-flex;gap:2px}.bfx-ico i{width:3px;height:11px;border-radius:1px;background:currentColor;opacity:.85}.bfx-ico i:nth-child(n+3){opacity:.45}
+body.bfx-on{overflow:hidden}
+.bfx{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(26px) saturate(1.5);-webkit-backdrop-filter:blur(26px) saturate(1.5);animation:bfxIn .28s ease-out}
+@keyframes bfxIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.bfx{animation:none}}
+.bfx-top{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px 14px;padding:calc(14px + env(safe-area-inset-top)) 18px 10px;max-width:560px;width:100%;margin:0 auto;box-sizing:border-box}
+.bfx-prog{grid-column:1/-1;display:flex;gap:5px}.bfx-prog i{flex:1;height:3px;border-radius:2px;background:var(--line,rgba(127,127,140,.25));transition:background .25s}.bfx-prog i.on{background:var(--ink)}
+.bfx-t{font:500 11px/1 var(--m);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.bfx-x{width:36px;height:36px;border-radius:50%;border:1px solid var(--glass-edge);background:var(--glass);color:var(--ink);font-size:15px;cursor:pointer}
+.bfx-track{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;outline:none}
+.bfx-track::-webkit-scrollbar{display:none}
+.bfx-slide{flex:0 0 100%;scroll-snap-align:center;display:flex;justify-content:center;padding:6px 16px calc(22px + env(safe-area-inset-bottom));box-sizing:border-box;overflow-y:auto}
+.bfx-card{width:100%;max-width:528px;align-self:flex-start;min-height:min(640px,calc(100dvh - 120px));display:flex;flex-direction:column;border-radius:26px;overflow:hidden;background:var(--glass);border:1px solid var(--glass-edge);box-shadow:0 24px 60px rgba(12,14,40,.14);color:var(--ink)}
+.bfx-ph{position:relative;margin:0;min-height:220px;flex:0 0 38%;background:#0B0C11 center var(--fy,45%)/cover no-repeat}
+.bfx-ph.big{flex-basis:auto;min-height:min(46dvh,400px)}
+.bfx-ph.none{background:radial-gradient(90% 120% at 100% 0%,hsl(var(--h) 80% 58% / .55),transparent 60%),linear-gradient(160deg,#1C2040,#0C0E1E);overflow:hidden}
+.bfx-ph figcaption{position:absolute;left:12px;right:12px;bottom:10px;font:500 10.5px/1.3 var(--f);color:rgba(255,255,255,.86);text-shadow:0 1px 8px rgba(0,0,0,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bfx-ph figcaption a{color:inherit;text-decoration:none}
+.bfx-body{flex:1;display:flex;flex-direction:column;padding:24px 24px 26px}
+.bfx-body.mid{justify-content:center}
+.bfx-k{font:500 11px/1 var(--m);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:14px}.bfx-k.red{color:var(--blocked)}
+.bfx-card h2{font-size:clamp(24px,6.4vw,30px);line-height:1.14;letter-spacing:-.025em;margin:0 0 10px;text-wrap:balance}
+.bfx-lede{font-size:16px;line-height:1.5;color:var(--ink2);margin:0 0 16px}
+.bfx-num{font-size:clamp(72px,24vw,112px);line-height:.92;letter-spacing:-.05em;font-weight:500;margin:6px 0 14px}
+.bfx-lab{font-size:19px;line-height:1.35;color:var(--ink2);margin:0 0 22px;max-width:24ch}
+.bfx-src{margin-top:auto;align-self:flex-start;display:inline-flex;gap:8px;align-items:baseline;max-width:100%;padding:8px 12px;border-radius:12px;background:var(--sunk);border:1px solid var(--glass-edge);color:var(--ink2);font-size:12.5px;line-height:1.35;text-decoration:none}
+.bfx-src span{font:500 10px/1 var(--m);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.bfx-src:hover{border-color:var(--accent)}
+.bfx-stats{display:grid;gap:12px;margin-bottom:20px}
+.bfx-st{padding:16px 16px 14px;border-radius:18px;background:var(--sunk);border:1px solid var(--glass-edge)}
+.bfx-st b{display:block;font-size:44px;line-height:1;letter-spacing:-.04em;font-weight:500}.bfx-st b em{font-style:normal;font-size:20px;color:var(--muted)}
+.bfx-st span{display:block;margin-top:6px;font-size:14px;color:var(--ink2)}
+.bfx-st small{display:block;margin-top:8px;font-size:12px;color:var(--muted)}
+.bfx-bar{margin-top:10px}
+.bfx-chip{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:var(--sunk);font-size:12.5px;color:var(--ink2);margin-bottom:18px}
+.bfx-eff{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.bfx-eff li > a,.bfx-eff li{display:block;color:inherit;text-decoration:none}
+.bfx-eff li{padding:12px 14px;border-radius:14px;background:var(--sunk);border:1px solid var(--glass-edge)}
+.bfx-eff b{display:block;font-size:15px}.bfx-eff span{display:block;font-size:13px;color:var(--ink2);margin-top:3px;line-height:1.4}.bfx-eff em{display:block;font-style:normal;font-size:12px;color:var(--muted);margin-top:6px}
+.bfx-fine{font-size:11.5px;color:var(--muted);margin:10px 0 0}
+.bfx-acts{display:flex;gap:10px;flex-wrap:wrap}
+.bfx-nav{position:fixed;top:50%;width:44px;height:44px;border-radius:50%;border:1px solid var(--glass-edge);background:var(--glass);color:var(--ink);font-size:24px;cursor:pointer;display:none}
+.bfx-nav.prev{left:calc(50% - 340px)}.bfx-nav.next{right:calc(50% - 340px)}
+@media (min-width:760px){.bfx-nav{display:block}}
+.bfx-dia{flex:0 0 auto;padding:26px 24px 22px;background:radial-gradient(80% 120% at 100% 0%,hsl(var(--bh,240) 70% 60% / .16),transparent 60%),var(--sunk);border-bottom:1px solid var(--glass-edge)}
+.bfx-dots{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:14px}.bfx-dots .dot{width:12px;height:12px;border-radius:50%;margin:0}
+.bfx-dots .dot.bn{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--blocked);transform:scale(1.15)}
+.bfx-dia span{font:500 11px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bfx-eff li.none{background:none;border-style:dashed}
+.bfx-recs{margin:12px 0 0;font-size:11.5px;line-height:1.5;color:var(--muted)}.bfx-recs span{font:500 9.5px/1 var(--m);letter-spacing:.14em;text-transform:uppercase;margin-right:8px}.bfx-recs a{color:inherit}
+.bfx-num.l{font-size:clamp(56px,18vw,96px)}.bfx-num.xl{font-size:clamp(44px,13.5vw,80px)}
+.bfx-num,.bfx-st b{max-width:100%;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -3605,6 +3660,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
     opened = O;
     g = O?.goal;
     if (g) { const x = all.find((y) => y.id === g.id); g.pics = x?.pics || []; g.why ||= x?.why; }
+    if (g) g.briefing = (await briefings())[g.slug] || null;
   } catch (e) { view.innerHTML = failNote(e, 'route()'); return; }
   if (!g) { view.innerHTML = note('No goal here', 'This goal does not exist yet. Search for it to map it.'); return; }
 
@@ -3686,13 +3742,16 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
       <div class="gx-who">${avatar(g, true)}<div><div class="handle">@${esc(g.handle)}</div><div class="followers" id="followers" data-goal="${g.id}" data-alt="${esc(g.name)}">${esc(g.name)}</div></div></div>
       <h1>${esc(g.name)}</h1>
       ${g.tagline || g.summary ? `<p class="sum">${esc(g.tagline || firstSentence(g.summary))}</p>` : ''}
-      <div class="gx-act">${followBtn(g.slug)}<button class="btn" data-share="/g/${esc(g.slug)}" data-title="${esc(g.name)} on Parallax">Share</button></div>
+      <div class="gx-act">${g.briefing?.why ? `<button class="btn bfx-open" type="button" data-brief><span class="bfx-ico" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Briefing · 30 s</button>` : ''}${followBtn(g.slug)}<button class="btn" data-share="/g/${esc(g.slug)}" data-title="${esc(g.name)} on Parallax">Share</button></div>
       <div class="ro">
         <div class="ro-c"><span class="ro-l">Problems solved</span><b class="mono"><span data-count="${solved}">${solved}</span><em> of ${leaves.length}</em></b>${statusBar({ solved, moving: going, blocked, open: openN }, 'ro-stbar')}<small>${going} moving · ${blocked} blocked · ${openN} barely started</small></div>
         <div class="ro-c"><span class="ro-l">Time to go</span><b class="mono">${horizon ? esc(horizon) : '—'}<em> yrs</em></b><small>at today’s pace</small></div>
       </div>
       ${g.papers_count ? `<div class="gx-built mono">Built on ${g.papers_count.toLocaleString()} papers · updated ${esc(whenAgo(g.pulsed_at || g.mapped_at))} · <a href="#/how" style="color:inherit">how these numbers work</a></div>` : ''}
     </div></section>`;
+
+  briefState = { g, leaves, solved, going, blocked, openN, horizon, libGrowth, any: Object.keys(yrs).length > 0, bn, evidence, teams, base };
+  if (g.briefing?.why && !g.briefing.photos) briefState.photosP = briefPhotos(g, bn).catch(() => ({})); // ready by the time it's opened
 
   const tabs = `<nav class="tabs gtabs" role="tablist">${[['overview', 'Overview', base], ['posts', `Posts`, `${base}/posts`], ['promises', `Promises${promises.length ? ` · ${promises.length}` : ''}`, `${base}/promises`]]
     .map(([id, label, href]) => `<a class="tab" role="tab" href="${href}" aria-selected="${tab === id}">${label}</a>`).join('')}</nav>`;
@@ -5993,6 +6052,107 @@ function donateUrl(o, g, token) {
   const back = `${location.origin}${location.pathname}#/g/${encodeURIComponent(g.slug)}`;
   return `${o.donate_url}#/donate?partner_donation_id=${id}&partner_metadata=${encodeURIComponent(meta)}${token ? `&webhook_token=${encodeURIComponent(token)}` : ''}&success_url=${encodeURIComponent(back)}`;
 }
+// ------------------------------------------------------------ goal briefing
+// Five cards at the top of a goal page: the dream, why it matters, where we are, what's in the way,
+// what's being done. A calm fact sheet, not a story: every number has its source one tap away.
+// Curated facts: setup/goal-briefing.json. Photos: the goal's checked post photos. The rest is the
+// page's live data. Real photos only; no AI images.
+let briefState = null, briefingsP = null;
+// The curated, sourced facts: one file in the repo, served with the site.
+const briefings = () => (briefingsP ||= fetch('setup/goal-briefing.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
+// Photos come live from the goal's own checked post photos (the media function's gate): a wide shot of
+// the goal for the opening card, and one from a post about the bottleneck itself.
+async function briefPhotos(g, bn) {
+  const rows = await rest(`posts?goal_id=eq.${g.id}&media->>v=eq.2&media->>kind=eq.image&select=node_key,media&order=created_at.desc&limit=60`).catch(() => []);
+  const pics = rows.map((r) => ({ key: r.node_key, m: postPic(r) })).filter((x) => x.m);
+  const wide = (x) => ['place', 'aerial', 'orbit', 'field', 'object'].includes(x.m.shot);
+  const byScore = (a, b) => (+b.m.score || 0) - (+a.m.score || 0) || Number(wide(b)) - Number(wide(a));
+  const dream = [...pics].sort((a, b) => Number(wide(b)) - Number(wide(a)) || byScore(a, b))[0]?.m || null;
+  const blocker = bn ? pics.filter((x) => x.key === bn.key && x.m.url !== dream?.url).sort(byScore)[0]?.m || null : null;
+  return { dream, blocker };
+}
+function briefingHtml(b) {
+  const { g, leaves, solved, going, blocked, openN, horizon, libGrowth, any, bn, evidence, teams, base } = b;
+  const B = g.briefing || {}, ph = B.photos || {};
+  const photo = (m, cls = '') => (m && m.url && !m.none && safeUrl(m.url) ? `<figure class="bfx-ph ${cls}" style="background-image:url('${esc(m.url).replace(/'/g, '%27')}');--fy:${Number.isFinite(+m.focal_y) ? Math.round(+m.focal_y) : 45}%"><figcaption>${picCredit(m)}</figcaption></figure>` : '');
+  const src = (label, url) => `<a class="bfx-src" ${safeUrl(url) ? `href="${esc(url)}" target="_blank" rel="noopener"` : `href="${esc(url || '#/how')}"`}><span>Source</span>${esc(label)}</a>`;
+  const usd = (d) => (d >= 1e9 ? `$${+(d / 1e9).toFixed(1)}B` : d >= 1e6 ? `$${+(d / 1e6).toFixed(1)}M` : d >= 1e3 ? `$${Math.round(d / 1e3)}K` : `$${Math.round(d)}`);
+  const cards = [];
+  // 1. The dream
+  cards.push(`<div class="bfx-card c-dream">${photo(ph.dream, 'big') || `<div class="bfx-ph big none" style="--h:${hue(g.slug)}"><span class="ed-mark"><i></i></span></div>`}
+    <div class="bfx-body"><div class="bfx-k">The goal</div><h2>${esc(g.name)}</h2>${B.dream ? `<p class="bfx-lede">${esc(B.dream)}</p>` : ''}</div></div>`);
+  // 2. Why it matters
+  const w = B.why;
+  if (w) cards.push(`<div class="bfx-card c-why"><div class="bfx-body mid"><div class="bfx-k">Why it matters</div>
+    <div class="bfx-num mono${String(w.value).length > 6 ? ' xl' : String(w.value).length > 4 ? ' l' : ''}">${esc(w.value)}</div><p class="bfx-lab">${esc(w.label)}</p>${src(w.source, w.url)}</div></div>`);
+  // 3. Where we are (live)
+  const total = leaves.length, pct = total ? Math.round((solved / total) * 100) : 0;
+  const mom = !any ? null : libGrowth >= 15 ? ['Heating up', `${libGrowth > 0 ? '+' : ''}${libGrowth}%`] : libGrowth <= -15 ? ['Going quiet', `${libGrowth}%`] : ['Steady', `${libGrowth > 0 ? '+' : ''}${libGrowth}%`];
+  cards.push(`<div class="bfx-card c-now"><div class="bfx-body"><div class="bfx-k">Where we are</div>
+    <div class="bfx-stats">
+      <div class="bfx-st"><b class="mono">${solved}<em>/${total}</em></b><span>problems solved</span>${statusBar({ solved, moving: going, blocked, open: openN }, 'bfx-bar')}<small>${going} moving · ${blocked} blocked · ${openN} barely started</small></div>
+      <div class="bfx-st"><b class="mono">${horizon ? esc(horizon) : '—'}<em> yrs</em></b><span>to go at today’s pace</span></div>
+      ${mom ? `<div class="bfx-st"><b class="mono">${esc(mom[1])}</b><span>research, last 4 years vs the 4 before · ${esc(mom[0].toLowerCase())}</span></div>` : ''}
+    </div>${src(`Parallax’s map of this goal${g.papers_count ? `, built on ${g.papers_count.toLocaleString()} papers` : ''}`, '#/how')}</div></div>`);
+  // 4. What's in the way (live bottleneck)
+  // No photo of the blocker passed the check: a clean diagram instead, every problem of the goal
+  // as a dot in its status colour, this one ringed.
+  const diagram = () => `<div class="bfx-dia" aria-hidden="true"><div class="bfx-dots">${leaves.map((l) => `<i class="dot st-${esc(l.status || 'open')}${l.key === bn.key ? ' bn' : ''}"></i>`).join('')}</div><span>1 of ${leaves.length} problems · the one the rest wait on</span></div>`;
+  if (bn) cards.push(`<div class="bfx-card c-way">${photo(ph.blocker) || diagram()}<div class="bfx-body"><div class="bfx-k red">What’s in the way</div>
+    <h2>${esc((bn.plain_title || bn.title).replace(/\.$/, ''))}</h2><p class="bfx-lede">${esc(bn.plain_blocker || bn.blocker || '')}</p>
+    <span class="bfx-chip"><i class="dot st-${esc(bn.status || 'open')}"></i>${esc(leafStatusLabel(bn.status))}</span>
+    ${src('The research on this problem', `${base}/tree/${encodeURIComponent(bn.key)}`)}</div></div>`);
+  // 5. What's being done about THIS blocker: named efforts (curated, each with its source), checked
+  // for the bottleneck they were researched for; then the public records on that same problem.
+  const E = B.efforts && bn && B.efforts.node_key === bn.key ? (B.efforts.items || []) : null;
+  const ev = bn ? evidence?.[bn.key] : null;
+  // Only where someone checked that the records on this problem really target it (goal-briefing.json "records").
+  const recs = !B.records ? [] : [...(ev?.grants?.top || []).map((x) => ({ ...x, kind: 'grant' })), ...(ev?.trials?.top || []).map((x) => ({ ...x, kind: 'trial' }))].slice(0, 2);
+  const team = (teams || [])[0];
+  const effortsHtml = E === null ? '<li class="none"><span>Parallax is checking who is working on this problem.</span></li>'
+    : E.length ? E.map((x) => `<li><a ${safeUrl(x.url) ? `href="${esc(x.url)}" target="_blank" rel="noopener"` : ''}><b>${esc(x.name)}</b><span>${esc(x.what)}</span>${x.url ? `<em class="mono">${esc(new URL(x.url).hostname.replace(/^www\./, ''))} ↗</em>` : ''}</a></li>`).join('')
+    : '<li class="none"><b>No funded effort targets this yet</b><span>Parallax found no named mission, programme, trial or company working on this exact problem.</span></li>';
+  cards.push(`<div class="bfx-card c-help"><div class="bfx-body"><div class="bfx-k">What’s being done about it</div>
+    <ul class="bfx-eff">${team ? `<li><b>${esc(team.name)}</b><span>A team on Parallax working on this goal</span></li>` : ''}${effortsHtml}</ul>
+    ${recs.length ? `<p class="bfx-recs"><span>Public records</span>${recs.map((x) => `<a ${safeUrl(x.url) ? `href="${esc(x.url)}" target="_blank" rel="noopener"` : ''}>${esc(x.who)}${x.kind === 'trial' ? ' · trial' : x.amount ? ` · ${usd(x.amount)}` : ''}</a>`).join(' · ')}</p>` : ''}
+    <div class="bfx-k" style="margin-top:22px">How you can help</div>
+    <div class="bfx-acts">${followBtn(g.slug)}<a class="btn primary" href="${base}" data-brief-give>Support this goal</a></div></div></div>`);
+  return `<div class="bfx" role="dialog" aria-modal="true" aria-label="${esc(g.name)}: briefing">
+    <div class="bfx-top"><div class="bfx-prog">${cards.map((_c, i) => `<i data-i="${i}"${i ? '' : ' class="on"'}></i>`).join('')}</div><span class="bfx-t">@${esc(g.handle)} · Briefing</span><button class="bfx-x" type="button" data-brief-x aria-label="Close">✕</button></div>
+    <div class="bfx-track" id="bfxTrack">${cards.map((c, i) => `<section class="bfx-slide" data-i="${i}">${c}</section>`).join('')}</div>
+    <button class="bfx-nav prev" type="button" data-brief-go="-1" aria-label="Previous">‹</button><button class="bfx-nav next" type="button" data-brief-go="1" aria-label="Next">›</button>
+  </div>`;
+}
+async function openBriefing() {
+  const st = briefState, hashAt = location.hash;
+  if (!st) return;
+  if (!st.g.briefing.photos) st.g.briefing.photos = await (st.photosP || briefPhotos(st.g, st.bn));
+  if (location.hash !== hashAt || st !== briefState || document.querySelector(".bfx")) return; // left the page meanwhile
+  document.querySelector('.bfx')?.remove();
+  document.body.insertAdjacentHTML('beforeend', briefingHtml(briefState));
+  document.body.classList.add('bfx-on');
+  const track = $('#bfxTrack'), bars = [...document.querySelectorAll('.bfx-prog i')];
+  const at = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+  track.addEventListener('scroll', () => { const k = at(); bars.forEach((b, i) => b.classList.toggle('on', i <= k)); }, { passive: true });
+  track.focus?.();
+}
+function closeBriefing() { document.querySelector('.bfx')?.remove(); document.body.classList.remove('bfx-on'); }
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-brief]')) { e.preventDefault(); openBriefing(); return; }
+  if (e.target.closest('[data-brief-x]') || e.target.classList?.contains('bfx')) { closeBriefing(); return; }
+  const go = e.target.closest('[data-brief-go]');
+  if (go) { const t = $('#bfxTrack'); t?.scrollBy({ left: Number(go.dataset.briefGo) * t.clientWidth, behavior: 'smooth' }); return; }
+  if (e.target.closest('[data-brief-give]')) { e.preventDefault(); closeBriefing(); $('#give')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+});
+document.addEventListener('keydown', (e) => {
+  if (!document.querySelector('.bfx')) return;
+  if (e.key === 'Escape') closeBriefing();
+  const t = $('#bfxTrack');
+  if (e.key === 'ArrowRight') t?.scrollBy({ left: t.clientWidth, behavior: 'smooth' });
+  if (e.key === 'ArrowLeft') t?.scrollBy({ left: -t.clientWidth, behavior: 'smooth' });
+});
+window.addEventListener('hashchange', closeBriefing);
+
 function giveBox(g, gv) {
   if (!gv.orgs.length) return `<section class="gv" id="give">
     <div class="gv-top">

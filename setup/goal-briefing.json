@@ -1,0 +1,638 @@
+{
+  "_note": "The goal briefing (five cards at the top of each goal page, docs/briefing/README.md). The site loads this file directly. Only facts that can't come from Parallax's live data live here, each with its source. efforts.node_key: the bottleneck the efforts were researched for; the site shows them only while that is still the goal's bottleneck. records: true where the public grant and trial records on that bottleneck were checked as on-topic. Photos come live from the goal's checked post photos.",
+  "_checked": "2026-12-26",
+  "brain-computer-interfaces": {
+    "dream": "People with paralysis talk, type and move again with implants that keep working for life.",
+    "why": {
+      "value": "5.4M",
+      "label": "people in the US living with paralysis in 2013",
+      "source": "Armour et al., Prevalence and Causes of Paralysis, United States, 2013, American Journal of Public Health, 2016",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5024361"
+    },
+    "efforts": {
+      "node_key": "b1.1",
+      "items": [
+        {
+          "name": "Axoft Fleuron soft implant",
+          "what": "Ultrasoft brain probe built to cause less tissue damage over time than rigid arrays; first human study done 2025.",
+          "url": "https://news.harvard.edu/gazette/story/2025/08/brain-implants-that-dont-leave-scars"
+        },
+        {
+          "name": "Paradromics Connect-One study",
+          "what": "FDA-approved trial of the Connexus implant, using durable titanium and platinum-iridium, to test long-term use in people.",
+          "url": "https://www.paradromics.com/news/paradromics-receives-fda-approval-for-the-connect-one-clinical-study-with-the-connexus-brain-computer-interface"
+        }
+      ]
+    }
+  },
+  "cancer-blood-test": {
+    "dream": "A routine blood draw catches many cancers early, while treatment still works best.",
+    "why": {
+      "value": "~10M",
+      "label": "cancer deaths worldwide in 2024",
+      "source": "WHO, Cancer fact sheet (2024 data)",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/cancer"
+    },
+    "efforts": {
+      "node_key": "b1.1",
+      "items": [
+        {
+          "name": "Broad Institute and MIT cfDNA priming agents",
+          "what": "Injected agents briefly slow the body's clearance of tumor DNA, raising it before a blood draw.",
+          "url": "https://www.broadinstitute.org/news/injectable-agents-could-improve-liquid-biopsy-cancer-detection-and-monitoring"
+        },
+        {
+          "name": "DELFI cfDNA fragmentomics (Johns Hopkins)",
+          "what": "Reads genome-wide DNA fragment patterns instead of a few mutations, catching cases targeted sequencing missed.",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6774252/"
+        }
+      ]
+    },
+    "records": true
+  },
+  "carbon-removal": {
+    "dream": "Billions of tons of CO2 pulled from the air and stored safely every year.",
+    "why": {
+      "value": "<0.1%",
+      "label": "share of today's CO2 removal that comes from new, early-stage methods",
+      "source": "Carbon Brief, \"Nine key takeaways about the 'state of CO2 removal' in 2024\", 2024 (reporting the State of CDR report)",
+      "url": "https://www.carbonbrief.org/nine-key-takeaways-about-the-state-of-co2-removal-in-2024/"
+    },
+    "efforts": {
+      "node_key": "b6.1",
+      "items": [
+        {
+          "name": "Frontier",
+          "what": "Advance market commitment by corporate buyers to purchase $1.8B of permanent carbon removal by 2040.",
+          "url": "https://frontierclimate.com/"
+        },
+        {
+          "name": "US DOE Carbon Dioxide Removal Purchase Pilot Prize",
+          "what": "The US government buys removal credits directly from suppliers to help build carbon removal markets.",
+          "url": "https://www.energy.gov/fecm/funding-notice-carbon-dioxide-removal-purchase-pilot-prize"
+        }
+      ]
+    }
+  },
+  "cheap-desalination": {
+    "dream": "Coastal towns and islands get cheap, reliable drinking water made from seawater.",
+    "why": {
+      "value": "4.0B",
+      "label": "people living with severe water scarcity at least one month a year",
+      "source": "Mekonnen & Hoekstra, Four billion people facing severe water scarcity, Science Advances, 2016",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4758739/"
+    },
+    "efforts": {
+      "node_key": "b6.3",
+      "items": [
+        {
+          "name": "Osmoflo Pacific desalination training (Marshall Islands)",
+          "what": "Trains Ebeye plant operators and utility technicians in maintenance for small-island desalination, with SPC and New Zealand.",
+          "url": "https://apibc.org.au/?p=2376"
+        },
+        {
+          "name": "Solomon Islands Water Sector Adaptation Project (SIWSAP)",
+          "what": "Trained Tuwo villagers to run and maintain a desalination plant; household fees fund repairs and upkeep.",
+          "url": "https://ap-plat.nies.go.jp/adaptation-database/list/case-study/db1387.html"
+        }
+      ]
+    }
+  },
+  "clean-air": {
+    "dream": "Every city has air that meets WHO health guidelines, all year round.",
+    "why": {
+      "value": "99%",
+      "label": "of people lived where air broke WHO guidelines in 2023",
+      "source": "WHO, Ambient (outdoor) air quality and health fact sheet",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/ambient-(outdoor)-air-quality-and-health"
+    },
+    "efforts": {
+      "node_key": "b6.1",
+      "items": [
+        {
+          "name": "Breathe Cities (Bloomberg Philanthropies, Clean Air Fund, C40)",
+          "what": "Funds city monitoring and cleanup; in Accra it set up 60 low-cost sensors and district action plans.",
+          "url": "https://www.cleanairfund.org/news-item/accra-breathe-cities/"
+        },
+        {
+          "name": "EPIC Air Quality Fund (University of Chicago)",
+          "what": "Grants to local groups to run open PM2.5 monitoring in 46 data-poor, high-pollution countries.",
+          "url": "https://aqfund.epic.uchicago.edu/about/the-case-for-the-fund/"
+        }
+      ]
+    }
+  },
+  "clean-water": {
+    "dream": "Every person drinks safe water from a working tap or well near home.",
+    "why": {
+      "value": "2.1B",
+      "label": "people, one in four worldwide, who still lack safely managed drinking water",
+      "source": "WHO/UNICEF, \"1 in 4 people globally still lack access to safe drinking water\" (JMP 2025 report), 2025",
+      "url": "https://www.who.int/news/item/26-08-2025-1-in-4-people-globally-still-lack-access-to-safe-drinking-water---who--unicef"
+    },
+    "efforts": {
+      "node_key": "b6.1",
+      "items": [
+        {
+          "name": "Uptime Catalyst Facility",
+          "what": "Pays rural water maintenance providers grants once reliable service is verified, funding upkeep beyond construction.",
+          "url": "https://100m.ox.ac.uk/article/delivering-global-rural-water-services-through-results-based-contracts"
+        },
+        {
+          "name": "FundiFix (Kenya)",
+          "what": "Performance-based maintenance service that only keeps existing rural water points, schools and clinics working.",
+          "url": "https://www.gov.uk/dfid-research-outputs/the-fundifix-model-maintaining-rural-water-services"
+        }
+      ]
+    }
+  },
+  "cure-hiv": {
+    "dream": "People with HIV stop daily pills, and the virus never comes back.",
+    "why": {
+      "value": "41.0M",
+      "label": "people living with HIV at the end of 2025",
+      "source": "WHO, HIV and AIDS fact sheet",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/hiv-aids"
+    },
+    "efforts": {
+      "node_key": "b1.1",
+      "items": [
+        {
+          "name": "UMC Utrecht subtype B and C intact proviral DNA assay",
+          "what": "Redesigned reservoir test with primers for conserved regions so it stops missing intact virus in subtype C.",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10832250/"
+        },
+        {
+          "name": "Fred Hutch / UW five-target IPDA",
+          "what": "Checks five regions of each viral copy, cutting false 'intact' counts; results closer to viral outgrowth than two-target IPDA.",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8080125/"
+        }
+      ]
+    }
+  },
+  "cure-type-1-diabetes": {
+    "dream": "People with type 1 diabetes make their own insulin again, without daily injections.",
+    "why": {
+      "value": "8.4M",
+      "label": "people living with type 1 diabetes worldwide in 2021",
+      "source": "Current Diabetes Reports, The T1D Index: Implications of Initial Results, 2023",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10520097/"
+    },
+    "efforts": {
+      "node_key": "b3.2",
+      "items": [
+        {
+          "name": "Encellin ENCRT encapsulation device",
+          "what": "Phase 1 implant encapsulating donor islets; early data show no scarring and islets surviving in participants.",
+          "url": "https://www.eurekalert.org/news-releases/1135223"
+        },
+        {
+          "name": "MIT oxygen-generating islet implant",
+          "what": "Encapsulated islets with an on-board oxygen generator, aimed at skipping immune drugs; worked 90+ days in mice.",
+          "url": "https://imes.mit.edu/node/1822"
+        }
+      ]
+    }
+  },
+  "end-alzheimers": {
+    "dream": "A treatment that stops Alzheimer's, so memory and independence last into old age.",
+    "why": {
+      "value": "57M",
+      "label": "people living with dementia worldwide in 2021",
+      "source": "WHO, Dementia fact sheet",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/dementia"
+    },
+    "efforts": {
+      "node_key": "b3.1",
+      "items": [
+        {
+          "name": "Alzheimer's Tau Platform (ATP)",
+          "what": "Phase 2 platform trial testing tau drugs alone and combined with an anti-amyloid drug in early Alzheimer's.",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11712541"
+        },
+        {
+          "name": "DIAN-TU Tau NexGen",
+          "what": "Prevention trial pairing anti-tau E2814 with anti-amyloid lecanemab in people with inherited Alzheimer's mutations.",
+          "url": "https://medicine.washu.edu/news/international-alzheimers-clinical-trial-to-test-two-drugs-in-combination/"
+        }
+      ]
+    },
+    "records": true
+  },
+  "end-depression": {
+    "dream": "Everyone with depression gets a treatment that works for them on the first try.",
+    "why": {
+      "value": "322M",
+      "label": "people in the world living with depression",
+      "source": "WHO, Depression fact sheet",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/depression"
+    },
+    "efforts": {
+      "node_key": "b1.1",
+      "items": [
+        {
+          "name": "Stanford depression biotypes study (Williams lab)",
+          "what": "Brain scans of 801 people sorted depression into six circuit biotypes, some linked to different treatment responses.",
+          "url": "https://med.stanford.edu/news/all-news/2024/06/depression-biotypes.html"
+        },
+        {
+          "name": "BIomarker Guided (BIG) Study for Depression",
+          "what": "Treated only the scan-defined cognitive biotype with guanfacine, testing whether a subtype can steer drug choice.",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11888545"
+        }
+      ]
+    }
+  },
+  "end-malaria": {
+    "dream": "No one anywhere catches or dies of malaria.",
+    "why": {
+      "value": "634,000",
+      "label": "people killed by malaria in 2025, WHO estimate",
+      "source": "WHO, Malaria fact sheet",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/malaria"
+    },
+    "efforts": {
+      "node_key": "b5.1",
+      "items": [
+        {
+          "name": "Global Fund Eighth Replenishment",
+          "what": "Raised US$12.64 billion in pledges for HIV, TB and malaria programmes over 2026-2028.",
+          "url": "https://www.theglobalfund.org/en/news/2026/2026-02-18-global-fund-board-welcomes-final-eighth-replenishment-outcome/"
+        },
+        {
+          "name": "End Malaria Councils and Funds",
+          "what": "Country-led councils raising domestic money for malaria; eight African states raised about US$125M since 2018.",
+          "url": "https://www.afro.who.int/sites/default/files/2025-07/AFR-RC75-8%20%20Addressing%20threats%20and%20galvanizing%20action%20against%20malaria.pdf"
+        }
+      ]
+    }
+  },
+  "end-tuberculosis": {
+    "dream": "A vaccine that keeps teens and adults from getting TB, so nobody dies of it.",
+    "why": {
+      "value": "1.13M",
+      "label": "TB deaths in 2025; still the deadliest single infectious agent worldwide",
+      "source": "WHO, Global tuberculosis report 2026: fact sheet, 2026",
+      "url": "https://cdn.who.int/media/docs/default-source/hq-tuberculosis/global-tb-report-2026_information-sheet.pdf"
+    },
+    "efforts": {
+      "node_key": "b1.1",
+      "items": [
+        {
+          "name": "M72/AS01E Phase 3 trial (Gates MRI)",
+          "what": "About 20,000 adolescents and adults enrolled at 54 sites in five countries to confirm the vaccine prevents TB.",
+          "url": "https://www.gatesmri.org/the-phase-3-clinical-trial-of-the-m72-aso1e-tuberculosis-tb-vaccine-candidate-has-reached-full-enrollment/"
+        },
+        {
+          "name": "MTBVAC IMAGINE Phase 2b trial (IAVI)",
+          "what": "5,500 adolescents and adults in South Africa, Kenya and Tanzania; tests prevention of TB lung disease.",
+          "url": "https://www.iavi.org/features/phase-2b-clinical-trial-of-promising-tb-vaccine-candidate-mtbvac-has-reached-full-enrollment/"
+        }
+      ]
+    },
+    "records": true
+  },
+  "feed-ten-billion": {
+    "dream": "Everyone eats well, and farms stop draining rivers, aquifers and forests.",
+    "why": {
+      "value": "645M",
+      "label": "people who faced hunger in 2025",
+      "source": "FAO et al., The State of Food Security and Nutrition in the World 2026 (press release, 21 July 2026)",
+      "url": "https://www.fao.org/newsroom/detail/un-report--global-hunger-levels-ease-for-third-consecutive-year-as-regional-disparities-persist/en"
+    },
+    "efforts": {
+      "node_key": "b2.5",
+      "items": [
+        {
+          "name": "Atal Bhujal Yojana (India)",
+          "what": "World Bank-backed, community-led groundwater management in seven Indian states with the fastest aquifer depletion.",
+          "url": "https://www.worldbank.org/en/news/video/2022/03/18/communities-lead-india-s-groundwater-conservation-efforts"
+        },
+        {
+          "name": "Sheridan 6 LEMA (Kansas)",
+          "what": "Farmer-led pumping limit on the High Plains Aquifer; cut pumping 35% in four years and slowed water-level decline.",
+          "url": "https://www.kgs.ku.edu/General/News/2017/stabilize.html"
+        }
+      ]
+    }
+  },
+  "fusion": {
+    "dream": "Steady, low-carbon power from the reaction that lights the Sun.",
+    "why": {
+      "value": "81.5%",
+      "label": "of the world's primary energy came from fossil fuels in 2023",
+      "source": "Energy Institute, Statistical Review of World Energy 2024 (reported by DieselNet)",
+      "url": "https://dieselnet.com/news/2024/06energyreview.php"
+    },
+    "efforts": {
+      "node_key": "b3.4",
+      "items": [
+        {
+          "name": "Hexium and Lawrence Livermore laser lithium enrichment",
+          "what": "DOE-funded partnership adapting LLNL's AVLIS laser isotope separation to make enriched lithium for fusion fuel.",
+          "url": "https://www.llnl.gov/article/54321/revitalized-laser-technology-captures-commercialization-grant"
+        },
+        {
+          "name": "ETH Zurich and Texas A&M mercury-free Li-6 method",
+          "what": "Electrochemical lithium-6 enrichment using vanadium oxide tunnels, a lab-scale alternative to mercury-based COLEX.",
+          "url": "https://www.eurekalert.org/news-releases/1076870"
+        }
+      ]
+    }
+  },
+  "grid-storage": {
+    "dream": "Wind and solar power stored cheaply for days, keeping grids running without gas.",
+    "why": {
+      "value": "6x",
+      "label": "more energy storage by 2030 under a global pledge (1,500 GW)",
+      "source": "Ember, \"Storage target ambition is rising, but not fast enough to reach the goal\"",
+      "url": "https://ember-energy.org/latest-insights/storage-target-ambition-is-rising-but-not-fast-enough-to-reach-the-goal/"
+    },
+    "efforts": {
+      "node_key": "b6.1",
+      "items": [
+        {
+          "name": "US DOE Long Duration Storage Shot",
+          "what": "Federal target to cut the cost of grid storage lasting 10+ hours by 90% within a decade.",
+          "url": "https://www.energy.gov/articles/secretary-granholm-announces-new-goal-cut-costs-long-duration-energy-storage-90-percent"
+        },
+        {
+          "name": "Form Energy iron-air battery",
+          "what": "Iron-air battery built to store energy cost-effectively for 100 hours; first utility unit sits at a peaker plant.",
+          "url": "https://formenergy.com/"
+        }
+      ]
+    }
+  },
+  "lab-grown-organs": {
+    "dream": "Patients get new organs grown from their own cells, with no waiting list.",
+    "why": {
+      "value": "13",
+      "label": "people died each day waiting for a US organ transplant in 2023",
+      "source": "UNOS, Waitlist deaths decrease, 2025",
+      "url": "https://unos.org/?p=316889"
+    },
+    "efforts": {
+      "node_key": "b3.1",
+      "items": [
+        {
+          "name": "Stanford organ-scale vascular tree design (Skylar-Scott and Marsden labs)",
+          "what": "Software designs organ-scale branching vessel networks 200 times faster; a printed 25-vessel test kept cells alive.",
+          "url": "https://www.eurekalert.org/news-releases/1087360"
+        },
+        {
+          "name": "Harvard Wyss co-SWIFT bioprinting",
+          "what": "Prints branching, two-layer blood vessels into living heart tissue; team plans to join them to capillary networks.",
+          "url": "https://seas.harvard.edu/news/2024/08/3d-printed-blood-vessels-bring-artificial-organs-closer-reality"
+        }
+      ]
+    }
+  },
+  "mars": {
+    "dream": "People live and work on Mars in a base that keeps itself running.",
+    "why": {
+      "value": "~1 Sv",
+      "label": "radiation dose NASA estimates for a Mars round trip with a 500-day stay",
+      "source": "NASA/JPL, Radiation Exposure Comparisons with Mars Trip Calculation (PIA17601), 2013",
+      "url": "https://www.jpl.nasa.gov/images/pia17601-radiation-exposure-comparisons-with-mars-trip-calculation/"
+    },
+    "efforts": {
+      "node_key": "b2.1",
+      "items": [
+        {
+          "name": "NASA NIAC CREW HaT magnetic shield",
+          "what": "Deployable superconducting magnetic shield concept to deflect cosmic rays away from crew habitats.",
+          "url": "https://www.nasa.gov/general/crew-hat-cosmic-radiation-extended-warding-using-the-halbach-torus"
+        }
+      ]
+    }
+  },
+  "moon-base": {
+    "dream": "People living and working on the Moon all year round.",
+    "why": {
+      "value": "1972",
+      "label": "the last time anyone walked on the Moon",
+      "source": "NASA, Apollo 17 mission (December 1972)",
+      "url": "https://www.nasa.gov/mission/apollo-17/"
+    },
+    "efforts": {
+      "node_key": "b3.1",
+      "items": [
+        {
+          "name": "NASA Lunar Reactor-1 (Fission Surface Power)",
+          "what": "20-kilowatt fission reactor meant to make power continuously through the two-week lunar night; launch-ready by 2030.",
+          "url": "https://www.nasa.gov/directorates/rtmd/nasa-seeks-partners-to-design-first-nuclear-reactor-for-the-moon/"
+        },
+        {
+          "name": "NASA Glenn regenerative fuel cell",
+          "what": "Rechargeable hydrogen-oxygen fuel cell system designed to keep power on through the cold, dark lunar nights.",
+          "url": "https://www.nasa.gov/general/nasa-regenerative-fuel-cell-testing/"
+        }
+      ]
+    }
+  },
+  "restore-coral-reefs": {
+    "dream": "Reefs that grow back faster than heat and storms can kill them.",
+    "why": {
+      "value": "84%",
+      "label": "of the world's reef area hit by bleaching-level heat since 2023",
+      "source": "NOAA Coral Reef Watch, Current Global Bleaching status update, 2025",
+      "url": "https://coralreefwatch.noaa.gov/satellite/research/coral_bleaching_report.php"
+    },
+    "efforts": {
+      "node_key": "b2.2",
+      "items": [
+        {
+          "name": "AIMS / RRAP coral seeding devices with fish exclusion",
+          "what": "Ceramic devices shield seeded baby corals from grazing fish, doubling their survival on the Great Barrier Reef.",
+          "url": "https://researchonline.jcu.edu.au/83563/1/83563.pdf"
+        },
+        {
+          "name": "SECORE International Seeding Units",
+          "what": "Tetrapod substrates with protective grooves carry newly settled corals onto reefs, targeting early post-settlement deaths.",
+          "url": "https://www.eurekalert.org/news-releases/642474"
+        }
+      ]
+    },
+    "records": true
+  },
+  "restore-sight": {
+    "dream": "People blinded by retinal disease can read, recognise faces and get around alone.",
+    "why": {
+      "value": "43M",
+      "label": "people were blind worldwide in 2020",
+      "source": "Lancet Global Health, Trends in prevalence of blindness (GBD Vision Loss Expert Group), 2021",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7820390"
+    },
+    "efforts": {
+      "node_key": "b1.1",
+      "items": [
+        {
+          "name": "AAVantgarde LUCE-1 trial (AAVB-081)",
+          "what": "Splits the oversized MYO7A gene across two AAV vectors to treat Usher 1B retinal disease.",
+          "url": "https://www.fightingblindness.org/news/aavantgarde-completes-enrollment-in-retinal-gene-therapy-trial-for-usher-syndrome-type-1b-3346"
+        },
+        {
+          "name": "Atsena LIGHTHOUSE trial (ATSN-201)",
+          "what": "Uses a spreading capsid that reaches central photoreceptors beyond the injection site, avoiding foveal detachment.",
+          "url": "https://glance.eyesoneyecare.com/stories/2025-05-20/atsena-releases-favorable-lighthouse-trial-data-on-xlrs-gene-therapy/"
+        }
+      ]
+    }
+  },
+  "room-temperature-superconductors": {
+    "dream": "Wires that carry electricity with no loss, without deep cooling.",
+    "why": {
+      "value": "5%",
+      "label": "of US electricity lost on the way through power lines, 2018-2022 average",
+      "source": "US Energy Information Administration, FAQ: How much electricity is lost in transmission and distribution?",
+      "url": "https://www.eia.gov/tools/faqs/faq.php?id=105&t=3"
+    },
+    "efforts": {
+      "node_key": "b3.1",
+      "items": [
+        {
+          "name": "University of Houston pressure-quench protocol (Chu and Deng lab)",
+          "what": "Releases pressure rapidly at low temperature to keep high-pressure superconducting phases at normal pressure.",
+          "url": "https://www.uh.edu/nsm/physics/news-events/stories/2025/0210-superconductor-applications.php"
+        }
+      ]
+    }
+  },
+  "slow-aging": {
+    "dream": "People stay healthy and independent well into their eighties and nineties.",
+    "why": {
+      "value": "1 in 6",
+      "label": "people worldwide will be aged 60 or over by 2030",
+      "source": "WHO, Ageing and health fact sheet",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/ageing-and-health"
+    },
+    "efforts": {
+      "node_key": "b2.3",
+      "items": [
+        {
+          "name": "TAME trial (Targeting Aging with Metformin)",
+          "what": "Planned six-year metformin trial whose disease-based endpoint was shaped with FDA input toward aging indications.",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6230116"
+        },
+        {
+          "name": "Biomarkers of Aging Consortium",
+          "what": "Researchers setting shared standards for validating aging biomarkers, a step toward regulators accepting them.",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11090477"
+        }
+      ]
+    }
+  },
+  "solid-state-batteries": {
+    "dream": "Affordable batteries with no flammable liquid power cars, homes and devices safely.",
+    "why": {
+      "value": "17M",
+      "label": "electric cars sold worldwide in 2024, each needing a large battery",
+      "source": "IEA, Global EV Outlook 2025 (reported by Down To Earth)",
+      "url": "https://www.downtoearth.org.in/energy/over-1-in-4-cars-sold-this-year-to-be-electric-iea-report"
+    },
+    "efforts": {
+      "node_key": "b2.5",
+      "items": [
+        {
+          "name": "Adden Energy clamp-free sulfide cells",
+          "what": "Lithium-metal solid-state cells that run without external clamps; 93% capacity after 250 cycles.",
+          "url": "https://theevreport.com/adden-energy-zero-pressure-solid-state-battery-cells"
+        },
+        {
+          "name": "ION Storage Systems compressionless cells",
+          "what": "Anodeless ceramic solid-state cells that reached 800 cycles without compression, per the company.",
+          "url": "https://electrek.co/2025/03/27/anodeless-compressionless-solid-state-battery-ion/"
+        },
+        {
+          "name": "Chinese Academy of Sciences adaptive interphase",
+          "what": "Interphase layer lets lithium-metal solid cells cycle at near-zero pressure; pouch cells held 74% over 300 cycles.",
+          "url": "https://english.cas.cn/newsroom/research_news/phys/202510/t20251015_1089472.shtml"
+        }
+      ]
+    }
+  },
+  "spinal-cord-repair": {
+    "dream": "People with spinal cord injuries regain movement and feeling through treatments that repair the cord.",
+    "why": {
+      "value": "15M",
+      "label": "people living with a spinal cord injury worldwide (2021 estimate: 15.4 million)",
+      "source": "WHO, Spinal cord injury fact sheet",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/spinal-cord-injury"
+    },
+    "efforts": {
+      "node_key": "b5.4",
+      "items": [
+        {
+          "name": "EMSCI (European Multicenter Study about Spinal Cord Injury)",
+          "what": "European centres use standardised assessments to map natural recovery as a historical control for trials.",
+          "url": "https://clinicaltrials.gov/study/NCT01571531"
+        },
+        {
+          "name": "ETH Zurich synthetic controls for SCI trials",
+          "what": "Builds control groups from predicted recovery in EMSCI data, so small trials need fewer randomised patients.",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12551237/"
+        },
+        {
+          "name": "NACTN Spinal Cord Injury Registry",
+          "what": "North American hospital network tracking natural recovery for 12 months after injury to support multicenter trials.",
+          "url": "https://clinicaltrials.gov/study/NCT00178724"
+        }
+      ]
+    }
+  },
+  "stop-pandemics": {
+    "dream": "New germs are identified and contained before they spread beyond one town.",
+    "why": {
+      "value": "14.9M",
+      "label": "excess deaths linked to the COVID-19 pandemic in 2020 and 2021",
+      "source": "WHO, 14.9 million excess deaths were associated with the COVID-19 pandemic in 2020 and 2021, 2022",
+      "url": "https://www.who.int/news/item/05-05-2022-14.9-million-excess-deaths-were-associated-with-the-covid-19-pandemic-in-2020-and-2021"
+    },
+    "efforts": {
+      "node_key": "b1.2",
+      "items": [
+        {
+          "name": "Guy's and St Thomas' rapid metagenomic workflow",
+          "what": "Strips out human DNA and nanopore-sequences ICU samples, giving first pathogen reports within a 7-hour workflow.",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11228040"
+        },
+        {
+          "name": "UCSF clinical metagenomic sequencing test",
+          "what": "CLIA-validated spinal fluid test that reads all genetic material, subtracts human reads and flags any pathogen.",
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6499319"
+        }
+      ]
+    },
+    "records": true
+  },
+  "useful-quantum-computing": {
+    "dream": "Quantum computers reliably solve chemistry and materials problems no ordinary computer can.",
+    "why": {
+      "value": "1M",
+      "label": "noisy qubits that could break RSA-2048 encryption in about a week, Google estimates",
+      "source": "Google Security Blog, Tracking the cost of quantum factoring, 2025",
+      "url": "https://blog.google/security/tracking-cost-of-quantum-factori/?hl=en"
+    },
+    "efforts": {
+      "node_key": "b2.1",
+      "items": [
+        {
+          "name": "Google Quantum AI Willow",
+          "what": "Grew surface codes from 3x3 to 7x7 and cut logical error roughly in half each step.",
+          "url": "https://blog.google/technology/research/google-willow-quantum-chip/"
+        },
+        {
+          "name": "AWS Ocelot cat-qubit chip",
+          "what": "Hardware-efficient error correction; phase errors fell as the code grew from three to five cat qubits.",
+          "url": "https://www.eurekalert.org/news-releases/1075254"
+        },
+        {
+          "name": "IBM Quantum Starling",
+          "what": "Planned 2029 machine running 200 logical qubits on qLDPC codes with about 90% less overhead.",
+          "url": "https://newsroom.ibm.com/2025-06-10-IBM-Sets-the-Course-to-Build-Worlds-First-Large-Scale,-Fault-Tolerant-Quantum-Computer-at-New-IBM-Quantum-Data-Center"
+        }
+      ]
+    }
+  }
+}
