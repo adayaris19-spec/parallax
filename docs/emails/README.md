@@ -69,3 +69,18 @@ Recommendation: A as the default, plus C's one-line "Your goals" block for peopl
   - light and dark both work; inline CSS only, system fonts
 - **Photos:** only checked post photos, always credited. A full-width photo goes on the lead story when it has one (in this week's examples only the alert's lead does), and small thumbnails on other stories that have one.
 - **Picks:** the brief now picks 3–4 more stories for A and 1–2 notable moves for B. The examples' extra picks were filled in by hand, the same way as the A hook.
+
+## Round 3: the site's own colours (owner, Dec 26)
+The values below are what the live site computes, read in a browser, light / dark. The soft tints are flattened onto the card colour for Outlook.
+
+| Email colour | Site token | Light | Dark |
+|---|---|---|---|
+| Kicker labels, the number, the button | `--accent` | #4F57E8 | #8F96FF |
+| Button text | `--accent-ink` | #FFFFFF | #0B0B0D |
+| Number panel | `--accent-soft` | rgba(79,87,232,.08) → #F1F2FD | → #191928 |
+| Number panel border | `--accent-line` | rgba(79,87,232,.30) → #CACDF8 | → #262856 |
+| Advance, solved, "Best win", advances tile | `--solved` (the site's green) | #3E9C78 | #5BC79C |
+| Setback, new bottleneck, "Biggest flop", setbacks tile | `--blocked` | #B83B3A | #F07B7A |
+| Promise check, "A forecast that missed", promises tile | `--progress` | #8F6C2C | #D6B477 |
+
+On the site, the feed's own kind tags are grey (`--muted`) for advance, setback and promise, and `--blocked` for a bottleneck. So the email uses the site's status colours, the same ones as the map: solved, progress and blocked. Nothing else changed.

@@ -12,9 +12,13 @@ export const backed = (claim: string, ...texts: string[]) => { const have = new 
 
 const F = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
-const C = { bg: "#EEF0F6", card: "#FFFFFF", ink: "#111214", ink2: "#3C3F45", muted: "#73767E", line: "#E7E8EE", sunk: "#F4F5F9", acc: "#3D4BF2", tint: "#EEF0FF", red: "#D9434A", amber: "#B26A00", green: "#14804F", teal: "#0E8A86", coral: "#E0573F", gold: "#C38A00", leaf: "#3FA66B" };
-// Kind colours: advances teal, setbacks and new bottlenecks coral, promise checks amber, solved a light green.
-const KIND_COLOR: Record<string, string> = { advance: C.teal, setback: C.coral, bottleneck: C.coral, promise: C.gold, solved: C.leaf };
+// Colours are the site's own live theme tokens (index.html, "5A"), light here and dark in STYLE:
+// accent = --accent, tint = --accent-soft and tintLine = --accent-line (both flattened onto the card colour,
+// since Outlook ignores rgba), solved = --solved (the site's green), progress = --progress, blocked = --blocked.
+const C = { bg: "#EEF0F6", card: "#FFFFFF", ink: "#111214", ink2: "#3C3F45", muted: "#73767E", line: "#E7E8EE", sunk: "#F4F5F9", acc: "#4F57E8", tint: "#F1F2FD", tintLine: "#CACDF8", red: "#B83B3A", amber: "#8F6C2C", green: "#3E9C78", solved: "#3E9C78", progress: "#8F6C2C", blocked: "#B83B3A" };
+// Kind colours, from the site's status tokens: advances and solved problems --solved (green), setbacks and
+// new bottlenecks --blocked, promise checks --progress.
+const KIND_COLOR: Record<string, string> = { advance: C.solved, setback: C.blocked, bottleneck: C.blocked, promise: C.progress, solved: C.solved };
 const KIND_LABEL: Record<string, string> = { advance: "Advance", setback: "Setback", bottleneck: "New bottleneck", promise: "Promise check", solved: "Problem solved" };
 
 // Dark mode: classes on the elements, colours swapped with !important (inline styles stay the light fallback).
@@ -25,12 +29,12 @@ const STYLE = `<style>
  .px-card{background:#17181E !important;border-color:#2A2C35 !important;box-shadow:none !important}
  .px-sunk{background:#1F2028 !important;border-color:#2A2C35 !important}
  .px-ink{color:#F2F3F7 !important}.px-ink2{color:#C9CBD3 !important}.px-muted{color:#8E919B !important}
- .px-line{border-color:#2A2C35 !important}.px-acc{color:#8F99FF !important}
+ .px-line{border-color:#2A2C35 !important}.px-acc{color:#8F96FF !important}
  .px-btn{background:#F2F3F7 !important;color:#111214 !important}
  .px-chip{background:#262833 !important}
- .px-k-acc{color:#9AA3FF !important}.px-tint{background:#1E2140 !important;border-color:#2E3360 !important}.px-num{color:#A9B0FF !important}
- .px-cta{background:#8F99FF !important;color:#0C0D11 !important}
- .px-kc-advance{color:#4FD1C5 !important;border-color:#4FD1C5 !important}.px-kc-setback,.px-kc-bottleneck{color:#FF8E7A !important;border-color:#FF8E7A !important}.px-kc-promise{color:#F2C14E !important;border-color:#F2C14E !important}.px-kc-solved{color:#7EDC9F !important;border-color:#7EDC9F !important}.px-k-red{color:#FF8A8F !important}.px-k-amber{color:#F2B451 !important}.px-k-green{color:#5FD69B !important}.px-k-ink{color:#C9CBD3 !important}
+ .px-k-acc{color:#8F96FF !important}.px-tint{background:#191928 !important;border-color:#262856 !important}.px-num{color:#8F96FF !important}
+ .px-cta{background:#8F96FF !important;color:#0B0B0D !important}
+ .px-kc-advance,.px-kc-solved{color:#5BC79C !important;border-color:#5BC79C !important}.px-kc-setback,.px-kc-bottleneck{color:#F07B7A !important;border-color:#F07B7A !important}.px-kc-promise{color:#D6B477 !important;border-color:#D6B477 !important}.px-k-red{color:#F07B7A !important}.px-k-amber{color:#D6B477 !important}.px-k-green{color:#5BC79C !important}.px-k-ink{color:#C9CBD3 !important}
 }
 @media (max-width:480px){.px-pad{padding-left:20px !important;padding-right:20px !important}.px-h1{font-size:23px !important}.px-big{font-size:48px !important}.px-thumb{width:64px !important;height:64px !important}}
 </style>`;
@@ -85,7 +89,7 @@ export function weeklyEmail(w: WeeklyA | WeeklyB) {
   const body: string[] = [];
   if (w.mode === "number") {
     body.push(hero(w.post));
-    body.push(row(`<table class="px-tint" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.tint};border:1px solid #DDE1FF;border-radius:20px"><tr><td style="padding:22px 22px 20px">
+    body.push(row(`<table class="px-tint" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.tint};border:1px solid ${C.tintLine};border-radius:20px"><tr><td style="padding:22px 22px 20px">
       ${kicker("Number of the week", C.acc)}<div class="px-num px-big" style="font:700 58px/1.02 ${MONO};color:${C.acc};letter-spacing:-.04em">${esc(w.value)}</div>
       <a href="${esc(w.post.url)}" class="px-ink" style="display:block;font:600 18px/1.36 ${F};color:${C.ink};margin:14px 0 0;text-decoration:none">${esc(w.line)}</a>
       ${w.catch ? `<div class="px-ink2" style="font:15px/1.5 ${F};color:${C.ink2};margin-top:6px"><b>The catch:</b> ${esc(w.catch.replace(/^the catch:\s*/i, ""))}</div>` : ""}${meta(w.post)}</td></tr></table>`, w.post.photo ? 16 : 30));
