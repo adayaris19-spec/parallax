@@ -816,7 +816,7 @@ async function handle(req: Request): Promise<Response> {
 
   if (tree.verdict === "reject") return json({ rejected: tree.reject_reason || "That isn't a goal Parallax can map." });
   const dup = tree.verdict === "duplicate" && tree.duplicate_slug ? existing.find((g) => g.slug === tree.duplicate_slug) : null;
-  if (dup) return json(dup.review === "approved" ? { slug: dup.slug, duplicate: true } : { pending: true, duplicate: true });
+  if (dup) return json(dup.review === "approved" ? { slug: dup.slug, duplicate: true } : { pending: true, duplicate: true, error: "Thanks, your goal is being mapped and reviewed." });
 
   let slug = cleanSlug(tree.slug || tree.name);
   let handleName = cleanHandle(tree.handle || tree.name);
@@ -852,7 +852,8 @@ async function handle(req: Request): Promise<Response> {
   }
   chain(slug);
   // A draft: the suggester gets a thank-you, not the goal's address (it isn't public yet).
-  return json({ pending: true, status: "mapping" });
+  // `error` carries the same words for the older site, which shows it as text.
+  return json({ pending: true, status: "mapping", error: "Thanks, your goal is being mapped and reviewed." });
 }
 
 Deno.serve(async (req) => {
