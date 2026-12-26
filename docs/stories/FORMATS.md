@@ -28,3 +28,18 @@ All are grounded in the post, its problem node, or the goal's live counts. They'
 
 - **Files:** `prototype/story-lab.html` (open it with `?s=0|1|2`; it needs the data that's injected in place of `__DATA__`) and `prototype/dots.png`.
 - **The map:** drawn from the GLOBE land mask in the global-land-mask package. GLOBE is NOAA data, public domain.
+
+## Three visual directions (Dec 26, second pass)
+
+The owner: "way better… not there yet". The look was too gloomy: "the look attracts people, then the content keeps them." The prototype now takes `?theme=a|b|c`.
+
+- **A · Aurora:** dark glass lit by slowly moving colour, with a palette per kind:
+  - setback: coral, orange, gold
+  - promise: violet, cyan, pink
+  - advance: teal, blue, lime
+
+  It has glowing numerals and heavier type. Closest to today's 5A glass look. `direction-a.jpg`.
+- **B · Poster:** flat bright colour fields that change per slide, very large black type, hard highlights, and slides that land with a bounce. Photos stay full-bleed with white type. The boldest. `direction-b.jpg`.
+- **C · Daylight:** light glass with colour light from the corners, white cards with crisp shadows, and numbers in the accent colour. Matches the app's light mode. `direction-c.jpg`.
+
+All three show photos more vivid (saturation and contrast raised by CSS; nothing added to the image). The 15 s recordings with sound, one per direction, are on the review page above, not in git.

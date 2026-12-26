@@ -66,6 +66,66 @@ p{font-size:15.5px;line-height:1.45;color:rgba(255,255,255,.78);margin:12px 0 0}
 .on .src{transform:rotate(-1.5deg);opacity:1}
 .src .j{font:500 10.5px/1 var(--m);letter-spacing:.14em;text-transform:uppercase;color:#6A6E7C}.src h3{font-family:Georgia,"Times New Roman",serif;font-size:22px;line-height:1.25;font-weight:500;margin:12px 0 10px}.src .a{font-size:13px;color:#4A4D58}.src .doi{font:500 11px/1 var(--m);color:#5560D8;margin-top:12px}
 .tap{position:absolute;inset:0;z-index:4;display:flex}.tap b{flex:1}
+
+/* ================= visual directions (?theme=a|b|c) ================= */
+.st .bg{filter:saturate(1.35) contrast(1.12) brightness(1.06)}
+/* A · AURORA: dark glass lit by moving colour; per-kind palettes; glowing numerals */
+.th-a .tint{background:radial-gradient(60% 45% at 80% 12%,var(--c1),transparent 70%),radial-gradient(55% 45% at 10% 85%,var(--c2),transparent 70%),radial-gradient(40% 35% at 55% 55%,var(--c3),transparent 70%),#0A0716!important;animation:aur 9s ease-in-out infinite alternate}
+@keyframes aur{0%{background-position:0 0,0 0,0 0}50%{filter:hue-rotate(18deg) brightness(1.08)}100%{filter:hue-rotate(-12deg)}}
+.th-a .shade{background:linear-gradient(180deg,rgba(10,7,22,.4),rgba(10,7,22,0) 22%,rgba(10,7,22,0) 40%,color-mix(in srgb,var(--c1) 35%,rgba(10,7,22,.85)) 70%,rgba(10,7,22,.96))}
+.th-a h2{font-size:34px;font-weight:800;letter-spacing:-.035em}
+.th-a .num{font-size:104px;font-weight:700;background:linear-gradient(90deg,#fff,var(--c3));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 24px var(--c2))}
+.th-a .hard .big{font-size:40px;font-weight:800}.th-a .hard .big em{color:var(--c3);text-shadow:0 0 30px var(--c3)}
+.th-a .bigstat b{font-size:58px;color:#fff;text-shadow:0 0 24px var(--c2)}
+.th-a .yr{background:rgba(255,255,255,.10);border-color:rgba(255,255,255,.25)}.th-a .yr .y{font-size:54px;font-weight:700}
+.th-a .opt{font-size:18px;font-weight:600;background:rgba(255,255,255,.12)}
+.th-a .bars i b{background:linear-gradient(90deg,#fff,var(--c3))}
+.th-a.k-setback{--c1:#FF3D6E;--c2:#FF8A3D;--c3:#FFD23D}.th-a.k-promise{--c1:#7C4DFF;--c2:#2EC5FF;--c3:#FF7AD9}.th-a.k-advance{--c1:#00D1B2;--c2:#3D7BFF;--c3:#C6FF3D}
+/* B · POSTER: flat colour fields, huge type, hard edges, big motion */
+.th-b .tint{background:var(--c1)!important}
+.th-b .slide:nth-child(odd of .slide) .tint{background:var(--c2)!important}
+.th-b .k{color:#0B0B10;font-weight:700}.th-b .k::before{background:#0B0B10;box-shadow:none}
+.th-b .tint ~ * h2,.th-b .tint ~ .tx h2,.th-b .tint ~ .prog h2,.th-b .tint ~ .hard .big{color:#0B0B10}
+.th-b .tint ~ .tx p,.th-b .tint ~ .hard p,.th-b .tint ~ .prog .bigstat span{color:rgba(11,11,16,.75)}
+.th-b h2{font-size:38px;font-weight:900;letter-spacing:-.04em;line-height:1.02}
+.th-b .num{font-size:104px;font-weight:800;color:#0B0B10;letter-spacing:-.07em}.th-b .num small{color:rgba(11,11,16,.6)}.th-b .from{color:rgba(11,11,16,.7)}
+.th-b .hard .big{font-size:46px;font-weight:900;color:#0B0B10}.th-b .hard .big em{color:#fff;background:#0B0B10;padding:0 .12em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.th-b .bigstat b{font-size:64px;font-weight:800;color:#0B0B10}
+.th-b .yr{background:#0B0B10;border:0;color:#fff}.th-b .yr.b{background:#fff;color:#0B0B10}.th-b .yr.b cite,.th-b .yr.b .l{color:rgba(11,11,16,.6)}
+.th-b .opt{background:#0B0B10;border:0;font-size:18px;font-weight:700}.th-b .revealed .opt.right{background:#fff;color:#0B0B10}
+.th-b .on .tx,.th-b .on .hard,.th-b .on .prog{animation:slam .55s cubic-bezier(.2,1.4,.3,1) both}@keyframes slam{from{transform:translateY(40px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.th-b .map .w{filter:brightness(0)}.th-b .pl{color:#0B0B10}.th-b .credit{color:rgba(11,11,16,.6)}.th-b .tint~.credit{color:rgba(11,11,16,.6)}
+.th-b .who{color:#0B0B10}.th-b .bars i{background:rgba(11,11,16,.2)}.th-b .bars i b{background:#0B0B10}
+.th-b .meter{background:rgba(11,11,16,.15)}.th-b .meter i{background:#0B0B10}.th-b .dotrow i{background:rgba(11,11,16,.2)}
+.th-b .track .ln{background:rgba(11,11,16,.3)}.th-b .track .lab{color:rgba(11,11,16,.7)}.th-b .track .st{background:var(--c1);border-color:#0B0B10}
+.th-b.k-setback{--c1:#FF5A36;--c2:#FFC93C}.th-b.k-promise{--c1:#B9A3FF;--c2:#7CE7FF}.th-b.k-advance{--c1:#7CF2B0;--c2:#FFE45C}
+/* C · DAYLIGHT: light glass, saturated accent, crisp shadows, photos full colour */
+.th-c .tint{background:radial-gradient(70% 50% at 90% 5%,color-mix(in srgb,var(--c1) 55%,#fff),transparent 70%),radial-gradient(60% 50% at 0% 100%,color-mix(in srgb,var(--c2) 45%,#fff),transparent 70%),#F6F7FB!important}
+.th-c .tint ~ .tx,.th-c .tint ~ .hard,.th-c .tint ~ .prog,.th-c .tint ~ .tvn{color:#0E1020}
+.th-c .tint ~ .tx h2,.th-c .tint ~ .hard .big,.th-c .tint ~ .prog h2{color:#0E1020}.th-c .tint ~ .tx p,.th-c .tint ~ .hard p,.th-c .tint ~ .prog span{color:#454A5E}
+.th-c .k{color:#4A4F66}.th-c .shade ~ .tx .k{color:rgba(255,255,255,.85)}
+.th-c h2{font-size:34px;font-weight:800;letter-spacing:-.035em}
+.th-c .num{font-size:108px;font-weight:700;color:var(--c1)}.th-c .num small,.th-c .from{color:#555B70}
+.th-c .hard .big{font-size:40px;font-weight:800}.th-c .hard .big em{color:var(--c1)}
+.th-c .bigstat b{font-size:58px;color:var(--c1)}
+.th-c .yr{background:rgba(255,255,255,.85);border-color:rgba(14,16,32,.08);box-shadow:0 12px 30px rgba(14,16,32,.12);color:#0E1020}.th-c .yr .l,.th-c .yr cite{color:#5A5F75}.th-c .yr .y{color:var(--c1);font-size:50px;font-weight:700}
+.th-c .opt{background:#fff;border-color:rgba(14,16,32,.1);color:#0E1020;box-shadow:0 6px 18px rgba(14,16,32,.08);font-weight:600}.th-c .revealed .opt.right{background:color-mix(in srgb,var(--c1) 18%,#fff);border-color:var(--c1)}
+.th-c .tint ~ .credit,.th-c .tint ~ * .credit{color:#5A5F75}
+.th-c .map .w{filter:invert(.75) sepia(.4) hue-rotate(190deg) saturate(2)}.th-c .pl{color:#0E1020}
+.th-c .dotrow i{background:rgba(14,16,32,.12)}.th-c .track .ln{background:rgba(14,16,32,.15)}.th-c .track .lab{color:#555B70}.th-c .track .st{background:#fff;border-color:rgba(14,16,32,.3)}
+.th-c .meter{background:rgba(14,16,32,.1)}.th-c .meter i{background:var(--c1)}
+.th-c .slide:has(.tint) ~ .who,.th-c .who{color:#0E1020}
+.th-c.k-setback{--c1:#E8344E;--c2:#FF9F43}.th-c.k-promise{--c1:#5B4BFF;--c2:#26C6F9}.th-c.k-advance{--c1:#00A884;--c2:#2D7DFF}
+.th-c .bars i{background:rgba(14,16,32,.15)}.th-c .bars i b{background:#0E1020}
+/* motion for all: numerals pop, cards float */
+.on .num{animation:pop .6s cubic-bezier(.2,1.5,.4,1) both}@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+
+/* fixes: photo slides keep light text in B; headers sit on a pill on light themes; A's highlight keeps contrast */
+.th-b .slide:has(.bg) h2,.th-b .slide:has(.bg) .bigstat b,.th-b .slide:has(.bg) .k{color:#fff}.th-b .slide:has(.bg) .bigstat span,.th-b .slide:has(.bg) .track .lab{color:rgba(255,255,255,.8)}.th-b .slide:has(.bg) .k::before{background:#fff}
+.th-b .slide:has(.bg) .track .ln{background:rgba(255,255,255,.35)}.th-b .slide:has(.bg) .dotrow i{background:rgba(255,255,255,.25)}.th-b .slide:has(.bg) .dotrow i.m{background:#FFC93C}
+.th-b .who,.th-c .who{width:max-content;max-width:calc(100% - 70px);padding:4px 12px 4px 4px;border-radius:999px;background:rgba(255,255,255,.82);color:#0B0B10;box-shadow:0 4px 14px rgba(0,0,0,.12)}.th-b .who span,.th-c .who span{color:#4A4E60}
+.th-a .hard .big em{color:#fff;text-shadow:0 0 18px var(--c1),0 0 36px var(--c3)}
+.th-a .hard{text-shadow:0 2px 30px rgba(10,7,22,.6)}
 </style></head><body>
 <div class="st" id="st"></div>
 <script>
@@ -96,6 +156,7 @@ const STORIES = [
 ];
 const st = document.getElementById('st');
 const q = new URLSearchParams(location.search), which = Number(q.get('s') || 0), auto = q.get('auto') !== '0';
+const theme = q.get('theme') || '';
 const S = STORIES[which], P = D.find((x) => x.id === S.id), hue = { 362: 350, 382: 235, 383: 190 }[S.id];
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const DUR = { photo: 4200, map: 4800, hard: 4600, progress: 4400, source: 3800, tvn: 5600, guess: 5200, number: 4800 };
@@ -130,6 +191,7 @@ function slideHtml(s, i) {
       <div class="from">boron, from <s>${s.from} ${esc(s.unit)}</s></div><div class="num" data-from="${s.from}" data-to="${s.to}">${s.from}<small>${esc(s.unit)}</small></div>
       <div class="meter"><i style="--to:${pct}%"></i></div><h2 style="margin-top:18px">${esc(s.h)}</h2><p>${esc(s.p)}</p></div>`; }
 }
+st.className = `st${theme ? ` th-${theme}` : ''} k-${P.kind === 'promise' ? 'promise' : P.kind === 'setback' ? 'setback' : 'advance'}`;
 st.innerHTML = `<div class="bars">${S.slides.map(() => '<i><b></b></i>').join('')}</div>
   <div class="who"><span class="av" style="background:radial-gradient(circle at 30% 30%,hsl(${hue} 80% 70%),hsl(${hue} 70% 25%))"></span><b>@${esc(P.handle)}</b><span>${P.kind === 'promise' ? 'Then vs now' : P.kind === 'setback' ? 'Setback' : 'Step forward'}</span></div>
   <button class="snd" id="snd" aria-label="Sound">🔇</button>
