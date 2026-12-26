@@ -2729,6 +2729,44 @@ body.bfx-on{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.btn[data-follow].fb,.btn[data-follow].fb::after{animation:none}}
 @media not (prefers-color-scheme: dark){.mv-l b.up{color:#0E7A4E}}
 .st-mode .rl.ed .ly-number.has-visual .rl-shade{background:linear-gradient(180deg,rgba(5,6,11,.6) 0%,rgba(5,6,11,.55) 30%,rgba(5,6,11,.82) 60%,rgba(5,6,11,.97) 100%)!important}
+
+/* ---------- Plus: calm overview and fresh calendar (Dec 2026) ---------- */
+.o30{margin:18px 0 14px;padding:18px 20px;border-radius:var(--r);background:var(--glass,rgba(255,255,255,.62));border:1px solid var(--glass-edge,rgba(16,17,40,.06));box-shadow:inset 0 1px 0 var(--glass-line,#fff),var(--shadow)}
+.o30 ul{margin:10px 0 0;padding-left:18px;display:grid;gap:7px}
+.o30 li{font-size:15.5px;line-height:1.45;color:var(--ink)}
+.o30 li:first-child{font-weight:600;list-style:none;margin-left:-18px}
+.ocards{display:grid;grid-template-columns:1fr;gap:12px;margin:14px 0}
+@media (min-width:760px){.ocards{grid-template-columns:1fr 1fr}}
+.oc{padding:18px 20px;border-radius:var(--r);background:var(--glass,rgba(255,255,255,.62));border:1px solid var(--glass-edge,rgba(16,17,40,.06));box-shadow:inset 0 1px 0 var(--glass-line,#fff),var(--shadow);min-width:0}
+.oc-n{display:flex;align-items:baseline;gap:10px;margin:10px 0 2px}
+.oc-n b{font-size:34px;font-weight:500;letter-spacing:-.04em;line-height:1}
+.oc-n span{font-size:13px;color:var(--muted)}
+.oc p{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.oc-see,.oc-more > summary{display:inline-flex;margin-top:12px;font-size:13.5px;font-weight:500;color:var(--accent);text-decoration:none;cursor:pointer;list-style:none}
+.oc-more > summary::-webkit-details-marker{display:none}
+.oc-more > summary::after{content:" ↓"}
+.oc-more[open] > summary::after{content:" ↑"}
+.oc-more[open]{grid-column:1/-1}
+.oc:has(.oc-more[open]){grid-column:1/-1}
+.oc-more .panel{margin:12px 0 0;box-shadow:none}
+.recent{margin:0;border-top:1px solid var(--line)}
+.recent > summary{cursor:pointer;padding:12px 18px;font-size:13.5px;font-weight:500;color:var(--muted);list-style:none}
+.recent > summary::-webkit-details-marker{display:none}
+.recent > summary::after{content:" ↓"}.recent[open] > summary::after{content:" ↑"}
+.recent > summary small{margin-left:6px;font:500 11px var(--m)}
+.recent .cal-i{padding:10px 18px;opacity:.85}
+.tl-main .recent > summary{padding:12px 0}.tl-main .recent .cal-i{padding:10px 0}
+
+/* Plus teaser for visitors: real section names and counts, contents locked */
+.tz-lede{margin:8px 0 0;font-size:15px;line-height:1.5;color:var(--ink2)}
+.tz-rows{display:grid;gap:8px;margin:14px 0 4px}
+.tz-rows i{display:block;height:10px;border-radius:6px;background:linear-gradient(90deg,var(--sunk),color-mix(in srgb,var(--sunk) 40%,transparent));filter:blur(1.5px)}
+.tz-rows i:nth-child(2){width:84%}.tz-rows i:nth-child(3){width:66%}.tz-rows i:nth-child(4){width:74%}
+.tz-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px;font-size:12.5px;color:var(--muted)}
+.tz-f .oc-see{margin:0 0 0 auto}
+.tz-lock{width:10px;height:12px;border:1.5px solid currentColor;border-radius:2px;position:relative;margin-top:3px}
+.tz-lock::before{content:"";position:absolute;left:1px;right:1px;top:-6px;height:6px;border:1.5px solid currentColor;border-bottom:0;border-radius:4px 4px 0 0}
+.locked{color:var(--muted);font-style:italic}
 </style>
 </head>
 <body>
@@ -4848,7 +4886,7 @@ function briefPanel(t) {
   const pv = t.preview?.brief;
   if (!full && pv) return `<section class="panel"><div class="brief"><span class="lbl">Weekly brief · ${esc(date(pv.week))} · sample</span><h3>${esc(pv.headline)}</h3></div>
     ${pv.tldr?.length ? `<div class="ans"><span class="lbl">In 30 seconds · 1 of 3</span><ul>${pv.tldr.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
-    ${pv.moved.length ? `<div class="brows">${briefRows(pv.moved, 'moved')}</div>` : ''}
+    ${pv.moved?.length ? `<div class="brows">${briefRows(pv.moved, 'moved')}</div>` : ''}
     ${moreGate(`The full brief: ${pv.moved_total} things that moved, ${pv.watch_total} to watch next, and ${pv.money_total} places where money would matter most. Every Monday.`)}</section>`;
   if (!full) return `<section class="panel"><div class="panel-h"><h2>Weekly brief</h2><span class="lbl">Subscribers only</span></div>${lockGate('This week’s brief', 'What moved, what to watch next, and where money would matter most. Written every Monday from the week’s research.')}</section>`;
   const all = [...(b.moved || []), ...(b.watch || []), ...(b.money || [])];
@@ -5422,6 +5460,86 @@ const SECS = {
 const gpic = (slug) => { const g = (goalsCache || []).find((x) => x.slug === slug); const u = g?.pics?.[0] && safeUrl(smallPic(g.pics[0], 'a')); return u ? `<img src="${esc(u)}" alt="" loading="lazy">` : `<span>${esc((g?.handle || slug).slice(0, 2))}</span>`; };
 const monthLabel = (d, long) => (/^\d{4}-\d{2}$/.test(d) ? new Date(`${d}-15`).toLocaleDateString(undefined, { month: long ? 'long' : 'short', year: 'numeric' }) : d);
 
+
+// ---- Freshness: catalyst dates come from records saved when the evidence job last ran, so some
+// have passed since. Upcoming ones stay; passed ones move to a collapsed "Recently due". UTC+1.
+function splitCatalysts(list) {
+  const now = new Date(Date.now() + 3600e3).toISOString(), ym = now.slice(0, 7), y = now.slice(0, 4), up = [], past = [];
+  for (const c of list || []) { const d = String(c.date || ''); const gone = /^\d{4}-\d{2}$/.test(d) ? d < ym : /^\d{4}$/.test(d) ? d < y : false; (gone ? past : up).push(c); }
+  return { up, past };
+}
+function freshTerm(t) {
+  if (!t || t.error || t._fresh) return t;
+  t._fresh = true;
+  const full = t.access === 'full';
+  const a = splitCatalysts(t.catalysts);
+  if (!t.catalysts_recent) { t.catalysts = a.up; t.catalysts_recent = a.past.slice(-12).reverse(); if (full) t.catalysts_total = a.up.length; }
+  if (t.preview?.catalysts && !t.preview.catalysts_recent) { const b = splitCatalysts(t.preview.catalysts); t.preview.catalysts = b.up; t.preview.catalysts_recent = b.past.reverse(); }
+  const gone = (full ? a.past : splitCatalysts(t.preview?.catalysts_recent || []).past).length || (t.preview?.catalysts_recent || []).length;
+  if (gone && t.answers?.calendar) { // the server's summary may name a month that has passed
+    const nx = (full ? t.catalysts : t.preview?.catalysts || [])[0];
+    const in90 = new Date(Date.now() + 3600e3 + 90 * 864e5).toISOString().slice(0, 7);
+    t.answers.calendar = [nx ? `Next up: ${full ? nx.title.slice(0, 90) : `a ${nx.kind === 'trial' ? 'trial readout' : 'promise'}`} (@${nx.goal}), due ${/^\d{4}-\d{2}$/.test(nx.date) ? monthLabel(nx.date, true) : nx.date}.` : 'Nothing due in the coming months yet.',
+      ...(full ? [`${t.catalysts.filter((c) => c.date <= in90).length} catalysts in the next 90 days, ${t.catalysts.length} in total.`] : [])];
+  }
+  return t;
+}
+function recentDue(list) {
+  if (!list || !list.length) return '';
+  return `<details class="recent"><summary>Recently due <small>${list.length}</small></summary>${list.map((c) => { const u = safeUrl(c.url), title = c.title ? esc(c.title) : catLocked(c);
+    return `<div class="cal-i"><span class="sig ${c.kind === 'trial' ? 'advance' : 'promise'}">${c.kind === 'trial' ? 'Readout date passed' : 'Promise due'}</span><div><div class="cal-t">${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${title}</a>` : title}</div>
+      <div class="cal-m"><a href="#/g/${encodeURIComponent(c.slug)}${c.key ? `/tree/${encodeURIComponent(c.key)}` : ''}">@${esc(c.goal)}</a> · ${esc(/^\d{4}-\d{2}$/.test(c.date) ? monthLabel(c.date, true) : c.date)}${c.title ? ` · ${c.kind === 'trial' ? 'No result in Parallax yet: see the trial record' : 'Waiting to be judged'}` : ''}</div></div></div>`; }).join('')}</details>`;
+}
+
+// ---- Overview: the week in 30 seconds, the key figures, then one calm card per section.
+const catLocked = (c) => `<span class="locked">${c.kind === 'trial' ? 'A Phase 2–3 trial readout' : 'A dated promise from a paper'} · details with Plus</span>`;
+// Visitors: what each section holds, with this week's real counts, and the content locked.
+function teaserOverview(t, kstrip) {
+  const pv = t.preview || {}, b = pv.brief || {}, tot = t.crossover_totals || {}, nx = (pv.catalysts || [])[0];
+  const items = (b.moved_total || 0) + (b.watch_total || 0) + (b.money_total || 0);
+  const rows = (n) => `<div class="tz-rows" aria-hidden="true">${'<i></i>'.repeat(n)}</div>`;
+  const card = (title, fig, figLab, line, n, more = '') => `<section class="oc tz"><span class="lbl">${title}</span>
+    ${fig ? `<div class="oc-n"><b class="mono oc-fig">${esc(String(fig))}</b><span>${esc(figLab)}</span></div>` : ''}${line ? `<p>${esc(line)}</p>` : ''}
+    ${rows(n)}<div class="tz-f"><span class="tz-lock" aria-hidden="true"></span><span>Included with Plus</span>${more}</div></section>`;
+  const wk = b.week ? new Date(b.week).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Etc/GMT-1' }) : '';
+  return `<section class="o30"><span class="lbl">What’s inside Plus${wk ? ` · week of ${esc(wk)}` : ''}</span>
+      <p class="tz-lede">Every goal at once, in a few minutes a week. Below is what each part holds, with this week’s real counts. The contents open with Plus.</p></section>
+    ${kstrip}<div class="ocards">
+    ${card('The weekly brief', items || null, 'items this week', b.headline ? `This week’s lead: ${b.headline}` : 'What moved across every goal, every Monday.', 3)}
+    ${card('Crossovers', tot.links || null, 'links between goals', `${tot.keystones || 0} keystone problems that move several goals · ${tot.ripples || 0} ripples in the last 30 days`, 3, '<a class="oc-see" href="#/plus/crossovers">Preview the goal web →</a>')}
+    ${card('Calendar', t.catalysts_total || null, 'trial readouts and promises ahead', nx ? `Next: a ${nx.kind === 'trial' ? 'trial readout' : 'promise'} for @${nx.goal}, due ${/^\d{4}-\d{2}$/.test(nx.date) ? monthLabel(nx.date, true) : nx.date}.` : '', 3, '<a class="oc-see" href="#/plus/calendar">See when →</a>')}
+    ${card('Goal index', t.goals_total || null, 'goals side by side', 'Solved, research growth, funding and time to go for every goal, updated daily.', 4)}
+  </div>`;
+}
+function calmOverview(t, kstrip) {
+  if (t.access !== 'full') return teaserOverview(t, kstrip);
+  const full = true, k = t.kpis || {};
+  const b = full ? (t.brief || {}) : (t.preview?.brief || t.brief || {});
+  const cats = full ? (t.catalysts || []) : (t.preview?.catalysts || []), nx = cats[0];
+  const clipT = (x, n) => (x.length > n ? `${x.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : x);
+  const due = (c) => `${full ? clipT(c.title, 80) : `a ${c.kind === 'trial' ? 'trial readout' : 'promise'}`} (@${c.goal}), due ${/^\d{4}-\d{2}$/.test(c.date) ? monthLabel(c.date, true) : c.date}`;
+  const lines = [
+    b.headline ? String(b.headline).replace(/\.?$/, '.') : null,
+    k.advances30 != null ? `${k.advances30} advances and ${k.setbacks30} setbacks across ${t.goals_total} goals in the last 30 days.` : null,
+    t.answers?.crossovers?.[2] || null,
+    nx ? `Next due: ${due(nx)}.` : null,
+  ].filter(Boolean).slice(0, 4);
+  const fmt = (x) => esc(x).replace(/@([A-Za-z0-9]+)/g, '<span class="hchip">@$1</span>');
+  const wk = b.week ? new Date(b.week).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Etc/GMT-1' }) : '';
+  const top = `<section class="o30"><span class="lbl">This week in 30 seconds${wk ? ` · week of ${esc(wk)}` : ''}</span><ul>${lines.map((l) => `<li>${fmt(l)}</li>`).join('')}</ul></section>`;
+  const card = (title, fig, figLab, line, more) => `<section class="oc"><span class="lbl">${title}</span>${fig != null ? `<div class="oc-n"><b class="mono oc-fig">${esc(String(fig))}</b><span>${esc(figLab)}</span></div>` : ''}
+    ${line ? `<p>${fmt(line)}</p>` : ''}${more}</section>`;
+  const open = (label, html) => (html ? `<details class="oc-more"><summary>${label}</summary>${html}</details>` : '');
+  const see = (href, label) => `<a class="oc-see" href="${href}">${label} →</a>`;
+  const nMoved = (b.moved?.length || 0) + (b.watch?.length || 0) + (b.money?.length || 0);
+  const rip = t.answers?.crossovers?.[2];
+  return `${top}${kstrip}<div class="ocards">
+    ${card('The weekly brief', full && nMoved ? nMoved : null, 'items this week', b.headline || 'What moved across every goal, every Monday.', open('Read the brief', full ? weekBox(t) : briefPanel(t)))}
+    ${card('Crossovers', t.crossover_totals?.links ?? null, 'links between goals', rip || firstLine(t.answers?.crossovers), see('#/plus/crossovers', 'See all crossovers'))}
+    ${card('Calendar', full ? cats.length : null, 'trial readouts and promises ahead', nx ? `Next due: ${due(nx)}.` : 'Nothing due in the coming months yet.', see('#/plus/calendar', 'See the calendar'))}
+    ${card('Goal index', t.goals_total ?? null, 'goals side by side', firstLine(t.answers?.index), open('Show the index', goalIndex(t)))}
+  </div>`;
+}
 // Overview: a front page.
 function frontPage(t, kstrip) {
   const b = t.brief, rips = t.crossovers?.ripples || [];
@@ -5516,7 +5634,7 @@ function timeline(t) {
   const cols = groups.map((g, i) => `<div class="tl-col${i === 0 ? ' first' : ''}"><div class="tl-m"><span class="tl-dot"></span>${esc(g.l)}<small>${g.items.length}</small></div>${g.items.map((c) => { const u = safeUrl(c.url);
     return `<div class="tl-card ${c.kind}"><span class="sig ${c.kind === 'trial' ? 'advance' : 'promise'}">${c.kind === 'trial' ? 'Readout' : 'Promise'}</span><b>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)}</b><small><a href="#/g/${encodeURIComponent(c.slug)}">@${esc(c.goal)}</a> · ${esc(c.detail || '')}</small></div>`; }).join('')}</div>`).join('');
   return `<div class="tl"><section class="tl-main"><div class="fp-ch"><h3>The next 18 months</h3><span>${esc(firstLine(t.answers?.calendar))}</span><span class="pstrip-a"><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="-1" aria-label="Earlier">‹</button><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="1" aria-label="Later">›</button></span></div>
-      <div class="tl-track">${cols || '<p class="gnote">Nothing due yet.</p>'}</div></section>
+      <div class="tl-track">${cols || '<p class="gnote">Nothing due yet.</p>'}</div>${recentDue(t.catalysts_recent)}</section>
     <aside class="tl-side">${watchPanel(t)}</aside></div>`;
 }
 document.addEventListener('click', (e) => {
@@ -5677,11 +5795,11 @@ function calendarPanel(t) {
   const groups = [], capped = full && !termSel.calAll ? items.slice(0, 8) : items;
   for (const c of capped) { const l = label(c.date); if (!groups.length || groups[groups.length - 1].l !== l) groups.push({ l, items: [] }); groups[groups.length - 1].items.push(c); }
   const body = groups.map((g) => `<div class="cal-g"><div class="cal-d">${esc(g.l)}</div>${g.items.map((c) => {
-    const u = safeUrl(c.url), title = esc(c.title);
+    const u = safeUrl(c.url), title = c.title ? esc(c.title) : catLocked(c);
     return `<div class="cal-i"><span class="sig ${c.kind === 'trial' ? 'advance' : 'promise'}">${c.kind === 'trial' ? 'Trial readout' : 'Promise due'}</span>
-      <div><div class="cal-t">${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${title}</a>` : title}</div><div class="cal-m"><a href="#/g/${encodeURIComponent(c.slug)}${c.key ? `/tree/${encodeURIComponent(c.key)}` : ''}">@${esc(c.goal)}</a> · ${esc(c.detail || '')}</div></div></div>`;
+      <div><div class="cal-t">${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${title}</a>` : title}</div><div class="cal-m"><a href="#/g/${encodeURIComponent(c.slug)}${c.key ? `/tree/${encodeURIComponent(c.key)}` : ''}">@${esc(c.goal)}</a>${c.detail ? ` · ${esc(c.detail)}` : ''}</div></div></div>`;
   }).join('')}</div>`).join('');
-  return `<section class="panel">${head}${answerBox(t.answers?.calendar)}<div class="cal">${body}</div>${capped.length < items.length ? `<p style="padding:12px 18px;margin:0;border-top:1px solid var(--line)"><button class="btn" type="button" data-tsel="calAll" data-v="1">Show all ${items.length}</button></p>` : ''}
+  return `<section class="panel">${head}${answerBox(t.answers?.calendar)}<div class="cal">${body}</div>${recentDue(full ? t.catalysts_recent : t.preview?.catalysts_recent)}${capped.length < items.length ? `<p style="padding:12px 18px;margin:0;border-top:1px solid var(--line)"><button class="btn" type="button" data-tsel="calAll" data-v="1">Show all ${items.length}</button></p>` : ''}
     <p class="radar-note" style="padding:0 18px 14px">Trial dates are the expected primary completion dates registered on ClinicalTrials.gov (Phase 2 and 3, next 18 months). Promises are claims from papers, due this year or the next two.</p>
     ${full ? '' : moreGate(`The next 2 of ${t.catalysts_total}. Subscribers see the full calendar and can get alerts before each one.`)}</section>`;
 }
@@ -5767,8 +5885,7 @@ function renderTerminal(box, tab = 'overview') {
     </section>`;
   // Subscribers on a wide screen get a distinct layout per tab; phones and visitors get sections.
   const own = full; // subscribers get each tab's own layout on every screen (phones: stacked)
-  const overview = own ? frontPage(t, kstrip) : `${kstrip}
-    ${sections(t, 'overview')}
+  const overview = `${calmOverview(t, kstrip)}
     ${full ? `<p class="csvrow"><span class="lbl">Download</span><button class="btn sm" type="button" data-csv="goals">Every goal (CSV)</button><button class="btn sm" type="button" data-csv="problems">Every open problem (CSV)</button></p>` : ''}`;
   const panes = {
     overview: () => overview,
@@ -5832,7 +5949,7 @@ async function terminalView(tab = 'overview') {
       await new Promise((r) => setTimeout(r, 2500));
       if (!box.isConnected) return;
     }
-    term = await callFn('terminal').catch((e) => ({ error: e.message }));
+    term = freshTerm(await callFn('terminal').catch((e) => ({ error: e.message })));
     if (!box.isConnected) return;
     if (term.error || term.access === 'full') break;
   }
@@ -7110,7 +7227,7 @@ const CALM = REDUCED || LITE;
 const TZ1 = 'Etc/GMT-1'; // the owner's times are UTC+1
 
 // 1. Count-up: big figures count up once when they scroll into view, and status bars fill.
-const CU_SEL = '.ro-c b, #hmStats b, .bfx-st b, .bfx-num, .kpis .metric .v, .stbar';
+const CU_SEL = '.ro-c b, #hmStats b, .bfx-st b, .bfx-num, .kpis .metric .v, .kstrip b, .oc-fig, .stbar';
 function countText(el) {
   const nodes = [];
   const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest('em,small,i') && n.parentElement !== el ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
