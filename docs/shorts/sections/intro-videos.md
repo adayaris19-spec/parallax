@@ -30,3 +30,17 @@ Times are UTC+1. Credits are Higgsfield credits.
   - **Seedance 2.6 (35):** strong, dynamic motion (it rises from rock level), but 720p at 3× Kling's price, and it ended on the start frame instead of opening on it.
   - **Seedance 2.6 Flash (7.5):** the camera sinks toward the ground instead of travelling; the foreground smears by the end, and the solar mast glows like a lamp.
   - **Choice:** Kling 4.5 Preview at 1080p for all finals (2.5 credits a second; 37.5 for 15 s).
+
+## Finished pilot videos (Dec 26, ~01:50 UTC+1): sent to the Manager, waiting for the owner
+
+All three: Kling 4.5 Preview, 1080p (1072×1928), 24 fps, from the checked opening frame as start_image, one 15 s generation each (37.5 credits). The model adds an ambient audio track (around −27 dB mean); no captions yet. Files are in this chat's `review/final/` (not in git) and on Higgsfield's CDN (links in the Manager message).
+
+| Goal | File | Length | Credits (frame + video) | Own read and known problems |
+|---|---|---|---|---|
+| Moon base | `moon_base_intro_v1_12s.mp4` (trimmed from the 15 s original, audio removed: no sound in a vacuum) | 12 s | 2 + 37.5 (+ a share of the drafts) | One glide to the shielded habitat, past the solar mast, ending on two astronauts, a crater and Earth. Black sky, no haze, hard shadows. Problems: Earth grows from ~2° to ~3° as the camera moves (the model zooms); shadow directions drift a little mid-shot; the habitat hatches have small glyph-like marks; lamp light on sunlit ground is not physical. Cut at 12 s because the original's last 3 s drift onto empty ground |
+| Coral reefs | `coral_reefs_intro_v1.mp4` | 15 s | 2 + 37.5 | The best of the three: a tilt down from god-rays, a glide over living table and staghorn coral with fish, into a field of bleached white staghorn. Natural underwater colour. Problem: the ambient audio is model-made |
+| Fusion | `fusion_intro_v1.mp4` | 15 s | 4 + 37.5 | Orbits a spherical tokamak's central column with the plasma ring glowing along the divertor and the walls; steady geometry. Problems: it reads closer to MAST-style machines than to ITER; the glow is evenly pink, while real visible-light images vary more |
+
+**Spend:** 177.5 credits in all (images 10, drafts 55, finals 112.5). Balance 1,210 → 1,032.5.
+
+**Lessons:** make the frame first and fix it by hand when only one object is wrong (a model edit made Earth worse). Kling 4.5 at 1080p keeps the start frame, moves smoothly and is the cheapest at good quality; ask for 15 s and trim. Over 15 s, Kling tends to keep travelling past the subject, so end the prompt on the subject or plan a trim.
