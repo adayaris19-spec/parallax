@@ -31,6 +31,6 @@ The briefing code reads `setup/goal-briefing.json` for the 26 and `goals.kit.bri
   4. $0.47. Every link confirmed:
      - card 2 and the why line: WHO's AMR fact sheet, "4.7 million" deaths in 2021, with WHO's "more than" and "estimate" kept
      - card 5: the Gr-ADI Grand Challenges call, one of whose four aims is compound entry
-- One review email per run reached Resend: three notices for the same draft.
+- Each run sent a review email through Resend, so the owner got four notices for this one draft.
 
 Screenshots: `1-suggester-message.jpg`, `2-review-notice.jpg` (the email template rendered with the draft's data; the signed link is left out), `3a-review-page.jpg`, `4-card-1..5.jpg` (the draft briefing). The review page and briefing screenshots use the real draft data, loaded into the branch build; the signed link itself is only in the owner's email.
