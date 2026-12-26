@@ -1,0 +1,86 @@
+{
+ "tb": [
+  [
+   "tb1",
+   "TB killed about one point two five million people in twenty twenty-three."
+  ],
+  [
+   "tb2",
+   "The shortest proven cure still takes about four months."
+  ],
+  [
+   "tb3",
+   "Slow-growing bacteria survive the drugs, and resistant strains are spreading."
+  ]
+ ],
+ "food": [
+  [
+   "fd1",
+   "More than seven hundred million people went hungry in twenty twenty-three."
+  ],
+  [
+   "fd2",
+   "Farming already uses about half of all habitable land."
+  ],
+  [
+   "fd3",
+   "Yet small farms in Africa barely raised their yields in a decade."
+  ]
+ ],
+ "sight": [
+  [
+   "si1",
+   "About forty-three million people are blind."
+  ],
+  [
+   "si2",
+   "When the retina's light-sensing cells die, there is often no cure."
+  ],
+  [
+   "si3",
+   "Retinal implants exist, but none yet lets a person read or recognise faces."
+  ]
+ ],
+ "ssb": [
+  [
+   "sb1",
+   "Today's batteries use a flammable liquid and are near their limits."
+  ],
+  [
+   "sb2",
+   "Solid ones could store more energy, more safely."
+  ],
+  [
+   "sb3",
+   "But lithium grows spikes that crack it, and no fix yet lasts a car's life."
+  ]
+ ],
+ "organs": [
+  [
+   "lo1",
+   "More than a hundred thousand people wait for an organ in the US alone."
+  ],
+  [
+   "lo2",
+   "About seventeen die each day waiting."
+  ],
+  [
+   "lo3",
+   "Labs can build organ scaffolds, but can't yet fill them with enough cells."
+  ]
+ ],
+ "air": [
+  [
+   "ca1",
+   "About ninety-nine percent of people breathe air dirtier than World Health Organization guidelines."
+  ],
+  [
+   "ca2",
+   "It's linked to about six point seven million early deaths a year."
+  ],
+  [
+   "ca3",
+   "Clean stoves exist, but many homes can't afford their fuel."
+  ]
+ ]
+}

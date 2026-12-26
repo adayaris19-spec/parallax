@@ -85,3 +85,28 @@ One 15 s Kling 4.5 clip each (1080p, 37.5 credits) from a checked Nano Banana Pr
 | 5 | Cancer blood test (Medicine) | Tracking alongside the blood flow | b1.1 a faint signal | Passes a tumour on the vessel wall that sheds a few gold DNA pieces, which get lost among the rest | WHO 2020 (10 million a year; most cancers have no screening test); b1.1 (a stage I tumour: a few DNA pieces per tube); b1.2 (no trial has yet shown lives saved) | Gold strands already appear briefly before the tumour |
 
 **Spend for batch 2:** 197.5 credits (5 frames at 10, 5 clips at 187.5) of the 230 cap. Balance 908.5 → 711. All of it is Higgsfield credits; no other cost.
+
+## Owner on batch 2 (Dec 26): "amazing. Let's keep going."
+
+The remaining 18 go in batches of 6, sent to the Manager as each batch is done. Keep the camera varied, with no move repeated by neighbouring goals. Keep at least 60 credits for the end-of-run fixes.
+
+**Budget math (Dec 26, before batch 3):** 711 credits for 18 videos with a 60 reserve. At 39.5 each, that runs out after ~16 videos, so the clips are now **13 s (32.5) + frame (2) = 34.5 each**: 621 for 18, about 90 left. The narration is cut to 3 lines (~11–12 s of speech).
+
+**End-of-run fix list (if credits remain):** OG3 second pass (Moon base, Coral, Fusion: less forward motion, Moon lamps fully out, soft ending); Clean water re-do (the staged-looking jerrycan spiral); Spinal cord (batch 3: the camera barely moves and nothing happens until the stimulator lights).
+
+**Tools:** `assemble.py` now auto-splits captions for lines without a hand-set PHR entry, using balanced phrases, breaks after commas and full stops, and no small word at a break.
+
+## Batch 3 (Dec 26, ~03:10 UTC+1): sent to the Manager
+
+13 s Kling 4.5 clips. Narration: `tools/intro-videos/lines-batch3.json`.
+
+| Goal | Move | Blocker (nodes) | Event | Sources | Known problems |
+|---|---|---|---|---|---|
+| HIV | Push-in | b1 the hidden reservoir; b1.1 | Drugs wash the virus away, one resting cell keeps a hidden glow, then virus bursts out of it | UNAIDS 2023 (40 million; daily pills for life, it comes back); b1.1 (tests can't find every intact copy) | The push-in is gentle |
+| Spinal cord | Sideways dolly (barely moves) | b4.1 epidural stimulation | Signals stop at the scar; the stimulator pulses and the fibres below flicker | WHO 2024 (15 million; no repairing treatment); b4.1 (stimulators help some stand and take steps; results vary) | Weakest of the batch: near-static until ~8 s (first 8 s sped up 1.3×); on the fix list |
+| Grid storage | Locked time-lapse | goal-why; b6.1 | Sunset; the wind stops and turbines halt; the gas plant fires up | goal-why (cheapest power; weather; grids lean on gas and coal) | none noted |
+| Carbon removal | Crane pull-back | goal-why; b2.1 | A direct air capture plant shrinks to a speck on a vast plain | Global Carbon Project (~40 Gt CO2 a year); IPCC (billions of tonnes to remove); goal-why (today's removal is a tiny fraction) | The distant industry plumes came out faint |
+| Type 1 diabetes | Orbit | b2, b5.1 | Immune cells darken the islet; new glowing cells arrive and are surrounded | T1D Index 2021 (8 million); b5.1 (replacement cells freed some from insulin, but need risky immune drugs) | none noted |
+| Quantum computing | Vertical descent | b1.1, b4.1 | Down the cryostat to a chip whose qubits flicker red with errors | goal-why; b4.1 (no quantum chemistry run has beaten classical methods) | The cryostat is a side view rather than straight down; sped-up ramp |
+
+**Spend for batch 3:** 207 (6 frames at 12, 6 clips at 195).

@@ -13,10 +13,16 @@ PLANS = {  # line id -> start time in the video (s)
     "malaria": {"ml1": 0.4, "ml2": 4.75, "ml3": 7.6, "ml4": 12.5},
     "alz":     {"a1": 0.3, "a2": 5.2, "a3": 9.2, "a4": 14.1},
     "cancer":  {"k1": 0.3, "k2": 3.2, "k3": 7.1, "k4": 11.9},
+    "hiv":     {"h1": 0.3, "h2": 3.4, "h3": 9.3},
+    "spine":   {"s1": 0.3, "s2": 4.2, "s3": 7.7},
+    "grid":    {"g1": 0.3, "g2": 4.0, "g3": 8.2},
+    "carbon":  {"cr1": 0.3, "cr2": 5.6, "cr3": 10.3},
+    "t1d":     {"d1": 0.3, "d2": 4.3, "d3": 8.6},
+    "quantum": {"q1": 0.3, "q2": 4.6, "q3": 8.9},
 }
-RETIME = {"moon": [(0, 10, 1.5), (10, None, 0.75)], "fusion": [(0, 6, 1.5), (6, None, 1.0)]}   # (from, to, speed) on the raw clip
-TAILS = {"moon": 1.7, "coral": 0.8, "fusion": 2.6, "mars": 1.0, "water": 0.9, "malaria": 0.9, "alz": 1.0, "cancer": 1.3}
-SHOW = {"twenty twenty-three": "2023", "eighty-four percent": "84%", "fourteen": "14", "two point two billion": "2.2 billion", "six hundred thousand": "600,000", "fifty-seven million": "57 million", "ten million": "10 million", "twenty tonnes": "20 tonnes"}
+RETIME = {"moon": [(0, 10, 1.5), (10, None, 0.75)], "fusion": [(0, 6, 1.5), (6, None, 1.0)], "spine": [(0, 8, 1.3), (8, None, 1.0)], "quantum": [(0, 10, 1.4), (10, None, 0.75)]}   # (from, to, speed) on the raw clip
+TAILS = {"moon": 1.7, "coral": 0.8, "fusion": 2.6, "mars": 1.0, "water": 0.9, "malaria": 0.9, "alz": 1.0, "cancer": 1.3, "hiv": 1.3, "spine": 2.1, "grid": 0.7, "carbon": 0.7, "t1d": 1.1, "quantum": 2.1}
+SHOW = {"twenty twenty-three": "2023", "eighty-four percent": "84%", "fourteen": "14", "two point two billion": "2.2 billion", "six hundred thousand": "600,000", "fifty-seven million": "57 million", "ten million": "10 million", "twenty tonnes": "20 tonnes", "forty million": "40 million", "fifteen million": "15 million", "forty billion": "40 billion", "eight million": "8 million", "type one": "type 1", "one point two five million": "1.25 million", "seven hundred million": "700 million", "forty-three million": "43 million", "a hundred thousand": "100,000", "seventeen": "17", "ninety-nine percent": "99%", "six point seven million": "6.7 million"}
 MAXC = 28
 PHR = {"m1": "A base on the Moon | would run on sunlight.",
        "m2": "Then the long night comes, | about fourteen days, | and the panels go dark.",
@@ -47,7 +53,13 @@ PHR = {"m1": "A base on the Moon | would run on sunlight.",
        "k1": "Cancer kills about | ten million people a year.",
        "k2": "Most cancers have | no screening test, | so many are found late.",
        "k3": "An early tumour may leave | only a few pieces of DNA | in a tube of blood.",
-       "k4": "Blood tests that search | for them haven't yet | been shown to save lives."}
+       "k4": "Blood tests that search | for them haven't yet | been shown to save lives.",
+       "h2": "Daily pills keep it in check, | but the virus hides | in resting cells.",
+       "h3": "Stop the pills, and it comes back. | No test can find | every hidden copy.",
+       "s2": "There is still no treatment | that repairs the damaged cord.",
+       "s3": "Implanted stimulators help | some people stand and take steps, | but results vary.",
+       "cr1": "Each year, humans put about | forty billion tonnes | of carbon dioxide into the air.",
+       "cr2": "Climate targets assume | billions of tonnes must | also be pulled back out."}
 
 goal, video, out = sys.argv[1:4]
 lines = dict(json.load(open(os.environ.get("LINES", os.path.join(S, "lines.json"))))[goal])
@@ -71,6 +83,22 @@ def phrases(text):
     if cur: out.append(cur)
     return out
 
+SMALL = {"the","a","an","of","to","and","in","on","by","for","its","their","but","that","with","than","are","is","has","can","be","yet"}
+def autosplit(text):
+    import itertools
+    w = text.split(); n = len(w); best = None
+    for k in range(0, 3):
+        for cut in itertools.combinations(range(1, n), k):
+            b = (0,) + cut + (n,); parts = [w[x:y] for x, y in zip(b, b[1:])]
+            L = [len(shown(" ".join(p))) for p in parts]
+            sc = sum(40 * max(0, l - MAXC) for l in L) + (max(L) - min(L)) * 0.5 + 6 * k
+            sc -= sum(8 for p in parts[:-1] if p[-1][-1] in ",.?")
+            sc += sum(25 for p in parts[:-1] if p[-1].lower().strip(",.") in SMALL)
+            sc += sum(30 for p in parts if len(p) == 1)
+            sc += sum(40 for p in parts for x in p[:-1] if x[-1] in ".?")
+            if best is None or sc < best[0]: best = (sc, parts)
+    return best[1]
+
 def shown(p):
     for k, v in SHOW.items(): p = re.sub(re.escape(k), v, p, flags=re.I)
     return p
@@ -85,7 +113,7 @@ for lid, at in PLANS[goal].items():
     x, r = sf.read(os.path.join(VOICE, f"{lid}.wav"), dtype="float32"); assert r == sr
     i = int(at * sr); track[i:i + len(x)] += x[: len(track) - i]
     s0, s1 = speech_span(x, sr)
-    ph = [p.split() for p in PHR[lid].split("|")]
+    ph = [p.split() for p in PHR[lid].split("|")] if lid in PHR else autosplit(lines[lid])
     assert " ".join(sum(ph, [])) == lines[lid], (lid, PHR[lid])
     nwords = sum(len(p) for p in ph)
     wt = words.get(lid)

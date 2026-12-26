@@ -1,0 +1,86 @@
+{
+ "hiv": [
+  [
+   "h1",
+   "About forty million people live with HIV."
+  ],
+  [
+   "h2",
+   "Daily pills keep it in check, but the virus hides in resting cells."
+  ],
+  [
+   "h3",
+   "Stop the pills, and it comes back. No test can find every hidden copy."
+  ]
+ ],
+ "spine": [
+  [
+   "s1",
+   "About fifteen million people live with a spinal cord injury."
+  ],
+  [
+   "s2",
+   "There is still no treatment that repairs the damaged cord."
+  ],
+  [
+   "s3",
+   "Implanted stimulators help some people stand and take steps, but results vary."
+  ]
+ ],
+ "grid": [
+  [
+   "g1",
+   "Wind and solar are now among the cheapest power there is."
+  ],
+  [
+   "g2",
+   "But they rise and fall with the weather."
+  ],
+  [
+   "g3",
+   "Without cheap storage that lasts for days, grids still lean on gas and coal."
+  ]
+ ],
+ "carbon": [
+  [
+   "cr1",
+   "Each year, humans put about forty billion tonnes of carbon dioxide into the air."
+  ],
+  [
+   "cr2",
+   "Climate targets assume billions of tonnes must also be pulled back out."
+  ],
+  [
+   "cr3",
+   "Today's removal is a tiny fraction of that."
+  ]
+ ],
+ "t1d": [
+  [
+   "d1",
+   "More than eight million people live with type one diabetes."
+  ],
+  [
+   "d2",
+   "Their immune system destroys the cells that make insulin."
+  ],
+  [
+   "d3",
+   "Replacement cells have freed some patients from insulin, but need risky immune drugs."
+  ]
+ ],
+ "quantum": [
+  [
+   "q1",
+   "Some chemistry problems are too hard for any ordinary computer."
+  ],
+  [
+   "q2",
+   "Quantum computers could crack them, but today they make too many errors."
+  ],
+  [
+   "q3",
+   "No quantum chemistry run has yet beaten the best classical methods."
+  ]
+ ]
+}
