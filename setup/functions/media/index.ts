@@ -153,7 +153,7 @@ async function openverse(q: string): Promise<Cand[]> {
   const lic = (x: { license?: string; license_version?: string }) => x.license === "pdm" ? "Public domain" : x.license === "cc0" ? "CC0" : `CC ${String(x.license ?? "").toUpperCase()}${x.license_version ? ` ${x.license_version}` : ""}`;
   // deno-lint-ignore no-explicit-any
   return (d.results ?? []).filter((x: any) => x.url && Math.max(x.width ?? 0, x.height ?? 0) >= MIN_LONG_SIDE && /\.(jpe?g|png)(\?|$)/i.test(x.url)).slice(0, 3).map((x: any) => ({
-    url: https(x.url), preview: x.thumbnail || x.url, credit: `${String(x.creator || "Unknown author").slice(0, 50)} via ${String(x.source || x.provider || "Openverse").replace(/_/g, " ")}`,
+    url: https(x.url), preview: https(x.url),  // Openverse's own thumbnail service refuses shared servers credit: `${String(x.creator || "Unknown author").slice(0, 50)} via ${String(x.source || x.provider || "Openverse").replace(/_/g, " ")}`,
     license: lic(x), source_url: x.foreign_landing_url || x.url, source: "openverse", rehost: true,
   }));
 }
@@ -311,7 +311,7 @@ async function run(slug?: string) {
   // Claude looks at small previews of every candidate, in one call.
   // deno-lint-ignore no-explicit-any
   const content: any[] = [{ type: "text", text: `${EDITOR}\nThis goal's last shots: ${lastShots.join(", ") || "none yet"}.` }];
-  const previews = await Promise.all(cands.map((list) => Promise.all(list.map((c) => load(c.preview, 1_500_000)))));
+  const previews = await Promise.all(cands.map((list) => Promise.all(list.map((c) => load(c.preview, c.source === "openverse" ? 4_000_000 : 1_500_000)))));
   items.forEach((it, i) => {
     content.push({ type: "text", text: `\nItem ${i}: "${it.post.plain_headline || it.post.headline}" (subject: ${it.plan!.subject})` });
     cands[i].forEach((c, k) => { const pv = previews[i][k]; if (pv) { content.push({ type: "text", text: `Item ${i}, candidate ${k}${c.figure ? " (figure from the cited paper)" : ""}` }); content.push({ type: "image", source: { type: "base64", media_type: pv.type, data: b64(pv.buf) } }); } });
@@ -331,7 +331,7 @@ async function run(slug?: string) {
     if (taken.has(c.source_url)) return null;
     const full = (await load(c.url)) ?? (c.source === "nasa" ? await load(c.url.replace("~large.", "~orig."), 12_000_000) : null);
     const wh = full && size(full.buf);
-    if (!full || !wh || Math.max(...wh) < (c.figure ? MIN_FIGURE_SIDE : MIN_LONG_SIDE)) return null;
+    if (!full || !wh || Math.max(...wh) < (c.figure ? MIN_FIGURE_SIDE : MIN_LONG_SIDE)) { errors.push(`gate ${c.source}: ${!full ? "did not load" : !wh ? "unknown size" : `${wh[0]}x${wh[1]}`} ${c.url.slice(0, 80)}`); return null; }
     const url = c.rehost ? await store(`pictures/${g.slug}/${await hash(c.url)}.${full.type === "image/png" ? "png" : "jpg"}`, full.buf, full.type) : c.url;
     if (c.ping) fetch(c.ping, { headers: { Authorization: `Client-ID ${UNSPLASH}` } }).then((r) => r.body?.cancel()).catch(() => {});
     taken.add(c.source_url);
