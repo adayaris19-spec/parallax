@@ -4064,7 +4064,7 @@ async function mapGoal(q) {
     let data = {};
     try { data = await r.json(); } catch {}
     if (data.pending) {
-      msg.innerHTML = `<b>Thanks, your goal is being mapped and reviewed.</b><br>Parallax is mapping “${esc(q)}” now${data.duplicate ? ' (someone suggested it already)' : ''}. It goes public once it has been checked, usually within a few days.`;
+      msg.innerHTML = `<b>Thanks, your goal is being mapped and reviewed.</b><br>Parallax is mapping “${esc(q)}” now${data.duplicate ? ' (someone suggested it already)' : ''}. It goes public once it has been checked.`;
       btn.textContent = 'Suggested';
       return;
     }

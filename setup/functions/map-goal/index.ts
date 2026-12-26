@@ -569,6 +569,7 @@ class OverCap extends Error {}
 
 async function research<T extends z.ZodType>(schema: T, prompt: string, spend: { usd: number }): Promise<{ out: z.infer<T> | null; fetched: Map<string, string>; error?: string }> {
   const fetched = new Map<string, string>(); // url -> text the model fetched
+  const toolErrors: string[] = [];
   // deno-lint-ignore no-explicit-any
   const messages: any[] = [{ role: "user", content: prompt }];
   let text = "";
@@ -578,9 +579,11 @@ async function research<T extends z.ZodType>(schema: T, prompt: string, spend: {
         model: KIT_MODEL, max_tokens: 32000,
         betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
         output_config: { effort: "medium" },
+        // Each search or fetch step re-reads the whole conversation so far: cache it (reads cost 10%).
+        cache_control: { type: "ephemeral" },
         tools: [
-          { type: "web_search_20260209", name: "web_search", max_uses: 4 },
-          { type: "web_fetch_20260209", name: "web_fetch", max_uses: 6, max_content_tokens: 10000 },
+          { type: "web_search_20260209", name: "web_search", max_uses: 8 }, // $0.01 each; dynamic filtering can use several per step
+          { type: "web_fetch_20260209", name: "web_fetch", max_uses: 5, max_content_tokens: 16000 }, // big agency pages put their figures after long menus
         ],
         system: VOICE,
         messages,
@@ -589,6 +592,7 @@ async function research<T extends z.ZodType>(schema: T, prompt: string, spend: {
       if (spend.usd > KIT_CAP_USD) throw new OverCap(`kit stopped at $${spend.usd.toFixed(2)}, over its $${KIT_CAP_USD} cap`);
       // deno-lint-ignore no-explicit-any
       for (const c of m.content as any[]) {
+        if ((c.type === "web_fetch_tool_result" || c.type === "web_search_tool_result") && c.content?.error_code) toolErrors.push(`${c.type.split("_")[1]}: ${c.content.error_code}`);
         if (c.type === "web_fetch_tool_result" && c.content?.type === "web_fetch_result") {
           const d = c.content.content?.source;
           fetched.set(String(c.content.url), typeof d?.data === "string" ? d.data : JSON.stringify(c.content.content ?? ""));
@@ -602,7 +606,10 @@ async function research<T extends z.ZodType>(schema: T, prompt: string, spend: {
     }
     const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
     const p = schema.safeParse(j);
-    return p.success ? { out: p.data, fetched } : { out: null, fetched, error: "unreadable reply" };
+    const errs = toolErrors.length ? ` [tool errors: ${[...new Set(toolErrors)].join(", ")}]` : "";
+    // deno-lint-ignore no-explicit-any
+    if (p.success && errs && typeof (p.data as any).note === "string") (p.data as any).note += errs;
+    return p.success ? { out: p.data, fetched } : { out: null, fetched, error: `unreadable reply${errs}` };
   } catch (e) {
     if (e instanceof OverCap) throw e;
     return { out: null, fetched, error: e instanceof Error ? e.message.slice(0, 200) : String(e) };
@@ -617,9 +624,11 @@ const hasNumber = (page: string, n: string) => page.replace(/(\d)[, \u202f\u00a0
 const STOPW = new Set(["the", "and", "for", "with", "from", "into", "project", "programme", "program", "initiative", "trial", "study"]);
 const nameWords = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !STOPW.has(w));
 
-// Our own fetch of a cited page; falls back to the copy Claude fetched when a site blocks robots.
-async function pageText(url: string, fetched: Map<string, string>): Promise<{ text: string; how: string; status?: number }> {
-  let status: number | undefined;
+// Our own fetch of a cited page, plus the copy Claude fetched (some sites send robots a challenge
+// page or a 403). An item passes if its number or name is on either; `how` says which.
+type Page = { ours: string; copy: string; status?: number };
+async function pageText(url: string, fetched: Map<string, string>): Promise<Page> {
+  let status: number | undefined, ours = "";
   try {
     const ctl = new AbortController();
     const t = setTimeout(() => ctl.abort(), 12000);
@@ -627,10 +636,15 @@ async function pageText(url: string, fetched: Map<string, string>): Promise<{ te
     clearTimeout(t);
     status = r.status;
     const type = r.headers.get("content-type") ?? "";
-    if (r.ok && !type.includes("pdf")) return { text: flat((await r.text()).slice(0, 3_000_000)), how: "fetched", status };
-  } catch { /* fall through */ }
-  const copy = fetched.get(url) ?? [...fetched].find(([u]) => u.replace(/\/$/, "") === url.replace(/\/$/, ""))?.[1];
-  return copy ? { text: flat(copy), how: status ? `read by Claude (site answered ${status} to our check)` : "read by Claude", status } : { text: "", how: "not reachable", status };
+    if (r.ok && !type.includes("pdf")) ours = flat((await r.text()).slice(0, 3_000_000));
+  } catch { /* unreachable from here */ }
+  const copy = fetched.get(url) ?? [...fetched].find(([u]) => u.replace(/\/$/, "") === url.replace(/\/$/, ""))?.[1] ?? "";
+  return { ours, copy: copy ? flat(copy) : "", status };
+}
+function verify(p: Page, pass: (text: string) => boolean, what: string): { ok: boolean; how: string } {
+  if (p.ours && pass(p.ours)) return { ok: true, how: "fetched and confirmed" };
+  if (p.copy && pass(p.copy)) return { ok: true, how: `confirmed in the page Claude read${p.status && p.status !== 200 ? ` (our check got HTTP ${p.status})` : p.ours ? " (our copy was incomplete)" : ""}` };
+  return { ok: false, how: !p.ours && !p.copy ? `page not reachable${p.status ? ` (HTTP ${p.status})` : ""}` : `${what} not found on the page` };
 }
 
 async function stageKit(slug: string, goal: { id: number; name: string; summary: string; bottleneck_key: string | null }, work: Work & { posts?: unknown[] }) {
@@ -680,34 +694,33 @@ JSON shape: {"items": [{"name": "...", "what": "...", "url": "...", "basis": "..
   // Check every link ourselves.
   const fetched = new Map([...A.fetched, ...B.fetched]);
   const checks: Check[] = [];
-  const page = new Map<string, Awaited<ReturnType<typeof pageText>>>();
+  const page = new Map<string, Page>();
   const get = async (u: string) => { if (!page.has(u)) page.set(u, await pageText(u, fetched)); return page.get(u)!; };
   const okUrl = (u: string) => /^https:\/\/[^\s]+$/.test(u);
 
   let card = A.out?.card ?? null;
   if (card) {
-    const p = okUrl(card.url) ? await get(card.url) : { text: "", how: "bad url" };
+    const p: Page = okUrl(card.url) ? await get(card.url) : { ours: "", copy: "" };
     const nums = numbersIn(card.value);
-    const ok = !!p.text && nums.length > 0 && nums.every((n) => hasNumber(p.text, n));
-    checks.push({ url: card.url, for: "card 2", ok, how: ok ? p.how : `${p.how}; number ${card.value} not found on the page`, status: p.status });
+    const { ok, how } = verify(p, (t) => nums.length > 0 && nums.every((n) => hasNumber(t, n)), `the number ${card.value}`);
+    checks.push({ url: card.url, for: "card 2", ok, how, status: p.status });
     if (!ok) card = null;
   }
   let why = A.out?.why ?? null;
   if (why) {
-    const p = okUrl(why.url) ? await get(why.url) : { text: "", how: "bad url" };
-    const missing = numbersIn(why.today).filter((n) => !p.text || !hasNumber(p.text, n));
-    const ok = !!p.text && missing.length === 0;
-    checks.push({ url: why.url, for: "why", ok, how: ok ? p.how : `${p.how}${missing.length ? `; not on the page: ${missing.join(", ")}` : ""}`, status: p.status });
+    const p: Page = okUrl(why.url) ? await get(why.url) : { ours: "", copy: "" };
+    const nums = numbersIn(why.today);
+    const { ok, how } = verify(p, (t) => nums.every((n) => hasNumber(t, n)), `a number in the line (${nums.join(", ")})`);
+    checks.push({ url: why.url, for: "why", ok, how, status: p.status });
     if (!ok) why = null;
     else why = { ...why, changes: why.changes.slice(0, 3) };
   }
   const items: { name: string; what: string; url: string }[] = [];
   for (const x of (B.out?.items ?? []).slice(0, 3)) {
-    const p = okUrl(x.url) ? await get(x.url) : { text: "", how: "bad url" };
+    const p: Page = okUrl(x.url) ? await get(x.url) : { ours: "", copy: "" };
     const words = nameWords(x.name);
-    const hits = words.filter((w) => p.text.includes(w)).length;
-    const ok = !!p.text && words.length > 0 && hits >= Math.min(2, words.length) && numbersIn(x.what).every((n) => hasNumber(p.text, n));
-    checks.push({ url: x.url, for: `card 5: ${x.name}`, ok, how: ok ? p.how : `${p.how}; name or figures not found on the page`, status: p.status });
+    const { ok, how } = verify(p, (t) => words.length > 0 && words.filter((w) => t.includes(w)).length >= Math.min(2, words.length) && numbersIn(x.what).every((n) => hasNumber(t, n)), "its name or figures");
+    checks.push({ url: x.url, for: `card 5: ${x.name}`, ok, how, status: p.status });
     if (ok) items.push({ name: x.name, what: x.what, url: x.url });
   }
 
