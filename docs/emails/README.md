@@ -29,3 +29,17 @@ Asked for by the owner through the Manager: a short weekly email for everyone, a
 Built from this week's real data: the Dec 21 brief, real posts from Dec 26, and the one real follow (Fusion).
 - `mock-weekly-light.jpg` and `mock-weekly-dark.jpg`: the free version.
 - `mock-alert-light.jpg` and `mock-alert-dark.jpg`: a 3-update roundup. Its set of followed goals is invented for the mockup.
+
+## Bolder directions (owner: "fine, but too wordy"; Dec 26)
+Three ways in, each with one hook, under 100 words and a subject line written to get the email opened. All use this week's real, sourced posts. Files: `direction-A/B/C-light/dark.jpg`; the top strip shows how each looks in an inbox. The "Mon 08:00" in that strip is just a placeholder.
+- **A · The number:**
+  - Subject: "A superconductor at −3°C. There's a catch."
+  - Body: one giant figure, with its qualifier kept (above 200 GPa), and its source (Nature). Then "Two more" one-liners.
+- **B · Scoreboard:**
+  - Subject: "This week: 30 steps forward, 9 setbacks"
+  - Body: the week's counts from the feed, then best win, biggest flop, and "Experts got it wrong" (a promise check).
+- **C · You first, plus a deadline:**
+  - Subject: "@Fusion went quiet. A 2027 deadline didn't."
+  - Body: the reader's goals, a promise coming due, then a surprise of the week.
+
+Recommendation: A as the default, plus C's one-line "Your goals" block for people who follow goals. If a week has no striking number, use B; if a promise falls due within the year, use C. All three are built from posts and promises, with no AI.
