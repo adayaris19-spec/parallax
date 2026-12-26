@@ -112,6 +112,7 @@ Prompt:
 
 Kept by the Manager. Newest first. Each becomes a chat when the owner says go.
 
+- **Intro videos dropped from the app (Dec 26).** Owner: the AI videos "are good but still weak… I wouldn't wanna post these to advertise", and obvious AI weakens trust. Replaced by a real-photo, data-led "Goal briefing" (5 tappable cards) that the Story pictures chat is building. The 26 videos stay listed in `tools/intro-videos/manifest.json` for possible later social use. The OG3 and fix-list re-dos are cancelled. Higgsfield: turn off renewal.
 - **"OG3" intro videos, a second pass (Dec 26).** Moon base, Coral reefs and Fusion (v2) are accepted for now as "not horrible, but not good". Revisit them at the end if Higgsfield credits remain: more varied camera than straight forward, the Moon lamps fully out, the soft ending fixed.
 - **Weekly email digest is too long (Dec 26).** Owner: the emails work, "but what we put in the emails is just like a really, really long list." Redesign it to be short and scannable (top moves, a few lines each, links), in the app's look.
 - **Weekly recap video for Plus (Dec 26).** One "This week in human progress" video, the same for every subscriber, made with Higgsfield. Owner: "probably an idea that I'm gonna be really willing to go back to"; not everyone wants to read the brief. Decide after the intro-video pilot shows quality and credits per video. Could double as a public social teaser.
