@@ -1,7 +1,10 @@
 // PARALLAX media — Supabase Edge Function named `media` (Verify JWT on, admin header).
 //
 // A real, relevant, high-resolution picture for every feed post and story, or none at all.
-// Approved by the owner on Dec 26 2026 (docs/pictures/PROPOSAL.md). For each post:
+// Approved by the owner on Dec 26 2026 (docs/pictures/PROPOSAL.md); version 3 the same evening
+// (docs/pictures/V3.md): more sources (Openverse, the cited paper's own open-licence figures), two
+// tiers (subject 7+, context 6+), and up to two more different photos per post so story slides never
+// repeat one. For each post:
 //   1. Claude names the concrete thing the post is about and how to search for it.
 //   2. Candidates come from free, openly licensed sources, best first:
 //        - NASA Image and Video Library (NASA media is generally not under copyright)
@@ -40,14 +43,16 @@ const MAIL = Deno.env.get("CONTACT_EMAIL") ?? "";
 const UA = `Parallax/1.0 (public research feed; ${MAIL || "github.com/adayaris19-spec/parallax"})`;
 const PIXABAY = Deno.env.get("PIXABAY_API_KEY") ?? "";
 const UNSPLASH = Deno.env.get("UNSPLASH_ACCESS_KEY") ?? "";
-const ITEMS_PER_RUN = 8;
+const ITEMS_PER_RUN = 6;
 const WINDOW_DAYS = 45;        // posts this recent get pictures
 const RETRY_DAYS = 21;         // a post with no picture is tried again after this
 const MIN_LONG_SIDE = 1200;
+const MIN_FIGURE_SIDE = 1000;  // a paper's own figures are often smaller; nothing below this
 const DAY = 86_400_000;
 
-type Cand = { url: string; preview: string; credit: string; license: string; source_url: string; source: string; rehost: boolean; ping?: string };
-type Post = { id: number; kind: string; headline: string; plain_headline: string | null; body: string | null; node_key: string | null; created_at: string; media: Record<string, unknown> | null };
+type Cand = { url: string; preview: string; credit: string; license: string; source_url: string; source: string; rehost: boolean; ping?: string; figure?: boolean };
+type Src = { url?: string; title?: string; venue?: string; year?: number; first_author?: string };
+type Post = { id: number; kind: string; headline: string; plain_headline: string | null; body: string | null; node_key: string | null; created_at: string; media: Record<string, unknown> | null; sources?: Src[] | null };
 
 const claude = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -141,6 +146,38 @@ async function unsplash(q: string): Promise<Cand[]> {
   }));
 }
 
+// Openverse (WordPress's open search across Flickr, museums and agencies): CC0, public domain,
+// CC BY, CC BY-SA only. Anonymous use; a 429 just means fewer candidates this run.
+async function openverse(q: string): Promise<Cand[]> {
+  const d = await getJson(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license=cc0,pdm,by,by-sa&size=large&mature=false&page_size=10`, 15000);
+  const lic = (x: { license?: string; license_version?: string }) => x.license === "pdm" ? "Public domain" : x.license === "cc0" ? "CC0" : `CC ${String(x.license ?? "").toUpperCase()}${x.license_version ? ` ${x.license_version}` : ""}`;
+  // deno-lint-ignore no-explicit-any
+  return (d.results ?? []).filter((x: any) => x.url && Math.max(x.width ?? 0, x.height ?? 0) >= MIN_LONG_SIDE && /\.(jpe?g|png)(\?|$)/i.test(x.url)).slice(0, 3).map((x: any) => ({
+    url: https(x.url), preview: x.thumbnail || x.url, credit: `${String(x.creator || "Unknown author").slice(0, 50)} via ${String(x.source || x.provider || "Openverse").replace(/_/g, " ")}`,
+    license: lic(x), source_url: x.foreign_landing_url || x.url, source: "openverse", rehost: true,
+  }));
+}
+
+// The cited paper's own figures, only when Europe PMC lists it as open access under CC BY or CC0.
+// Credited as the figure: "Fig. 2, Smith et al., Nature 2025, CC BY". Charts are rejected by the judge.
+async function paperFigures(sources: Src[] | null | undefined): Promise<Cand[]> {
+  const out: Cand[] = [];
+  for (const s of (sources ?? []).slice(0, 2)) {
+    const doi = String(s.url ?? "").split("doi.org/")[1];
+    if (!doi) continue;
+    const d = await getJson(`https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=${encodeURIComponent(`DOI:"${doi}"`)}&resultType=core&format=json`).catch(() => null);
+    const r = d?.resultList?.result?.[0];
+    const lic = String(r?.license ?? "").toLowerCase();
+    if (!r?.pmcid || !(lic === "cc0" || /^cc[ -]by( \d|$)/.test(lic)) || /nc|nd/.test(lic)) continue;
+    const page = await get(`https://pmc.ncbi.nlm.nih.gov/articles/${r.pmcid}/`, 20000).then((x) => (x.ok ? x.text() : "")).catch(() => "");
+    const figs = [...new Set(page.match(/https:\/\/cdn\.ncbi\.nlm\.nih\.gov\/pmc\/blobs\/[^"']+?\.jpg/g) ?? [])].filter((u) => /-g0*\d+\.jpg$|fig/i.test(u)).slice(0, 4);
+    const who = String(s.first_author ?? "").split(/\s+/).pop() || "Authors";
+    figs.forEach((u, i) => { const n = Number(/g0*(\d+)\.jpg$/.exec(u)?.[1] ?? i + 1); out.push({ url: u, preview: u, credit: `Fig. ${n}, ${who} et al., ${s.venue ?? "the paper"} ${s.year ?? ""}`.trim(), license: lic === "cc0" ? "CC0" : "CC BY", source_url: String(s.url), source: "paper", rehost: true, figure: true }); });
+    if (out.length) break;
+  }
+  return out;
+}
+
 // ------------------------------------------------------------ pictures
 // The real pixel size, read from the file's header (JPEG or PNG).
 function size(b: Uint8Array): [number, number] | null {
@@ -197,28 +234,36 @@ const Plan = z.object({
   })),
 });
 const SHOTS = ["lab", "field", "orbit", "people", "object", "micro", "aerial", "place"] as const;
+const Pick = z.object({
+  k: z.number().describe("Candidate number"),
+  tier: z.enum(["subject", "context"]).describe("subject: shows the post's exact thing. context: clearly the right field and setting (a real desalination plant for a membrane story), not the exact thing"),
+  score: z.number().describe("1-10 fit, as defined above"),
+  shot: z.enum(SHOTS).describe("lab (work in a lab), field (outdoors at work), orbit (space or from space), people (people at work), object (the thing itself), micro (microscope), aerial, place"),
+  focal_y: z.number().describe("0-100: how far down the picture the subject sits (50 = middle), for cropping"),
+});
 const Verdict = z.object({
   items: z.array(z.object({
     id: z.string(),
-    pick: z.number().describe("Candidate number, or -1 for none"),
-    score: z.number().describe("1-10: how clearly the picked photo shows this post's own subject"),
-    shot: z.enum(SHOTS).describe("The kind of shot picked: lab (work in a lab), field (outdoors at work), orbit (space or from space), people (people at work), object (the thing itself), micro (microscope), aerial, place"),
-    focal_y: z.number().describe("0-100: how far down the picture the subject sits (50 = middle), for cropping"),
+    picks: z.array(Pick).describe("Up to 3 DIFFERENT photos that pass, best first (a different photo, not a near-duplicate of one already listed). Empty if none passes."),
   })),
 });
+// Accepted: a subject photo at 7+, or a context photo at 6+ (owner, Dec 26). Never off-topic.
+const passes = (x: { tier: string; score: number }) => (x.tier === "subject" ? x.score >= 7 : x.score >= 6);
 const EDITOR = `You are the photo editor of a credible science magazine. Each item is a news post; pick the candidate photo that a reader would instantly see is ABOUT that post's subject, shown on the post's card and full-screen story.
 Keep a photo only if it literally shows the post's subject or its real-world object: the organism, the disease's real carrier, the machine, the instrument, the place, the procedure, or people doing that exact kind of work.
 Judge what a non-expert SEES, not the file's title or tags: the subject must be recognisable at a glance, in the frame, without a caption. If a reader could mistake it for something else (an exposed reef flat that reads as a mudflat, a lab that could be any lab, a landscape where the subject is a speck), score it 5 or less. Match the subject, not the topic words: for "coral genetics after bleaching" a recognisable coral colony scores high, a wide shore scene scores low.
 Reject (-1) without exception: cartoons, illustrations, 3D renders and CGI "science art" (glowing DNA, glowing brains, particle fields), infographics, charts, diagrams, document scans, logos; any visible text, captions or watermarks; posed stock portraits; anything misleading (a virus for a parasite, the wrong organ, disease or machine); blurry, dark or low-quality photos.
-Score: 9-10 shows exactly the subject; 7-8 clearly shows its real world (the right lab, field, organism or machine); 4-6 loosely related; 1-3 unrelated. A beautiful but unrelated photo scores at most 3.
-Variety: when two candidates fit about equally, prefer a different kind of shot from the ones this goal used last.`;
+Two tiers. "subject": the photo shows the post's exact thing. "context": it clearly shows the right field and setting (for a desalination membrane result, a real desalination plant or its membrane racks; for a malaria drug-resistance result, a real malaria clinic or blood test). Context is NOT stock that merely looks sciencey (generic test tubes, a glowing screen, a random lab bench): that scores 3 or less.
+Score: 9-10 shows exactly the subject; 7-8 clearly shows the subject or its real world; 6 a clear, honest context photo; 4-5 loosely related; 1-3 unrelated. A beautiful but unrelated photo scores at most 3.
+A paper's own figure (marked "figure") may be used when it is photographic (a photo, micrograph, device or field image), even with small panel letters; reject plots, charts, schematics and figures full of text.
+Variety: list up to 3 different photos per item, best first; prefer different kinds of shot, and ones unlike this goal's last shots.`;
 
 // ------------------------------------------------------------ run
 async function run(slug?: string) {
   const since = new Date(Date.now() - WINDOW_DAYS * DAY).toISOString();
   const waiting = (m: Post["media"]) => !m || m.v !== 2 || (m.none === true && Date.now() - new Date(String(m.at ?? 0)).getTime() > RETRY_DAYS * DAY);
   const goals = await db(`goals?status=eq.ready&select=id,slug,name${slug ? `&slug=eq.${encodeURIComponent(slug)}` : ""}`);
-  const posts: (Post & { goal_id: number })[] = await db(`posts?kind=neq.mapped&created_at=gte.${since}&select=id,goal_id,kind,headline,plain_headline,body,node_key,created_at,media&order=created_at.desc&limit=2000`);
+  const posts: (Post & { goal_id: number })[] = await db(`posts?kind=neq.mapped&created_at=gte.${since}&select=id,goal_id,kind,headline,plain_headline,body,node_key,created_at,media,sources&order=created_at.desc&limit=2000`);
   // The goal with the most posts still waiting (or the one asked for).
   const count = (gid: number) => posts.filter((p) => p.goal_id === gid && waiting(p.media)).length;
   // deno-lint-ignore no-explicit-any
@@ -230,7 +275,7 @@ async function run(slug?: string) {
 
   // Never repeat a photo anywhere in the recent feed (any goal), and vary this goal's kind of shot.
   const older: Post[] = await db(`posts?goal_id=eq.${g.id}&kind=neq.mapped&select=id,media&order=created_at.desc&limit=80`);
-  const used = new Set(posts.filter((p) => !todo.some((t) => t.id === p.id)).map((p) => String(p.media?.source_url ?? "")).filter(Boolean));
+  const used = new Set(posts.filter((p) => !todo.some((t) => t.id === p.id)).flatMap((p) => [p.media?.source_url, ...((p.media?.alts as { source_url?: string }[] | undefined) ?? []).map((a) => a.source_url)]).map((u) => String(u ?? "")).filter(Boolean));
   const lastShots = older.map((p) => p.media?.shot).filter(Boolean).slice(0, 4);
 
   const plan = (await claude.beta.messages.stream({
@@ -257,7 +302,10 @@ async function run(slug?: string) {
     await add(() => unsplash(exact));
     if (broad) { await add(() => commons(broad)); if (it.plan!.space) await add(() => nasa(broad)); }
     if (mid && list.length < 8) await add(() => commons(mid));
-    cands.push(list.slice(0, 10));
+    await add(() => openverse(exact));
+    if (broad && list.length < 9) await add(() => openverse(broad));
+    await add(() => paperFigures(it.post.sources));
+    cands.push(list.slice(0, 12));
   }
 
   // Claude looks at small previews of every candidate, in one call.
@@ -266,10 +314,10 @@ async function run(slug?: string) {
   const previews = await Promise.all(cands.map((list) => Promise.all(list.map((c) => load(c.preview, 1_500_000)))));
   items.forEach((it, i) => {
     content.push({ type: "text", text: `\nItem ${i}: "${it.post.plain_headline || it.post.headline}" (subject: ${it.plan!.subject})` });
-    cands[i].forEach((_c, k) => { const pv = previews[i][k]; if (pv) { content.push({ type: "text", text: `Item ${i}, candidate ${k}` }); content.push({ type: "image", source: { type: "base64", media_type: pv.type, data: b64(pv.buf) } }); } });
+    cands[i].forEach((c, k) => { const pv = previews[i][k]; if (pv) { content.push({ type: "text", text: `Item ${i}, candidate ${k}${c.figure ? " (figure from the cited paper)" : ""}` }); content.push({ type: "image", source: { type: "base64", media_type: pv.type, data: b64(pv.buf) } }); } });
     if (!previews[i].some(Boolean)) content.push({ type: "text", text: "(no candidates)" });
   });
-  content.push({ type: "text", text: "Answer with one entry per item; id = the item number." });
+  content.push({ type: "text", text: "Answer with one entry per item; id = the item number; picks = up to 3 different passing photos, best first." });
   let verdict: z.infer<typeof Verdict> | null = null;
   if (previews.some((l) => l.some(Boolean))) {
     try {
@@ -278,27 +326,31 @@ async function run(slug?: string) {
   }
 
   const none = { v: 2, none: true, at: new Date().toISOString() };
+  // Fetch, size-check and store one accepted candidate; null if it fails the gate.
+  const keep = async (c: Cand, v: z.infer<typeof Pick>) => {
+    if (taken.has(c.source_url)) return null;
+    const full = (await load(c.url)) ?? (c.source === "nasa" ? await load(c.url.replace("~large.", "~orig."), 12_000_000) : null);
+    const wh = full && size(full.buf);
+    if (!full || !wh || Math.max(...wh) < (c.figure ? MIN_FIGURE_SIDE : MIN_LONG_SIDE)) return null;
+    const url = c.rehost ? await store(`pictures/${g.slug}/${await hash(c.url)}.${full.type === "image/png" ? "png" : "jpg"}`, full.buf, full.type) : c.url;
+    if (c.ping) fetch(c.ping, { headers: { Authorization: `Client-ID ${UNSPLASH}` } }).then((r) => r.body?.cancel()).catch(() => {});
+    taken.add(c.source_url);
+    return { kind: "image", url, poster: url, credit: c.credit, license: c.license, source_url: c.source_url, source: c.source, score: v.score, tier: v.tier, shot: v.shot, focal_y: Math.max(0, Math.min(100, Math.round(v.focal_y))), width: wh[0], height: wh[1] };
+  };
   const out: string[] = [];
   for (let i = 0; i < items.length; i++) {
     const { post, plan: pl } = items[i];
     const v = verdict?.items.find((x) => String(x.id).replace(/\D/g, "") === String(i));
     if (!verdict && previews[i].some(Boolean)) continue;   // the judge failed: try again next run
-    let media: Record<string, unknown> = none;
-    const c = v && v.pick >= 0 && v.score >= 7 && previews[i][v.pick] ? cands[i][v.pick] : null;
-    if (c && !taken.has(c.source_url)) {
-      const full = (await load(c.url)) ?? (c.source === "nasa" ? await load(c.url.replace("~large.", "~orig."), 12_000_000) : null);
-      const wh = full && size(full.buf);
-      if (full && wh && Math.max(...wh) >= MIN_LONG_SIDE) {
-        try {
-          const url = c.rehost ? await store(`pictures/${g.slug}/${await hash(c.source_url)}.${full.type === "image/png" ? "png" : "jpg"}`, full.buf, full.type) : c.url;
-          if (c.ping) fetch(c.ping, { headers: { Authorization: `Client-ID ${UNSPLASH}` } }).then((r) => r.body?.cancel()).catch(() => {});
-          media = { v: 2, kind: "image", url, poster: url, credit: c.credit, license: c.license, source_url: c.source_url, source: c.source, score: v!.score, shot: v!.shot, focal_y: Math.max(0, Math.min(100, Math.round(v!.focal_y))), width: wh[0], height: wh[1] };
-          taken.add(c.source_url);
-        } catch (e) { errors.push(e instanceof Error ? e.message.slice(0, 120) : String(e)); continue; }
-      }
+    const good = (v?.picks ?? []).filter((x) => passes(x) && x.k >= 0 && previews[i][x.k] && cands[i][x.k]);
+    const kept: Record<string, unknown>[] = [];
+    for (const x of good) {
+      if (kept.length >= 3) break;
+      try { const m = await keep(cands[i][x.k], x); if (m) kept.push(m); } catch (e) { errors.push(e instanceof Error ? e.message.slice(0, 120) : String(e)); }
     }
+    const media: Record<string, unknown> = kept.length ? { v: 2, ...kept[0], alts: kept.slice(1) } : none;
     await db(`posts?id=eq.${post.id}`, { method: "PATCH", prefer: "return=minimal", body: { media, image_query: pl!.queries[0]?.slice(0, 80) ?? null } });
-    out.push(`${post.id}:${media.none ? "none" : `${media.source}/${v?.score}/${media.shot}`} [${cands[i].map((c) => c.source[0]).join("")}|${previews[i].filter(Boolean).length} seen|pick ${v?.pick ?? "-"} ${v?.score ?? "-"}] ${pl!.queries[0] ?? ""}`);
+    out.push(`${post.id}:${kept.length ? kept.map((m) => `${m.source}/${m.tier}/${m.score}`).join("+") : "none"} [${cands[i].map((c) => c.source[0]).join("")}|${previews[i].filter(Boolean).length} seen|${(v?.picks ?? []).map((x) => `${x.k}:${x.tier[0]}${x.score}`).join(",") || "-"}] ${pl!.queries[0] ?? ""}`);
   }
   return { slug: g.slug, looked_at: items.length, results: out, left: count(g.id) - out.length, errors: [...new Set(errors)].slice(0, 4) };
 }
