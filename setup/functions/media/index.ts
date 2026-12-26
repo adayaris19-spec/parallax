@@ -105,7 +105,7 @@ async function nasa(q: string): Promise<Cand[]> {
 }
 
 async function commons(q: string): Promise<Cand[]> {
-  const p = new URLSearchParams({ action: "query", format: "json", generator: "search", gsrsearch: `${q} filetype:bitmap`, gsrnamespace: "6", gsrlimit: "12", prop: "imageinfo", iiprop: "url|size|extmetadata|mime", iiurlwidth: "1920" });
+  const p = new URLSearchParams({ action: "query", format: "json", generator: "search", gsrsearch: `${q} filetype:bitmap`, gsrnamespace: "6", gsrlimit: "30", prop: "imageinfo", iiprop: "url|size|extmetadata|mime", iiurlwidth: "1920" });
   const d = await getJson(`https://commons.wikimedia.org/w/api.php?${p}`, 20000);
   const strip = (h: unknown) => String(h ?? "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
   // deno-lint-ignore no-explicit-any
@@ -118,7 +118,7 @@ async function commons(q: string): Promise<Cand[]> {
     const big = String(ii.thumburl ?? "").split("?")[0].replace("//upload.wikimedia.org/wikipedia/commons/thumb/", "//thumb.wikimedia.org/wikipedia/commons/thumb/");
     if (!big.includes("/thumb/")) return null;
     return { url: big, preview: big.replace(/\/\d+px-/, "/500px-"), credit: `${strip(md.Artist?.value).slice(0, 60) || "Unknown author"} via Wikimedia Commons`, license: lic, source_url: ii.descriptionurl ?? ii.url, source: "commons", rehost: true };
-  }).filter(Boolean).slice(0, 3) as Cand[];
+  }).filter(Boolean).slice(0, 5) as Cand[];
 }
 
 async function pixabay(q: string): Promise<Cand[]> {
@@ -228,9 +228,9 @@ async function run(slug?: string) {
   const todo = mine.filter((p) => waiting(p.media)).slice(0, ITEMS_PER_RUN);
   if (!todo.length) return { slug: g.slug, note: "nothing waiting" };
 
-  // What this goal already shows: never repeat a photo, and vary the kind of shot.
+  // Never repeat a photo anywhere in the recent feed (any goal), and vary this goal's kind of shot.
   const older: Post[] = await db(`posts?goal_id=eq.${g.id}&kind=neq.mapped&select=id,media&order=created_at.desc&limit=80`);
-  const used = new Set(older.filter((p) => !todo.some((t) => t.id === p.id)).map((p) => String(p.media?.source_url ?? "")).filter(Boolean));
+  const used = new Set(posts.filter((p) => !todo.some((t) => t.id === p.id)).map((p) => String(p.media?.source_url ?? "")).filter(Boolean));
   const lastShots = older.map((p) => p.media?.shot).filter(Boolean).slice(0, 4);
 
   const plan = (await claude.beta.messages.stream({
@@ -248,14 +248,16 @@ async function run(slug?: string) {
     const add = async (f: () => Promise<Cand[]>) => { try { for (const c of await f()) if (!used.has(c.source_url) && !list.some((x) => x.source_url === c.source_url)) list.push(c); } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); } };
     const qs = it.plan!.queries.length ? it.plan!.queries.slice(0, 3) : [it.plan!.subject];
     // Every source for the exact subject, then the alternatives until there are enough to choose from.
-    for (const [k, q] of qs.entries()) {
-      if (k && list.length >= 7) break;
-      if (it.plan!.space) await add(() => nasa(q));
-      await add(() => commons(q));
-      await add(() => pixabay(q));
-      await add(() => unsplash(q));
-    }
-    cands.push(list.slice(0, 8));
+    // The exact subject from every source; the broad real-world subject (the last query) from Commons,
+    // which has real photos of real places, labs and machines; the middle query only if still short.
+    const [exact, ...rest] = qs, broad = rest.length ? rest[rest.length - 1] : null, mid = rest.length > 1 ? rest[0] : null;
+    if (it.plan!.space) await add(() => nasa(exact));
+    await add(() => commons(exact));
+    await add(() => pixabay(exact));
+    await add(() => unsplash(exact));
+    if (broad) { await add(() => commons(broad)); if (it.plan!.space) await add(() => nasa(broad)); }
+    if (mid && list.length < 8) await add(() => commons(mid));
+    cands.push(list.slice(0, 10));
   }
 
   // Claude looks at small previews of every candidate, in one call.
