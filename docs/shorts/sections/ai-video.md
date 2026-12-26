@@ -2,6 +2,27 @@
 
 Started Dec 14 after the owner's decision in `HANDBOOK.md` section 2 ("Dec 14"): AI video is allowed if it looks photoreal, is as accurate as the model allows, and is free. Job: find the free route and prove it with one 5-second test clip. Nothing more until the owner has seen it.
 
+## Status and findings (Dec 26, closed)
+
+This chat is done. The intro-video pilot moved to Higgsfield, in a new chat ("Parallax · Shorts · Intro videos").
+- **The free route works:** Kaggle T4 + Wan 2.2 TI2V-5B (Apache 2.0), $0. A 5.04 s clip at 704×1280 and 24 fps took 1 h 59 min on one T4, using sequential CPU offload; without it, 720p runs out of GPU memory. The free quota allows about 15 clips a week.
+- **Setup a new Kaggle account needs:**
+  - a new-style API token (KGAT_…, sent as Bearer to `api.kaggle.com`);
+  - phone verification;
+  - a wait of some days before notebooks may run;
+  - Internet On, set once in the notebook's settings;
+  - the API push itself to set the GPU, because a UI "Save & Run All" ran with Accelerator None.
+  - Status calls often return 429; fetching the output works.
+- **Quality versus the Dec 14 bar:** below it.
+  - **Good:** black sky, hard shadows, photographic texture.
+  - **Wrong or weak:**
+    - the colours are off (tan regolith, a saturated full blue Earth with no clouds);
+    - the prompt's camera move was ignored, so the shot is nearly static;
+    - the hardware is generic;
+    - the subject is small;
+    - the physics isn't steered (Earth's phase, a crater in permanent shadow).
+  - Image-to-video from a composed first frame would be the next step if this route is ever reused.
+
 ## Route (Dec 14)
 
 - **GPU:** Kaggle notebooks, free T4 (about 30 GPU h/week, no card). Needs a free Kaggle account with a verified phone (this unlocks GPU and internet in notebooks). Driven from a chat through Kaggle's REST API; the owner's new-style API token (KGAT_…) sits in the environment's network secrets for `api.kaggle.com` (sent as `Authorization: Bearer`), never in the repo. The Kaggle username comes from the push reply and is never committed.
