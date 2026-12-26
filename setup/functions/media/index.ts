@@ -105,7 +105,7 @@ async function nasa(q: string): Promise<Cand[]> {
 }
 
 async function commons(q: string): Promise<Cand[]> {
-  const p = new URLSearchParams({ action: "query", format: "json", generator: "search", gsrsearch: `${q} filetype:bitmap`, gsrnamespace: "6", gsrlimit: "12", prop: "imageinfo", iiprop: "url|size|extmetadata|mime", iiurlwidth: "1600" });
+  const p = new URLSearchParams({ action: "query", format: "json", generator: "search", gsrsearch: `${q} filetype:bitmap`, gsrnamespace: "6", gsrlimit: "12", prop: "imageinfo", iiprop: "url|size|extmetadata|mime", iiurlwidth: "1920" });
   const d = await getJson(`https://commons.wikimedia.org/w/api.php?${p}`, 20000);
   const strip = (h: unknown) => String(h ?? "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
   // deno-lint-ignore no-explicit-any
@@ -114,8 +114,10 @@ async function commons(q: string): Promise<Cand[]> {
     const lic = strip(md.LicenseShortName?.value);
     const ok = /^(cc0|public domain|pd|cc by(-sa)? \d)/i.test(lic) && !/\bnc\b|\bnd\b|-nc|-nd/i.test(lic);
     if (!ii || !ok || Math.max(ii.width ?? 0, ii.height ?? 0) < MIN_LONG_SIDE || !/^image\/(jpeg|png)/.test(ii.mime ?? "")) return null;
-    const big = String(ii.thumburl ?? ii.url).split("?")[0];
-    return { url: big, preview: big.replace(/\/\d+px-/, "/640px-"), credit: `${strip(md.Artist?.value).slice(0, 60) || "Unknown author"} via Wikimedia Commons`, license: lic, source_url: ii.descriptionurl ?? ii.url, source: "commons", rehost: true };
+    // Thumbnails come from thumb.wikimedia.org: upload.wikimedia.org rate-limits shared servers.
+    const big = String(ii.thumburl ?? "").split("?")[0].replace("//upload.wikimedia.org/wikipedia/commons/thumb/", "//thumb.wikimedia.org/wikipedia/commons/thumb/");
+    if (!big.includes("/thumb/")) return null;
+    return { url: big, preview: big.replace(/\/\d+px-/, "/500px-"), credit: `${strip(md.Artist?.value).slice(0, 60) || "Unknown author"} via Wikimedia Commons`, license: lic, source_url: ii.descriptionurl ?? ii.url, source: "commons", rehost: true };
   }).filter(Boolean).slice(0, 3) as Cand[];
 }
 
@@ -190,7 +192,7 @@ const Plan = z.object({
   posts: z.array(z.object({
     id: z.number(),
     subject: z.string().describe("The concrete thing a photo should show, in a few words: the organism, machine, place, procedure or people doing this work. For an abstract post (policy, cost, a forecast) the real-world thing it is about (for a malaria funding post: bed nets or a village clinic)."),
-    queries: z.array(z.string()).describe("2 or 3 search terms, most specific first, each 1-4 plain words that photo libraries really have (\"Anopheles mosquito\", \"tokamak interior\", \"coral spawning\"). Never an idea or a feeling."),
+    queries: z.array(z.string()).describe("3 search terms, each 1-4 plain words that photo libraries really have (\"Anopheles mosquito\", \"tokamak interior\", \"coral spawning\"): the exact subject first, then a close alternative, then the broader real-world thing the post is about (\"coral reef\", \"malaria clinic\"). Never an idea or a feeling."),
     space: z.boolean().describe("True if NASA's photo library is likely to have it (space, Earth from orbit, aviation, NASA labs and tests)."),
   })),
 });
@@ -244,13 +246,16 @@ async function run(slug?: string) {
   for (const it of items) {   // one item at a time: gentle on the libraries
     const list: Cand[] = [];
     const add = async (f: () => Promise<Cand[]>) => { try { for (const c of await f()) if (!used.has(c.source_url) && !list.some((x) => x.source_url === c.source_url)) list.push(c); } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); } };
-    const [q1 = it.plan!.subject, q2] = it.plan!.queries;
-    if (it.plan!.space) await add(() => nasa(q1));
-    await add(() => commons(q1));
-    if (list.length < 3 && q2) await add(() => commons(q2));
-    if (list.length < 4) await add(() => pixabay(q1));
-    if (list.length < 4) await add(() => unsplash(q1));
-    cands.push(list.slice(0, 6));
+    const qs = it.plan!.queries.length ? it.plan!.queries.slice(0, 3) : [it.plan!.subject];
+    // Every source for the exact subject, then the alternatives until there are enough to choose from.
+    for (const [k, q] of qs.entries()) {
+      if (k && list.length >= 7) break;
+      if (it.plan!.space) await add(() => nasa(q));
+      await add(() => commons(q));
+      await add(() => pixabay(q));
+      await add(() => unsplash(q));
+    }
+    cands.push(list.slice(0, 8));
   }
 
   // Claude looks at small previews of every candidate, in one call.
@@ -291,7 +296,7 @@ async function run(slug?: string) {
       }
     }
     await db(`posts?id=eq.${post.id}`, { method: "PATCH", prefer: "return=minimal", body: { media, image_query: pl!.queries[0]?.slice(0, 80) ?? null } });
-    out.push(`${post.id}:${media.none ? "none" : `${media.source}/${v?.score}/${media.shot}`}`);
+    out.push(`${post.id}:${media.none ? "none" : `${media.source}/${v?.score}/${media.shot}`} [${cands[i].map((c) => c.source[0]).join("")}|${previews[i].filter(Boolean).length} seen|pick ${v?.pick ?? "-"} ${v?.score ?? "-"}] ${pl!.queries[0] ?? ""}`);
   }
   return { slug: g.slug, looked_at: items.length, results: out, left: count(g.id) - out.length, errors: [...new Set(errors)].slice(0, 4) };
 }
