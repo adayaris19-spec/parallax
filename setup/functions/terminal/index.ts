@@ -551,7 +551,7 @@ async function build(full: boolean) {
     history: full ? history : [],
     index, index_history: full ? indexHistory : [],
     research,
-    tape: full ? tape : tape.slice(0, 4),
+    tape: full ? tape : [],
     tape_total: tape.length,
     matrix: full ? matrix : {},
     bottlenecks: full ? bottlenecks : [],
@@ -565,7 +565,7 @@ async function build(full: boolean) {
     catalysts: full ? catalysts : [],
     catalysts_recent: full ? recentCatalysts : [],
     catalysts_total: catalysts.length,
-    answers,
+    answers: full ? answers : null, // the plain-language findings are part of what Plus delivers
     money: full ? { goals: moneyGoals, awards } : null,
     race: full ? { goals: race, climbers } : null,
     pipeline: full ? pipeline : null,
@@ -575,24 +575,19 @@ async function build(full: boolean) {
     market_totals: { awards: awards.length, awards_sum: newSum, climbers: climbers.length, trials: pipeTotal, health_goals: pipeline.length },
     // What visitors see of each locked section: a small, deliberate sample (about one item in ten),
     // cut here on the server so nothing more ever leaves it. Tables and CSV stay subscriber-only.
+    // What visitors get: what each section holds and how much, never the findings themselves.
+    // Cut here on the server, so the full data can't be read from the network either.
     preview: full ? null : {
-      brief: brief ? { week: brief.week, headline: brief.headline, tldr: (brief.tldr ?? []).slice(0, 1), moved: (brief.moved ?? []).slice(0, 1), moved_total: brief.moved?.length ?? 0, watch_total: brief.watch?.length ?? 0, money_total: brief.money?.length ?? 0 } : null,
-      opportunities: { funding: funding.slice(0, 1), quiet: quiet.slice(0, 1), hot: hot.slice(0, 1) },
+      brief: brief ? { week: brief.week, headline: brief.headline, moved_total: brief.moved?.length ?? 0, watch_total: brief.watch?.length ?? 0, money_total: brief.money?.length ?? 0 } : null,
       opportunity_counts: { funding: funding.length, quiet: quiet.length, hot: hot.length },
-      fields: fields.slice(0, 1),
-      bottlenecks: bottlenecks.slice(0, 2),
       bottlenecks_total: bottlenecks.length,
-      // Goal index: 3 rows. Radar: the dots without names, plus two named examples. Calendar: the next 2.
-      index: [...rows].sort((a, b) => (b.papers_last ?? 0) - (a.papers_last ?? 0)).slice(0, 3),
-      radar: radarPoints(problems).map((r, i) => (i < 2 && r.opportunity ? r : { x: r.x, y: r.y, size: r.size, opportunity: r.opportunity })),
-      catalysts: catalysts.slice(0, 2),
-      catalysts_recent: recentCatalysts.slice(0, 2),
-      // Money: the single largest new grant. Race: one goal's top 3 names, no figures. Pipeline: counts only.
-      money: { award: awards[0] ?? null, goals: moneyGoals.length },
-      race: race[0] ? { goal: race[0]!.goal, slug: race[0]!.slug, orgs: race[0].orgs.slice(0, 3).map((o: { name: string; place: number }) => ({ name: o.name, place: o.place })) } : null,
-      // Crossovers: the web with counts (no problem names), one keystone, the newest ripple.
-      crossovers: { web, keystone: keystones[0] ?? null, ripple: ripples[0] ?? null },
-      pipeline: pipeline.map((p) => ({ goal: p!.goal, slug: p!.slug, total: p!.total, late: p!.late, by_phase: p!.by_phase })),
+      // Calendar: when the next two are due and for which goal, without what they are.
+      catalysts: catalysts.slice(0, 2).map((c) => ({ kind: c.kind, date: c.date, goal: c.goal, slug: c.slug })),
+      catalysts_recent: recentCatalysts.slice(0, 2).map((c) => ({ kind: c.kind, date: c.date, goal: c.goal, slug: c.slug })),
+      money: { goals: moneyGoals.length },
+      // Crossovers: which goals are linked, and how strongly (counts), with no problem names.
+      crossovers: { web },
+      pipeline: pipeline.map((p) => ({ goal: p!.goal, slug: p!.slug, total: p!.total, late: p!.late })),
     },
   };
   await fetch(`${SB}/rest/v1/terminal_cache?on_conflict=full_access`, {

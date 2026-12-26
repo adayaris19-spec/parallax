@@ -30,3 +30,17 @@ The content is the same as before; only the presentation changed.
 - `calendar-phone.png` and `calendar-desktop.png`.
 
 Each shows the before and after side by side. The "subscriber" columns replay the real visitor data with access set to full, so their counts (for example 4 catalysts, 1 brief item) are mock values; a real subscriber sees their full data in the same layout.
+
+## Visitors see a teaser, not the delivery (Dec 26 2026)
+
+The owner: visitors should see what Plus holds, not the real content.
+
+- **Server (`setup/functions/terminal/index.ts`):** non-Plus users no longer receive the plain-language findings (`answers`), the feed tape, or the sample items. Those samples were brief summaries and moves, trial titles, keystones, ripples, index rows, grant and organisation names, and opportunity examples. They now get only:
+  - the section counts and the brief's headline;
+  - when the next two calendar items are due and for which goal, without what they are;
+  - the goal web's shape (which goals link, and how strongly);
+  - the trial pipeline counts.
+
+  The full data therefore can't be read from the network either. Like the calendar fix, this needs a deploy (Management API) after the owner's OK.
+- **Page:** the visitor overview is now "What's inside Plus": the public key figures, then four locked cards (the weekly brief, Crossovers, Calendar and the goal index). Each card has its real count and one line, with blurred placeholder rows and "Included with Plus", followed by the existing $15/month offer. The Calendar tab shows "A Phase 2–3 trial readout · details with Plus" in place of titles. Subscribers see the calm overview described above.
+- **Screenshots:** `teaser-phone.png` and `teaser-desktop.png` compare the visitor view before, the visitor view after, and the Plus view. The visitor view is rendered from the real response, trimmed exactly as the new server code trims it.
