@@ -112,6 +112,7 @@ Prompt:
 
 Kept by the Manager. Newest first. Each becomes a chat when the owner says go.
 
+- **"OG3" intro videos, a second pass (Dec 26).** Moon base, Coral reefs and Fusion (v2) are accepted for now as "not horrible, but not good". Revisit them at the end if Higgsfield credits remain: more varied camera than straight forward, the Moon lamps fully out, the soft ending fixed.
 - **Weekly email digest is too long (Dec 26).** Owner: the emails work, "but what we put in the emails is just like a really, really long list." Redesign it to be short and scannable (top moves, a few lines each, links), in the app's look.
 - **Weekly recap video for Plus (Dec 26).** One "This week in human progress" video, the same for every subscriber, made with Higgsfield. Owner: "probably an idea that I'm gonna be really willing to go back to"; not everyone wants to read the brief. Decide after the intro-video pilot shows quality and credits per video. Could double as a public social teaser.
 - **Marketing (Dec 26).** Plan agreed in outline: intro videos on TikTok, Reels and Shorts; daily sourced stories on X; a weekly carousel; tagging the researchers and organisations we feature; the Every.org partners; search traffic on goal pages with the custom domain parallaxprogress.com; one launch day (Product Hunt and Show HN). A "Parallax · Marketing" chat starts after the intro videos and story pictures. Nothing posts without the owner's OK at first.
