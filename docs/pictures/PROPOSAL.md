@@ -106,7 +106,7 @@ Known gaps:
 **Pictures (being built):**
 - A photo is never reused within a goal's last 80 posts; this is matched on the source page, so a recrop counts as a reuse.
 - The judge records the kind of shot (lab, field, orbit, people at work, the object, microscope, aerial, place). When two photos fit about equally, it prefers a kind the goal hasn't used in its last 4 pictures.
-- Daily stories rotate through the goal's recent pictures by day, so the same photo doesn't lead two days running.
+- A daily-story slide shows a photo only when its headline clearly matches a post that has one (2 or more shared key words); otherwise it gets the goal-tinted glass background.
 
 **Stories and posts: what the data shows** (the 200 newest posts and the Dec 23–25 daily stories):
 - Near-duplicate posts are rare: 1 pair in 200 had similar headlines (two solid-state lithium cell results).
@@ -117,3 +117,27 @@ Known gaps:
 1. `stories`: don't repeat facts from the goal's last 7 days of slides (today it checks 3) or from its post headlines of the last 48 hours. Drop any slide whose words overlap 40% or more with one of those.
 2. Story row: when a goal's daily story and post story tell the same news, show only one.
 3. Feed order "Newest": after two posts of the same kind, move the next post of a different kind (a setback or a promise check) up, within the same day. Goals already come in rows, so the same goal never shows twice in a row.
+
+## 5. Built and backfilled (Dec 26)
+
+- **`media` function, version 27, deployed.** Rules as in section 2. Two fixes found during the backfill:
+  - Commons thumbnails now come from `thumb.wikimedia.org`, because `upload.wikimedia.org` refuses shared servers with HTTP 429.
+  - No photo repeats anywhere in the recent feed. The first version only checked within each goal, so one blood-tube stock photo had reached 4 goals.
+- **Backfill:** every post from the last 45 days (215) was checked twice.
+  - **66 (31%) have a photo, so 69% use the glass cover.** That's the honest result at a 7/10 bar. Most rejects scored 5–6 ("loosely related" stock), and many posts are about molecules, models or policy, which have no true photo.
+  - No duplicates. Sources: Pixabay, Commons, Unsplash and NASA. Shots are spread over object, lab, people, microscope, place and field.
+  - Reef post #255 now shows a recognisable Acropora coral (Diego Delso, Commons), replacing the mudflat-looking picture.
+- **AI cost: about $2.75 from the existing budget,** for 3 passes plus tests. New posts are picked up hourly by the existing cron job.
+- **`index.html`** (sw.js px-v80):
+  - photo and credit on post cards and stories, and the glass cover when there's no photo
+  - the editorial story layout
+  - Watch hidden: tab, top tab, goal-page button, intro link and Recap chips. The `#/watch` route still works.
+  - the narrow compact card fixed
+- **Final screenshots** (live data):
+  - `final-cards-1.jpg`, `final-cards-2.jpg`: cards with photos
+  - `final-fallback.jpg`: glass covers
+  - `final-stories.jpg`: daily stories on glass and the reef post
+  - `final-tabbar.jpg`: phone tab bar
+  - `final-desktop.jpg`: desktop feed
+- **Not changed:** goal avatars and the story-row circles still use the goal's old video stills (`goal_pictures`). They belong with the goal intro videos another chat is making.
+- **Lowering the fallback share further**, if the owner wants it: a free photoreal AI illustration, labelled "AI illustration" (no $0 source chosen yet), or more real-photo sources such as NIH, CDC PHIL and NOAA.

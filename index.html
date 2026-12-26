@@ -6467,10 +6467,20 @@ async function loadStories(list) {
   const [nodes, pictured] = await Promise.all([
     rest(`nodes?goal_id=in.(${goalIds.join(',')})&parent_key=not.is.null&select=goal_id,key,title,plain_title,status`).catch(() => []),
     // Daily stories have no post of their own: they show the goal's recent checked pictures.
-    dailyBy.size ? rest(`posts?goal_id=in.(${[...dailyBy.keys()].join(',')})&created_at=gte.${since3w}&media->>v=eq.2&media->>kind=eq.image&select=goal_id,media&order=created_at.desc&limit=400`).catch(() => []) : [],
+    dailyBy.size ? rest(`posts?goal_id=in.(${[...dailyBy.keys()].join(',')})&created_at=gte.${since3w}&media->>v=eq.2&media->>kind=eq.image&select=goal_id,headline,plain_headline,media&order=created_at.desc&limit=400`).catch(() => []) : [],
   ]);
-  const own = new Map();
-  for (const x of pictured) { const m = postPic(x); if (!m) continue; const a = own.get(x.goal_id) || []; if (!a.some((y) => y.url === m.url)) a.push(m); own.set(x.goal_id, a); }
+  // A daily slide shows a photo only when it is clearly about that post (two or more shared key words).
+  const STOP = new Set('about after again also among been before being between both could does from have into just like made make many more most much must only over said same should show shows some such than that their them then there these they this those through under very were what when where which while will with would your'.split(' '));
+  const words = (t) => new Set(String(t || '').toLowerCase().match(/[a-z0-9]{4,}/g)?.filter((w) => !STOP.has(w)).map((w) => w.replace(/s$/, '')) || []);
+  const picFor = (gid, text) => {
+    const A = words(text); let best = null, bestN = 1;
+    for (const x of pictured) if (x.goal_id === gid && postPic(x)) {
+      const B = words(`${x.plain_headline || ''} ${x.headline || ''}`);
+      let n = 0; for (const w of A) if (B.has(w)) n++;
+      if (n > bestN) { best = postPic(x); bestN = n; }
+    }
+    return best;
+  };
   const out = chosen.map((p) => {
     const g = list.find((x) => x.id === p.goal_id), n = nodes.find((x) => x.goal_id === p.goal_id && x.key === p.node_key);
     const pm = postPic(p), v = pm ? [pm, pm, pm] : [], vis = (x) => (x ? { kind: x.kind, url: x.url, poster: x.poster, credit: x.credit, license: x.license, source_url: x.source_url, focal_y: x.focal_y } : null);
@@ -6490,10 +6500,8 @@ async function loadStories(list) {
   // Daily stories: fresh slides over the goal's recent pictures, rotated by day so they look new too.
   const dayN = Math.floor(Date.now() / 86400_000);
   for (const [gid, d] of dailyBy) {
-    const mine = own.get(gid) || [], shift = (dayN * 3) % Math.max(1, mine.length);
-    const rot = [...mine.slice(shift), ...mine.slice(0, shift)];
     const vis = (x) => (x ? { kind: x.kind, url: x.url, poster: x.poster, credit: x.credit, license: x.license, source_url: x.source_url, focal_y: x.focal_y } : null);
-    const scenes = (d.slides || []).map((sl, k) => ({ kicker: sl.kicker, caption: sl.caption, sub: sl.sub, stat: sl.stat, visual: vis(rot[k % Math.max(1, rot.length)]),
+    const scenes = (d.slides || []).map((sl, k) => ({ kicker: sl.kicker, caption: sl.caption, sub: sl.sub, stat: sl.stat, visual: vis(picFor(gid, sl.caption)),
       layout: sl.stat ? 'number' : ['bottom', 'center', 'top'][(k + dayN) % 3] }));
     if (scenes.length) out.unshift({ id: `d${gid}-${d.day}`, story: `d${gid}-${d.day}`, goal_id: gid, post_id: null, kind: 'today', accent: '#9AA2FF', mood: 'uplifting', title: d.title, scenes, created_at: d.created_at });
   }
