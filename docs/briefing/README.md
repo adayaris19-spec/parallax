@@ -61,3 +61,34 @@ Photos in the mockups are already-checked photos from each goal's posts. Moon ba
 Open points:
 - Card 5 shows grant titles as the public records word them, e.g. "Purpose: sea ventures will be awarded…". They're accurate, but clunky.
 - The IEA link answers 403 to automated checks and should be opened once by hand.
+
+## Year check (Dec 26)
+
+Every "in <year>" claim in card 2 was read against its source page:
+- **Malaria:** WHO's current fact sheet says "634 000 malaria deaths in 2025" (628 000 in 2024). The latest World Malaria Report covers 2025, so "in 2025" is right.
+- **TB:** the WHO Global TB Report 2026 fact sheet says "1.13 million deaths in 2025".
+- **The rest:**
+  - cancer: 2024
+  - HIV: end of 2025
+  - air: 2023
+  - hunger: 2025 (FAO, July 2026)
+  - organs: 13 a day in 2023 (UNOS)
+  - the paper-based figures: years as in each paper's title
+
+None needed a change.
+
+Card 2's numeral scales down for long values. Cards 2 and 3 of all 26 goals were measured at 360 px wide, and nothing overflows.
+
+## Follow-up: outdated numbers in Parallax's own copy
+
+Not changed yet; waiting for the owner's OK. They live in `setup/goal-why.json` and the intro narration (`tools/intro-videos/manifest.json`), not in the briefing, which already uses the newer figures.
+
+| Goal | Copy now | Newer figure | Source |
+|---|---|---|---|
+| end-depression | 280 million people | about 322 million | WHO depression fact sheet |
+| lab-grown-organs | 17 die each day waiting | 13 a day (2023) | UNOS, Apr 2025 |
+| cure-hiv | about 40 million (UNAIDS 2023) | 41.0 million (end of 2025) | WHO HIV fact sheet |
+| feed-ten-billion | 700 million+ hungry (2023) | about 645 million (2025) | FAO SOFI 2026 |
+| end-tuberculosis | 1.25 million deaths (2023) | 1.13 million (2025) | WHO Global TB Report 2026 |
+| end-malaria | about 600,000 deaths (2023) | 634,000 (2025) | WHO malaria fact sheet |
+| end-tuberculosis (blocker text) | BCG revaccination called "promising" | the Phase 2b trial found no protection | NEJM, May 2025 |

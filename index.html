@@ -2664,6 +2664,8 @@ body.bfx-on{overflow:hidden}
 .bfx-dia span{font:500 11px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .bfx-eff li.none{background:none;border-style:dashed}
 .bfx-recs{margin:12px 0 0;font-size:11.5px;line-height:1.5;color:var(--muted)}.bfx-recs span{font:500 9.5px/1 var(--m);letter-spacing:.14em;text-transform:uppercase;margin-right:8px}.bfx-recs a{color:inherit}
+.bfx-num.l{font-size:clamp(56px,18vw,96px)}.bfx-num.xl{font-size:clamp(44px,13.5vw,80px)}
+.bfx-num,.bfx-st b{max-width:100%;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -3749,6 +3751,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
     </div></section>`;
 
   briefState = { g, leaves, solved, going, blocked, openN, horizon, libGrowth, any: Object.keys(yrs).length > 0, bn, evidence, teams, base };
+  if (g.briefing?.why && !g.briefing.photos) briefState.photosP = briefPhotos(g, bn).catch(() => ({})); // ready by the time it's opened
 
   const tabs = `<nav class="tabs gtabs" role="tablist">${[['overview', 'Overview', base], ['posts', `Posts`, `${base}/posts`], ['promises', `Promises${promises.length ? ` · ${promises.length}` : ''}`, `${base}/promises`]]
     .map(([id, label, href]) => `<a class="tab" role="tab" href="${href}" aria-selected="${tab === id}">${label}</a>`).join('')}</nav>`;
@@ -6081,7 +6084,7 @@ function briefingHtml(b) {
   // 2. Why it matters
   const w = B.why;
   if (w) cards.push(`<div class="bfx-card c-why"><div class="bfx-body mid"><div class="bfx-k">Why it matters</div>
-    <div class="bfx-num mono">${esc(w.value)}</div><p class="bfx-lab">${esc(w.label)}</p>${src(w.source, w.url)}</div></div>`);
+    <div class="bfx-num mono${String(w.value).length > 6 ? ' xl' : String(w.value).length > 4 ? ' l' : ''}">${esc(w.value)}</div><p class="bfx-lab">${esc(w.label)}</p>${src(w.source, w.url)}</div></div>`);
   // 3. Where we are (live)
   const total = leaves.length, pct = total ? Math.round((solved / total) * 100) : 0;
   const mom = !any ? null : libGrowth >= 15 ? ['Heating up', `${libGrowth > 0 ? '+' : ''}${libGrowth}%`] : libGrowth <= -15 ? ['Going quiet', `${libGrowth}%`] : ['Steady', `${libGrowth > 0 ? '+' : ''}${libGrowth}%`];
@@ -6121,8 +6124,10 @@ function briefingHtml(b) {
   </div>`;
 }
 async function openBriefing() {
-  if (!briefState) return;
-  if (!briefState.g.briefing.photos) briefState.g.briefing.photos = await briefPhotos(briefState.g, briefState.bn);
+  const st = briefState, hashAt = location.hash;
+  if (!st) return;
+  if (!st.g.briefing.photos) st.g.briefing.photos = await (st.photosP || briefPhotos(st.g, st.bn));
+  if (location.hash !== hashAt || st !== briefState || document.querySelector(".bfx")) return; // left the page meanwhile
   document.querySelector('.bfx')?.remove();
   document.body.insertAdjacentHTML('beforeend', briefingHtml(briefState));
   document.body.classList.add('bfx-on');
