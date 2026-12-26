@@ -78,3 +78,20 @@ The prototype is `v4/desal-story.html`, with the contact sheet in `v4/contact.jp
 - **Facts:** the paper's abstract (Brahmi et al., Agronomy 2026, CC BY 4.0) and the post's problem node.
 - **Sound:** a score that builds (pad, then a plucked pattern, a bass line, soft brushes). Voices: Kokoro `af_heart` or `bm_george`, or no voice.
 - **Footage:** no public-domain clip of this subject was found.
+
+## Round 5: three different stories (Dec 2026)
+
+Files: `docs/stories/v5/` (`stories.html?s=desal|malaria|lithium`, contact sheets, `voice.py`, `score.py`). The page needs `dots.png` and the photos next to it. The recordings are in the review artifact, not in git.
+
+| Story | Arc | Slides | Voice | Music |
+|---|---|---|---|---|
+| Desalination | Mystery, then reveal | 7, 26 s | af_heart, speed 1.05 | Hopeful build (Cmaj7–Am7–Fmaj7–G; plucks, bass, brushes join bar by bar) |
+| Malaria | Follow the place (route map) | 6, 33 s | bm_george, en-gb, speed 1.12 | Tense pulse (A minor, low 8th-note pulse, dark pad) |
+| Lithium | Then vs now | 5, 18 s | None | Minimal piano (D minor, sparse notes) |
+
+What we learned:
+- Captions at 30px (sub text 26px) with `<b>` at weight 800 read well on a phone. Long words in big type (for example "Bandarban.") need a smaller size, around 66px.
+- Slide length follows the voice: each slide lasts at least as long as its line plus 0.8 s, and the line starts 0.3 s in.
+- Music sits about 8–9 dB under the voice (RMS ratio about 0.35–0.4), ducked a further 45% while the voice speaks. Every export is normalised to -16 LUFS.
+- Map labels near the right edge clip. Pins can put their label above (`'U'`) or below (`'D'`).
+- Every caption must trace to the post's sources. One line that didn't ("almost no used solid-state cells exist yet") was cut.

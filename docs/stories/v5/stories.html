@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Story engine v5 (prototype)</title>
+<style>
+:root{--f:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--serif:"Liberation Serif","DejaVu Serif",Georgia,serif;--ink:#0E1626;--mut:#4B5568}
+*{box-sizing:border-box}html,body{margin:0;height:100%;color:var(--ink);font-family:var(--f);-webkit-font-smoothing:antialiased;overflow:hidden;background:#F7F8FB}
+.st{position:fixed;inset:0;overflow:hidden}
+.bars{position:absolute;top:10px;left:12px;right:12px;display:flex;gap:4px;z-index:9}.bars i{flex:1;height:3px;border-radius:2px;background:rgba(14,22,38,.15);overflow:hidden}.bars i b{display:block;height:100%;width:0;background:var(--ink)}
+.dark .bars i{background:rgba(255,255,255,.32)}.dark .bars i b{background:#fff}
+.who{position:absolute;top:22px;left:12px;z-index:9;display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:999px;background:rgba(255,255,255,.88);font-size:13px;box-shadow:0 4px 16px rgba(14,22,38,.08)}.who i{width:26px;height:26px;border-radius:50%;background:var(--ac)}.who span{color:var(--mut)}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity .35s ease}.slide.on{opacity:1}
+.ph{position:absolute;inset:0;background:center/cover no-repeat;filter:saturate(1.12) brightness(1.04)}
+.on .ph{animation:var(--mv,push) var(--d) linear both}@keyframes push{from{transform:scale(1.05)}to{transform:scale(1.17) translate(-1.5%,-1%)}}@keyframes pan{from{transform:scale(1.16) translateX(4%)}to{transform:scale(1.16) translateX(-4%)}}
+.fade{position:absolute;left:0;right:0;bottom:0;height:52%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.6))}
+/* captions: large, phone-readable, key words bolder */
+.cap{position:absolute;left:22px;right:22px;bottom:70px;text-align:center;font-size:30px;line-height:1.22;font-weight:500;letter-spacing:-.015em;color:#fff;text-shadow:0 2px 16px rgba(0,0,0,.5)}
+.cap b{font-weight:800}.cap.dk{color:var(--ink);text-shadow:none}
+.credit{position:absolute;left:16px;right:16px;bottom:16px;font-size:11px;color:rgba(255,255,255,.85);text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.6)}.credit.dk{color:#5F6779;text-shadow:none}
+.type{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 28px}
+.type .big{font-size:var(--fs,84px);line-height:.98;letter-spacing:-.045em;font-weight:800}
+.type .sub{margin-top:18px;font-size:26px;line-height:1.3;color:var(--mut);font-weight:500}.type .sub b{color:var(--ink);font-weight:800}
+.on .type .big,.on .qt q,.on .cnt{animation:in .8s cubic-bezier(.2,.7,.2,1) both}.on .type .sub{animation:in .8s .25s cubic-bezier(.2,.7,.2,1) both}
+@keyframes in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.cnt{font-size:120px;font-weight:800;letter-spacing:-.06em;line-height:.9;color:var(--ac);font-variant-numeric:tabular-nums}.cnt small{font-size:30px;color:var(--mut);letter-spacing:0;margin-left:6px;font-weight:600}
+.map{position:absolute;inset:0;overflow:hidden}
+.map .w{position:absolute;transition:transform var(--zt,3.4s) cubic-bezier(.3,.6,.2,1);transform:scale(.62)}.on .map .w{transform:scale(1)}
+.map .w::before{content:"";position:absolute;inset:0;background:url(dots.png) center/100% 100%;filter:brightness(.32) sepia(1) hue-rotate(170deg) saturate(3);opacity:.55}
+.map::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(180deg,transparent,var(--mbg) 45%)}
+.pin{position:absolute;z-index:2;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--pc,var(--ac));border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25);opacity:0;transition:opacity .4s}.on .pin{opacity:1;transition-delay:var(--dl)}
+.pl{position:absolute;z-index:2;transform:translate(14px,-10px);font-size:15px;font-weight:700;background:rgba(255,255,255,.94);padding:3px 8px;border-radius:6px;opacity:0;transition:opacity .4s}.on .pl{opacity:1;transition-delay:var(--dl)}
+.route{position:absolute;z-index:1;inset:0;overflow:visible}.route path{fill:none;stroke:var(--ac);stroke-width:3;stroke-dasharray:6 6;stroke-dashoffset:0;opacity:0;transition:opacity .4s 1s}.on .route path{opacity:.8}
+.split .top{position:absolute;left:0;right:0;top:0;height:50%;overflow:hidden}.split .bot{position:absolute;left:0;right:0;bottom:0;height:50%;background:#fff;padding:22px 26px}
+.cmp{position:absolute;inset:0;padding:120px 26px 0}.cmp h3{font-size:34px;line-height:1.08;letter-spacing:-.03em;margin:0 0 26px}
+.row{margin-bottom:18px}.row .t{display:flex;justify-content:space-between;font-size:18px;font-weight:700;margin-bottom:7px}.row .t span{color:var(--mut);font-weight:600}
+.row .bar{height:26px;border-radius:7px;background:rgba(14,22,38,.08);overflow:hidden}.row .bar i{display:block;height:100%;width:0;border-radius:7px;background:#B9C2D3;transition:width 1.2s cubic-bezier(.2,.7,.2,1) var(--dl)}.row.best .bar i{background:var(--ac)}.on .row .bar i{width:var(--w)}
+.qt{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 28px}
+.qt q{font:italic 400 var(--qs,31px)/1.26 var(--serif);quotes:"“" "”"}.qt .by{margin-top:22px;font-size:17px;font-weight:700}.qt .by span{display:block;font-weight:500;color:var(--mut);margin-top:3px}
+.src{position:absolute;left:24px;right:24px;bottom:20px;font-size:12px;color:var(--mut)}
+.dots{display:flex;flex-wrap:wrap;gap:9px;margin-top:22px}.dots i{width:16px;height:16px;border-radius:50%;background:rgba(14,22,38,.12)}.dots i.m{background:var(--ac)}.dots i.b{background:#0E1626}
+</style></head><body><div class="st" id="st"></div>
+<script>
+{
+const W = 1600, H = 800, xy = (la, lo) => [(lo + 180) / 360 * W, (90 - la) / 180 * H];
+const cr = (t, dk) => `<div class="credit${dk ? ' dk' : ''}">${t}</div>`;
+const PMI = 'Photo: President’s Malaria Initiative via Wikimedia Commons · Public domain';
+const photo = (img, cap, credit, mv = 'push') => ({ dark: 1, h: `<div class="ph" style="background-image:url(${img});--mv:${mv}"></div><div class="fade"></div><div class="cap">${cap}</div>${cr(credit)}` });
+const type = (bg, big, sub = '', fs = '84px') => ({ h: `<div class="type" style="background:${bg};position:absolute;inset:0;--fs:${fs}"><div class="big">${big}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>` });
+function map(bg, center, zoom, pins, cap, route) {
+  const mw = 1600 * zoom, sc = mw / W, [mx, my] = xy(...center), ml = 195 - mx * sc, mt = 330 - my * sc;
+  const pts = pins.map(([la, lo]) => xy(la, lo).map((v) => v * sc));
+  const pin = ([la, lo, name, dl, pc, side], k) => { const [x, y] = pts[k]; return `<i class="pin" style="left:${x}px;top:${y}px;--dl:${dl}s${pc ? `;--pc:${pc}` : ''}"></i><span class="pl" style="left:${x}px;top:${y}px;--dl:${dl}s${side === 'U' ? ';transform:translate(-50%,-40px)' : side === 'D' ? ';transform:translate(-50%,16px)' : ''}">${name}</span>`; };
+  const path = route ? `<svg class="route" width="${mw}" height="${mw / 2}"><path d="M${pts.map(([x, y]) => `${x},${y}`).join(' L')}"/></svg>` : '';
+  return { h: `<div class="map" style="background:${bg};--mbg:${bg}"><div class="w" style="width:${mw}px;height:${mw / 2}px;left:${ml}px;top:${mt}px;transform-origin:${mx * sc}px ${my * sc}px">${path}${pins.map(pin).join('')}</div></div><div class="cap dk" style="z-index:3">${cap}</div>${cr('Map: Parallax, from the GLOBE land mask (NOAA)', 1).replace('class="credit dk"', 'class="credit dk" style="z-index:3"')}` };
+}
+// Three arcs, three voices, three scores. Facts: desalination from Brahmi et al., Agronomy 2026 (CC BY 4.0 abstract);
+// malaria from Alam et al., Malaria Journal 2026 and the Parallax problem node; lithium from Sonoc et al., Procedia CIRP 2015 and the Parallax promise check.
+const STORIES = {
+  desal: { who: '@CheapDesalination', kind: 'Step forward', ac: '#0A7EA8', arc: 'Mystery, then reveal', slides: [
+    { d: 3000, ...photo('desal_plant.jpg', 'What’s stopping <b>seawater</b> from growing our food?', 'Photo: James Grellier via Wikimedia Commons · CC BY-SA 3.0') },
+    { d: 5000, ...type('#F3EBDD', 'Boron.', 'Desalination leaves a little in the water. <b>Too much harms crops.</b>') },
+    { d: 3700, ...map('#E3F0FA', [36, 17], 1.4, [[34, 9.5, 'Tunisia: the clay', 1.0, '#E8483F'], [37.6, -1.0, 'Spain', 1.8], [31.0, 34.8, 'Israel', 2.1]], 'The fix they tried: a <b>natural clay from Tunisia.</b>') },
+    { d: 4800, h: `<div class="type" style="background:#fff;position:absolute;inset:0"><div style="font-size:22px;color:var(--mut);font-weight:600">boron, from <s>1.21 mg/L</s> to</div><div class="cnt" style="font-size:100px" data-from="1.21" data-to="0.234">1.21<small>mg/L</small></div><div class="sub">with the best clay, in lab tests at <b>pH 9.8</b>.</div></div>` },
+    { d: 3000, h: `<div class="cmp" style="background:#F3EBDD"><h3>The best clay beat the others.</h3>${[['Untreated', '1.21', 100, 0], ['Clay CL2', '0.336', 27.8, .2], ['Charcoal ash', '≈ 0.29', 24, .35], ['Clay CL1', '0.234', 19.3, .5]].map(([a, b, w, dl], i) => `<div class="row${i === 3 ? ' best' : ''}" style="--w:${w}%;--dl:${dl}s"><div class="t">${a}<span>${b} mg/L</span></div><div class="bar"><i></i></div></div>`).join('')}<div class="src">Boron left in the water · Brahmi et al., Agronomy, 2026</div></div>` },
+    { d: 2200, ...type('#DDF2EC', 'Then they grew lettuce with it.', '', '62px') },
+    { d: 4400, h: `<div class="qt" style="background:#E3F0FA"><q>Natural clays and charcoal ash can effectively reduce residual boron in desalinated seawater while maintaining lettuce nutritional and physiological performance.</q><div class="by">Jihen Brahmi et al.<span>Agronomy, 2026 · CC BY 4.0</span></div></div>` },
+  ] },
+  malaria: { who: '@EndMalaria', kind: 'Setback', ac: '#D9412B', arc: 'Follow the place', slides: [
+    { d: 4400, ...type('#FCE9E3', 'The test says <span style="color:var(--ac)">negative.</span>', 'The parasite <b>may still be there.</b>', '72px') },
+    { d: 4800, ...photo('p362_0.jpg', 'The most common rapid tests look for a protein called <b>HRP2</b>.', PMI) },
+    { d: 6400, ...map('#FFF6EF', [15, 70], 0.85, [[15.2, 39.8, 'Eritrea', 0.8], [9.1, 40.5, 'Ethiopia', 1.3], [21.0, 78.0, 'India', 1.9, 0, 'D'], [22.19, 92.22, 'Bangladesh', 2.6, '#0E1626', 'U']], 'Parasites without it were found in <b>Eritrea, Ethiopia, India</b>, and now <b>Bangladesh.</b>', true) },
+    { d: 5900, ...type('#FCE9E3', 'Bandarban.', 'Bangladesh’s worst-hit malaria district. Researchers <b>confirmed the gene deletions there.</b>', '66px') },
+    { d: 5600, ...photo('p362_2.jpg', 'Other tests look for <b>LDH</b>, but they are <b>less sensitive.</b>', PMI, 'pan') },
+    { d: 5500, ...photo('p362_1.jpg', 'Finding these parasites still mostly needs <b>lab DNA tests.</b>', PMI) },
+  ] },
+  lithium: { who: '@SolidStateBattery', kind: 'Then vs now', ac: '#B7791F', arc: 'Then vs now', slides: [
+    { d: 4600, h: `<div class="qt" style="background:#FBF3E4;--qs:34px"><div style="font-size:20px;font-weight:700;color:var(--ac);margin-bottom:14px">2015</div><q>Without recycling, lithium demand is predicted to outstrip supply in 2023.</q><div class="by">Alexandru Sonoc et al.<span>Procedia CIRP, 2015</span></div></div>` },
+    { d: 3200, h: `<div class="type" style="background:#fff;position:absolute;inset:0"><div style="font-size:24px;color:var(--mut);font-weight:600">The deadline came.</div><div class="cnt" data-from="2015" data-to="2023" data-int="1">2015</div></div>` },
+    { d: 3400, ...type('#EDF3E8', 'New mining caught up.', 'Prices spiked in 2021–22, then the market moved into <b>surplus around 2023.</b>', '72px') },
+    { d: 2400, ...type('#FBF3E4', 'Recycling stayed small.', '', '60px') },
+    { d: 4200, ...photo('ssb_213.jpg', 'The feared shortfall <b>did not arrive on schedule.</b>', 'Photo: Tavoromann via Wikimedia Commons · CC BY-SA 4.0') },
+  ] },
+};
+const S = STORIES[new URLSearchParams(location.search).get('s') || 'desal'];
+const st = document.getElementById('st'); st.style.setProperty('--ac', S.ac);
+st.innerHTML = `<div class="bars">${S.slides.map(() => '<i><b></b></i>').join('')}</div><div class="who"><i></i><b>${S.who}</b><span>${S.kind}</span></div>` + S.slides.map((s) => `<section class="slide" style="--d:${s.d}ms">${s.h}</section>`).join('');
+const sl = [...st.querySelectorAll('.slide')], bars = [...st.querySelectorAll('.bars b')];
+let at = -1, tm = 0;
+function show(i) {
+  if (i >= sl.length) return; at = i; sl.forEach((s, j) => s.classList.toggle('on', j === i)); st.classList.toggle('dark', !!S.slides[i].dark);
+  bars.forEach((b, j) => { b.style.transition = 'none'; b.style.width = j < i ? '100%' : '0%'; }); requestAnimationFrame(() => { bars[i].style.transition = `width ${S.slides[i].d}ms linear`; bars[i].style.width = '100%'; });
+  const n = sl[i].querySelector('[data-from]'); if (n) { const a = +n.dataset.from, b = +n.dataset.to, int = n.dataset.int, sm = n.querySelector('small'), u = sm ? sm.outerHTML : '', t0 = performance.now();
+    const step = (t) => { const k = Math.min(1, Math.max(0, (t - t0 - 700) / 1700)), v = a + (b - a) * (1 - Math.pow(1 - k, 3)); n.innerHTML = (int ? String(Math.round(v)) : v.toFixed(3).replace(/0+$/, '').replace(/\.$/, '')) + u; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+  clearTimeout(tm); tm = setTimeout(() => at === i && show(i + 1), S.slides[i].d);
+}
+window.STORY = { show, durs: S.slides.map((s) => s.d), stop: () => clearTimeout(tm) };
+if (!new URLSearchParams(location.search).has('hold')) show(0);
+}
+</script></body></html>
