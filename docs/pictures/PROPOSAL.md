@@ -56,6 +56,22 @@ A technical finding too: the 14 stored Commons pictures are hotlinked from `thum
 - **Stories:** the same picture full-screen, with a slow 9-second zoom (Ken Burns) and a different framing per slide, so 3 slides don't look frozen. The credit stays in its usual spot at the bottom.
 - **Daily stories:** each slide gets the picture of the post or fact it's about. If that has none, it gets the best checked picture from the goal's posts this week, never a repeat from the last 3 days.
 
+### Story design (the owner gave this chat the creative lead, Dec 26)
+
+Phone first. Inspired by a science magazine's cover, not a social story. Shown in `stories-1.jpg` and `stories-2.jpg` (8 real stories, before and after) and `story-two-slides.jpg`.
+
+- **The photo is the story.** It fills the screen. The top third stays clear, so the subject shows, and a deep shade from the middle down carries the text. Today's frosted text box goes: it hid half the picture and made every story look like the same template.
+- **Type, not stickers.** Today's rotated yellow and pink label stickers read as gamey. They're replaced by a small monospace label with a dot in the post's colour (green Step forward, red Setback, amber Hardest part), then a big, tight, left-aligned headline and a muted line of context.
+- **A source chip on slide 1:** "Source · Science Advances 2026", "Preprint · arXiv 2026", or "3 independent sources · …". This is the credibility signal, and preprints are labelled as preprints.
+- **Movement without video:** a slow 9-second zoom per slide, with a different framing of the same photo on each slide, so 2–3 slides don't feel frozen.
+- **Credit:** one quiet line at the very bottom, linking to the source page.
+- **The Sound button is hidden** on picture stories, because there's no audio. Follow and Share stay.
+- **Daily stories** use the same layout. Their stat slides keep the big number, set in the same monospace.
+
+### The "Recap" chip on feed cards
+
+With Watch hidden and stories as pictures, the "▶ Recap" chip (a video icon) promises a video that no longer exists. Proposal: the same chip becomes **"Story"**, with a small three-bar icon (the slides), and opens the post's picture story. Same place, same glass chip, one tap. Shown in `compare-cards-1.jpg` and `compare-cards-2.jpg`. A post with no picture keeps the chip; its story uses the plain glass background.
+
 ### Cost
 
 - **$0 in new services.** NASA, ESA, NOAA, NIH, CDC and Commons are free; Unsplash and Pixabay keys exist; storage is our R2.
@@ -67,13 +83,14 @@ A technical finding too: the 14 stored Commons pictures are hotlinked from `thum
 Real posts and real stored pictures. "After" is a scratch prototype and isn't committed to `index.html`.
 
 - `compare-cards-1.jpg`: Moon base laser printer (NASA REACT laser regolith test), trapped-ion quantum codes (NIST), seawater brine salt farm, prescribed burns
-- `compare-cards-2.jpg`: malaria mosquito in Kenya (CDC / Jim Gathany, PD), Great Barrier Reef bleaching (Oregon State University, CC BY-SA 2.0), Varroa mite on a honey bee (USDA ARS, PD)
-- `compare-stories.jpg`: three stories, today's clip vs the post's own picture
+- `compare-cards-2.jpg`: malaria mosquito in Kenya (CDC / Jim Gathany, PD), Great Barrier Reef bleaching (Oregon State University, CC BY-SA 2.0), Varroa mite on a honey bee (USDA ARS, PD), cell reprogramming (CC BY-SA 4.0)
+- `stories-1.jpg`, `stories-2.jpg`: the same 8 posts as stories, today vs the new design
+- `story-two-slides.jpg`: slides 1 and 2 of one story, the same photo framed differently
 - `compare-desktop.jpg`: desktop feed
 - `compare-tabbar.jpg`: **the tab bar without Watch** (Feed · Challenges · Ideas · Sign in). This is only a mockup; the live app is unchanged until the owner OKs it. Watch would be hidden, not deleted: the `#/watch` route stays, so old links still work.
 
 Known gaps:
-- One post in the 8 (the neutral-atom quantum computer, #207) didn't render as its own card because the feed groups it with another quantum post. So the cards show 7 pairs.
+- The 8 posts are #369, #365, #319, #284, #269, #255, #227 and #216. #207 was dropped because the app keeps one story per goal per day, and #365 shares its goal.
 - Wikimedia's search API rate-limited this container, so I couldn't search new Commons pictures here. The live function runs from Supabase and isn't affected the same way, but it should back off and retry.
 
 ## 3. After the OK (the plan)
