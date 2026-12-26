@@ -1,7 +1,7 @@
 # Story and post pictures: audit and proposal
 
 Chat: Parallax · App · Story pictures. Branch `claude/story-pictures`. Dec 26 2026 (UTC+1).
-Status: **proposal, waiting for the owner's OK.** Nothing is deployed or merged.
+Status: **approved Dec 26 (build, glass fallback, hide Watch and the Recap chips). Being built**; final screenshots go to the owner before any merge.
 
 ## 1. Audit (40 recent items, no changes made)
 
@@ -100,3 +100,20 @@ Known gaps:
 3. `index.html`: feed cards and stories use the post's own picture, with the credit line; the plain glass cover when there is none. Bump `sw.js`.
 4. Backfill the last 30 days of posts and daily stories, then send final screenshots before any merge.
 5. Hide Watch, if approved.
+
+## 4. Variety (owner, Dec 26: "make sure the stories are not too repetitive")
+
+**Pictures (being built):**
+- A photo is never reused within a goal's last 80 posts; this is matched on the source page, so a recrop counts as a reuse.
+- The judge records the kind of shot (lab, field, orbit, people at work, the object, microscope, aerial, place). When two photos fit about equally, it prefers a kind the goal hasn't used in its last 4 pictures.
+- Daily stories rotate through the goal's recent pictures by day, so the same photo doesn't lead two days running.
+
+**Stories and posts: what the data shows** (the 200 newest posts and the Dec 23–25 daily stories):
+- Near-duplicate posts are rare: 1 pair in 200 had similar headlines (two solid-state lithium cell results).
+- The feed is monotone: 155 of 200 posts are "advances", and three posts of the same kind in a row happen 98 times.
+- Daily stories repeat a little: one fact came back the next day (the insulin-cell gel, Dec 24 and 25). 15 of 180 slides restate a post that the same goal's post story is already showing in the story row.
+
+**Proposed fixes** (small; not built until the owner OKs them):
+1. `stories`: don't repeat facts from the goal's last 7 days of slides (today it checks 3) or from its post headlines of the last 48 hours. Drop any slide whose words overlap 40% or more with one of those.
+2. Story row: when a goal's daily story and post story tell the same news, show only one.
+3. Feed order "Newest": after two posts of the same kind, move the next post of a different kind (a setback or a promise check) up, within the same day. Goals already come in rows, so the same goal never shows twice in a row.
