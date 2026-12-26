@@ -150,3 +150,13 @@ The intros set inside a cell or the body (HIV, Alzheimer's, type 1 diabetes, can
 - Batch 5 (already paid for when this arrived): **Slowing aging** is a cell interior, so it goes on the fix list. Brain implants is at organ level (an array on the brain surface), not inside a cell.
 - **Budget note (Manager, Dec 26):** all 26 goals came first; the OG3 and Clean water re-dos wait for next month's credits. All 26 are done with 88 left.
 - **Fix list for next month:** OG3 second pass (Moon base, Coral, Fusion); Clean water (staged can spiral); Spinal cord (static); Slowing aging (cell interior, camera barely tracks); weaker moves on Lab-grown organs and Superconductors.
+
+## Desalination and Depression redone (Dec 26, ~03:50 UTC+1): sent to the Manager
+
+Owner: "those are just literally still frames and they're just zooming out." The reserve was lifted for these two (cap 80). Fix: real motion in the scene, prompted explicitly, and checked frame by frame (mean frame-to-frame difference over time) before counting.
+
+- **Desalination v2** (32.5; the original frame reused, because a new dusk frame was flagged by the safety filter and not charged): a low fast pass over the churning brine jet and plume, over the steaming pipes, then sunset with the plant and power lines lit. Motion is high all the way through.
+- **Depression v2** (2 + 32.5; new frame with an untouched plate, pills and a phone): the camera drifts in from the doorway, daylight sweeps the room, the phone lights up again and again at night, clothes pile up. Problem: the dark middle (~4.5–9 s) is calm apart from the phone flashes.
+- **Spend:** 67 credits. Balance 88 → 21.
+
+**Lesson:** prompts must name what moves in the scene (water, light, objects), not just the camera, or Kling returns a slow zoom on a still.
