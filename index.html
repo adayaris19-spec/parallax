@@ -2617,6 +2617,10 @@ details.ws-fold[open]>summary{margin-bottom:12px}
 .rvw{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;width:min(640px,calc(100% - 24px));display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;background:var(--card,#fff);border:1px solid var(--line,#E6E6E3);box-shadow:0 10px 30px rgba(0,0,0,.18)}
 .rvw-t{display:flex;flex-direction:column;gap:2px;font-size:13.5px;min-width:0}.rvw-t span{color:var(--muted)}
 .rvw-a{display:flex;gap:8px;flex:none}
+.rvw-src ul{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:12px}.rvw-src li{display:grid;grid-template-columns:92px 1fr;gap:10px;font-size:14px}
+.rvw-src li p{margin:2px 0}.rvw-src li a{word-break:break-all;font-size:13px}.rvw-src li small{display:block;color:var(--muted);font-size:12px}
+.rvw-ck{font-weight:600;font-size:12.5px;color:var(--ink)}.rvw-src li.no .rvw-ck{color:var(--blocked)}
+body:has(.rvw) #view{padding-bottom:110px}
 .bfx-ico{display:inline-flex;gap:2px}.bfx-ico i{width:3px;height:11px;border-radius:1px;background:currentColor;opacity:.85}.bfx-ico i:nth-child(n+3){opacity:.45}
 body.bfx-on{overflow:hidden}
 .bfx{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(26px) saturate(1.5);-webkit-backdrop-filter:blur(26px) saturate(1.5);animation:bfxIn .28s ease-out}
@@ -4097,6 +4101,14 @@ async function reviewView(slug, sig) {
   const k = d.kit || {};
   const dropped = (k.checks || []).filter((c) => !c.ok);
   const state = (r) => r === 'approved' ? 'Approved: it is public now.' : r === 'rejected' ? 'Rejected: it stays hidden.' : '';
+  // Every source the kit cited, with what the link check found, next to it (dropped ones too).
+  const B = k.briefing || {};
+  const what = (c) => c.for === 'card 2' && B.why ? `${B.why.value}: ${B.why.label}` : c.for === 'why' && k.why ? k.why.today : c.for.replace(/^card 5: /, '');
+  view.insertAdjacentHTML('afterbegin', `<section class="post rvw-src"><div class="kick">Review · sources and checks</div>
+    ${k.error ? `<p><b>The kit failed:</b> ${esc(k.error)}</p>` : ''}
+    <ul>${(k.checks || []).map((c) => `<li class="${c.ok ? 'ok' : 'no'}"><span class="rvw-ck">${c.ok ? '✓ checked' : '✗ left out'}</span><div><small>${esc(c.for)}</small><p>${esc(what(c))}</p><a href="${esc(safeUrl(c.url) ? c.url : '#')}" target="_blank" rel="noopener">${esc(c.url)}</a><small>${esc(c.how)}${c.status ? ` · HTTP ${esc(c.status)}` : ''}</small></div></li>`).join('') || '<li><div><p>No sources were cited.</p></div></li>'}</ul>
+    ${B.efforts && !(B.efforts.items || []).length ? '<p>Card 5 shows: <b>No funded effort targets this yet</b>.</p>' : ''}
+    ${k.cost_usd != null ? `<p><small>Kit cost: $${esc(k.cost_usd)} of Parallax’s AI budget.</small></p>` : ''}</section>`);
   document.querySelector('.rvw')?.remove();
   document.body.insertAdjacentHTML('beforeend', `<div class="rvw" role="region" aria-label="Review this goal">
     <div class="rvw-t"><b>Draft · not public</b><span>${d.review === 'pending' ? `New goal: ${esc(open.goal.name)}. Approve?` : esc(state(d.review))}${k.error ? ` · The kit failed: ${esc(k.error)}` : dropped.length ? ` · ${dropped.length} link${dropped.length === 1 ? '' : 's'} failed the check and ${dropped.length === 1 ? 'was' : 'were'} left out` : ' · every link checked'}</span></div>

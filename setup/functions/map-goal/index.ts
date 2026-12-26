@@ -75,7 +75,7 @@ const json = (body: unknown, status = 200) =>
 // List prices per million tokens; batches are half price on tokens; web search is $10 per 1,000.
 const PRICE: Record<string, [number, number]> = { "claude-opus-5-5": [4, 20], "claude-sonnet-5-5": [2, 10], "claude-haiku-5-5": [0.1, 0.5], "claude-opus-5": [5, 25], "claude-opus-4-8": [5, 25], "claude-fable-5-1": [10, 50] };
 // deno-lint-ignore no-explicit-any
-function track<T>(job: string, batch = false): (m: T) => T {
+function track<T>(job: string, batch = false, spend?: { usd: number }): (m: T) => T {
   return (m: T) => {
     // deno-lint-ignore no-explicit-any
     const msg = m as any, u = msg?.usage ?? {};
@@ -84,6 +84,7 @@ function track<T>(job: string, batch = false): (m: T) => T {
     const searches = u.server_tool_use?.web_search_requests ?? 0;
     const tokens = (inp * pi + out * po + cr * pi * 0.1 + cw * pi * 1.25) / 1e6;
     const cost = tokens * (batch ? 0.5 : 1) + searches * 0.01;
+    if (spend) spend.usd += cost;
     db("ai_usage", { method: "POST", prefer: "return=minimal", body: { job, model: msg?.model ?? null, input_tokens: inp, output_tokens: out, cache_read: cr, cache_write: cw, searches, batch, cost_usd: Number(cost.toFixed(5)) } }).catch(() => {});
     return m;
   };
@@ -561,7 +562,12 @@ const KIT_RULES = `Rules (the same as for Parallax's 26 hand-checked goals):
 - Plain words for a curious non-expert. No hype.
 Reply with only one JSON object, no other text.`;
 
-async function research<T extends z.ZodType>(schema: T, prompt: string): Promise<{ out: z.infer<T> | null; fetched: Map<string, string>; error?: string }> {
+// The kit's spending cap per goal (Manager, Dec 26: $1 at most). Checked after every model turn; the
+// limits on searches and fetched pages keep one turn well under it.
+const KIT_CAP_USD = Number(Deno.env.get("KIT_CAP_USD") ?? "1");
+class OverCap extends Error {}
+
+async function research<T extends z.ZodType>(schema: T, prompt: string, spend: { usd: number }): Promise<{ out: z.infer<T> | null; fetched: Map<string, string>; error?: string }> {
   const fetched = new Map<string, string>(); // url -> text the model fetched
   // deno-lint-ignore no-explicit-any
   const messages: any[] = [{ role: "user", content: prompt }];
@@ -573,13 +579,14 @@ async function research<T extends z.ZodType>(schema: T, prompt: string): Promise
         betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
         output_config: { effort: "medium" },
         tools: [
-          { type: "web_search_20260209", name: "web_search", max_uses: 5 },
-          { type: "web_fetch_20260209", name: "web_fetch", max_uses: 8, max_content_tokens: 15000 },
+          { type: "web_search_20260209", name: "web_search", max_uses: 4 },
+          { type: "web_fetch_20260209", name: "web_fetch", max_uses: 6, max_content_tokens: 10000 },
         ],
         system: VOICE,
         messages,
       // deno-lint-ignore no-explicit-any
-      } as any).finalMessage().then(track("goal-kit"));
+      } as any).finalMessage().then(track("goal-kit", false, spend));
+      if (spend.usd > KIT_CAP_USD) throw new OverCap(`kit stopped at $${spend.usd.toFixed(2)}, over its $${KIT_CAP_USD} cap`);
       // deno-lint-ignore no-explicit-any
       for (const c of m.content as any[]) {
         if (c.type === "web_fetch_tool_result" && c.content?.type === "web_fetch_result") {
@@ -597,6 +604,7 @@ async function research<T extends z.ZodType>(schema: T, prompt: string): Promise
     const p = schema.safeParse(j);
     return p.success ? { out: p.data, fetched } : { out: null, fetched, error: "unreadable reply" };
   } catch (e) {
+    if (e instanceof OverCap) throw e;
     return { out: null, fetched, error: e instanceof Error ? e.message.slice(0, 200) : String(e) };
   }
 }
@@ -633,6 +641,7 @@ card: {"value":"634,000","label":"people killed by malaria in 2025, WHO estimate
 why: {"today":"Malaria killed an estimated 634,000 people in 2025, most of them children under five in Africa. Cases are rising again where funding has fallen.","source":"WHO, Malaria fact sheet (2025 data)","changes":["Hundreds of thousands of children's lives saved every year","Fewer sick days, more school and work","Money freed from nets and drugs for other needs"]}
 effort: {"name":"NASA NIAC CREW HaT magnetic shield","what":"Deployable superconducting magnetic shield concept to deflect cosmic rays away from crew habitats.","url":"https://www.nasa.gov/general/crew-hat-cosmic-radiation-extended-warding-using-the-halbach-torus"}`;
   const today = new Date().toISOString().slice(0, 10);
+  const spend = { usd: 0 };
   const [A, B] = await Promise.all([
     research(KitWhy, `Goal on Parallax: ${goal.name}. ${goal.summary}
 Today is ${today}.
@@ -650,7 +659,7 @@ note: one sentence on what you checked or could not find.
 ${examples}
 
 ${KIT_RULES}
-JSON shape: {"dream": "...", "card": {...} | null, "why": {...} | null, "note": "..."}`),
+JSON shape: {"dream": "...", "card": {...} | null, "why": {...} | null, "note": "..."}`, spend),
     bn ? research(KitEfforts, `Goal on Parallax: ${goal.name}.
 Its biggest bottleneck (the problem everything else waits on): "${bn.title}". ${bn.blocker ?? ""}
 Today is ${today}.
@@ -665,7 +674,7 @@ Parallax then shows "No funded effort targets this yet".
 ${examples}
 
 ${KIT_RULES}
-JSON shape: {"items": [{"name": "...", "what": "...", "url": "...", "basis": "..."}], "note": "..."}`) : Promise.resolve({ out: { items: [], note: "no bottleneck" }, fetched: new Map<string, string>() }),
+JSON shape: {"items": [{"name": "...", "what": "...", "url": "...", "basis": "..."}], "note": "..."}`, spend) : Promise.resolve({ out: { items: [], note: "no bottleneck" }, fetched: new Map<string, string>() }),
   ]);
 
   // Check every link ourselves.
@@ -711,6 +720,7 @@ JSON shape: {"items": [{"name": "...", "what": "...", "url": "...", "basis": "..
       efforts: bn ? { node_key: bn.key, items } : null,
     },
     checks,
+    cost_usd: Number(spend.usd.toFixed(3)),
     notes: { card_why: A.out?.note ?? A.error ?? null, efforts: B.out?.note ?? (B as { error?: string }).error ?? null },
   };
   await saveGoal(slug, { status: "review", stage: "done", error: null, kit, work });
