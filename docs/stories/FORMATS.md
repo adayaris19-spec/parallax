@@ -53,3 +53,28 @@ All are grounded in the post, its problem node, or the goal's live counts. They'
 - Kokoro narration
 
 **Photos:** the posts' own checked photos, or their goal's, credited on every slide. The malaria photos are public domain; an earlier mockup wrongly said CC BY.
+
+## Round 4 (Dec 26): bright and varied, one story first
+
+D and E were rejected: "really dark", "boring to look at", "still really repetitive", "the voice is so monotone". The new rules:
+- Bright first; dark only for contrast.
+- No two slides share a layout, and the pace varies.
+- The owner's 5 reference videos set the energy.
+- Livelier sound; no flat voice.
+
+The prototype is `v4/desal-story.html`, with the contact sheet in `v4/contact.jpg`. The recording and two voice samples are on the review page, not in git.
+
+- **Slides (8 layouts):**
+  - full-bleed photo with the hook question
+  - type on sand ("Boron.")
+  - close-up crop of the plant photo
+  - light map with pins (Tunisia; Spain and Israel)
+  - split photo plus number (1.21 → 0.234 mg/L)
+  - before/after bars (untreated 1.21, CL2 0.336, ash ≈ 0.29, CL1 0.234)
+  - type on sky ("Then they grew lettuce with it.")
+  - the paper's own sentence as a quote, with the authors' names
+
+  Each slide lasts 2.1 to 4.4 s.
+- **Facts:** the paper's abstract (Brahmi et al., Agronomy 2026, CC BY 4.0) and the post's problem node.
+- **Sound:** a score that builds (pad, then a plucked pattern, a bass line, soft brushes). Voices: Kokoro `af_heart` or `bm_george`, or no voice.
+- **Footage:** no public-domain clip of this subject was found.

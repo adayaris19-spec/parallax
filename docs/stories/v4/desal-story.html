@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desalination story v4 (prototype)</title>
+<style>
+:root{--f:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--serif:"Liberation Serif","DejaVu Serif",Georgia,serif;--ink:#0E1626;--mut:#4B5568;--sea:#0A7EA8;--sand:#F3EBDD;--mint:#DDF2EC;--sky:#E3F0FA}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#F7F8FB;color:var(--ink);font-family:var(--f);-webkit-font-smoothing:antialiased;overflow:hidden}
+.st{position:fixed;inset:0;overflow:hidden;background:#F7F8FB}
+.bars{position:absolute;top:10px;left:12px;right:12px;display:flex;gap:4px;z-index:9}.bars i{flex:1;height:2.5px;border-radius:2px;background:rgba(14,22,38,.14);overflow:hidden}.bars i b{display:block;height:100%;width:0;background:var(--ink)}
+.dark .bars i{background:rgba(255,255,255,.3)}.dark .bars i b{background:#fff}
+.who{position:absolute;top:22px;left:12px;z-index:9;display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:999px;background:rgba(255,255,255,.86);backdrop-filter:blur(12px);font-size:13px;box-shadow:0 4px 16px rgba(14,22,38,.08)}.who i{width:26px;height:26px;border-radius:50%;background:center/cover url(desal_coast.jpg)}.who span{color:var(--mut)}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity .35s ease}.slide.on{opacity:1}
+.ph{position:absolute;inset:0;background:center/cover no-repeat;filter:saturate(1.15) brightness(1.04)}
+.on .ph.push{animation:push var(--d) linear both}@keyframes push{from{transform:scale(1.05)}to{transform:scale(1.16) translate(-1.5%,-1%)}}
+.on .ph.pan{animation:pan var(--d) linear both}@keyframes pan{from{transform:scale(1.15) translateX(4%)}to{transform:scale(1.15) translateX(-4%)}}
+.cap{position:absolute;left:24px;right:24px;bottom:64px;text-align:center;font-size:19px;line-height:1.35;font-weight:600;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.55)}
+.cap.dk{color:var(--ink);text-shadow:none}
+.credit{position:absolute;left:16px;right:16px;bottom:14px;font-size:10px;color:rgba(255,255,255,.8);text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.6)}.credit.dk{color:#6B7385;text-shadow:none}
+.fade{position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.45))}
+/* type slide */
+.type{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 30px}
+.type b{font-size:88px;line-height:.95;letter-spacing:-.045em;font-weight:800}
+.type span{margin-top:16px;font-size:21px;line-height:1.35;color:var(--mut);max-width:16em}
+.on .type b{animation:in .7s cubic-bezier(.2,.7,.2,1) both}.on .type span{animation:in .7s .25s cubic-bezier(.2,.7,.2,1) both}
+@keyframes in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+/* split */
+.split .top{position:absolute;left:0;right:0;top:0;height:52%;overflow:hidden}.split .bot{position:absolute;left:0;right:0;bottom:0;height:48%;background:#fff;padding:22px 26px}
+.split .n{font-size:96px;line-height:.9;letter-spacing:-.05em;font-weight:800;color:var(--sea);font-variant-numeric:tabular-nums}.split .n small{font-size:26px;color:var(--mut);font-weight:600;margin-left:6px;letter-spacing:0}
+.split .was{font-size:15px;color:var(--mut);margin-bottom:6px}.split .was s{color:#9AA3B5}
+.split .l{font-size:18px;line-height:1.35;margin-top:12px}
+/* map */
+.map{position:absolute;inset:0;background:var(--sky);overflow:hidden}
+.map .w::before{content:"";position:absolute;inset:0;background:url(dots.png) center/100% 100%;filter:brightness(.32) sepia(1) hue-rotate(170deg) saturate(3);opacity:.55}
+.map::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,transparent,var(--sky) 45%)}
+.map .w{position:absolute;transition:transform 3.4s cubic-bezier(.3,.6,.2,1);transform:scale(.6)}
+.on .map .w{transform:scale(1)}
+.pin{position:absolute;z-index:2;width:16px;height:16px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--pc,#E8483F);border:2.5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.25);opacity:0;transition:opacity .4s}.on .pin{opacity:1;transition-delay:var(--dl)}
+.pl{position:absolute;z-index:2;transform:translate(12px,-8px);font-size:12px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.9);padding:2px 6px;border-radius:5px;opacity:0;transition:opacity .4s}.on .pl{opacity:1;transition-delay:var(--dl)}
+/* bars */
+.cmp{position:absolute;inset:0;background:var(--sand);padding:120px 26px 0}
+.cmp h3{font-size:30px;line-height:1.1;letter-spacing:-.03em;margin:0 0 26px}
+.row{margin-bottom:16px}.row .t{display:flex;justify-content:space-between;font-size:15px;font-weight:600;margin-bottom:6px}.row .t span{color:var(--mut);font-weight:500}
+.row .bar{height:22px;border-radius:6px;background:rgba(14,22,38,.08);overflow:hidden}.row .bar i{display:block;height:100%;width:0;border-radius:6px;background:#B9C2D3;transition:width 1.2s cubic-bezier(.2,.7,.2,1) var(--dl)}
+.row.best .bar i{background:var(--sea)}.on .row .bar i{width:var(--w)}
+.cmp .src{position:absolute;left:26px;right:26px;bottom:20px;font-size:11px;color:var(--mut)}
+/* quote */
+.qt{position:absolute;inset:0;background:var(--mint);display:flex;flex-direction:column;justify-content:center;padding:0 28px}
+.qt q{font:italic 400 29px/1.28 var(--serif);quotes:"“" "”";color:var(--ink)}.qt .who2{margin-top:22px;font-size:15px;font-weight:700}.qt .who2 span{display:block;font-weight:500;color:var(--mut);margin-top:3px}
+.on .qt q{animation:in 1s cubic-bezier(.2,.7,.2,1) both}
+</style></head><body><div class="st" id="st"></div>
+<script>
+{
+const W = 1600, H = 800, xy = (la, lo) => [(lo + 180) / 360 * W, (90 - la) / 180 * H];
+// Every fact: Brahmi et al., Agronomy 2026, 16(24):2566, CC BY 4.0 (abstract), and the Parallax post and problem node.
+const D = [
+  { d: 2600, h: `<div class="ph push" style="background-image:url(desal_plant.jpg)"></div><div class="fade"></div><div class="cap">What’s stopping seawater from growing our food?</div><div class="credit">Photo: James Grellier via Wikimedia Commons · CC BY-SA 3.0</div>`, dark: 1 },
+  { d: 3200, h: `<div class="type" style="background:var(--sand);position:absolute;inset:0"><b>Boron.</b><span>Desalinated seawater keeps a little. Too much harms sensitive crops.</span></div>` },
+  { d: 3700, h: `<div class="ph pan" style="background-image:url(desal_plant.jpg);background-size:340%;background-position:62% 70%"></div><div class="fade"></div><div class="cap">Researchers tried a cheap fix: natural clay from Tunisia.</div><div class="credit">Detail of the photo above</div>`, dark: 1 },
+  { d: 3900, map: true },
+  { d: 4400, h: `<div class="split"><div class="top"><div class="ph push" style="background-image:url(desal_coast.jpg)"></div></div><div class="bot"><div class="was">boron in desalinated seawater, from <s>1.21 mg/L</s></div><div class="n" data-from="1.21" data-to="0.234">1.21<small>mg/L</small></div><div class="l">to 0.234 mg/L with the best clay, in lab tests at pH 9.8.</div></div></div><div class="credit dk" style="bottom:auto;top:calc(52% - 18px);color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)">Photo: JoelCarterRamadge via Wikimedia Commons · CC BY-SA 4.0</div>` },
+  { d: 2600, h: `<div class="cmp"><h3>The best clay beat the others.</h3>
+      ${[['Untreated', '1.21 mg/L', 100, 0], ['Clay CL2', '0.336 mg/L', 27.8, .2], ['Charcoal ash', '≈ 0.29 mg/L', 24, .35], ['Clay CL1', '0.234 mg/L', 19.3, .5]].map(([a, b, w, dl], i) => `<div class="row${i === 3 ? ' best' : ''}" style="--w:${w}%;--dl:${dl}s"><div class="t">${a}<span>${b}</span></div><div class="bar"><i></i></div></div>`).join('')}
+      <div class="src">Boron left in the water · Brahmi et al., Agronomy, 2026</div></div>` },
+  { d: 2100, h: `<div class="type" style="background:var(--sky);position:absolute;inset:0"><b style="font-size:64px">Then they grew lettuce with it.</b></div>` },
+  { d: 4400, h: `<div class="qt"><q>Natural clays and charcoal ash can effectively reduce residual boron in desalinated seawater while maintaining lettuce nutritional and physiological performance.</q><div class="who2">Jihen Brahmi et al.<span>Agronomy, 2026 · CC BY 4.0</span></div></div>` },
+];
+const mapHtml = () => { const mw = 2600, sc = mw / W, [mx, my] = xy(36, 14), ml = 150 - mx * sc, mt = 330 - my * sc;
+  const pin = (la, lo, name, dl, pc) => { const [x, y] = xy(la, lo); return `<i class="pin" style="left:${x * sc}px;top:${y * sc}px;--dl:${dl}s${pc ? `;--pc:${pc}` : ''}"></i><span class="pl" style="left:${x * sc}px;top:${y * sc}px;--dl:${dl}s">${name}</span>`; };
+  return `<div class="map"><div class="w" style="width:${mw}px;height:${mw / 2}px;left:${ml}px;top:${mt}px;transform-origin:${mx * sc}px ${my * sc}px">${pin(34, 9.5, 'Tunisia: the clay', 1.0)}${pin(37.6, -1.0, 'Spain', 1.8, '#0A7EA8')}${pin(31.0, 34.8, 'Israel', 2.1, '#0A7EA8')}</div></div>
+    <div class="cap dk" style="bottom:70px;z-index:3">Farms in Spain and Israel already water crops with desalinated seawater.</div><div class="credit dk" style="z-index:3">Map: Parallax, from the GLOBE land mask (NOAA)</div>`; };
+const st = document.getElementById('st');
+st.innerHTML = `<div class="bars">${D.map(() => '<i><b></b></i>').join('')}</div><div class="who"><i></i><b>@CheapDesalination</b><span>Step forward</span></div>`
+  + D.map((s) => `<section class="slide" style="--d:${s.d}ms">${s.map ? mapHtml() : s.h}</section>`).join('');
+const sl = [...st.querySelectorAll('.slide')], bars = [...st.querySelectorAll('.bars b')];
+let at = -1;
+function show(i) {
+  if (i >= sl.length) return; at = i; sl.forEach((s, j) => s.classList.toggle('on', j === i)); st.classList.toggle('dark', !!D[i].dark);
+  bars.forEach((b, j) => { b.style.transition = 'none'; b.style.width = j < i ? '100%' : '0%'; }); requestAnimationFrame(() => { bars[i].style.transition = `width ${D[i].d}ms linear`; bars[i].style.width = '100%'; });
+  const n = sl[i].querySelector('[data-from]'); if (n) { const a = +n.dataset.from, b = +n.dataset.to, u = n.querySelector('small').outerHTML, t0 = performance.now();
+    const step = (t) => { const k = Math.min(1, Math.max(0, (t - t0 - 1400) / 1600)), v = a + (b - a) * (1 - Math.pow(1 - k, 3)); n.innerHTML = v.toFixed(3).replace(/0+$/, '').replace(/\.$/, '') + u; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+  setTimeout(() => at === i && show(i + 1), D[i].d);
+}
+window.STORY = { show, durs: D.map((s) => s.d) };
+if (!new URLSearchParams(location.search).has('hold')) show(0);
+}
+</script></body></html>
