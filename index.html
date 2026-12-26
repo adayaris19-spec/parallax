@@ -2662,6 +2662,8 @@ body.bfx-on{overflow:hidden}
 .bfx-dots{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:14px}.bfx-dots .dot{width:12px;height:12px;border-radius:50%;margin:0}
 .bfx-dots .dot.bn{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--blocked);transform:scale(1.15)}
 .bfx-dia span{font:500 11px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bfx-eff li.none{background:none;border-style:dashed}
+.bfx-recs{margin:12px 0 0;font-size:11.5px;line-height:1.5;color:var(--muted)}.bfx-recs span{font:500 9.5px/1 var(--m);letter-spacing:.14em;text-transform:uppercase;margin-right:8px}.bfx-recs a{color:inherit}
 </style>
 </head>
 <body>
@@ -3656,7 +3658,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
     opened = O;
     g = O?.goal;
     if (g) { const x = all.find((y) => y.id === g.id); g.pics = x?.pics || []; g.why ||= x?.why; }
-    if (g && g.briefing === undefined) g.briefing = (await rest(`goals?id=eq.${g.id}&select=briefing`).catch(() => []))[0]?.briefing || null;
+    if (g) g.briefing = (await briefings())[g.slug] || null;
   } catch (e) { view.innerHTML = failNote(e, 'route()'); return; }
   if (!g) { view.innerHTML = note('No goal here', 'This goal does not exist yet. Search for it to map it.'); return; }
 
@@ -6050,9 +6052,22 @@ function donateUrl(o, g, token) {
 // ------------------------------------------------------------ goal briefing
 // Five cards at the top of a goal page: the dream, why it matters, where we are, what's in the way,
 // what's being done. A calm fact sheet, not a story: every number has its source one tap away.
-// Curated facts and photos: goals.briefing (setup/goal-briefing.json, the media function). The rest
-// is the page's live data. Real photos only; no AI images.
-let briefState = null;
+// Curated facts: setup/goal-briefing.json. Photos: the goal's checked post photos. The rest is the
+// page's live data. Real photos only; no AI images.
+let briefState = null, briefingsP = null;
+// The curated, sourced facts: one file in the repo, served with the site.
+const briefings = () => (briefingsP ||= fetch('setup/goal-briefing.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).catch(() => ({})));
+// Photos come live from the goal's own checked post photos (the media function's gate): a wide shot of
+// the goal for the opening card, and one from a post about the bottleneck itself.
+async function briefPhotos(g, bn) {
+  const rows = await rest(`posts?goal_id=eq.${g.id}&media->>v=eq.2&media->>kind=eq.image&select=node_key,media&order=created_at.desc&limit=60`).catch(() => []);
+  const pics = rows.map((r) => ({ key: r.node_key, m: postPic(r) })).filter((x) => x.m);
+  const wide = (x) => ['place', 'aerial', 'orbit', 'field', 'object'].includes(x.m.shot);
+  const byScore = (a, b) => (+b.m.score || 0) - (+a.m.score || 0) || Number(wide(b)) - Number(wide(a));
+  const dream = [...pics].sort((a, b) => Number(wide(b)) - Number(wide(a)) || byScore(a, b))[0]?.m || null;
+  const blocker = bn ? pics.filter((x) => x.key === bn.key && x.m.url !== dream?.url).sort(byScore)[0]?.m || null : null;
+  return { dream, blocker };
+}
 function briefingHtml(b) {
   const { g, leaves, solved, going, blocked, openN, horizon, libGrowth, any, bn, evidence, teams, base } = b;
   const B = g.briefing || {}, ph = B.photos || {};
@@ -6084,14 +6099,19 @@ function briefingHtml(b) {
     <h2>${esc((bn.plain_title || bn.title).replace(/\.$/, ''))}</h2><p class="bfx-lede">${esc(bn.plain_blocker || bn.blocker || '')}</p>
     <span class="bfx-chip"><i class="dot st-${esc(bn.status || 'open')}"></i>${esc(leafStatusLabel(bn.status))}</span>
     ${src('The research on this problem', `${base}/tree/${encodeURIComponent(bn.key)}`)}</div></div>`);
-  // 5. What's being done, and how you can help (live: the biggest grants and trials, the teams)
-  const seen = new Set(), efforts = [];
-  const rows = Object.values(evidence || {}).flatMap((e) => [...(e?.grants?.top || []).map((x) => ({ ...x, kind: 'grant' })), ...(e?.trials?.top || []).map((x) => ({ ...x, kind: 'trial' }))]);
-  for (const x of rows.sort((a, c) => (c.amount || 0) - (a.amount || 0))) { const k = (x.who || '').toLowerCase(); if (!k || seen.has(k)) continue; seen.add(k); efforts.push(x); if (efforts.length >= 3) break; }
+  // 5. What's being done about THIS blocker: named efforts (curated, each with its source), checked
+  // for the bottleneck they were researched for; then the public records on that same problem.
+  const E = B.efforts && bn && B.efforts.node_key === bn.key ? (B.efforts.items || []) : null;
+  const ev = bn ? evidence?.[bn.key] : null;
+  // Only where someone checked that the records on this problem really target it (goal-briefing.json "records").
+  const recs = !B.records ? [] : [...(ev?.grants?.top || []).map((x) => ({ ...x, kind: 'grant' })), ...(ev?.trials?.top || []).map((x) => ({ ...x, kind: 'trial' }))].slice(0, 2);
   const team = (teams || [])[0];
-  cards.push(`<div class="bfx-card c-help"><div class="bfx-body"><div class="bfx-k">What’s being done</div>
-    <ul class="bfx-eff">${team ? `<li><b>${esc(team.name)}</b><span>A team on Parallax working on this goal</span></li>` : ''}${efforts.map((x) => `<li><a ${safeUrl(x.url) ? `href="${esc(x.url)}" target="_blank" rel="noopener"` : ''}><b>${esc(x.who)}</b><span>${esc(String(x.title || '').replace(/…$/, '').slice(0, 90))}${String(x.title || '').length > 90 ? '…' : ''}</span><em class="mono">${x.kind === 'trial' ? `Clinical trial${x.phase ? ` · ${esc(x.phase)}` : ''}` : `${x.amount ? `${usd(x.amount)} award` : 'Grant'}${x.agency ? ` · ${esc(agencyName(x.agency))}` : ''}`}</em></a></li>`).join('') || '<li><span>Parallax is still collecting the grants and trials on this goal.</span></li>'}</ul>
-    ${efforts.length ? '<p class="bfx-fine">The largest US federal grants (USAspending.gov) and clinical trials (ClinicalTrials.gov) on this goal’s problems. Tap one for its record.</p>' : ''}
+  const effortsHtml = E === null ? '<li class="none"><span>Parallax is checking who is working on this problem.</span></li>'
+    : E.length ? E.map((x) => `<li><a ${safeUrl(x.url) ? `href="${esc(x.url)}" target="_blank" rel="noopener"` : ''}><b>${esc(x.name)}</b><span>${esc(x.what)}</span>${x.url ? `<em class="mono">${esc(new URL(x.url).hostname.replace(/^www\./, ''))} ↗</em>` : ''}</a></li>`).join('')
+    : '<li class="none"><b>No funded effort targets this yet</b><span>Parallax found no named mission, programme, trial or company working on this exact problem.</span></li>';
+  cards.push(`<div class="bfx-card c-help"><div class="bfx-body"><div class="bfx-k">What’s being done about it</div>
+    <ul class="bfx-eff">${team ? `<li><b>${esc(team.name)}</b><span>A team on Parallax working on this goal</span></li>` : ''}${effortsHtml}</ul>
+    ${recs.length ? `<p class="bfx-recs"><span>Public records</span>${recs.map((x) => `<a ${safeUrl(x.url) ? `href="${esc(x.url)}" target="_blank" rel="noopener"` : ''}>${esc(x.who)}${x.kind === 'trial' ? ' · trial' : x.amount ? ` · ${usd(x.amount)}` : ''}</a>`).join(' · ')}</p>` : ''}
     <div class="bfx-k" style="margin-top:22px">How you can help</div>
     <div class="bfx-acts">${followBtn(g.slug)}<a class="btn primary" href="${base}" data-brief-give>Support this goal</a></div></div></div>`);
   return `<div class="bfx" role="dialog" aria-modal="true" aria-label="${esc(g.name)}: briefing">
@@ -6100,8 +6120,9 @@ function briefingHtml(b) {
     <button class="bfx-nav prev" type="button" data-brief-go="-1" aria-label="Previous">‹</button><button class="bfx-nav next" type="button" data-brief-go="1" aria-label="Next">›</button>
   </div>`;
 }
-function openBriefing() {
+async function openBriefing() {
   if (!briefState) return;
+  if (!briefState.g.briefing.photos) briefState.g.briefing.photos = await briefPhotos(briefState.g, briefState.bn);
   document.querySelector('.bfx')?.remove();
   document.body.insertAdjacentHTML('beforeend', briefingHtml(briefState));
   document.body.classList.add('bfx-on');
