@@ -10,6 +10,12 @@
 //   evidence    search OpenAlex for every piece of the tree
 //   assess      judge every piece against its evidence, one model call per branch
 //   synthesize  pick the bottleneck, estimate the horizon, write the first posts
+//   kit         the "new goal kit": draft why + briefing cards 2 and 5 from checked primary
+//               sources, then hand the draft to the owner (goal-review) for approve / reject
+//
+// New goals are drafts (review = 'pending', schema-new-goals.sql): hidden from the public until the
+// owner approves. Mapping ends at status 'review', not 'ready', so no other job runs on a draft, and
+// the opening posts wait in `work` until goal-review inserts them on approval.
 // Each stage saves its work on the goal row and then calls this function again
 // for the next stage. A stage that dies leaves the goal at that stage; calling
 // with {"continue": "<slug>"} and the admin token picks it up again (`pulse`
@@ -69,7 +75,7 @@ const json = (body: unknown, status = 200) =>
 // List prices per million tokens; batches are half price on tokens; web search is $10 per 1,000.
 const PRICE: Record<string, [number, number]> = { "claude-opus-5-5": [4, 20], "claude-sonnet-5-5": [2, 10], "claude-haiku-5-5": [0.1, 0.5], "claude-opus-5": [5, 25], "claude-opus-4-8": [5, 25], "claude-fable-5-1": [10, 50] };
 // deno-lint-ignore no-explicit-any
-function track<T>(job: string, batch = false): (m: T) => T {
+function track<T>(job: string, batch = false, spend?: { usd: number }): (m: T) => T {
   return (m: T) => {
     // deno-lint-ignore no-explicit-any
     const msg = m as any, u = msg?.usage ?? {};
@@ -78,6 +84,7 @@ function track<T>(job: string, batch = false): (m: T) => T {
     const searches = u.server_tool_use?.web_search_requests ?? 0;
     const tokens = (inp * pi + out * po + cr * pi * 0.1 + cw * pi * 1.25) / 1e6;
     const cost = tokens * (batch ? 0.5 : 1) + searches * 0.01;
+    if (spend) spend.usd += cost;
     db("ai_usage", { method: "POST", prefer: "return=minimal", body: { job, model: msg?.model ?? null, input_tokens: inp, output_tokens: out, cache_read: cr, cache_write: cw, searches, batch, cost_usd: Number(cost.toFixed(5)) } }).catch(() => {});
     return m;
   };
@@ -512,24 +519,234 @@ ${cited.map(recLine).join("\n")}
       };
     }).filter((p) => p.sources.length > 0), // every post must cite a real record
   ];
-  await db("posts", { method: "POST", body: posts, prefer: "return=minimal" });
-
-  const now = new Date().toISOString();
-  await saveGoal(slug, {
-    status: "ready", stage: "done", work: null, error: null,
+  const fields = {
     progress, bottleneck_key: bottleneck,
     horizon_low: Math.max(0, Math.round(Math.min(out.horizon_low, out.horizon_high))),
     horizon_high: Math.max(0, Math.round(Math.max(out.horizon_low, out.horizon_high))),
     horizon_note: out.horizon_note,
-    mapped_at: now, pulsed_at: now,
-  });
-  // Cost estimates and the first videos don't need the paper library: start them now rather than
-  // at the next hourly run.
-  const kick = Promise.all(["costs", "reels"].map((fn) => fetch(`${SB}/functions/v1/${fn}`, {
+  };
+  // Legacy goals (already public) publish as before; drafts keep their posts for approval.
+  if ((goal as { review?: string }).review === "approved") {
+    await db("posts", { method: "POST", body: posts, prefer: "return=minimal" });
+    const now = new Date().toISOString();
+    await saveGoal(slug, { status: "ready", stage: "done", work: null, error: null, ...fields, mapped_at: now, pulsed_at: now });
+    return;
+  }
+  await saveGoal(slug, { stage: "kit", work: { posts }, ...fields });
+}
+
+// ---- stage: kit (the new goal kit, docs/briefing/README.md: same method as the 26)
+// Two research calls in parallel (Claude with web search and web fetch): card 2 + the why line, and
+// card 5. Then this code fetches every link itself and keeps an item only if the page (or the copy
+// Claude fetched) really shows its number or name. Nothing unsourced survives.
+
+const KIT_MODEL = Deno.env.get("KIT_MODEL") ?? MODEL;
+const KitWhy = z.object({
+  dream: z.string(),
+  card: z.object({ value: z.string(), label: z.string(), source: z.string(), url: z.string() }).nullable(),
+  why: z.object({ today: z.string(), source: z.string(), url: z.string(), changes: z.array(z.string()) }).nullable(),
+  note: z.string(),
+});
+const KitEfforts = z.object({
+  items: z.array(z.object({ name: z.string(), what: z.string(), url: z.string(), basis: z.string() })),
+  note: z.string(),
+});
+type Check = { url: string; for: string; ok: boolean; how: string; status?: number };
+
+const KIT_RULES = `Rules (the same as for Parallax's 26 hand-checked goals):
+- Primary sources only: the agency, journal, trial registry, programme or organisation itself (WHO, NASA, a
+  paper's journal page, a funder's announcement). No news aggregators, blogs or Wikipedia.
+- Fetch every page you cite with web_fetch and read it. Cite only URLs you fetched successfully, exactly as fetched.
+- Every number must appear on the cited page. Keep its qualifiers: "estimate", the year, "up to", the place.
+- Never invent anything. If you cannot find a sourced fact, return null or an empty list and say why in note.
+- Plain words for a curious non-expert. No hype.
+Reply with only one JSON object, no other text.`;
+
+// The kit's spending cap per goal (Manager, Dec 26: $1 at most). Checked after every model turn; the
+// limits on searches and fetched pages keep one turn well under it.
+const KIT_CAP_USD = Number(Deno.env.get("KIT_CAP_USD") ?? "1");
+class OverCap extends Error {}
+
+async function research<T extends z.ZodType>(schema: T, prompt: string, spend: { usd: number }): Promise<{ out: z.infer<T> | null; fetched: Map<string, string>; error?: string }> {
+  const fetched = new Map<string, string>(); // url -> text the model fetched
+  const toolErrors: string[] = [];
+  // deno-lint-ignore no-explicit-any
+  const messages: any[] = [{ role: "user", content: prompt }];
+  let text = "";
+  try {
+    for (let turn = 0; turn < 4; turn++) {
+      const m = await claude.beta.messages.stream({
+        model: KIT_MODEL, max_tokens: 32000,
+        betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+        output_config: { effort: "medium" },
+        // Each search or fetch step re-reads the whole conversation so far: cache it (reads cost 10%).
+        cache_control: { type: "ephemeral" },
+        tools: [
+          { type: "web_search_20260209", name: "web_search", max_uses: 8 }, // $0.01 each; dynamic filtering can use several per step
+          { type: "web_fetch_20260209", name: "web_fetch", max_uses: 5, max_content_tokens: 16000 }, // big agency pages put their figures after long menus
+        ],
+        system: VOICE,
+        messages,
+      // deno-lint-ignore no-explicit-any
+      } as any).finalMessage().then(track("goal-kit", false, spend));
+      if (spend.usd > KIT_CAP_USD) throw new OverCap(`kit stopped at $${spend.usd.toFixed(2)}, over its $${KIT_CAP_USD} cap`);
+      // deno-lint-ignore no-explicit-any
+      for (const c of m.content as any[]) {
+        if ((c.type === "web_fetch_tool_result" || c.type === "web_search_tool_result") && c.content?.error_code) toolErrors.push(`${c.type.split("_")[1]}: ${c.content.error_code}`);
+        if (c.type === "web_fetch_tool_result" && c.content?.type === "web_fetch_result") {
+          const d = c.content.content?.source;
+          fetched.set(String(c.content.url), typeof d?.data === "string" ? d.data : JSON.stringify(c.content.content ?? ""));
+        }
+      }
+      // deno-lint-ignore no-explicit-any
+      text = (m.content as any[]).filter((c) => c.type === "text").map((c) => c.text).join("");
+      if (m.stop_reason === "refusal") return { out: null, fetched, error: "declined" };
+      if (m.stop_reason !== "pause_turn") break;
+      messages.push({ role: "assistant", content: m.content });
+    }
+    const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+    const p = schema.safeParse(j);
+    const errs = toolErrors.length ? ` [tool errors: ${[...new Set(toolErrors)].join(", ")}]` : "";
+    // deno-lint-ignore no-explicit-any
+    if (p.success && errs && typeof (p.data as any).note === "string") (p.data as any).note += errs;
+    return p.success ? { out: p.data, fetched } : { out: null, fetched, error: `unreadable reply${errs}` };
+  } catch (e) {
+    if (e instanceof OverCap) throw e;
+    return { out: null, fetched, error: e instanceof Error ? e.message.slice(0, 200) : String(e) };
+  }
+}
+
+const flat = (t: string) => t.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ")
+  .replace(/&nbsp;|&#160;|\u00a0|\u202f|\u2009/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").toLowerCase();
+// Numbers in a claim ("634,000", "1.13 million", "41.0") as digit strings with separators removed.
+const numbersIn = (s: string) => [...s.matchAll(/\d[\d,.\u202f\u00a0]*\d|\d/g)].map((m) => m[0].replace(/[,\u202f\u00a0]/g, "").replace(/\.$/, "")).filter((n) => n.replace(/\D/g, "").length >= 1 && !/^(19|20)\d\d$/.test(n));
+const hasNumber = (page: string, n: string) => page.replace(/(\d)[, \u202f\u00a0](?=\d{3}\b)/g, "$1").includes(n);
+const STOPW = new Set(["the", "and", "for", "with", "from", "into", "project", "programme", "program", "initiative", "trial", "study"]);
+const nameWords = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !STOPW.has(w));
+
+// Our own fetch of a cited page, plus the copy Claude fetched (some sites send robots a challenge
+// page or a 403). An item passes if its number or name is on either; `how` says which.
+type Page = { ours: string; copy: string; status?: number };
+async function pageText(url: string, fetched: Map<string, string>): Promise<Page> {
+  let status: number | undefined, ours = "";
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 12000);
+    const r = await fetch(url, { redirect: "follow", signal: ctl.signal, headers: { "User-Agent": "Mozilla/5.0 (compatible; ParallaxLinkCheck/1.0)", Accept: "text/html,application/pdf,*/*" } });
+    clearTimeout(t);
+    status = r.status;
+    const type = r.headers.get("content-type") ?? "";
+    if (r.ok && !type.includes("pdf")) ours = flat((await r.text()).slice(0, 3_000_000));
+  } catch { /* unreachable from here */ }
+  const copy = fetched.get(url) ?? [...fetched].find(([u]) => u.replace(/\/$/, "") === url.replace(/\/$/, ""))?.[1] ?? "";
+  return { ours, copy: copy ? flat(copy) : "", status };
+}
+function verify(p: Page, pass: (text: string) => boolean, what: string): { ok: boolean; how: string } {
+  if (p.ours && pass(p.ours)) return { ok: true, how: "fetched and confirmed" };
+  if (p.copy && pass(p.copy)) return { ok: true, how: `confirmed in the page Claude read${p.status && p.status !== 200 ? ` (our check got HTTP ${p.status})` : p.ours ? " (our copy was incomplete)" : ""}` };
+  return { ok: false, how: !p.ours && !p.copy ? `page not reachable${p.status ? ` (HTTP ${p.status})` : ""}` : `${what} not found on the page` };
+}
+
+async function stageKit(slug: string, goal: { id: number; name: string; summary: string; bottleneck_key: string | null }, work: Work & { posts?: unknown[] }) {
+  const [bn] = await db(`nodes?goal_id=eq.${goal.id}&key=eq.${encodeURIComponent(goal.bottleneck_key ?? "")}&select=key,title,why,blocker`);
+  const examples = `Examples of finished, approved entries:
+dream: "No one anywhere catches or dies of malaria."
+card: {"value":"634,000","label":"people killed by malaria in 2025, WHO estimate","source":"WHO, Malaria fact sheet","url":"https://www.who.int/news-room/fact-sheets/detail/malaria"}
+why: {"today":"Malaria killed an estimated 634,000 people in 2025, most of them children under five in Africa. Cases are rising again where funding has fallen.","source":"WHO, Malaria fact sheet (2025 data)","changes":["Hundreds of thousands of children's lives saved every year","Fewer sick days, more school and work","Money freed from nets and drugs for other needs"]}
+effort: {"name":"NASA NIAC CREW HaT magnetic shield","what":"Deployable superconducting magnetic shield concept to deflect cosmic rays away from crew habitats.","url":"https://www.nasa.gov/general/crew-hat-cosmic-radiation-extended-warding-using-the-halbach-torus"}`;
+  const today = new Date().toISOString().slice(0, 10);
+  const spend = { usd: 0 };
+  const [A, B] = await Promise.all([
+    research(KitWhy, `Goal on Parallax: ${goal.name}. ${goal.summary}
+Today is ${today}.
+
+Write three things for this goal, from primary sources you search for and fetch:
+1. dream: one short sentence, the goal fully reached (no number needed).
+2. card: ONE big number showing why the goal matters today (people affected or killed, cost, scale), with
+   value (short, e.g. "634,000", "1 in 8", "$1.2T"), label (what it counts, with year and qualifier, under 14 words),
+   source (publisher, page title) and url. Prefer the latest edition of the source.
+3. why: "today": two sentences on the stakes today, every number in them on the same page as url;
+   "source": publisher, page title (data year); "url"; "changes": exactly 3 short lines (under 9 words each)
+   on what solving it would change, no numbers.
+note: one sentence on what you checked or could not find.
+
+${examples}
+
+${KIT_RULES}
+JSON shape: {"dream": "...", "card": {...} | null, "why": {...} | null, "note": "..."}`, spend),
+    bn ? research(KitEfforts, `Goal on Parallax: ${goal.name}.
+Its biggest bottleneck (the problem everything else waits on): "${bn.title}". ${bn.blocker ?? ""}
+Today is ${today}.
+
+Find 2 or 3 named, current efforts aimed at EXACTLY this bottleneck (not the goal in general): a funded
+mission, programme, trial, grant or company product. For each: name, what (one sentence under 22 words: what it
+does and its stage, keeping qualifiers such as "concept study", "Phase 2", "in mice", "company-reported"),
+url (the programme's or funder's own page, or the paper/trial registry entry), basis (the exact words on that page
+that show it targets this problem). If nothing sourced targets this exact problem, return an empty list:
+Parallax then shows "No funded effort targets this yet".
+
+${examples}
+
+${KIT_RULES}
+JSON shape: {"items": [{"name": "...", "what": "...", "url": "...", "basis": "..."}], "note": "..."}`, spend) : Promise.resolve({ out: { items: [], note: "no bottleneck" }, fetched: new Map<string, string>() }),
+  ]);
+
+  // Check every link ourselves.
+  const fetched = new Map([...A.fetched, ...B.fetched]);
+  const checks: Check[] = [];
+  const page = new Map<string, Page>();
+  const get = async (u: string) => { if (!page.has(u)) page.set(u, await pageText(u, fetched)); return page.get(u)!; };
+  const okUrl = (u: string) => /^https:\/\/[^\s]+$/.test(u);
+
+  let card = A.out?.card ?? null;
+  if (card) {
+    const p: Page = okUrl(card.url) ? await get(card.url) : { ours: "", copy: "" };
+    const nums = numbersIn(card.value);
+    const { ok, how } = verify(p, (t) => nums.length > 0 && nums.every((n) => hasNumber(t, n)), `the number ${card.value}`);
+    checks.push({ url: card.url, for: "card 2", ok, how, status: p.status });
+    if (!ok) card = null;
+  }
+  let why = A.out?.why ?? null;
+  if (why) {
+    const p: Page = okUrl(why.url) ? await get(why.url) : { ours: "", copy: "" };
+    const nums = numbersIn(why.today);
+    const { ok, how } = verify(p, (t) => nums.every((n) => hasNumber(t, n)), `a number in the line (${nums.join(", ")})`);
+    checks.push({ url: why.url, for: "why", ok, how, status: p.status });
+    if (!ok) why = null;
+    else why = { ...why, changes: why.changes.slice(0, 3) };
+  }
+  const items: { name: string; what: string; url: string }[] = [];
+  for (const x of (B.out?.items ?? []).slice(0, 3)) {
+    const p: Page = okUrl(x.url) ? await get(x.url) : { ours: "", copy: "" };
+    const words = nameWords(x.name);
+    const { ok, how } = verify(p, (t) => words.length > 0 && words.filter((w) => t.includes(w)).length >= Math.min(2, words.length) && numbersIn(x.what).every((n) => hasNumber(t, n)), "its name or figures");
+    checks.push({ url: x.url, for: `card 5: ${x.name}`, ok, how, status: p.status });
+    if (ok) items.push({ name: x.name, what: x.what, url: x.url });
+  }
+
+  const kit = {
+    drafted_at: new Date().toISOString(),
+    why,
+    briefing: {
+      dream: A.out?.dream ?? null,
+      why: card,
+      efforts: bn ? { node_key: bn.key, items } : null,
+    },
+    checks,
+    cost_usd: Number(spend.usd.toFixed(3)),
+    notes: { card_why: A.out?.note ?? A.error ?? null, efforts: B.out?.note ?? (B as { error?: string }).error ?? null },
+  };
+  await saveGoal(slug, { status: "review", stage: "done", error: null, kit, work });
+  notifyOwner(slug);
+}
+
+// Tell the owner a draft is ready (the goal-review function sends the review email).
+function notifyOwner(slug: string) {
+  const call = fetch(`${SB}/functions/v1/goal-review`, {
     method: "POST", headers: { Authorization: `Bearer ${SRK}`, "Content-Type": "application/json", "x-parallax-admin": ADMIN },
-    body: JSON.stringify({ slug }),
-  }).catch(() => {})));
-  if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(kick);
+    body: JSON.stringify({ action: "notify", slug }),
+  }).catch(() => {});
+  if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(call);
 }
 
 async function runStage(slug: string) {
@@ -540,9 +757,13 @@ async function runStage(slug: string) {
     if (g.stage === "evidence") await stageEvidence(slug, work);
     else if (g.stage === "assess") await stageAssess(slug, g.name, work);
     else if (g.stage === "synthesize") await stageSynthesize(slug, g, work);
+    else if (g.stage === "kit") { await stageKit(slug, g, work); return; }
     else return;
   } catch (e) {
-    await saveGoal(slug, { status: "failed", error: `${g.stage}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 500) });
+    const error = `${g.stage}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 500);
+    // The map is done; a kit that fails still goes to the owner, marked as failed, rather than stalling.
+    if (g.stage === "kit") await saveGoal(slug, { status: "review", stage: "done", error, kit: { error, checks: [] } }).then(() => notifyOwner(slug));
+    else await saveGoal(slug, { status: "failed", error });
     return;
   }
   chain(slug);
@@ -605,7 +826,8 @@ async function handle(req: Request): Promise<Response> {
     await db("map_requests", { method: "POST", body: { query }, prefer: "return=minimal" });
   }
 
-  const existing: { slug: string; name: string }[] = await db("goals?status=neq.failed&select=slug,name&order=id.asc&limit=2000");
+  // Public goals and drafts still waiting for review (a suggestion matching a draft joins that draft).
+  const existing: { slug: string; name: string; review: string }[] = await db("goals?review=neq.rejected&select=slug,name,review&order=id.asc&limit=2000");
   let tree: Tree;
   try {
     tree = await draftTree(query, existing);
@@ -616,15 +838,17 @@ async function handle(req: Request): Promise<Response> {
   }
 
   if (tree.verdict === "reject") return json({ rejected: tree.reject_reason || "That isn't a goal Parallax can map." });
-  if (tree.verdict === "duplicate" && tree.duplicate_slug && existing.some((g) => g.slug === tree.duplicate_slug)) {
-    return json({ slug: tree.duplicate_slug, duplicate: true });
-  }
+  const dup = tree.verdict === "duplicate" && tree.duplicate_slug ? existing.find((g) => g.slug === tree.duplicate_slug) : null;
+  if (dup) return json(dup.review === "approved" ? { slug: dup.slug, duplicate: true } : { pending: true, duplicate: true, error: "Thanks, your goal is being mapped and reviewed." });
 
   let slug = cleanSlug(tree.slug || tree.name);
   let handleName = cleanHandle(tree.handle || tree.name);
   if (!slug || !handleName || tree.branches.length === 0) return json({ error: "The goal could not be broken down. Try wording it as an outcome." }, 422);
   const taken = await getGoal(slug);
-  if (taken) return json({ slug, duplicate: true });
+  if (taken) {
+    if (taken.review === "rejected") return json({ rejected: "Parallax isn't adding this goal right now." });
+    return json(taken.review === "approved" ? { slug, duplicate: true } : { pending: true, duplicate: true });
+  }
   const handleTaken = await db(`goals?handle=eq.${encodeURIComponent(handleName)}&select=id`);
   if (handleTaken?.length) {
     const n = Math.floor(Math.random() * 90 + 10);
@@ -643,14 +867,16 @@ async function handle(req: Request): Promise<Response> {
     await db("goals", {
       method: "POST",
       prefer: "return=minimal",
-      body: { slug, handle: handleName, name: tree.name, summary: tree.summary, requested_as: query, status: "mapping", stage: "evidence", work },
+      body: { slug, handle: handleName, name: tree.name, summary: tree.summary, requested_as: query, status: "mapping", stage: "evidence", work, review: "pending" },
     });
   } catch {
     // Two people searched for the same goal at the same moment.
-    return json({ slug, duplicate: true });
+    return json({ pending: true, duplicate: true });
   }
   chain(slug);
-  return json({ slug, status: "mapping" });
+  // A draft: the suggester gets a thank-you, not the goal's address (it isn't public yet).
+  // `error` carries the same words for the older site, which shows it as text.
+  return json({ pending: true, status: "mapping", error: "Thanks, your goal is being mapped and reviewed." });
 }
 
 Deno.serve(async (req) => {
