@@ -108,6 +108,15 @@ Prompt:
 
 > You are "<title>". Your job: <job, with what done looks like>. Read `CLAUDE.md`, then `docs/CHATS.md`, then <the docs for this area>. If `docs/CHATS.md` is not on your branch, read it with `git show origin/claude/shorts-pipeline:docs/CHATS.md`. Work on branch <branch>, and commit and push as you go. Report to the Manager (`session_011LtQFHgkt9dr9DqDsA6GE6`) with `send_message` when you finish something, get blocked, or need the owner. Finished work goes to the Manager, not straight to the owner: say what it is, where it is, and any problems. The Manager shows it to the owner. Start your next piece of work only after the owner approves the current one. The owner's rules in `CLAUDE.md` apply.
 
+## Owner's backlog (to remember, not started)
+
+Kept by the Manager. Newest first. Each becomes a chat when the owner says go.
+
+- **Weekly email digest is too long (Dec 26).** Owner: the emails work, "but what we put in the emails is just like a really, really long list." Redesign it to be short and scannable (top moves, a few lines each, links), in the app's look.
+- **Weekly recap video for Plus (Dec 26).** One "This week in human progress" video, the same for every subscriber, made with Higgsfield. Owner: "probably an idea that I'm gonna be really willing to go back to"; not everyone wants to read the brief. Decide after the intro-video pilot shows quality and credits per video. Could double as a public social teaser.
+- **Marketing (Dec 26).** Plan agreed in outline: intro videos on TikTok, Reels and Shorts; daily sourced stories on X; a weekly carousel; tagging the researchers and organisations we feature; the Every.org partners; search traffic on goal pages with the custom domain parallaxprogress.com; one launch day (Product Hunt and Show HN). A "Parallax · Marketing" chat starts after the intro videos and story pictures. Nothing posts without the owner's OK at first.
+- **Higgsfield plan (Dec 26).** Use this month's Plus credits on the intro videos, then drop to the cheapest plan before renewal, unless the weekly recap video is approved.
+
 ## Open housekeeping
 
 - **Child-chat alerts:** the shorts chats were started by the Moon base video 1 chat, so their automatic failure alerts go there. Until that chat retires, it forwards them to the Manager.
