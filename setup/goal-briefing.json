@@ -1,0 +1,15 @@
+{
+  "_note": "The goal briefing (five cards at the top of each goal page). Only the facts that can't come from Parallax's live data live here; every number has its source. Loaded into goals.briefing by setup/schema-briefing.sql. Photos are picked by the media function (POST {\"briefing\": slug}) into goals.briefing.photos.",
+  "moon-base": {
+    "dream": "People living and working on the Moon all year round.",
+    "why": { "value": "1972", "label": "the last time anyone walked on the Moon", "source": "NASA, Apollo 17 mission (December 1972)", "url": "https://www.nasa.gov/mission/apollo-17/" }
+  },
+  "restore-coral-reefs": {
+    "dream": "Reefs that grow back faster than heat and storms can kill them.",
+    "why": { "value": "84%", "label": "of the world's reef area hit by bleaching-level heat since 2023", "source": "NOAA Coral Reef Watch, 2025", "url": "https://coralreefwatch.noaa.gov/" }
+  },
+  "fusion": {
+    "dream": "Steady, low-carbon power from the reaction that lights the Sun.",
+    "why": { "value": "~80%", "label": "of the world's energy still comes from fossil fuels", "source": "IEA, World Energy Outlook 2024", "url": "https://www.iea.org/reports/world-energy-outlook-2024" }
+  }
+}

@@ -190,7 +190,7 @@ async function hash(s: string) {
 // ------------------------------------------------------------ Claude
 const Plan = z.object({
   posts: z.array(z.object({
-    id: z.number(),
+    id: z.number().describe("The item's number"),
     subject: z.string().describe("The concrete thing a photo should show, in a few words: the organism, machine, place, procedure or people doing this work. For an abstract post (policy, cost, a forecast) the real-world thing it is about (for a malaria funding post: bed nets or a village clinic)."),
     queries: z.array(z.string()).describe("3 search terms, each 1-4 plain words that photo libraries really have (\"Anopheles mosquito\", \"tokamak interior\", \"coral spawning\"): the exact subject first, then a close alternative, then the broader real-world thing the post is about (\"coral reef\", \"malaria clinic\"). Never an idea or a feeling."),
     space: z.boolean().describe("True if NASA's photo library is likely to have it (space, Earth from orbit, aviation, NASA labs and tests)."),
@@ -233,31 +233,68 @@ async function run(slug?: string) {
   const used = new Set(posts.filter((p) => !todo.some((t) => t.id === p.id)).map((p) => String(p.media?.source_url ?? "")).filter(Boolean));
   const lastShots = older.map((p) => p.media?.shot).filter(Boolean).slice(0, 4);
 
+  const errors: string[] = [];
+  const picks = await choose(g, todo.map((p) => ({ label: `(${p.kind}) ${p.plain_headline || p.headline}. ${String(p.body ?? "").split(/(?<=\.)\s/)[0].slice(0, 220)}`, title: p.plain_headline || p.headline })), used, lastShots, errors, "post");
+  if (!picks) return { slug: g.slug, note: "no plan", errors };
+  const out: string[] = [];
+  for (const [i, post] of todo.entries()) {
+    const r = picks[i];
+    if (!r) continue;   // the judge failed: try again next run
+    await db(`posts?id=eq.${post.id}`, { method: "PATCH", prefer: "return=minimal", body: { media: r.media, image_query: r.query?.slice(0, 80) ?? null } });
+    out.push(`${post.id}:${r.note}`);
+  }
+  return { slug: g.slug, looked_at: todo.length, results: out, left: count(g.id) - out.length, errors: [...new Set(errors)].slice(0, 4) };
+}
+
+// The goal briefing (the five cards at the top of a goal page): a striking real photo of the goal
+// itself ("the dream") and one of its biggest bottleneck, through the same gate as posts.
+// POST {"briefing": "fusion"}. Stored in goals.briefing.photos {dream, blocker}; the curated, sourced
+// facts in goals.briefing come from setup/goal-briefing.json (schema-briefing.sql).
+async function briefing(slug: string) {
+  const [g] = await db(`goals?slug=eq.${encodeURIComponent(slug)}&select=id,slug,name,tagline,bottleneck_key,briefing`);
+  if (!g) return { error: "no such goal" };
+  const [bn] = g.bottleneck_key ? await db(`nodes?goal_id=eq.${g.id}&key=eq.${encodeURIComponent(g.bottleneck_key)}&select=title,plain_title,plain_blocker,blocker`) : [];
+  const since = new Date(Date.now() - WINDOW_DAYS * DAY).toISOString();
+  const recent: Post[] = await db(`posts?created_at=gte.${since}&select=id,media&limit=2000`);
+  const used = new Set(recent.map((p) => String(p.media?.source_url ?? "")).filter(Boolean));
+  const items = [{ label: `The goal itself, achieved or at work: ${g.name}. ${g.tagline ?? ""} A wide, striking, real photo of the thing (the place, the machine, the living system), the opening image of a fact sheet.`, title: g.name }];
+  if (bn) items.push({ label: `The biggest thing in the way: ${bn.plain_title || bn.title}. ${String(bn.plain_blocker || bn.blocker || "").slice(0, 220)} A real photo of exactly this (the hardware, the organism, the place, the test).`, title: bn.plain_title || bn.title });
+  const errors: string[] = [];
+  const picks = await choose(g, items, used, [], errors, "briefing");
+  if (!picks) return { slug, note: "no plan", errors };
+  const photos = { dream: picks[0]?.media ?? null, blocker: picks[1]?.media ?? null, at: new Date().toISOString() };
+  await db(`goals?id=eq.${g.id}`, { method: "PATCH", prefer: "return=minimal", body: { briefing: { ...(g.briefing ?? {}), photos } } });
+  return { slug, dream: picks[0]?.note, blocker: picks[1]?.note, errors: [...new Set(errors)].slice(0, 4) };
+}
+
+// Plan searches, gather candidates, let Claude judge them, keep and store the good ones.
+// Returns one entry per item ({media, note, query}), null for an item the judge didn't answer,
+// or null overall when planning failed.
+async function choose(g: { slug: string; name: string }, items: { label: string; title: string }[], used: Set<string>, lastShots: unknown[], errors: string[], kind: "post" | "briefing") {
   const plan = (await claude.beta.messages.stream({
     model: MODEL, max_tokens: 8000, output_config: { effort: "low", format: betaZodOutputFormat(Plan) },
-    messages: [{ role: "user", content: `Plan one photo search per post for a science news feed.\nGoal: ${g.name}\nPosts:\n${todo.map((p) => `[${p.id}] (${p.kind}) ${p.plain_headline || p.headline}. ${String(p.body ?? "").split(/(?<=\.)\s/)[0].slice(0, 220)}`).join("\n")}` }],
+    messages: [{ role: "user", content: `Plan one photo search per item for a science ${kind === "post" ? "news feed" : "fact sheet"}. Use the item numbers as ids.\nGoal: ${g.name}\nItems:\n${items.map((it, i) => `[${i}] ${it.label}`).join("\n")}` }],
   }).finalMessage().then(track)).parsed_output;
-  if (!plan) return { slug: g.slug, note: "no plan" };
-
-  const errors: string[] = [];
-  const items = todo.map((p) => ({ post: p, plan: plan.posts.find((x: { id: number }) => x.id === p.id) })).filter((x) => x.plan);
+  if (!plan) return null;
+  const planned = items.map((_it, i) => plan.posts.find((x: { id: number }) => x.id === i));
   const taken = new Set<string>();
   const cands: Cand[][] = [];
-  for (const it of items) {   // one item at a time: gentle on the libraries
+  for (const pl of planned) {   // one item at a time: gentle on the libraries
     const list: Cand[] = [];
+    cands.push(list);
+    if (!pl) continue;
     const add = async (f: () => Promise<Cand[]>) => { try { for (const c of await f()) if (!used.has(c.source_url) && !list.some((x) => x.source_url === c.source_url)) list.push(c); } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); } };
-    const qs = it.plan!.queries.length ? it.plan!.queries.slice(0, 3) : [it.plan!.subject];
-    // Every source for the exact subject, then the alternatives until there are enough to choose from.
+    const qs = pl.queries.length ? pl.queries.slice(0, 3) : [pl.subject];
     // The exact subject from every source; the broad real-world subject (the last query) from Commons,
     // which has real photos of real places, labs and machines; the middle query only if still short.
     const [exact, ...rest] = qs, broad = rest.length ? rest[rest.length - 1] : null, mid = rest.length > 1 ? rest[0] : null;
-    if (it.plan!.space) await add(() => nasa(exact));
+    if (pl.space) await add(() => nasa(exact));
     await add(() => commons(exact));
     await add(() => pixabay(exact));
     await add(() => unsplash(exact));
-    if (broad) { await add(() => commons(broad)); if (it.plan!.space) await add(() => nasa(broad)); }
+    if (broad) { await add(() => commons(broad)); if (pl.space) await add(() => nasa(broad)); }
     if (mid && list.length < 8) await add(() => commons(mid));
-    cands.push(list.slice(0, 10));
+    list.splice(10);
   }
 
   // Claude looks at small previews of every candidate, in one call.
@@ -265,7 +302,7 @@ async function run(slug?: string) {
   const content: any[] = [{ type: "text", text: `${EDITOR}\nThis goal's last shots: ${lastShots.join(", ") || "none yet"}.` }];
   const previews = await Promise.all(cands.map((list) => Promise.all(list.map((c) => load(c.preview, 1_500_000)))));
   items.forEach((it, i) => {
-    content.push({ type: "text", text: `\nItem ${i}: "${it.post.plain_headline || it.post.headline}" (subject: ${it.plan!.subject})` });
+    content.push({ type: "text", text: `\nItem ${i}: "${it.title}" (subject: ${planned[i]?.subject ?? it.title})` });
     cands[i].forEach((_c, k) => { const pv = previews[i][k]; if (pv) { content.push({ type: "text", text: `Item ${i}, candidate ${k}` }); content.push({ type: "image", source: { type: "base64", media_type: pv.type, data: b64(pv.buf) } }); } });
     if (!previews[i].some(Boolean)) content.push({ type: "text", text: "(no candidates)" });
   });
@@ -278,11 +315,10 @@ async function run(slug?: string) {
   }
 
   const none = { v: 2, none: true, at: new Date().toISOString() };
-  const out: string[] = [];
+  const out: ({ media: Record<string, unknown>; note: string; query?: string } | null)[] = [];
   for (let i = 0; i < items.length; i++) {
-    const { post, plan: pl } = items[i];
     const v = verdict?.items.find((x) => String(x.id).replace(/\D/g, "") === String(i));
-    if (!verdict && previews[i].some(Boolean)) continue;   // the judge failed: try again next run
+    if (!verdict && previews[i].some(Boolean)) { out.push(null); continue; }
     let media: Record<string, unknown> = none;
     const c = v && v.pick >= 0 && v.score >= 7 && previews[i][v.pick] ? cands[i][v.pick] : null;
     if (c && !taken.has(c.source_url)) {
@@ -294,13 +330,12 @@ async function run(slug?: string) {
           if (c.ping) fetch(c.ping, { headers: { Authorization: `Client-ID ${UNSPLASH}` } }).then((r) => r.body?.cancel()).catch(() => {});
           media = { v: 2, kind: "image", url, poster: url, credit: c.credit, license: c.license, source_url: c.source_url, source: c.source, score: v!.score, shot: v!.shot, focal_y: Math.max(0, Math.min(100, Math.round(v!.focal_y))), width: wh[0], height: wh[1] };
           taken.add(c.source_url);
-        } catch (e) { errors.push(e instanceof Error ? e.message.slice(0, 120) : String(e)); continue; }
+        } catch (e) { errors.push(e instanceof Error ? e.message.slice(0, 120) : String(e)); out.push(null); continue; }
       }
     }
-    await db(`posts?id=eq.${post.id}`, { method: "PATCH", prefer: "return=minimal", body: { media, image_query: pl!.queries[0]?.slice(0, 80) ?? null } });
-    out.push(`${post.id}:${media.none ? "none" : `${media.source}/${v?.score}/${media.shot}`} [${cands[i].map((c) => c.source[0]).join("")}|${previews[i].filter(Boolean).length} seen|pick ${v?.pick ?? "-"} ${v?.score ?? "-"}] ${pl!.queries[0] ?? ""}`);
+    out.push({ media, query: planned[i]?.queries[0], note: `${media.none ? "none" : `${media.source}/${v?.score}/${media.shot}`} [${cands[i].map((x) => x.source[0]).join("")}|${previews[i].filter(Boolean).length} seen|pick ${v?.pick ?? "-"} ${v?.score ?? "-"}] ${planned[i]?.queries[0] ?? ""}` });
   }
-  return { slug: g.slug, looked_at: items.length, results: out, left: count(g.id) - out.length, errors: [...new Set(errors)].slice(0, 4) };
+  return out;
 }
 
 Deno.serve(async (req) => {
@@ -308,6 +343,7 @@ Deno.serve(async (req) => {
   if (!ADMIN || req.headers.get("x-parallax-admin") !== ADMIN) return json({ error: "not allowed" }, 403);
   const body = await req.json().catch(() => ({}));
   try {
+    if (typeof body.briefing === "string") return json(await briefing(body.briefing));
     return json(await run(typeof body.slug === "string" ? body.slug : undefined));
   } catch (e) {
     console.error("media failed:", e instanceof Error ? e.message : e);
