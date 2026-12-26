@@ -251,12 +251,14 @@ const Verdict = z.object({
 // Accepted: a subject photo at 7+, or a context photo at 6+ (owner, Dec 26). Never off-topic.
 // (A "subject" photo scored 6 is kept as context: it is at least as good as an honest context photo.)
 const passes = (x: { tier: string; score: number }) => x.score >= 6;
+// Stock libraries (Pixabay, Unsplash) need 7 even as context: their 6s were generic lab stock.
+const STOCK = new Set(["pixabay", "unsplash"]);
 const tierOf = (x: { tier: string; score: number }): "subject" | "context" => (x.tier === "subject" && x.score >= 7 ? "subject" : "context");
 const EDITOR = `You are the photo editor of a credible science magazine. Each item is a news post; pick the candidate photo that a reader would instantly see is ABOUT that post's subject, shown on the post's card and full-screen story.
 Keep a photo only if it literally shows the post's subject or its real-world object: the organism, the disease's real carrier, the machine, the instrument, the place, the procedure, or people doing that exact kind of work.
 Judge what a non-expert SEES, not the file's title or tags: the subject must be recognisable at a glance, in the frame, without a caption. If a reader could mistake it for something else (an exposed reef flat that reads as a mudflat, a lab that could be any lab, a landscape where the subject is a speck), score it 5 or less. Match the subject, not the topic words: for "coral genetics after bleaching" a recognisable coral colony scores high, a wide shore scene scores low.
 Reject (-1) without exception: cartoons, illustrations, 3D renders and CGI "science art" (glowing DNA, glowing brains, particle fields), infographics, charts, diagrams, document scans, logos; any visible text, captions or watermarks; posed stock portraits; anything misleading (a virus for a parasite, the wrong organ, disease or machine); blurry, dark or low-quality photos.
-Two tiers. "subject": the photo shows the post's exact thing. "context": it clearly shows the right field and setting (for a desalination membrane result, a real desalination plant or its membrane racks; for a malaria drug-resistance result, a real malaria clinic or blood test). Context is NOT stock that merely looks sciencey (generic test tubes, a glowing screen, a random lab bench): that scores 3 or less.
+Two tiers. "subject": the photo shows the post's exact thing. "context": it clearly shows the right field and setting (for a desalination membrane result, a real desalination plant or its membrane racks; for a malaria drug-resistance result, a real malaria clinic or blood test). Context is NOT stock that merely looks sciencey: generic pipettes, test tubes, vials or sample racks, pills, gloved hands holding a tube, a glowing screen, a random lab bench. Those score 4 or less unless the post is literally about that object (owner, Dec 26).
 Score: 9-10 shows exactly the subject; 7-8 clearly shows the subject or its real world; 6 a clear, honest context photo; 4-5 loosely related; 1-3 unrelated. A beautiful but unrelated photo scores at most 3.
 A paper's own figure (marked "figure") may be used when it is photographic (a photo, micrograph, device or field image), even with small panel letters; reject plots, charts, schematics and figures full of text.
 Variety: list up to 3 different photos per item, best first; prefer different kinds of shot, and ones unlike this goal's last shots.`;
@@ -361,7 +363,7 @@ async function run(slug?: string) {
     const v = verdict?.items.find((x) => String(x.id).replace(/\D/g, "") === String(i));
     if (!verdict && (previews[i].some(Boolean) || poolPv.some(Boolean))) continue;   // the judge failed: try again next run
     const at = (k: number) => (k >= 100 ? (poolPv[k - 100] ? pool[k - 100] : null) : previews[i][k] ? cands[i][k] : null);
-    const good = (v?.picks ?? []).filter((x) => passes(x) && x.k >= 0 && at(x.k)).map((x) => ({ ...x, tier: tierOf(x) }));
+    const good = (v?.picks ?? []).filter((x) => passes(x) && x.k >= 0 && at(x.k) && (x.score >= 7 || !STOCK.has(at(x.k)!.source))).map((x) => ({ ...x, tier: tierOf(x) }));
     const kept: Record<string, unknown>[] = [];
     for (const x of good) {
       if (kept.length >= 3) break;
