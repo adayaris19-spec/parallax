@@ -163,13 +163,29 @@ const BriefSchema = z.object({
   moved: z.array(Item("One sentence, under 30 words.")).describe("2-5 things that actually moved."),
   watch: z.array(Item("One sentence, under 30 words.")).describe("2-4 things to watch next."),
   money: z.array(Item("One sentence, under 30 words: why money would unblock it.").extend({ problem: z.string() })).describe("1-3 problems where funding would matter most."),
+  // The weekly email's hook (docs/emails/README.md). Picks posts by their [#id]; the digest function
+  // checks every number against the post's own text and falls back to the scoreboard if anything fails.
+  hook: z.object({
+    post_id: z.number().describe("The [#id] of the post with the week's most surprising number."),
+    value: z.string().describe("That number with its unit, copied exactly from the post, at most 12 characters, e.g. \"61 a day\", \"-3°C\", \"0.02 t\"."),
+    line: z.string().describe("One sentence, under 20 words: what happened. Only numbers that appear in that post."),
+    catch: z.string().nullable().describe("The qualifier that keeps it honest, from the post (e.g. only above 200 GPa, in mice, in the lab), under 14 words; null if none."),
+    subject: z.string().describe("Email subject, under 9 words, that makes a curious person open it. True, no clickbait words, only numbers from that post."),
+    preview: z.string().describe("Email preview text, under 16 words, teasing the two other posts. Only numbers from those posts."),
+    more_ids: z.array(z.number()).describe("The [#id] of 2 other posts with striking, concrete results."),
+  }).nullable().describe("Only if one post has a genuinely surprising, concrete number. Otherwise null."),
+  scoreboard: z.object({
+    win_id: z.number().nullable().describe("[#id] of the best advance this week."),
+    flop_id: z.number().nullable().describe("[#id] of the most telling setback."),
+    wrong_id: z.number().nullable().describe("[#id] of a promise check where a forecast was missed or proved wrong; null if none."),
+  }),
 });
 
 async function weeklyBrief() {
   const since = new Date(Date.now() - 7 * DAY).toISOString();
   const [goals, posts, nodes] = await Promise.all([
     db("goals?status=eq.ready&select=id,handle,name,progress,horizon_low,horizon_high,bottleneck_key"),
-    db(`posts?created_at=gte.${since}&kind=neq.mapped&select=goal_id,kind,headline,body,independent_sources&order=created_at.desc&limit=80`),
+    db(`posts?created_at=gte.${since}&kind=neq.mapped&select=id,goal_id,kind,headline,body,independent_sources&order=created_at.desc&limit=80`),
     db("nodes?parent_key=not.is.null&status=neq.solved&select=goal_id,key,title,status,blocker_kind,blocker,independent_sources&limit=5000"),
   ]);
   if (!goals.length) return { note: "no goals" };
@@ -183,7 +199,7 @@ async function weeklyBrief() {
     return `@${g.handle} (${g.name}): ${nodes.filter((n: { goal_id: number }) => n.goal_id === g.id).length} problems still open, estimate ${g.horizon_low ?? "?"}-${g.horizon_high ?? "?"} years${bn ? `, bottleneck: ${bn.title}` : ""}`;
   }).join("\n");
   // deno-lint-ignore no-explicit-any
-  const signalLines = posts.map((p: any) => `${name(p.goal_id)} [${p.kind}] ${p.headline}. ${p.body ?? ""} (${p.independent_sources} sources)`).join("\n") || "(no new signals this week)";
+  const signalLines = posts.map((p: any) => `[#${p.id}] ${name(p.goal_id)} [${p.kind}] ${p.headline}. ${p.body ?? ""} (${p.independent_sources} sources)`).join("\n") || "(no new signals this week)";
   const funding = nodes.filter((n: { blocker_kind: string }) => n.blocker_kind === "funding").slice(0, 40)
     // deno-lint-ignore no-explicit-any
     .map((n: any) => `${name(n.goal_id)} ${n.title} (${n.status}): ${String(n.blocker ?? "").slice(0, 220)}`).join("\n");

@@ -43,3 +43,17 @@ Three ways in, each with one hook, under 100 words and a subject line written to
   - Body: the reader's goals, a promise coming due, then a surprise of the week.
 
 Recommendation: A as the default, plus C's one-line "Your goals" block for people who follow goals. If a week has no striking number, use B; if a promise falls due within the year, use C. All three are built from posts and promises, with no AI.
+
+## Built (Dec 26; owner's choice: A by default, B when no number checks out; no "Your goals" in the weekly)
+- `setup/functions/digest/email.ts`: the templates (`weeklyEmail` in A/B mode, `alertEmail`) and the number check (`backed`). Every number shown must appear as a whole number in its post's own text.
+- `setup/functions/digest/index.ts`:
+  - Sending: the weekly email to every account and the daily Plus alert roundups.
+  - Owner-only until `EMAIL_DOMAIN` is set (`DOMAIN.md`).
+  - One-click unsubscribe for each email type.
+  - `preview` and `test` actions (both owner only).
+- `setup/functions/intel/index.ts`: the weekly brief also returns `hook` (the A number, picked by post id) and `scoreboard` (B's picks). This is a few more output tokens on the existing weekly call. If the hook fails the number check, the email uses B.
+- `setup/schema-emails.sql`: `email_prefs.alerts` (off by default) and `alerts_sent_at`, plus a daily cron at 17:07 UTC (18:07 UTC+1).
+- `index.html` Settings: an Email card with the weekly switch for everyone, and the alert switch for Plus (shown but disabled for others).
+- Examples (`example-A/B/alert-light|dark.jpg`): rendered by these templates with this week's real posts.
+  - The A hook was filled in by hand, because this week's brief was written before the hook field existed. It passes the same number check.
+  - The alert example uses the owner's real followed goals.
