@@ -312,7 +312,7 @@ async function run(slug?: string) {
   // deno-lint-ignore no-explicit-any
   const content: any[] = [{ type: "text", text: `${EDITOR}\nThis goal's last shots: ${lastShots.join(", ") || "none yet"}.` }];
   // A preview the judge can't take (over ~8000 px on a side) is dropped, not sent: it would fail the whole call.
-  const fits = (pv: { buf: Uint8Array } | null) => { const wh = pv && size(pv.buf); return pv && wh && Math.max(...wh) <= 7900 ? pv : null; };
+  const fits = (pv: { buf: Uint8Array; type: string } | null) => { const wh = pv && size(pv.buf); return pv && wh && Math.max(...wh) <= 7900 ? pv : null; };
   const previews = await Promise.all(cands.map((list) => Promise.all(list.map((c) => load(c.preview, c.source === "openverse" ? 4_000_000 : 1_500_000).then(fits)))));
   items.forEach((it, i) => {
     content.push({ type: "text", text: `\nItem ${i}: "${it.post.plain_headline || it.post.headline}" (subject: ${it.plan!.subject})` });
