@@ -125,3 +125,20 @@ The remaining 18 go in batches of 6, sent to the Manager as each batch is done. 
 | Clean air | Tracking | b3.1 clean stoves | The street disappears into thickening smog, then homes | WHO (99% breathe air above guidelines; 6.7 million early deaths a year); b3.1 (clean stoves exist; many can't afford fuel) | Cooking smoke isn't distinct |
 
 **Spend for batch 4:** 207 (6 frames at 12, 6 clips at 195).
+
+## Batch 5 (Dec 26, ~03:35 UTC+1): sent to the Manager. All 26 goals now have an intro
+
+13 s Kling 4.5 clips. Narration: `tools/intro-videos/lines-batch5.json`. "COVID-19" came out garbled in the voice, so the line says "COVID".
+
+| Goal | Move | Blocker (nodes) | Event | Sources | Known problems |
+|---|---|---|---|---|---|
+| Brain implants | Push-in | b1.1 signal stability | Strong signals from the array, then scar tissue covers it and they fade | goal-why (millions paralysed or without speech; implants let a few trial volunteers type and talk); b1.1 (signals often fade within months to years) | The frame is a whole brain (2nd try); the signals look like stylised lightning |
+| Desalination | Rising crane | goal-why (energy cost) | From the brine plume up to the plant on a vast desert coast | Mekonnen & Hoekstra 2016 (~4 billion face severe water shortage at least a month a year); goal-why (energy-hungry, too expensive for many) | none noted |
+| Depression | Locked time-lapse | b3.1 no predictive test | An empty bedroom over days; pill bottles pile up; the curtain opens briefly, then closes | WHO (~280 million); goal-why (many don't improve on first treatments); b3.1 (no test predicts response) | Mood shown only through objects (no people) |
+| Superconductors | Orbit (subtle) | b5.1 | The nitrogen fog boils off and the levitating magnet drops | goal-why (MRI and fusion magnets; deep cooling); b5.1 (nothing superconducts at room temperature and normal pressure) | The orbit is subtle |
+| Slowing aging | Tracking (barely moves) | b3.1, b4.1 | A row of healthy cells turns grey as senescence spreads | goal-why; b3.1 and b4.1 (no large trial has proven a drug slows human aging) | The camera barely tracks |
+| Pandemics | Descent | b1.1, b3.1 | Descending over a city at night to the wastewater plant | b3.1 (home tests took most of a year during COVID); b1.1 (cities test sewage for known viruses; a new germ within days is unproven) | The red spread is faint; loudness −17.3 LUFS |
+
+**Spend for batch 5:** 209 (6 frames plus 1 retry at 14, 6 clips at 195). **Balance 88** (reserve kept: ≥ 60).
+
+**End-of-run fix list (88 credits ≈ 2 clips):** OG3 second pass (Moon base, Coral, Fusion), Clean water spiral, Spinal cord (static). The weaker camera moves to consider later: Slowing aging, Lab-grown organs, Superconductors.
