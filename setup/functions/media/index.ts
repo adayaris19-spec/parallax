@@ -311,7 +311,9 @@ async function run(slug?: string) {
   // Claude looks at small previews of every candidate, in one call.
   // deno-lint-ignore no-explicit-any
   const content: any[] = [{ type: "text", text: `${EDITOR}\nThis goal's last shots: ${lastShots.join(", ") || "none yet"}.` }];
-  const previews = await Promise.all(cands.map((list) => Promise.all(list.map((c) => load(c.preview, c.source === "openverse" ? 4_000_000 : 1_500_000)))));
+  // A preview the judge can't take (over ~8000 px on a side) is dropped, not sent: it would fail the whole call.
+  const fits = (pv: { buf: Uint8Array } | null) => { const wh = pv && size(pv.buf); return pv && wh && Math.max(...wh) <= 7900 ? pv : null; };
+  const previews = await Promise.all(cands.map((list) => Promise.all(list.map((c) => load(c.preview, c.source === "openverse" ? 4_000_000 : 1_500_000).then(fits)))));
   items.forEach((it, i) => {
     content.push({ type: "text", text: `\nItem ${i}: "${it.post.plain_headline || it.post.headline}" (subject: ${it.plan!.subject})` });
     cands[i].forEach((c, k) => { const pv = previews[i][k]; if (pv) { content.push({ type: "text", text: `Item ${i}, candidate ${k}${c.figure ? " (figure from the cited paper)" : ""}` }); content.push({ type: "image", source: { type: "base64", media_type: pv.type, data: b64(pv.buf) } }); } });
