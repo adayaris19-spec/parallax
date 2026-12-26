@@ -1,0 +1,52 @@
+{
+ "moon": [
+  [
+   "m1",
+   "A base on the Moon would run on sunlight."
+  ],
+  [
+   "m2",
+   "Then the long night comes, about fourteen days, and the panels go dark."
+  ],
+  [
+   "m3",
+   "Small landers survived it by shutting down."
+  ],
+  [
+   "m4",
+   "No base with people inside has ever made it through one."
+  ]
+ ],
+ "coral": [
+  [
+   "c1",
+   "Coral reefs shelter about a quarter of all ocean life."
+  ],
+  [
+   "c2",
+   "Since twenty twenty-three, bleaching heat has hit about eighty-four percent of them."
+  ],
+  [
+   "c3",
+   "Scientists are breeding corals that handle heat better."
+  ],
+  [
+   "c4",
+   "Can they keep up?"
+  ]
+ ],
+ "fusion": [
+  [
+   "f1",
+   "Fusion, the power source of the Sun, can happen in machines like this."
+  ],
+  [
+   "f2",
+   "But none has yet made more fusion energy than the heat put in."
+  ],
+  [
+   "f3",
+   "The machines built to pass that line are still under construction."
+  ]
+ ]
+}
