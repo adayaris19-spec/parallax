@@ -142,3 +142,11 @@ The remaining 18 go in batches of 6, sent to the Manager as each batch is done. 
 **Spend for batch 5:** 209 (6 frames plus 1 retry at 14, 6 clips at 195). **Balance 88** (reserve kept: ≥ 60).
 
 **End-of-run fix list (88 credits ≈ 2 clips):** OG3 second pass (Moon base, Coral, Fusion), Clean water spiral, Spinal cord (static). The weaker camera moves to consider later: Slowing aging, Lab-grown organs, Superconductors.
+
+## Rule for medical goals (owner, Dec 26, after batch 4: "good… keep going")
+
+The intros set inside a cell or the body (HIV, Alzheimer's, type 1 diabetes, cancer blood test, tuberculosis, restoring sight) are fine and stay, but they are the most repetitive. **For medical goals from now on, prefer human-scale or world-scale scenes:** a lab, a clinic, a city, a person seen at a distance, or the object itself. Use the microscopic view only when nothing else can show the blocker.
+
+- Batch 5 (already paid for when this arrived): **Slowing aging** is a cell interior, so it goes on the fix list. Brain implants is at organ level (an array on the brain surface), not inside a cell.
+- **Budget note (Manager, Dec 26):** all 26 goals came first; the OG3 and Clean water re-dos wait for next month's credits. All 26 are done with 88 left.
+- **Fix list for next month:** OG3 second pass (Moon base, Coral, Fusion); Clean water (staged can spiral); Spinal cord (static); Slowing aging (cell interior, camera barely tracks); weaker moves on Lab-grown organs and Superconductors.
