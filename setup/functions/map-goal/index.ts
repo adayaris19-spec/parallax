@@ -620,7 +620,8 @@ const flat = (t: string) => t.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<
   .replace(/&nbsp;|&#160;|\u00a0|\u202f|\u2009/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").toLowerCase();
 // Numbers in a claim ("634,000", "1.13 million", "41.0") as digit strings with separators removed.
 const numbersIn = (s: string) => [...s.matchAll(/\d[\d,.\u202f\u00a0]*\d|\d/g)].map((m) => m[0].replace(/[,\u202f\u00a0]/g, "").replace(/\.$/, "")).filter((n) => n.replace(/\D/g, "").length >= 1 && !/^(19|20)\d\d$/.test(n));
-const hasNumber = (page: string, n: string) => page.replace(/(\d)[, \u202f\u00a0](?=\d{3}\b)/g, "$1").includes(n);
+// Whole numbers only: "2" is not found in "200", nor "4.7" in "34.7".
+const hasNumber = (page: string, n: string) => new RegExp(`(?<![\\d.])${n.replace(/\./g, "\\.")}(?![\\d]|\\.\\d)`).test(page.replace(/(\d)[, \u202f\u00a0](?=\d{3}\b)/g, "$1"));
 const STOPW = new Set(["the", "and", "for", "with", "from", "into", "project", "programme", "program", "initiative", "trial", "study"]);
 const nameWords = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 4 && !STOPW.has(w));
 

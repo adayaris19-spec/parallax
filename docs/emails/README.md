@@ -1,0 +1,86 @@
+# Parallax emails (plan; mockups Dec 26)
+
+Asked for by the owner through the Manager: a short weekly email for everyone, and goal update alerts by email for Plus. Nothing is sent to real users until the owner OKs it.
+
+## Weekly email (Mondays, every account; free and Plus)
+- **Subject:** the week's biggest move, the weekly brief's headline.
+- **Body, in order:**
+  1. This week in 30 seconds: 3–5 lines from the brief.
+  2. Top moves: up to 5, one line each, with the goal and a link.
+  3. Number of the week: a curated, sourced card 2 figure from a goal's briefing, with its source link.
+  4. Your goals: each followed goal gets one line, or "Quiet week" with its last update.
+  5. See everything.
+- **Free accounts** also get one quiet line saying Plus can email when a followed goal changes.
+- **No AI:** it reuses the brief, the posts and the briefings.
+- **Templates:** `setup/functions/digest/email.ts`. Phone first, light and dark. Dark mode uses `prefers-color-scheme`; clients without it keep the light look.
+
+## Goal update alerts (Plus)
+- **What triggers one:** a problem solved, a new bottleneck, a setback, a promise check or an advance, on goals the member follows.
+- **Limits:** at most one email a day, as a roundup when there are several updates. Opt-in toggle in Settings, one-click unsubscribe in every email.
+- **No AI:** the posts' own text is used as written.
+
+## Resend (free plan: 100 emails a day, 3,000 a month)
+- **Monthly use:** about 4.3 × readers + 30 × Plus members with alerts on.
+- **Mondays:** readers + alert emails must stay at or under 100.
+- **Today:** 1 account, so it fits, with room up to about 90 readers. Beyond that, spread the Monday send over several days or pay ($20/month for 50,000).
+- **Domain:** sending to anyone but the Resend account's own address needs a verified domain. Verifying is free (3 domains on the free plan), but it needs a domain Parallax controls, such as the planned parallaxprogress.com.
+
+## Mockups
+Built from this week's real data: the Dec 21 brief, real posts from Dec 26, and the one real follow (Fusion).
+- `mock-weekly-light.jpg` and `mock-weekly-dark.jpg`: the free version.
+- `mock-alert-light.jpg` and `mock-alert-dark.jpg`: a 3-update roundup. Its set of followed goals is invented for the mockup.
+
+## Bolder directions (owner: "fine, but too wordy"; Dec 26)
+Three ways in, each with one hook, under 100 words and a subject line written to get the email opened. All use this week's real, sourced posts. Files: `direction-A/B/C-light/dark.jpg`; the top strip shows how each looks in an inbox. The "Mon 08:00" in that strip is just a placeholder.
+- **A · The number:**
+  - Subject: "A superconductor at −3°C. There's a catch."
+  - Body: one giant figure, with its qualifier kept (above 200 GPa), and its source (Nature). Then "Two more" one-liners.
+- **B · Scoreboard:**
+  - Subject: "This week: 30 steps forward, 9 setbacks"
+  - Body: the week's counts from the feed, then best win, biggest flop, and "Experts got it wrong" (a promise check).
+- **C · You first, plus a deadline:**
+  - Subject: "@Fusion went quiet. A 2027 deadline didn't."
+  - Body: the reader's goals, a promise coming due, then a surprise of the week.
+
+Recommendation: A as the default, plus C's one-line "Your goals" block for people who follow goals. If a week has no striking number, use B; if a promise falls due within the year, use C. All three are built from posts and promises, with no AI.
+
+## Built (Dec 26; owner's choice: A by default, B when no number checks out; no "Your goals" in the weekly)
+- `setup/functions/digest/email.ts`: the templates (`weeklyEmail` in A/B mode, `alertEmail`) and the number check (`backed`). Every number shown must appear as a whole number in its post's own text.
+- `setup/functions/digest/index.ts`:
+  - Sending: the weekly email to every account and the daily Plus alert roundups.
+  - Owner-only until `EMAIL_DOMAIN` is set (`DOMAIN.md`).
+  - One-click unsubscribe for each email type.
+  - `preview` and `test` actions (both owner only).
+- `setup/functions/intel/index.ts`: the weekly brief also returns `hook` (the A number, picked by post id) and `scoreboard` (B's picks). This is a few more output tokens on the existing weekly call. If the hook fails the number check, the email uses B.
+- `setup/schema-emails.sql`: `email_prefs.alerts` (off by default) and `alerts_sent_at`, plus a daily cron at 17:07 UTC (18:07 UTC+1).
+- `index.html` Settings: an Email card with the weekly switch for everyone, and the alert switch for Plus (shown but disabled for others).
+- Examples (`example-A/B/alert-light|dark.jpg`): rendered by these templates with this week's real posts.
+  - The A hook was filled in by hand, because this week's brief was written before the hook field existed. It passes the same number check.
+  - The alert example uses the owner's real followed goals.
+
+## Round 2 (owner, Dec 26: "too short", "just black text and some purple")
+- **Length:** about 150–250 words. A runs about 220 words with 4 more stories; B about 235, with 2 more notable moves.
+- **Why it matters:** every story gets a headline plus one line, taken from the last sentence of the post's own text (no AI).
+- **Colour:**
+  - the A number sits on a soft tinted panel, in the accent colour
+  - stories get a kind tag and a left bar: advances teal, setbacks and new bottlenecks coral, promise checks amber, solved a light green
+  - the B scoreboard tiles use the same colours
+  - the button is accent blue
+  - light and dark both work; inline CSS only, system fonts
+- **Photos:** only checked post photos, always credited. A full-width photo goes on the lead story when it has one (in this week's examples only the alert's lead does), and small thumbnails on other stories that have one.
+- **Picks:** the brief now picks 3–4 more stories for A and 1–2 notable moves for B. The examples' extra picks were filled in by hand, the same way as the A hook.
+
+## Round 3: the site's own colours (owner, Dec 26)
+The values below are what the live site computes, read in a browser, light / dark. The soft tints are flattened onto the card colour for Outlook.
+
+| Email colour | Site token | Light | Dark |
+|---|---|---|---|
+| Kicker labels, the number, the button | `--accent` | #4F57E8 | #8F96FF |
+| Button text | `--accent-ink` | #FFFFFF | #0B0B0D |
+| Number panel | `--accent-soft` | rgba(79,87,232,.08) → #F1F2FD | → #191928 |
+| Number panel border | `--accent-line` | rgba(79,87,232,.30) → #CACDF8 | → #262856 |
+| Advance, solved, "Best win", advances tile | `--solved` (the site's green) | #3E9C78 | #5BC79C |
+| Setback, new bottleneck, "Biggest flop", setbacks tile | `--blocked` | #B83B3A | #F07B7A |
+| Promise check, "A forecast that missed", promises tile | `--progress` | #8F6C2C | #D6B477 |
+
+On the site, the feed's own kind tags are grey (`--muted`) for advance, setback and promise, and `--blocked` for a bottleneck. So the email uses the site's status colours, the same ones as the map: solved, progress and blocked. Nothing else changed.

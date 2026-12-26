@@ -4448,10 +4448,12 @@ async function settingsView(welcome) {
       <button class="btn primary" type="submit" id="pfSave">${welcome ? 'Save and continue' : 'Save'}</button>
       <div class="err" id="pfErr"></div>
     </form>
+    ${welcome ? '' : `<div class="post"><h3 style="margin-top:2px">Email</h3>${emailSwitch()}<div class="emsw-alerts">${alertSwitch()}</div></div>`}
     ${welcome ? '' : `<div class="post"><h3 style="margin-top:2px">Account</h3>
       <div class="post-f" style="margin-top:4px"><button class="btn" type="button" id="pfOut">Sign out</button><button class="btn danger" type="button" id="pfDel">Delete my account</button></div>
       <p class="fine" style="color:var(--muted);font-size:13px">Deleting removes your profile, follows and calls for good, and cancels any subscription.</p></div>`}`;
   $('#pfBio').oninput = () => { $('#pfCount').textContent = $('#pfBio').value.length; };
+  emailWeekly = null; loadEmailPref();
   $('#pf').onsubmit = async (e) => {
     e.preventDefault();
     const handle = $('#pfHandle').value.trim();
@@ -5807,22 +5809,31 @@ function calendarPanel(t) {
 // Watchlist: goals a subscriber watches, and what they want to hear about (sent as alerts).
 const WRULES = [['signals', 'Advances, setbacks and new bottlenecks', 'As soon as they are posted.'], ['catalysts', 'Catalysts within 30 days', 'A trial readout or a promise coming due on a watched goal.'], ['opportunities', 'New on the opportunity radar', 'When one of your goals’ problems enters the opportunity corner.'], ['ripples', 'Ripples from other goals', 'When a move or a big grant on another goal reaches a problem your goal shares.']];
 const wlState = { goals: null, rules: { signals: true, catalysts: true, opportunities: true, ripples: true }, loaded: false };
-// The weekly email switch (Plus), saved to email_prefs. On unless turned off.
-let emailWeekly = null;
-const emailSwitch = () => `<label class="emsw"><input type="checkbox" data-email-weekly${emailWeekly === false ? '' : ' checked'}><span><b>Weekly email, Mondays</b><small>The week in 30 seconds, ripples, big new grants, your calls and what’s coming up.</small></span></label>`;
+// Email switches, saved to email_prefs (docs/emails/README.md): the weekly email (everyone; on unless
+// turned off) and alert emails for followed goals (Plus; off unless turned on).
+let emailWeekly = null, emailAlerts = null, emailPlus = null;
+const emailSwitch = () => `<label class="emsw"><input type="checkbox" data-email-weekly${emailWeekly === false ? '' : ' checked'}><span><b>Weekly email, Mondays</b><small>The week’s most surprising number or its scoreboard, in under a minute.</small></span></label>`;
+const alertSwitch = () => `<label class="emsw"><input type="checkbox" data-email-alerts${emailAlerts ? ' checked' : ''}${emailPlus === false ? ' disabled' : ''}><span><b>Email me when a goal I follow moves</b><small>${emailPlus === false ? 'With <a href="#/plus">Parallax Plus</a>.' : 'Advances, setbacks, solved problems and promise checks. At most one email a day.'}</small></span></label>`;
 async function loadEmailPref() {
   if (!me || !sb || emailWeekly !== null) return;
-  const { data } = await sb.from('email_prefs').select('weekly').eq('user_id', me.id).maybeSingle();
+  const [{ data }, { data: sub }] = await Promise.all([
+    sb.from('email_prefs').select('weekly,alerts').eq('user_id', me.id).maybeSingle(),
+    sb.from('subscriptions').select('status').eq('user_id', me.id).maybeSingle(),
+  ]);
   emailWeekly = data ? data.weekly : true;
+  emailAlerts = !!data?.alerts;
+  emailPlus = ['active', 'trialing', 'comp'].includes(sub?.status);
   document.querySelectorAll('[data-email-weekly]').forEach((x) => { x.checked = emailWeekly; });
+  document.querySelectorAll('.emsw-alerts').forEach((x) => { x.outerHTML = `<div class="emsw-alerts">${alertSwitch()}</div>`; });
 }
 document.addEventListener('change', async (e) => {
-  if (!e.target.matches?.('[data-email-weekly]') || !me || !sb) return;
+  const weekly = e.target.matches?.('[data-email-weekly]'), alerts = e.target.matches?.('[data-email-alerts]');
+  if ((!weekly && !alerts) || !me || !sb) return;
   const on = e.target.checked;
-  const { error } = await sb.from('email_prefs').upsert({ user_id: me.id, weekly: on, updated_at: new Date().toISOString() });
+  const { error } = await sb.from('email_prefs').upsert({ user_id: me.id, [weekly ? 'weekly' : 'alerts']: on, updated_at: new Date().toISOString() });
   if (error) { e.target.checked = !on; toast('Could not save. Try again.'); return; }
-  emailWeekly = on; document.querySelectorAll('[data-email-weekly]').forEach((x) => { x.checked = on; });
-  toast(on ? 'Weekly email on.' : 'Weekly email off.');
+  if (weekly) { emailWeekly = on; document.querySelectorAll('[data-email-weekly]').forEach((x) => { x.checked = on; }); toast(on ? 'Weekly email on.' : 'Weekly email off.'); }
+  else { emailAlerts = on; toast(on ? 'You’ll get an email when a goal you follow moves.' : 'Alert emails off.'); }
 });
 function watchPanel(t) {
   const full = t.access === 'full';
