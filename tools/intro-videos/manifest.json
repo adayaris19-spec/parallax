@@ -1,0 +1,531 @@
+{
+ "generated": "2026-12-26",
+ "note": "One intro video per goal (9:16, ~13-17 s), shown at the top of each goal page. Captions and the AI-generated label are burned in. Numbers in narration are spoken as words; captions show digits.",
+ "intros": [
+  {
+   "goal": "moon-base",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/bd7fb744-f1c3-40c5-bf9e-30e359e3db55.mp4",
+   "version": "v2",
+   "duration_s": 16.42,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "A base on the Moon would run on sunlight. Then the long night comes, about fourteen days, and the panels go dark. Small landers survived it by shutting down. No base with people inside has ever made it through one.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "Parallax nodes moon-base b3.1 (power through the ~14-day lunar night; small landers survived by shutting down; no crewed base yet)",
+    "Song Lei 2025, Advances in Mechanical Engineering, doi 10.1177/16878132251362316",
+    "Landis 1989, NASA STI 19890017428"
+   ],
+   "known_issues": "OG3 second pass planned: lamps not fully out, soft speed-ramped ending"
+  },
+  {
+   "goal": "restore-coral-reefs",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/62ebca28-9c1e-4341-8941-65058c1aefa8.mp4",
+   "version": "v2",
+   "duration_s": 16.84,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "Coral reefs shelter about a quarter of all ocean life. Since twenty twenty-three, bleaching heat has hit about eighty-four percent of them. Scientists are breeding corals that handle heat better. Can they keep up?",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "setup/goal-why.json (reefs shelter ~a quarter of marine species)",
+    "NOAA Coral Reef Watch 2025 (~84% of reef area hit by bleaching-level heat stress since 2023)",
+    "Humanes et al. 2024, Nature Communications, doi 10.1038/s41467-024-52895-1"
+   ],
+   "known_issues": "OG3 second pass planned"
+  },
+  {
+   "goal": "fusion",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/9ccf7a22-87fe-4573-a097-3c66356eff93.mp4",
+   "version": "v2b (corrected line)",
+   "duration_s": 16.64,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "Fusion, the power source of the Sun, can happen in machines like this. No magnetic fusion machine has yet made more fusion energy than the heat put in. The machines built to pass that line are still under construction.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "Parallax nodes fusion b1.1 (no magnetic machine past breakeven; SPARC and ITER under construction)",
+    "Creely et al. 2020, Journal of Plasma Physics, doi 10.1017/s0022377820001257"
+   ],
+   "known_issues": "OG3 second pass planned"
+  },
+  {
+   "goal": "mars",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/6085a30e-1d01-49a7-afd5-2ab26bcbe323.mp4",
+   "version": "v1",
+   "duration_s": 16.04,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "No human has ever travelled farther than the Moon. To live on Mars, we would have to land heavy cargo there. The heaviest Mars landings so far are about one tonne. A base needs twenty tonnes or more, and parachutes don't scale up.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "setup/goal-why.json (no human beyond the Moon)",
+    "Parallax nodes mars b1.1 (heaviest Mars landings ~1 t; 20+ t needed; parachutes don't scale)"
+   ],
+   "known_issues": ""
+  },
+  {
+   "goal": "clean-water",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/baa8c2c2-4776-4556-b1e8-319a9b9d5678.mp4",
+   "version": "v1",
+   "duration_s": 15.96,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "About two point two billion people still lack safely managed drinking water. Cheap clay pot filters remove most bacteria, but too few viruses. Better low-cost filters look promising in labs, but are unproven in homes.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "WHO/UNICEF 2022 (2.2 billion lack safely managed drinking water)",
+    "Parallax nodes clean-water b2.1 (clay pot filters: most bacteria, too few viruses; better ones unproven in homes)"
+   ],
+   "known_issues": "Re-do planned: staged-looking jerrycan spiral"
+  },
+  {
+   "goal": "end-malaria",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/23865c84-b18c-4ff2-a3e1-07030f0825ed.mp4",
+   "version": "v1",
+   "duration_s": 15.96,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "Malaria killed about six hundred thousand people in twenty twenty-three. Most were children under five. Bed nets carry insecticide, but the mosquitoes keep evolving resistance. Newer nets work better. Can they stay ahead?",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "WHO World Malaria Report 2024 (~600,000 deaths in 2023, most children under five)",
+    "Parallax nodes end-malaria b3.1 (insecticide resistance; newer PBO/chlorfenapyr nets work better)"
+   ],
+   "known_issues": ""
+  },
+  {
+   "goal": "end-alzheimers",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/77ff4f37-4944-4142-95be-6e9cb8dad256.mp4",
+   "version": "v1",
+   "duration_s": 16.04,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "About fifty-seven million people live with dementia, mostly from Alzheimer's. In the brain, sticky amyloid plaques build up between nerve cells. New drugs clear them, but slow decline only by about a quarter to a third. None has stopped it.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "WHO 2021 (~57 million with dementia)",
+    "Parallax nodes end-alzheimers b1.1, b3.1 (lecanemab/donanemab slow early decline by ~a quarter to a third; none stops it)"
+   ],
+   "known_issues": ""
+  },
+  {
+   "goal": "cancer-blood-test",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/542bf0d1-53ed-4b36-8809-c8990183903f.mp4",
+   "version": "v1",
+   "duration_s": 16.34,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "Cancer kills about ten million people a year. Most cancers have no screening test, so many are found late. An early tumour may leave only a few pieces of DNA in a tube of blood. Blood tests that search for them haven't yet been shown to save lives.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "WHO 2020 (~10 million deaths a year; most cancers have no screening test)",
+    "Parallax nodes cancer-blood-test b1.1 (few tumour DNA pieces per tube), b1.2 (no trial yet shows lives saved)"
+   ],
+   "known_issues": ""
+  },
+  {
+   "goal": "cure-hiv",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/ddf5b133-6207-4511-aa5b-b7d791510754.mp4",
+   "version": "v1",
+   "duration_s": 14.34,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "About forty million people live with HIV. Daily pills keep it in check, but the virus hides in resting cells. Stop the pills, and it comes back. No test can find every hidden copy.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "UNAIDS 2023 (~40 million living with HIV; daily pills; rebound if stopped)",
+    "Parallax nodes cure-hiv b1.1 (tests can't find every intact copy)"
+   ],
+   "known_issues": ""
+  },
+  {
+   "goal": "spinal-cord-repair",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/2bfd8a2e-4657-4a60-855d-f4034f8fe93a.mp4",
+   "version": "v1",
+   "duration_s": 13.3,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "About fifteen million people live with a spinal cord injury. There is still no treatment that repairs the damaged cord. Implanted stimulators help some people stand and take steps, but results vary.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "WHO 2024 (~15 million with spinal cord injury; no repairing treatment)",
+    "Parallax nodes spinal-cord-repair b4.1 (stimulators help some stand and step; results vary)"
+   ],
+   "known_issues": "Re-do planned: near-static camera"
+  },
+  {
+   "goal": "grid-storage",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/c0e6ebaa-83b9-42f2-8897-cc0e5639918e.mp4",
+   "version": "v1",
+   "duration_s": 13.75,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "Wind and solar are now among the cheapest power there is. But they rise and fall with the weather. Without cheap storage that lasts for days, grids still lean on gas and coal.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "setup/goal-why.json (wind and solar cheapest; vary with weather; grids lean on gas and coal without multi-day storage)"
+   ],
+   "known_issues": ""
+  },
+  {
+   "goal": "carbon-removal",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/08ad5de0-f315-4c89-8869-d79752722b13.mp4",
+   "version": "v1",
+   "duration_s": 13.75,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "Each year, humans put about forty billion tonnes of carbon dioxide into the air. Climate targets assume billions of tonnes must also be pulled back out. Today's removal is a tiny fraction of that.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "Global Carbon Project (~40 billion t CO2 a year)",
+    "IPCC (billions of tonnes of removal assumed)",
+    "setup/goal-why.json (today's removal a tiny fraction)"
+   ],
+   "known_issues": ""
+  },
+  {
+   "goal": "cure-type-1-diabetes",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/70e140fb-e032-45d0-86c6-6b618e46aade.mp4",
+   "version": "v1",
+   "duration_s": 14.14,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "More than eight million people live with type one diabetes. Their immune system destroys the cells that make insulin. Replacement cells have freed some patients from insulin, but need risky immune drugs.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "T1D Index 2021 (8+ million with type 1 diabetes)",
+    "Parallax nodes cure-type-1-diabetes b5.1 (replacement cells freed some from insulin; need immune-suppressing drugs)"
+   ],
+   "known_issues": ""
+  },
+  {
+   "goal": "useful-quantum-computing",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/9e6261a8-3e89-43b5-adff-877dc59636ea.mp4",
+   "version": "v1",
+   "duration_s": 13.3,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "Some chemistry problems are too hard for any ordinary computer. Quantum computers could crack them, but today they make too many errors. No quantum chemistry run has yet beaten the best classical methods.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "setup/goal-why.json (problems too hard for ordinary computers; too many errors)",
+    "Parallax nodes useful-quantum-computing b4.1 (no quantum chemistry run has beaten classical methods)"
+   ],
+   "known_issues": ""
+  },
+  {
+   "goal": "end-tuberculosis",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/8ab08921-5c64-4b65-a494-e7019a733a54.mp4",
+   "version": "v1",
+   "duration_s": 13.75,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "TB killed about one point two five million people in twenty twenty-three. The shortest proven cure still takes about four months. Slow-growing bacteria survive the drugs, and resistant strains are spreading.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "WHO Global TB Report 2024 (~1.25 million deaths in 2023; resistant strains spreading)",
+    "Parallax nodes end-tuberculosis b2.1 (shortest proven cure ~4 months; persister bacteria)"
+   ],
+   "known_issues": ""
+  },
+  {
+   "goal": "feed-ten-billion",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/9b5d3f4b-8267-4a59-bdaa-f6b8717f89f9.mp4",
+   "version": "v1",
+   "duration_s": 13.75,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "More than seven hundred million people went hungry in twenty twenty-three. Farming already uses about half of all habitable land. Yet small farms in Africa barely raised their yields in a decade.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "FAO 2024 (700+ million hungry in 2023)",
+    "Our World in Data (farming uses ~half of habitable land)",
+    "Parallax nodes feed-ten-billion b1.1 (smallholder yields barely rose 2008-2019)"
+   ],
+   "known_issues": ""
+  },
+  {
+   "goal": "restore-sight",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/dfee61fc-ba7f-4c41-9cc6-2db61ffefa93.mp4",
+   "version": "v1",
+   "duration_s": 13.75,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "About forty-three million people are blind. When the retina's light-sensing cells die, there is often no cure. Retinal implants exist, but none yet lets a person read or recognise faces.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "Lancet Global Health 2021 (~43 million blind)",
+    "setup/goal-why.json (often no cure for retinal damage)",
+    "Parallax nodes restore-sight b3.1 (no implant gives reading- or face-level sight)"
+   ],
+   "known_issues": ""
+  },
+  {
+   "goal": "solid-state-batteries",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/27919f75-7e06-4511-95c5-0abc2f3c0994.mp4",
+   "version": "v1",
+   "duration_s": 13.75,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "Today's batteries use a flammable liquid and are near their limits. Solid ones could store more energy, more safely. But lithium grows spikes that crack it, and no fix yet lasts a car's life.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "setup/goal-why.json (flammable liquid; near limits; solids could store more, more safely)",
+    "Parallax nodes solid-state-batteries b2.1 (no dendrite fix lasts a car battery's lifetime)"
+   ],
+   "known_issues": ""
+  },
+  {
+   "goal": "lab-grown-organs",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/6354afeb-9f16-46ec-b795-a921cc23ecfa.mp4",
+   "version": "v1",
+   "duration_s": 13.75,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "More than a hundred thousand people wait for an organ in the US alone. About seventeen die each day waiting. Labs can build organ scaffolds, but can't yet fill them with enough cells.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "HRSA (100,000+ on the US waiting list; ~17 die a day)",
+    "Parallax nodes lab-grown-organs b2.1 (scaffolds can't yet be refilled with enough cells)"
+   ],
+   "known_issues": "Weak camera move"
+  },
+  {
+   "goal": "clean-air",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/86fe0a8b-be79-4b88-a5c0-a8b569192144.mp4",
+   "version": "v1",
+   "duration_s": 14.17,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "About ninety-nine percent of people breathe air dirtier than World Health Organization guidelines. It's linked to about six point seven million early deaths a year. Clean stoves exist, but many homes can't afford their fuel.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "WHO (99% breathe air above guidelines; ~6.7 million early deaths a year)",
+    "Parallax nodes clean-air b3.1 (clean stoves exist; many can't afford fuel)"
+   ],
+   "known_issues": ""
+  },
+  {
+   "goal": "brain-computer-interfaces",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/9a355fe7-8155-4eb5-9b0e-8dda4b299e9e.mp4",
+   "version": "v1",
+   "duration_s": 13.75,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "Millions have lost movement or speech to a stroke, an injury or ALS. Brain implants have let a few trial volunteers type and talk again. But their signals often fade within months to years.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "setup/goal-why.json (millions paralysed or without speech; implants let a few trial volunteers type and talk)",
+    "Parallax nodes brain-computer-interfaces b1.1 (signals often fade within months to years)"
+   ],
+   "known_issues": ""
+  },
+  {
+   "goal": "cheap-desalination",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/d8c77888-4188-42f9-a83e-d1ec89c1af94.mp4",
+   "version": "v2",
+   "duration_s": 14.0,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "About four billion people face severe water shortage at least a month a year. Desalination makes seawater drinkable, but it uses a lot of energy. So it stays too expensive for many towns, farms and poorer regions.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "Mekonnen & Hoekstra 2016, Science Advances (~4 billion face severe water shortage at least a month a year)",
+    "setup/goal-why.json (energy-hungry; too expensive for many towns, farms, poorer regions)"
+   ],
+   "known_issues": ""
+  },
+  {
+   "goal": "end-depression",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/74e76bba-0543-4654-a077-2ee460053943.mp4",
+   "version": "v2",
+   "duration_s": 13.75,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "About two hundred and eighty million people live with depression. Many don't get better on the first treatments they try. And no test yet predicts which treatment will work.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "WHO (~280 million with depression)",
+    "setup/goal-why.json (many don't improve on first treatments)",
+    "Parallax nodes end-depression b3.1 (no test reliably predicts response)"
+   ],
+   "known_issues": ""
+  },
+  {
+   "goal": "room-temperature-superconductors",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/51547b3f-fc67-4d0d-a0c8-b805be97867e.mp4",
+   "version": "v1",
+   "duration_s": 13.75,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "Superconductors already run MRI scanners and fusion magnets. But they only work when cooled far below freezing. No material yet superconducts at room temperature and normal pressure.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "setup/goal-why.json (MRI and fusion magnets; deep cooling)",
+    "Parallax nodes room-temperature-superconductors b5.1 (nothing superconducts at room temperature and normal pressure)"
+   ],
+   "known_issues": "Weak camera move"
+  },
+  {
+   "goal": "slow-aging",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/d2ae9d77-c6da-4063-80ce-8e2ba043990b.mp4",
+   "version": "v1",
+   "duration_s": 13.75,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "Age is the biggest risk factor for heart disease, cancer and dementia. We live longer than ever, but many spend their last years in poor health. No large trial has yet proven a drug slows human aging.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "setup/goal-why.json (age is the biggest risk factor; last years in poor health)",
+    "Parallax nodes slow-aging b3.1, b4.1 (no large trial has proven a drug slows human aging)"
+   ],
+   "known_issues": "Re-do planned: cell interior; camera barely tracks"
+  },
+  {
+   "goal": "stop-pandemics",
+   "url": "https://d2ol7oe51mr4n9.cloudfront.net/user_3NzKKzi5eFq0wrNSS1Ah49ycc5W/5f9253ee-3ffa-4079-958c-7fb567ae1914.mp4",
+   "version": "v1",
+   "duration_s": 13.75,
+   "aspect": "9:16",
+   "width": 1080,
+   "height": 1920,
+   "narration": "During COVID, home tests took most of a year to arrive. Cities now test sewage for known viruses. But catching a brand-new germ within days is still unproven.",
+   "voice": "Kokoro am_michael, speed 1.12",
+   "captions_burned_in": true,
+   "ai_generated": true,
+   "ai_label_burned_in": true,
+   "model": "Kling 4.5 Preview (Higgsfield), opening frame Nano Banana Pro",
+   "sources": [
+    "Parallax nodes stop-pandemics b3.1 (home tests took most of a year during COVID-19)",
+    "Parallax nodes stop-pandemics b1.1 (sewage tracks known viruses; a new germ within days unproven)"
+   ],
+   "known_issues": "Faint red spread; slightly quiet"
+  }
+ ]
+}
