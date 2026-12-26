@@ -172,12 +172,13 @@ const BriefSchema = z.object({
     catch: z.string().nullable().describe("The qualifier that keeps it honest, from the post (e.g. only above 200 GPa, in mice, in the lab), under 14 words; null if none."),
     subject: z.string().describe("Email subject, under 9 words, that makes a curious person open it. True, no clickbait words, only numbers from that post."),
     preview: z.string().describe("Email preview text, under 16 words, teasing the two other posts. Only numbers from those posts."),
-    more_ids: z.array(z.number()).describe("The [#id] of 2 other posts with striking, concrete results."),
+    more_ids: z.array(z.number()).describe("The [#id] of 3 or 4 other posts with striking, concrete results, on different goals where possible."),
   }).nullable().describe("Only if one post has a genuinely surprising, concrete number. Otherwise null."),
   scoreboard: z.object({
     win_id: z.number().nullable().describe("[#id] of the best advance this week."),
     flop_id: z.number().nullable().describe("[#id] of the most telling setback."),
     wrong_id: z.number().nullable().describe("[#id] of a promise check where a forecast was missed or proved wrong; null if none."),
+    more_ids: z.array(z.number()).describe("[#id] of 1 or 2 other notable posts, on other goals."),
   }),
 });
 

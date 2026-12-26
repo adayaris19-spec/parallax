@@ -12,7 +12,10 @@ export const backed = (claim: string, ...texts: string[]) => { const have = new 
 
 const F = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
-const C = { bg: "#EEF0F6", card: "#FFFFFF", ink: "#111214", ink2: "#3C3F45", muted: "#73767E", line: "#E7E8EE", sunk: "#F4F5F9", acc: "#3D4BF2", red: "#D9434A", amber: "#B26A00", green: "#14804F" };
+const C = { bg: "#EEF0F6", card: "#FFFFFF", ink: "#111214", ink2: "#3C3F45", muted: "#73767E", line: "#E7E8EE", sunk: "#F4F5F9", acc: "#3D4BF2", tint: "#EEF0FF", red: "#D9434A", amber: "#B26A00", green: "#14804F", teal: "#0E8A86", coral: "#E0573F", gold: "#C38A00", leaf: "#3FA66B" };
+// Kind colours: advances teal, setbacks and new bottlenecks coral, promise checks amber, solved a light green.
+const KIND_COLOR: Record<string, string> = { advance: C.teal, setback: C.coral, bottleneck: C.coral, promise: C.gold, solved: C.leaf };
+const KIND_LABEL: Record<string, string> = { advance: "Advance", setback: "Setback", bottleneck: "New bottleneck", promise: "Promise check", solved: "Problem solved" };
 
 // Dark mode: classes on the elements, colours swapped with !important (inline styles stay the light fallback).
 const STYLE = `<style>
@@ -25,15 +28,17 @@ const STYLE = `<style>
  .px-line{border-color:#2A2C35 !important}.px-acc{color:#8F99FF !important}
  .px-btn{background:#F2F3F7 !important;color:#111214 !important}
  .px-chip{background:#262833 !important}
- .px-k-acc{color:#9AA3FF !important}.px-k-red{color:#FF8A8F !important}.px-k-amber{color:#F2B451 !important}.px-k-green{color:#5FD69B !important}.px-k-ink{color:#C9CBD3 !important}
+ .px-k-acc{color:#9AA3FF !important}.px-tint{background:#1E2140 !important;border-color:#2E3360 !important}.px-num{color:#A9B0FF !important}
+ .px-cta{background:#8F99FF !important;color:#0C0D11 !important}
+ .px-kc-advance{color:#4FD1C5 !important;border-color:#4FD1C5 !important}.px-kc-setback,.px-kc-bottleneck{color:#FF8E7A !important;border-color:#FF8E7A !important}.px-kc-promise{color:#F2C14E !important;border-color:#F2C14E !important}.px-kc-solved{color:#7EDC9F !important;border-color:#7EDC9F !important}.px-k-red{color:#FF8A8F !important}.px-k-amber{color:#F2B451 !important}.px-k-green{color:#5FD69B !important}.px-k-ink{color:#C9CBD3 !important}
 }
-@media (max-width:480px){.px-pad{padding-left:20px !important;padding-right:20px !important}.px-h1{font-size:23px !important}.px-num{font-size:40px !important}}
+@media (max-width:480px){.px-pad{padding-left:20px !important;padding-right:20px !important}.px-h1{font-size:23px !important}.px-big{font-size:48px !important}.px-thumb{width:64px !important;height:64px !important}}
 </style>`;
 
 const kicker = (s: string, color = C.muted) => `<div class="${color === C.acc ? "px-acc" : "px-muted"}" style="font:600 11px/1.4 ${MONO};letter-spacing:.12em;text-transform:uppercase;color:${color};margin:0 0 10px">${s}</div>`;
 const KCLASS: Record<string, string> = { [C.acc]: "px-k-acc", [C.red]: "px-k-red", [C.amber]: "px-k-amber", [C.green]: "px-k-green" };
 const chip = (s: string, color = C.ink2) => `<span class="px-chip ${KCLASS[color] ?? "px-k-ink"}" style="display:inline-block;font:600 11.5px/1 ${F};padding:5px 9px;border-radius:999px;background:${C.sunk};color:${color}">${s}</span>`;
-const button = (href: string, text: string) => `<a class="px-btn" href="${esc(href)}" style="display:inline-block;background:${C.ink};color:#FFFFFF;text-decoration:none;font:600 15px/1 ${F};padding:15px 26px;border-radius:999px">${text}</a>`;
+const button = (href: string, text: string) => `<a class="px-cta" href="${esc(href)}" style="display:inline-block;background:${C.acc};color:#FFFFFF;text-decoration:none;font:600 15px/1 ${F};padding:15px 26px;border-radius:999px">${text}</a>`;
 const row = (inner: string, top = 26) => `<tr><td class="px-pad" style="padding:${top}px 28px 0">${inner}</td></tr>`;
 const rule = `<tr><td class="px-pad" style="padding:26px 28px 0"><div class="px-line" style="border-top:1px solid ${C.line};height:1px;line-height:1px;font-size:0">&nbsp;</div></td></tr>`;
 
@@ -51,57 +56,68 @@ ${o.body}
 </td></tr></table></body></html>`;
 }
 
-export type Post = { id: number; goal: string; headline: string; url: string; source?: { label: string; url: string } };
+export type Photo = { url: string; credit?: string; license?: string; source_url?: string };
+export type Post = { id: number; goal: string; kind: string; headline: string; why?: string; url: string; source?: { label: string; url: string }; photo?: Photo };
 type Common = { site: string; weekOf: string; plus: boolean; unsub: string; settings: string; address?: string };
 export type WeeklyA = Common & { mode: "number"; value: string; line: string; catch: string | null; subject: string; preview: string; post: Post; more: Post[] };
-export type WeeklyB = Common & { mode: "scoreboard"; counts: { advance: number; setback: number; promise: number }; win?: Post; flop?: Post; wrong?: Post; subject: string; preview: string };
+export type WeeklyB = Common & { mode: "scoreboard"; counts: { advance: number; setback: number; promise: number }; win?: Post; flop?: Post; wrong?: Post; more?: Post[]; subject: string; preview: string };
 
-const meta = (p: Post) => `<div style="margin-top:4px"><span class="px-muted" style="font:600 12.5px/1.4 ${F};color:${C.muted}">@${esc(p.goal.replace(/^@/, ""))}</span>${p.source ? ` · <a href="${esc(p.source.url)}" class="px-muted" style="font:12.5px/1.4 ${F};color:${C.muted}">${esc(p.source.label)}</a>` : ""}</div>`;
-const item = (p: Post, first = true) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"${first ? "" : ` class="px-line" style="border-top:1px solid ${C.line}"`}><tr><td style="padding:${first ? 2 : 13}px 0 13px">
-  <a href="${esc(p.url)}" class="px-ink" style="font:600 16px/1.4 ${F};color:${C.ink};text-decoration:none">${esc(p.headline)}</a>${meta(p)}</td></tr></table>`;
+// "Why it matters": the last sentence of the post's own text (posts end with why the result matters).
+export const whyLine = (body: string) => { const parts = String(body ?? "").trim().split(/(?<=[.!?])\s+(?=[A-Z])/); return parts.length > 1 ? parts[parts.length - 1] : ""; };
 
-// The weekly email: A "the number" (one surprising, sourced figure) or B "the scoreboard" (the week's
-// counts, its best win, biggest flop and a forecast that missed). Under 100 words either way.
+const credit = (p: Photo) => `${p.source_url ? `<a href="${esc(p.source_url)}" class="px-muted" style="color:${C.muted}">${esc(p.credit ?? "Photo")}</a>` : esc(p.credit ?? "Photo")}${p.license ? ` · ${esc(p.license)}` : ""}`;
+const tag = (kind: string, label?: string) => `<span class="px-kc-${esc(kind)}" style="font:700 10.5px/1 ${MONO};letter-spacing:.1em;text-transform:uppercase;color:${KIND_COLOR[kind] ?? C.acc}">${esc(label ?? KIND_LABEL[kind] ?? "Update")}</span>`;
+const meta = (p: Post) => `<div style="margin-top:5px"><span class="px-muted" style="font:600 12.5px/1.4 ${F};color:${C.muted}">@${esc(p.goal.replace(/^@/, ""))}</span>${p.source ? ` · <a href="${esc(p.source.url)}" class="px-muted" style="font:12.5px/1.4 ${F};color:${C.muted}">${esc(p.source.label)}</a>` : ""}</div>`;
+// One story: a colour bar for its kind, tag, headline, why it matters, goal and source; a small credited photo if it has one.
+const story = (p: Post, label?: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr>
+  <td width="3" class="px-kc-${esc(p.kind)}" style="border-left:3px solid ${KIND_COLOR[p.kind] ?? C.acc};font-size:0;line-height:0">&nbsp;</td>
+  <td valign="top" style="padding:1px 0 1px 13px">${tag(p.kind, label)}
+    <a href="${esc(p.url)}" class="px-ink" style="display:block;font:600 16px/1.38 ${F};color:${C.ink};text-decoration:none;margin-top:6px">${esc(p.headline)}</a>
+    ${p.why ? `<div class="px-ink2" style="font:14px/1.5 ${F};color:${C.ink2};margin-top:4px">${esc(p.why)}</div>` : ""}${meta(p)}${p.photo ? `<div class="px-muted" style="font:11px/1.4 ${F};color:${C.muted};margin-top:3px">Photo: ${credit(p.photo)}</div>` : ""}</td>
+  ${p.photo ? `<td width="84" valign="top" align="right" style="padding-left:12px"><a href="${esc(p.url)}"><img class="px-thumb" src="${esc(p.photo.url)}" width="72" height="72" alt="" style="display:block;width:72px;height:72px;object-fit:cover;border-radius:12px;border:0"></a></td>` : ""}</tr></table>`;
+// The lead photo: full width, credited underneath.
+const hero = (p?: Post) => p?.photo ? `<tr><td class="px-pad" style="padding:22px 28px 0"><a href="${esc(p.url)}"><img src="${esc(p.photo.url)}" width="504" alt="" style="display:block;width:100%;max-width:504px;height:200px;object-fit:cover;border-radius:16px;border:0"></a>
+  <div class="px-muted" style="font:11.5px/1.4 ${F};color:${C.muted};margin-top:6px">Photo: ${credit(p.photo)}</div></td></tr>` : "";
+
+// The weekly email: A "the number" (one surprising, sourced figure, then 3–4 more stories) or B "the
+// scoreboard" (the week's counts, best win, biggest flop, a forecast that missed, 1–2 more). 150–250 words.
 export function weeklyEmail(w: WeeklyA | WeeklyB) {
   const body: string[] = [];
   if (w.mode === "number") {
-    body.push(row(`${kicker("Number of the week", C.acc)}<div class="px-ink" style="font:700 60px/1.02 ${MONO};color:${C.ink};letter-spacing:-.04em">${esc(w.value)}</div>
+    body.push(hero(w.post));
+    body.push(row(`<table class="px-tint" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.tint};border:1px solid #DDE1FF;border-radius:20px"><tr><td style="padding:22px 22px 20px">
+      ${kicker("Number of the week", C.acc)}<div class="px-num px-big" style="font:700 58px/1.02 ${MONO};color:${C.acc};letter-spacing:-.04em">${esc(w.value)}</div>
       <a href="${esc(w.post.url)}" class="px-ink" style="display:block;font:600 18px/1.36 ${F};color:${C.ink};margin:14px 0 0;text-decoration:none">${esc(w.line)}</a>
-      ${w.catch ? `<div class="px-ink2" style="font:15px/1.5 ${F};color:${C.ink2};margin-top:6px">The catch: ${esc(w.catch.replace(/^the catch:\s*/i, ""))}</div>` : ""}${meta(w.post)}`, 30));
-    if (w.more.length) body.push(row(`${kicker(w.more.length === 1 ? "One more" : "Two more")}${w.more.slice(0, 2).map((p, i) => item(p, !i)).join("")}`, 26));
+      ${w.catch ? `<div class="px-ink2" style="font:15px/1.5 ${F};color:${C.ink2};margin-top:6px"><b>The catch:</b> ${esc(w.catch.replace(/^the catch:\s*/i, ""))}</div>` : ""}${meta(w.post)}</td></tr></table>`, w.post.photo ? 16 : 30));
+    if (w.more.length) body.push(row(`${kicker("Also this week")}${w.more.slice(0, 4).map((p) => story(p)).join("")}`, 26));
   } else {
-    const n = w.counts, tile = (v: number, l: string, color: string) => `<td class="px-sunk" style="background:${C.sunk};border-radius:16px;padding:16px 6px;text-align:center"><div class="px-ink" style="font:700 38px/1 ${MONO};color:${color}">${v}</div><div class="px-muted" style="font:12.5px/1.3 ${F};color:${C.muted};margin-top:6px">${l}</div></td>`;
-    body.push(row(`${kicker("The week on Parallax", C.acc)}<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${tile(n.advance, n.advance === 1 ? "advance" : "advances", C.ink)}<td width="8"></td>${tile(n.setback, n.setback === 1 ? "setback" : "setbacks", C.red)}<td width="8"></td>${tile(n.promise, n.promise === 1 ? "promise judged" : "promises judged", C.amber)}</tr></table>`, 30));
-    for (const [label, p] of [["Best win", w.win], ["Biggest flop", w.flop], ["A forecast that missed", w.wrong]] as const) if (p) body.push(row(`${kicker(label)}${item(p)}`, 22));
+    const n = w.counts, tile = (v: number, l: string, kind: string) => `<td class="px-sunk" style="background:${C.sunk};border-radius:16px;padding:16px 6px;text-align:center;border-top:3px solid ${KIND_COLOR[kind]}"><div class="px-kc-${kind}" style="font:700 38px/1 ${MONO};color:${KIND_COLOR[kind]};border:0">${v}</div><div class="px-muted" style="font:12.5px/1.3 ${F};color:${C.muted};margin-top:6px">${l}</div></td>`;
+    body.push(row(`${kicker("The week on Parallax", C.acc)}<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${tile(n.advance, n.advance === 1 ? "advance" : "advances", "advance")}<td width="8"></td>${tile(n.setback, n.setback === 1 ? "setback" : "setbacks", "setback")}<td width="8"></td>${tile(n.promise, n.promise === 1 ? "promise judged" : "promises judged", "promise")}</tr></table>`, 30));
+    const lead = w.win ?? w.flop;
+    body.push(hero(lead && lead.photo ? lead : undefined));
+    const picks = ([["Best win", w.win], ["Biggest flop", w.flop], ["A forecast that missed", w.wrong]] as const).filter(([, p]) => p) as [string, Post][];
+    body.push(row(picks.map(([label, p]) => story(p === lead && p.photo ? { ...p, photo: undefined } : p, label)).join(""), 24));
+    if (w.more?.length) body.push(row(`${kicker("Also notable")}${w.more.slice(0, 2).map((p) => story(p)).join("")}`, 6));
   }
-  body.push(row(`<div style="text-align:center">${button(`${w.site}#/`, "See the week on Parallax")}</div>`, 26));
+  body.push(row(`<div style="text-align:center">${button(`${w.site}#/`, "See the week on Parallax")}</div>`, 18));
   if (!w.plus) body.push(row(`<div class="px-muted" style="font:13px/1.5 ${F};color:${C.muted};text-align:center">Plus can email you the day a goal you follow moves.</div>`, 16));
   const footer = `Parallax, every Monday. You get this because you have a Parallax account.<br><a href="${esc(w.unsub)}" class="px-muted" style="color:${C.muted}">Unsubscribe</a> · <a href="${esc(w.settings)}" class="px-muted" style="color:${C.muted}">Email settings</a>${w.address ? `<br>Parallax · ${esc(w.address)}` : ""}`;
   return { subject: w.subject, html: shell({ title: w.subject, pre: w.preview, label: `Week of ${w.weekOf}`, body: body.join(""), footer }) };
 }
 
-export type Update = { kind: string; goal: string; headline: string; body: string; url: string; status?: string };
+export type Update = Post & { body: string };
 export type Alert = { site: string; date: string; updates: Update[]; unsub: string; settings: string; address?: string };
-const KIND: Record<string, [string, string]> = {
-  solved: ["Problem solved", C.green], bottleneck: ["New bottleneck", C.red], setback: ["Setback", C.red],
-  advance: ["Advance", C.acc], promise: ["Promise check", C.amber],
-};
 
 export function alertEmail(a: Alert) {
   const n = a.updates.length;
   const goals = [...new Set(a.updates.map((u) => u.goal.replace(/^@/, "")))];
   const subject = n === 1 ? `@${goals[0]}: ${a.updates[0].headline}` : `${n} updates on ${goals.length === 1 ? `@${goals[0]}` : `${goals.length} goals you follow`}`;
-  const body: string[] = [];
-  body.push(row(`${kicker(n === 1 ? "An update on a goal you follow" : `Today on goals you follow · ${n} updates`, C.acc)}`, 28));
-  a.updates.forEach((u, i) => {
-    const [label, color] = KIND[u.kind] ?? ["Update", C.ink2];
-    if (i) body.push(rule);
-    body.push(row(`<div style="margin:0 0 10px">${chip(label, color)} <span class="px-muted" style="font:600 12.5px/1 ${F};color:${C.muted}">@${esc(u.goal.replace(/^@/, ""))}</span></div>
-      <a href="${esc(u.url)}" class="px-ink" style="display:block;font:700 19px/1.32 ${F};color:${C.ink};text-decoration:none;letter-spacing:-.01em">${esc(u.headline)}</a>
-      <div class="px-ink2" style="font:15px/1.55 ${F};color:${C.ink2};margin-top:8px">${esc(u.body)}</div>
-      <div style="margin-top:10px"><a href="${esc(u.url)}" class="px-acc" style="font:600 14px/1 ${F};color:${C.acc};text-decoration:none">Sources and details →</a></div>`, i ? 22 : 4));
-  });
-  body.push(row(`<div style="text-align:center">${button(`${a.site}#/following`, "Open your goals")}</div>`, 28));
+  const lead = a.updates[0];
+  const body: string[] = [row(kicker(n === 1 ? "An update on a goal you follow" : `Today on goals you follow · ${n} updates`, C.acc), 28)];
+  body.push(hero(lead));
+  // The lead keeps the post's full text; the rest get the why-it-matters line.
+  body.push(row(`${story({ ...lead, photo: undefined, why: lead.body })}${a.updates.slice(1).map((u) => story(u)).join("")}`, 18));
+  body.push(row(`<div style="text-align:center">${button(`${a.site}#/following`, "Open your goals")}</div>`, 10));
   const footer = `You get this because email alerts are on for the goals you follow (Parallax Plus). At most one email a day.<br><a href="${esc(a.unsub)}" class="px-muted" style="color:${C.muted}">Turn off alert emails</a> · <a href="${esc(a.settings)}" class="px-muted" style="color:${C.muted}">Email settings</a>${a.address ? `<br>Parallax · ${esc(a.address)}` : ""}`;
   return { subject, html: shell({ title: subject, pre: a.updates.map((u) => u.headline).join(" · "), label: a.date, body: body.join(""), footer }) };
 }

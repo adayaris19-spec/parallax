@@ -57,3 +57,15 @@ Recommendation: A as the default, plus C's one-line "Your goals" block for peopl
 - Examples (`example-A/B/alert-light|dark.jpg`): rendered by these templates with this week's real posts.
   - The A hook was filled in by hand, because this week's brief was written before the hook field existed. It passes the same number check.
   - The alert example uses the owner's real followed goals.
+
+## Round 2 (owner, Dec 26: "too short", "just black text and some purple")
+- **Length:** about 150–250 words. A runs about 220 words with 4 more stories; B about 235, with 2 more notable moves.
+- **Why it matters:** every story gets a headline plus one line, taken from the last sentence of the post's own text (no AI).
+- **Colour:**
+  - the A number sits on a soft tinted panel, in the accent colour
+  - stories get a kind tag and a left bar: advances teal, setbacks and new bottlenecks coral, promise checks amber, solved a light green
+  - the B scoreboard tiles use the same colours
+  - the button is accent blue
+  - light and dark both work; inline CSS only, system fonts
+- **Photos:** only checked post photos, always credited. A full-width photo goes on the lead story when it has one (in this week's examples only the alert's lead does), and small thumbnails on other stories that have one.
+- **Picks:** the brief now picks 3–4 more stories for A and 1–2 notable moves for B. The examples' extra picks were filled in by hand, the same way as the A hook.

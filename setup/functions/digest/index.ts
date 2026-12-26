@@ -19,7 +19,7 @@
 //   GET  ?action=preview&kind=weekly|alerts&mode=...   admin header: the owner's email as a web page
 //   GET/POST ?action=unsub&t=<token>[&what=alerts]     the one-click unsubscribe link in every email
 // Deploy with verify_jwt false (the unsubscribe link is opened from an email).
-import { weeklyEmail, alertEmail, numbersIn, backed, type Post, type Update } from "./email.ts";
+import { weeklyEmail, alertEmail, numbersIn, backed, whyLine, type Post, type Update } from "./email.ts";
 
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -94,10 +94,14 @@ async function postsSince(since: string, kinds: string[], goalIds?: number[]) {
   const handle = new Map(goals.map((g) => [g.id, g.handle]));
   const ids = goalIds ? goalIds.filter((id) => handle.has(id)) : [...handle.keys()];
   if (!ids.length) return [];
-  const rows: Any[] = await db(`posts?created_at=gte.${since}&kind=in.(${kinds.join(",")})&goal_id=in.(${ids.join(",")})&select=id,goal_id,kind,headline,body,sources,created_at&order=created_at.desc&limit=200`);
+  const rows: Any[] = await db(`posts?created_at=gte.${since}&kind=in.(${kinds.join(",")})&goal_id=in.(${ids.join(",")})&select=id,goal_id,kind,headline,body,sources,media,created_at&order=created_at.desc&limit=200`);
   return rows.map((p) => {
     const s = (p.sources ?? [])[0];
-    const post: Post = { id: p.id, goal: handle.get(p.goal_id), headline: p.headline, url: `${SITE}#/p/${p.id}`, source: s?.url ? { label: s.venue || host(s.url) || "Source", url: s.url } : undefined };
+    // Photos only when the media function checked them (v2 images), always with their credit.
+    const m = p.media?.v === 2 && p.media?.kind === "image" && /^https:\/\//.test(p.media?.url ?? "") && p.media?.credit ? p.media : null;
+    const post: Post = { id: p.id, goal: handle.get(p.goal_id), kind: p.kind, headline: p.headline, why: whyLine(p.body), url: `${SITE}#/p/${p.id}`,
+      source: s?.url ? { label: s.venue || host(s.url) || "Source", url: s.url } : undefined,
+      photo: m ? { url: m.url, credit: m.credit, license: m.license, source_url: m.source_url } : undefined };
     return { ...post, kind: p.kind as string, body: String(p.body ?? ""), goal_id: p.goal_id as number };
   });
 }
@@ -110,7 +114,7 @@ async function weeklyContent(force?: string) {
   const c = brief?.content ?? {}, byId = new Map(posts.map((p) => [p.id, p]));
   const weekOf = new Date(brief?.week ?? Date.now() - 6 * DAY).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   const h = c.hook, main = h && byId.get(h.post_id);
-  const more = (h?.more_ids ?? []).map((id: number) => byId.get(id)).filter((p: Any) => p && p.id !== main?.id).slice(0, 2);
+  const more = (h?.more_ids ?? []).map((id: number) => byId.get(id)).filter((p: Any) => p && p.id !== main?.id).slice(0, 4);
   const mainText = main ? `${main.headline} ${main.body}` : "";
   const okA = main && String(h.value).length <= 14 && numbersIn(h.value).length > 0 &&
     backed(`${h.value} ${h.line} ${h.catch ?? ""} ${h.subject}`, mainText) &&
@@ -124,8 +128,10 @@ async function weeklyContent(force?: string) {
   const flop = pick(S.flop_id, "setback") ?? posts.find((p) => p.kind === "setback");
   const wrong = pick(S.wrong_id, "promise");
   const counts = { advance: posts.filter((p) => p.kind === "advance").length, setback: posts.filter((p) => p.kind === "setback").length, promise: posts.filter((p) => p.kind === "promise").length };
+  const used = new Set([win?.id, flop?.id, wrong?.id]);
+  const notable = (S.more_ids ?? []).map((id: number) => byId.get(id)).filter((p: Any) => p && !used.has(p.id)).slice(0, 2);
   return {
-    mode: "scoreboard" as const, weekOf, counts, win, flop, wrong, why: okA ? "forced" : h ? "hook failed the number check" : "no hook this week",
+    mode: "scoreboard" as const, weekOf, counts, win, flop, wrong, more: notable, why: okA ? "forced" : h ? "hook failed the number check" : "no hook this week",
     subject: `This week: ${counts.advance} step${counts.advance === 1 ? "" : "s"} forward, ${counts.setback} setback${counts.setback === 1 ? "" : "s"}`,
     preview: win ? `Best: ${win.headline}` : "The week in progress on Parallax.",
   };
@@ -169,7 +175,7 @@ async function alertFor(userId: string, since: string) {
   // Solved and new bottlenecks first, then setbacks and promise checks, then advances; at most 5.
   const rank = (k: string) => ALERT_KINDS.indexOf(k);
   const top = [...posts].sort((a, b) => rank(a.kind) - rank(b.kind)).slice(0, 5);
-  const updates: Update[] = top.map((p) => ({ kind: p.kind, goal: p.goal, headline: p.headline, body: p.body, url: p.url }));
+  const updates: Update[] = top;
   return { updates, more: posts.length - top.length };
 }
 
