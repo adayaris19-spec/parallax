@@ -2614,6 +2614,9 @@ details.ws-fold[open]>summary{margin-bottom:12px}
 
 /* ---- Goal briefing (docs/briefing/README.md): a calm, structured fact sheet, distinct from stories ---- */
 .bfx-open{gap:8px}
+.rvw{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;width:min(640px,calc(100% - 24px));display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;background:var(--card,#fff);border:1px solid var(--line,#E6E6E3);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.rvw-t{display:flex;flex-direction:column;gap:2px;font-size:13.5px;min-width:0}.rvw-t span{color:var(--muted)}
+.rvw-a{display:flex;gap:8px;flex:none}
 .bfx-ico{display:inline-flex;gap:2px}.bfx-ico i{width:3px;height:11px;border-radius:1px;background:currentColor;opacity:.85}.bfx-ico i:nth-child(n+3){opacity:.45}
 body.bfx-on{overflow:hidden}
 .bfx{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(26px) saturate(1.5);-webkit-backdrop-filter:blur(26px) saturate(1.5);animation:bfxIn .28s ease-out}
@@ -3660,7 +3663,8 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
     opened = O;
     g = O?.goal;
     if (g) { const x = all.find((y) => y.id === g.id); g.pics = x?.pics || []; g.why ||= x?.why; }
-    if (g) g.briefing = (await briefings())[g.slug] || null;
+    // The 26 older goals: the repo file. Goals added since: the approved kit in the database.
+    if (g) g.briefing = (await briefings())[g.slug] || O?.briefing || null;
   } catch (e) { view.innerHTML = failNote(e, 'route()'); return; }
   if (!g) { view.innerHTML = note('No goal here', 'This goal does not exist yet. Search for it to map it.'); return; }
 
@@ -3742,7 +3746,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
       <div class="gx-who">${avatar(g, true)}<div><div class="handle">@${esc(g.handle)}</div><div class="followers" id="followers" data-goal="${g.id}" data-alt="${esc(g.name)}">${esc(g.name)}</div></div></div>
       <h1>${esc(g.name)}</h1>
       ${g.tagline || g.summary ? `<p class="sum">${esc(g.tagline || firstSentence(g.summary))}</p>` : ''}
-      <div class="gx-act">${g.briefing?.why ? `<button class="btn bfx-open" type="button" data-brief><span class="bfx-ico" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Briefing · 30 s</button>` : ''}${followBtn(g.slug)}<button class="btn" data-share="/g/${esc(g.slug)}" data-title="${esc(g.name)} on Parallax">Share</button></div>
+      <div class="gx-act">${g.briefing?.why || g.briefing?.dream ? `<button class="btn bfx-open" type="button" data-brief><span class="bfx-ico" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Briefing · 30 s</button>` : ''}${followBtn(g.slug)}<button class="btn" data-share="/g/${esc(g.slug)}" data-title="${esc(g.name)} on Parallax">Share</button></div>
       <div class="ro">
         <div class="ro-c"><span class="ro-l">Problems solved</span><b class="mono"><span data-count="${solved}">${solved}</span><em> of ${leaves.length}</em></b>${statusBar({ solved, moving: going, blocked, open: openN }, 'ro-stbar')}<small>${going} moving · ${blocked} blocked · ${openN} barely started</small></div>
         <div class="ro-c"><span class="ro-l">Time to go</span><b class="mono">${horizon ? esc(horizon) : '—'}<em> yrs</em></b><small>at today’s pace</small></div>
@@ -3751,7 +3755,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
     </div></section>`;
 
   briefState = { g, leaves, solved, going, blocked, openN, horizon, libGrowth, any: Object.keys(yrs).length > 0, bn, evidence, teams, base };
-  if (g.briefing?.why && !g.briefing.photos) briefState.photosP = briefPhotos(g, bn).catch(() => ({})); // ready by the time it's opened
+  if ((g.briefing?.why || g.briefing?.dream) && !g.briefing.photos) briefState.photosP = briefPhotos(g, bn).catch(() => ({})); // ready by the time it's opened
 
   const tabs = `<nav class="tabs gtabs" role="tablist">${[['overview', 'Overview', base], ['posts', `Posts`, `${base}/posts`], ['promises', `Promises${promises.length ? ` · ${promises.length}` : ''}`, `${base}/promises`]]
     .map(([id, label, href]) => `<a class="tab" role="tab" href="${href}" aria-selected="${tab === id}">${label}</a>`).join('')}</nav>`;
@@ -3760,7 +3764,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   // 0. Why it matters: the stakes today, and what solving it would change.
   const w = g.why;
   const why = w?.today ? `<section class="gwhy"><div class="kick">Why it matters</div>
-      <p class="gwhy-t">${esc(w.today)}${w.source ? ` <span class="gwhy-s">${esc(w.source)}</span>` : ''}</p>
+      <p class="gwhy-t">${esc(w.today)}${w.source ? ` <span class="gwhy-s">${safeUrl(w.url) ? `<a href="${esc(w.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(w.source)}</a>` : esc(w.source)}</span>` : ''}</p>
       ${(w.changes || []).length ? `<div class="gwhy-k">If it’s solved</div><ul class="gwhy-c">${w.changes.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>` : ''}</section>` : '';
 
   const now = bn ? `<section class="rn"><div class="kick red">Right now · what everything waits on</div>
@@ -4055,6 +4059,11 @@ async function mapGoal(q) {
     });
     let data = {};
     try { data = await r.json(); } catch {}
+    if (data.pending) {
+      msg.innerHTML = `<b>Thanks, your goal is being mapped and reviewed.</b><br>Parallax is mapping “${esc(q)}” now${data.duplicate ? ' (someone suggested it already)' : ''}. It goes public once it has been checked, usually within a few days.`;
+      btn.textContent = 'Suggested';
+      return;
+    }
     if (data.slug) {
       goalsCache = null;
       location.hash = `#/g/${encodeURIComponent(data.slug)}`;
@@ -4068,6 +4077,43 @@ async function mapGoal(q) {
     msg.textContent = `Mapping could not start: ${e.message}`;
   }
 }
+
+// ------------------------------------------------------------ new goal review (owner only)
+// The link in the owner's review email: the draft goal page and briefing exactly as they would go
+// public, with Approve and Reject (setup/functions/goal-review). Drafts are hidden from everyone else.
+const reviewCall = (body) => fetch(`${SUPA_URL}/functions/v1/goal-review`, { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${SUPA_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || `error ${r.status}`); return d; });
+async function reviewView(slug, sig) {
+  view.innerHTML = `<div class="note"><span class="spin" style="display:inline-block"></span></div>`;
+  let d;
+  try { d = await reviewCall({ action: 'get', slug, sig }); } catch (e) { view.innerHTML = note('Review link not valid', esc(e.message)); return; }
+  if (!d.open?.goal) { view.innerHTML = note('No draft here', 'This goal could not be found.'); return; }
+  if (d.status !== 'review' && d.review === 'pending') { view.innerHTML = note('Still mapping', 'Parallax is still mapping this goal. The review email comes when it is done.'); return; }
+  const open = d.open;
+  open.goal.status = 'ready'; // preview the page as it would go public
+  goalPages.set(slug, { at: Date.now(), ready: true, p: Promise.resolve(open) });
+  await goalView(slug, 'overview');
+  history.replaceState(null, '', location.pathname + `#/review/${encodeURIComponent(slug)}/${encodeURIComponent(sig)}`);
+  const k = d.kit || {};
+  const dropped = (k.checks || []).filter((c) => !c.ok);
+  const state = (r) => r === 'approved' ? 'Approved: it is public now.' : r === 'rejected' ? 'Rejected: it stays hidden.' : '';
+  document.querySelector('.rvw')?.remove();
+  document.body.insertAdjacentHTML('beforeend', `<div class="rvw" role="region" aria-label="Review this goal">
+    <div class="rvw-t"><b>Draft · not public</b><span>${d.review === 'pending' ? `New goal: ${esc(open.goal.name)}. Approve?` : esc(state(d.review))}${k.error ? ` · The kit failed: ${esc(k.error)}` : dropped.length ? ` · ${dropped.length} link${dropped.length === 1 ? '' : 's'} failed the check and ${dropped.length === 1 ? 'was' : 'were'} left out` : ' · every link checked'}</span></div>
+    ${d.review === 'pending' ? '<div class="rvw-a"><button class="btn" type="button" data-rvw="reject">Reject</button><button class="btn primary" type="button" data-rvw="approve">Approve</button></div>' : ''}</div>`);
+  document.querySelectorAll('[data-rvw]').forEach((b) => b.addEventListener('click', async () => {
+    const act = b.dataset.rvw;
+    if (act === 'reject' && !confirm(`Reject “${open.goal.name}”? It stays hidden for good.`)) return;
+    document.querySelectorAll('[data-rvw]').forEach((x) => { x.disabled = true; });
+    try {
+      const r = await reviewCall({ action: act, slug, sig });
+      document.querySelector('.rvw-a')?.remove();
+      document.querySelector('.rvw-t span').textContent = state(r.review) || r.note || '';
+      goalsCache = null; goalPages.delete(slug);
+    } catch (e) { toast(e.message); document.querySelectorAll('[data-rvw]').forEach((x) => { x.disabled = false; }); }
+  }));
+}
+addEventListener('hashchange', () => { if (!location.hash.startsWith('#/review/')) document.querySelector('.rvw')?.remove(); });
 
 // ------------------------------------------------------------ search box
 const STOP = new Set(['a', 'an', 'the', 'of', 'for', 'to', 'in', 'on', 'and', 'or', 'with', 'how', 'cure', 'end', 'humans', 'human', 'people', 'make', 'making', 'better', 'new']);
@@ -7076,6 +7122,7 @@ function route() {
   if (parts[0] === 'branch') { location.replace('#/challenges'); return; } // Your branch became Challenges
   if (parts[0] === 'settings') return settingsView(parts[1] === 'welcome');
   if (parts[0] === 'search' && parts[1]) return searchView(parts.slice(1).join('/'));
+  if (parts[0] === 'review' && parts[1] && parts[2]) return reviewView(parts[1], parts[2]);
   if (parts[0] === 'watch') return watchView(parts[1]);
   if (parts[0] === 'stories') return watchView(parts[1], true);
   if (parts[0] === 'lab') return labView(parts[1], query === 'new' ? 'new' : 'top');
