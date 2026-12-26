@@ -2666,6 +2666,61 @@ body.bfx-on{overflow:hidden}
 .bfx-recs{margin:12px 0 0;font-size:11.5px;line-height:1.5;color:var(--muted)}.bfx-recs span{font:500 9.5px/1 var(--m);letter-spacing:.14em;text-transform:uppercase;margin-right:8px}.bfx-recs a{color:inherit}
 .bfx-num.l{font-size:clamp(56px,18vw,96px)}.bfx-num.xl{font-size:clamp(44px,13.5vw,80px)}
 .bfx-num,.bfx-st b{max-width:100%;overflow-wrap:anywhere}
+
+/* ---------- interactive touches (Dec 2026) ---------- */
+/* status bars fill once when they come into view */
+@media (prefers-reduced-motion:no-preference){
+  .stbar.cu-fill i{transform-origin:left center;animation:cu-fill .85s cubic-bezier(.22,.8,.24,1) both}
+  .stbar.cu-fill i:nth-child(2){animation-delay:.06s}.stbar.cu-fill i:nth-child(3){animation-delay:.12s}.stbar.cu-fill i:nth-child(4){animation-delay:.18s}
+}
+@keyframes cu-fill{from{transform:scaleX(0)}}
+/* since your last visit */
+.since{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:6px 12px 6px 10px;border-radius:999px;font-size:12.5px;font-weight:500;text-decoration:none;color:#fff;
+  background:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 0 1px rgba(255,255,255,.18);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.since i{width:7px;height:7px;border-radius:50%;background:#8B95FF;box-shadow:0 0 0 3px rgba(139,149,255,.25)}
+.since:hover{background:rgba(255,255,255,.2)}
+/* this week's movers */
+.movers{margin:14px 0 4px;border-radius:16px;background:var(--glass,rgba(255,255,255,.62));border:1px solid var(--glass-edge,rgba(16,17,40,.06));box-shadow:inset 0 1px 0 var(--glass-line,#fff)}
+.movers summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:11px 14px;font-size:13.5px}
+.movers summary::-webkit-details-marker{display:none}
+.mv-k{font:500 10.5px/1.2 var(--m);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mv-l{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.mv-l a{text-decoration:none;font-weight:500;color:var(--ink)}
+.mv-l a:hover{text-decoration:underline}
+.mv-l b{font:500 13px var(--m)}.mv-l b.up{color:var(--solved)}.mv-l b.down{color:var(--blocked)}
+.mv-l i{font-style:normal;color:var(--muted)}
+.mv-i{margin-left:auto;font-size:12px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.movers[open] .mv-i{color:var(--ink)}
+.movers p{margin:0;padding:0 14px 13px;font-size:13px;line-height:1.5;color:var(--ink2)}
+/* share one number */
+.ro-c,.bfx-st,.c-why .bfx-body{position:relative}
+.sn-btn{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;color:inherit;opacity:.62;
+  background:rgba(127,127,127,.12);transition:opacity .2s,background .2s}
+.sn-btn:hover,.sn-btn:focus-visible{opacity:1;background:rgba(127,127,127,.2)}
+.c-why .sn-btn{top:0;right:0}
+/* tappable problem map in the briefing */
+.bfx-map{margin:16px 0 4px}
+.bfx-dia .bfx-map{margin:0}
+.bfx-dots{gap:2px!important}
+.dbtn{appearance:none;border:0;background:none;padding:0;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;cursor:pointer}
+.dbtn .dot{width:12px;height:12px;border-radius:50%;margin:0;transition:transform .15s}
+.dbtn:hover .dot{transform:scale(1.25)}
+.dbtn.bn .dot{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--blocked)}
+.dbtn.sel .dot{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--accent);transform:scale(1.2)}
+.bfx-mapsel{min-height:44px;font-size:13px;line-height:1.4;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:6px}
+.bfx-mapsel > span:only-child{font:500 11px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bfx-mapsel b{flex:1 1 100%;font-weight:600;color:var(--ink)}
+.bfx-mapsel .mv{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+.bfx-mapsel .mv .dot{width:8px;height:8px;margin:0}
+.bfx-mapsel a{font-weight:500;color:var(--accent)}
+/* follow feedback: a quick fill and glow */
+.btn[data-follow]{position:relative;overflow:hidden;isolation:isolate}
+.btn[data-follow].fb::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--accent-soft,rgba(61,75,242,.12));transform-origin:left;animation:fb-fill .55s cubic-bezier(.22,.8,.24,1) both}
+.btn[data-follow].fb{animation:fb-glow .9s ease-out both}
+@keyframes fb-fill{from{transform:scaleX(0)}}
+@keyframes fb-glow{0%{box-shadow:0 0 0 0 rgba(61,75,242,.45)}100%{box-shadow:0 0 0 12px rgba(61,75,242,0)}}
+@media (prefers-reduced-motion:reduce){.btn[data-follow].fb,.btn[data-follow].fb::after{animation:none}}
+@media not (prefers-color-scheme: dark){.mv-l b.up{color:#0E7A4E}}
 </style>
 </head>
 <body>
@@ -3404,6 +3459,7 @@ async function homeView() {
   const fmt = (n) => Number(n || 0).toLocaleString('en-US');
   $('#hmStats').innerHTML = [[list.length, 'goals tracked'], [sum('total'), 'problems mapped'], [sum('solved'), 'problems solved'], [list.reduce((a, g) => a + (g.papers_count || 0), 0), 'papers read']]
     .map(([n, t]) => `<div><b>${fmt(n)}</b><span>${t}</span></div>`).join('');
+  moversStrip($('#hmStats').nextElementSibling);
   // Three goal cards: well-known goals with a bottleneck post, so each card says what's in the way.
   const pref = ['fusion', 'end-alzheimers', 'moon-base', 'mars', 'end-malaria', 'cure-hiv'];
   const pick = [...list].filter((g) => by[g.id]?.total && bottleneck.has(g.id)).sort((a, b) => ((pref.indexOf(a.slug) + 1 || 99) - (pref.indexOf(b.slug) + 1 || 99))).slice(0, 3);
@@ -3437,6 +3493,7 @@ async function feedView(tab) {
       <div class="intro-a"><a class="btn primary" href="#/stories">See today’s stories</a><a class="intro-x" href="#/how">How it works</a><button class="intro-x" type="button" data-intro-x style="margin-left:0">Got it</button></div>
     </section>` : ''}<div class="fsort" role="group" aria-label="Show"><button type="button" data-fsort="new" aria-pressed="${tab === 'all' && feedSort() === 'new'}">Newest</button><button type="button" data-fsort="popular" aria-pressed="${tab === 'all' && feedSort() === 'popular'}">Popular</button><a href="#/following" role="button" aria-pressed="${tab === 'following'}">Following</a></div><div id="posts"><div class="note"><span class="spin" style="display:inline-block"></span></div></div>`;
   const box = $('#posts');
+  if (tab === 'all') moversStrip(box);
   const popular = feedSort() === 'popular';
   // The first page of the main feed doesn't need the goal list to start loading: fetch both at once.
   const early = tab === 'all' && !popular ? rest(`posts?select=${POST_COLS}&order=created_at.desc&limit=${PAGE}`).catch(() => null) : null;
@@ -3740,12 +3797,13 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   const hero = `<section class="gx space"><canvas class="stars" aria-hidden="true"></canvas>${(heroMedia || g.media)?.url ? `<div class="gx-bg">${bgMedia(heroMedia || g.media, g.slug)}</div>` : ''}
     <div class="gx-in">
       <div class="gx-who">${avatar(g, true)}<div><div class="handle">@${esc(g.handle)}</div><div class="followers" id="followers" data-goal="${g.id}" data-alt="${esc(g.name)}">${esc(g.name)}</div></div></div>
+      ${sinceBadge(g.slug, posts, base)}
       <h1>${esc(g.name)}</h1>
       ${g.tagline || g.summary ? `<p class="sum">${esc(g.tagline || firstSentence(g.summary))}</p>` : ''}
       <div class="gx-act">${g.briefing?.why ? `<button class="btn bfx-open" type="button" data-brief><span class="bfx-ico" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Briefing · 30 s</button>` : ''}${followBtn(g.slug)}<button class="btn" data-share="/g/${esc(g.slug)}" data-title="${esc(g.name)} on Parallax">Share</button></div>
       <div class="ro">
-        <div class="ro-c"><span class="ro-l">Problems solved</span><b class="mono"><span data-count="${solved}">${solved}</span><em> of ${leaves.length}</em></b>${statusBar({ solved, moving: going, blocked, open: openN }, 'ro-stbar')}<small>${going} moving · ${blocked} blocked · ${openN} barely started</small></div>
-        <div class="ro-c"><span class="ro-l">Time to go</span><b class="mono">${horizon ? esc(horizon) : '—'}<em> yrs</em></b><small>at today’s pace</small></div>
+        <div class="ro-c"><span class="ro-l">Problems solved</span><b class="mono"><span data-count="${solved}">${solved}</span><em> of ${leaves.length}</em></b>${statusBar({ solved, moving: going, blocked, open: openN }, 'ro-stbar')}<small>${going} moving · ${blocked} blocked · ${openN} barely started</small>${snBtn(g, `${solved} of ${leaves.length}`, 'problems solved', `Parallax’s map of this goal${g.papers_count ? `, built on ${g.papers_count.toLocaleString()} papers` : ''}`)}</div>
+        <div class="ro-c"><span class="ro-l">Time to go</span><b class="mono">${horizon ? esc(horizon) : '—'}<em> yrs</em></b><small>at today’s pace</small>${horizon ? snBtn(g, `${horizon} yrs`, 'to go at today’s pace', `Parallax’s map of this goal${g.papers_count ? `, built on ${g.papers_count.toLocaleString()} papers` : ''}`) : ''}</div>
       </div>
       ${g.papers_count ? `<div class="gx-built mono">Built on ${g.papers_count.toLocaleString()} papers · updated ${esc(whenAgo(g.pulsed_at || g.mapped_at))} · <a href="#/how" style="color:inherit">how these numbers work</a></div>` : ''}
     </div></section>`;
@@ -4133,6 +4191,7 @@ document.addEventListener('click', (e) => {
     });
     const was = follows.has(slug);
     paint(!was);
+    if (!was) followFeedback(slug);
     follows.toggle(slug).then((on) => {
       alerts.sync();
       if (on && alerts.canAsk()) alerts.offer(slug);
@@ -6084,23 +6143,27 @@ function briefingHtml(b) {
   // 2. Why it matters
   const w = B.why;
   if (w) cards.push(`<div class="bfx-card c-why"><div class="bfx-body mid"><div class="bfx-k">Why it matters</div>
-    <div class="bfx-num mono${String(w.value).length > 6 ? ' xl' : String(w.value).length > 4 ? ' l' : ''}">${esc(w.value)}</div><p class="bfx-lab">${esc(w.label)}</p>${src(w.source, w.url)}</div></div>`);
+    <div class="bfx-num mono${String(w.value).length > 6 ? ' xl' : String(w.value).length > 4 ? ' l' : ''}">${esc(w.value)}</div><p class="bfx-lab">${esc(w.label)}</p>${src(w.source, w.url)}${snBtn(g, w.value, w.label, w.source)}</div></div>`);
   // 3. Where we are (live)
   const total = leaves.length, pct = total ? Math.round((solved / total) * 100) : 0;
   const mom = !any ? null : libGrowth >= 15 ? ['Heating up', `${libGrowth > 0 ? '+' : ''}${libGrowth}%`] : libGrowth <= -15 ? ['Going quiet', `${libGrowth}%`] : ['Steady', `${libGrowth > 0 ? '+' : ''}${libGrowth}%`];
   cards.push(`<div class="bfx-card c-now"><div class="bfx-body"><div class="bfx-k">Where we are</div>
     <div class="bfx-stats">
-      <div class="bfx-st"><b class="mono">${solved}<em>/${total}</em></b><span>problems solved</span>${statusBar({ solved, moving: going, blocked, open: openN }, 'bfx-bar')}<small>${going} moving · ${blocked} blocked · ${openN} barely started</small></div>
-      <div class="bfx-st"><b class="mono">${horizon ? esc(horizon) : '—'}<em> yrs</em></b><span>to go at today’s pace</span></div>
+      <div class="bfx-st"><b class="mono">${solved}<em>/${total}</em></b><span>problems solved</span>${statusBar({ solved, moving: going, blocked, open: openN }, 'bfx-bar')}<small>${going} moving · ${blocked} blocked · ${openN} barely started</small>${snBtn(g, `${solved} of ${total}`, 'problems solved', `Parallax’s map of this goal${g.papers_count ? `, built on ${g.papers_count.toLocaleString()} papers` : ''}`)}</div>
+      <div class="bfx-st"><b class="mono">${horizon ? esc(horizon) : '—'}<em> yrs</em></b><span>to go at today’s pace</span>${horizon ? snBtn(g, `${horizon} yrs`, 'to go at today’s pace', `Parallax’s map of this goal${g.papers_count ? `, built on ${g.papers_count.toLocaleString()} papers` : ''}`) : ''}</div>
       ${mom ? `<div class="bfx-st"><b class="mono">${esc(mom[1])}</b><span>research, last 4 years vs the 4 before · ${esc(mom[0].toLowerCase())}</span></div>` : ''}
     </div>${src(`Parallax’s map of this goal${g.papers_count ? `, built on ${g.papers_count.toLocaleString()} papers` : ''}`, '#/how')}</div></div>`);
   // 4. What's in the way (live bottleneck)
   // No photo of the blocker passed the check: a clean diagram instead, every problem of the goal
   // as a dot in its status colour, this one ringed.
-  const diagram = () => `<div class="bfx-dia" aria-hidden="true"><div class="bfx-dots">${leaves.map((l) => `<i class="dot st-${esc(l.status || 'open')}${l.key === bn.key ? ' bn' : ''}"></i>`).join('')}</div><span>1 of ${leaves.length} problems · the one the rest wait on</span></div>`;
-  if (bn) cards.push(`<div class="bfx-card c-way">${photo(ph.blocker) || diagram()}<div class="bfx-body"><div class="bfx-k red">What’s in the way</div>
+  // Each dot is a real problem: a tap shows its title and status, with a link to open it.
+  const dotMap = (cap) => `<div class="bfx-map"><div class="bfx-dots" role="group" aria-label="Every problem of this goal">${leaves.map((l) => `<button type="button" class="dbtn${l.key === bn.key ? ' bn' : ''}" data-dot="${esc(l.key)}" data-dot-t="${esc(l.plain_title || l.title)}" data-dot-s="${esc(l.status || 'open')}" aria-label="${esc(l.plain_title || l.title)}: ${esc(leafStatusLabel(l.status))}"><i class="dot st-${esc(l.status || 'open')}"></i></button>`).join('')}</div><div class="bfx-mapsel" aria-live="polite"><span>${cap}</span></div></div>`;
+  const diagram = () => `<div class="bfx-dia">${dotMap(`1 of ${leaves.length} problems · the one the rest wait on · tap any dot`)}</div>`;
+  const blockerPhoto = photo(ph.blocker);
+  if (bn) cards.push(`<div class="bfx-card c-way">${blockerPhoto || diagram()}<div class="bfx-body"><div class="bfx-k red">What’s in the way</div>
     <h2>${esc((bn.plain_title || bn.title).replace(/\.$/, ''))}</h2><p class="bfx-lede">${esc(bn.plain_blocker || bn.blocker || '')}</p>
     <span class="bfx-chip"><i class="dot st-${esc(bn.status || 'open')}"></i>${esc(leafStatusLabel(bn.status))}</span>
+    ${blockerPhoto ? dotMap(`All ${leaves.length} problems · tap a dot to read it`) : ''}
     ${src('The research on this problem', `${base}/tree/${encodeURIComponent(bn.key)}`)}</div></div>`);
   // 5. What's being done about THIS blocker: named efforts (curated, each with its source), checked
   // for the bottleneck they were researched for; then the public records on that same problem.
@@ -6131,6 +6194,7 @@ async function openBriefing() {
   document.querySelector('.bfx')?.remove();
   document.body.insertAdjacentHTML('beforeend', briefingHtml(briefState));
   document.body.classList.add('bfx-on');
+  cuWatch(document.querySelector('.bfx'));
   const track = $('#bfxTrack'), bars = [...document.querySelectorAll('.bfx-prog i')];
   const at = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
   track.addEventListener('scroll', () => { const k = at(); bars.forEach((b, i) => b.classList.toggle('on', i <= k)); }, { passive: true });
@@ -6971,6 +7035,134 @@ async function watchView(slug, storiesMode = false) {
 
 // ------------------------------------------------------------ motion
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ------------------------------------------------------------ interactive touches (Dec 2026)
+// Small, calm interactions. All motion is off for reduced motion and on low-end devices.
+const LITE = (() => { try { const n = navigator; return !!((n.deviceMemory && n.deviceMemory <= 3) || (n.hardwareConcurrency && n.hardwareConcurrency <= 2)); } catch { return false; } })();
+const CALM = REDUCED || LITE;
+const TZ1 = 'Etc/GMT-1'; // the owner's times are UTC+1
+
+// 1. Count-up: big figures count up once when they scroll into view, and status bars fill.
+const CU_SEL = '.ro-c b, #hmStats b, .bfx-st b, .bfx-num, .kpis .metric .v, .stbar';
+function countText(el) {
+  const nodes = [];
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest('em,small,i') && n.parentElement !== el ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+  for (let n; (n = w.nextNode());) if (/\d/.test(n.textContent)) nodes.push({ n, t: n.textContent });
+  if (!nodes.length) return;
+  const t0 = performance.now(), dur = 800;
+  const fmt = (orig, v) => { const dec = (orig.split('.')[1] || '').length; const x = dec ? v.toFixed(dec) : String(Math.round(v)); return orig.includes(',') ? Number(x).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : x; };
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    for (const { n, t: txt } of nodes) n.textContent = k < 1 ? txt.replace(/\d[\d,]*(?:\.\d+)?/g, (m) => fmt(m, Number(m.replace(/,/g, '')) * e)) : txt;
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+const cuIO = CALM || !('IntersectionObserver' in window) ? null : new IntersectionObserver((es) => es.forEach((e) => {
+  if (!e.isIntersecting) return;
+  cuIO.unobserve(e.target);
+  if (e.target.classList.contains('stbar')) e.target.classList.add('cu-fill'); else countText(e.target);
+}), { threshold: 0.4 });
+function cuWatch(root) {
+  if (!cuIO || !root) return;
+  root.querySelectorAll(CU_SEL).forEach((el) => { if (el.dataset.cu) return; el.dataset.cu = '1'; cuIO.observe(el); });
+}
+
+// 2. Since your last visit: per device only (localStorage). Silent if storage is blocked.
+const sinceMemo = {};
+function sinceBadge(slug, posts, base) {
+  if (!(slug in sinceMemo)) { // read and stamp once per page load, so switching tabs keeps the badge
+    sinceMemo[slug] = null;
+    try { const m = JSON.parse(localStorage.getItem('px_seen') || '{}'); sinceMemo[slug] = m[slug] || null; m[slug] = new Date().toISOString(); localStorage.setItem('px_seen', JSON.stringify(m)); } catch { return ''; }
+  }
+  const seen = sinceMemo[slug] ? new Date(sinceMemo[slug]) : null;
+  if (!seen || isNaN(seen)) return '';
+  const fresh = (posts || []).filter((p) => new Date(p.created_at) > seen);
+  if (!fresh.length) return '';
+  const adv = fresh.filter((p) => p.kind === 'advance').length, n = fresh.length;
+  const word = adv === n ? (n === 1 ? 'new advance' : 'new advances') : (n === 1 ? 'new post' : 'new posts');
+  const days = (Date.now() - seen) / 864e5;
+  const when = days < 1 ? 'your last visit' : days < 6 ? seen.toLocaleDateString('en-GB', { weekday: 'short', timeZone: TZ1 }) : seen.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: TZ1 });
+  return `<a class="since" href="${base}/posts"><i aria-hidden="true"></i>${n} ${word} since ${esc(when)}</a>`;
+}
+
+// 4. This week's movers: last 7 days of posts, advance +1 and setback −1, added up per goal.
+async function moversStrip(before) {
+  if (!before || !before.parentNode) return;
+  const since = new Date(Date.now() - 7 * 864e5);
+  const [rows, list] = await Promise.all([
+    rest(`posts?kind=in.(advance,setback)&created_at=gte.${encodeURIComponent(since.toISOString())}&select=goal_id,kind&limit=2000`).catch(() => null),
+    goals().catch(() => []),
+  ]);
+  if (!rows || !before.isConnected || before.parentNode.querySelector('.movers')) return;
+  const G = new Map(list.map((g) => [String(g.id), g])), by = {};
+  for (const p of rows) { const m = (by[p.goal_id] ||= { net: 0, adv: 0, set: 0 }); if (p.kind === 'advance') { m.net++; m.adv++; } else { m.net--; m.set++; } }
+  const top = Object.entries(by).filter(([id, m]) => G.has(String(id)) && m.net !== 0)
+    .sort((a, b) => Math.abs(b[1].net) - Math.abs(a[1].net) || (b[1].adv + b[1].set) - (a[1].adv + a[1].set)).slice(0, 3);
+  if (!top.length) return;
+  const d = (x) => x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: TZ1 });
+  const html = `<details class="movers"><summary><span class="mv-k">Most movement this week</span><span class="mv-l">${top.map(([id, m]) => { const g = G.get(String(id));
+      return `<a href="#/g/${encodeURIComponent(g.slug)}" title="${m.adv} advance${m.adv === 1 ? '' : 's'}, ${m.set} setback${m.set === 1 ? '' : 's'}">${esc(g.handle)} <b class="${m.net > 0 ? 'up' : 'down'}">${m.net > 0 ? '+' : '−'}${Math.abs(m.net)}</b></a>`; }).join('<i aria-hidden="true">·</i>')}</span><span class="mv-i">How it’s counted</span></summary>
+    <p>From the last 7 days of posts (${d(since)}–${d(new Date())}): every advance counts +1 and every setback −1, added up per goal. Promise checks and bottleneck posts aren’t counted. It measures news, not progress on the map.</p></details>`;
+  before.insertAdjacentHTML('beforebegin', html);
+}
+
+// 5. Share one number: a clean image card with the number, one line, its source and the Parallax link.
+function snBtn(g, num, line, source) {
+  return `<button class="sn-btn" type="button" data-sn data-sn-g="${esc(g.slug)}" data-sn-name="${esc(g.name)}" data-sn-num="${esc(num)}" data-sn-line="${esc(line)}" data-sn-src="${esc(source || 'Parallax')}" aria-label="Share this number as an image"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>`;
+}
+async function shareNumber(b) {
+  const { snG: slug, snName: name, snNum: num, snLine: line, snSrc: source } = b.dataset;
+  const url = `${location.origin}${location.pathname.replace(/[^/]*$/, '')}g/${slug}/`;
+  try { await document.fonts.load('600 200px Geist'); await document.fonts.load('500 30px "Geist Mono"'); } catch {}
+  const W = 1080, H = 1080, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const bg = x.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#F7F8FC'); bg.addColorStop(1, '#ECEFF8');
+  x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  x.fillStyle = 'rgba(61,75,242,.10)'; x.beginPath(); x.arc(W * 0.86, H * 0.12, 260, 0, Math.PI * 2); x.fill();
+  const wrap = (t, font, maxW, lh, y0, color) => { x.font = font; x.fillStyle = color; let ln = '', y = y0;
+    for (const word of String(t).split(/\s+/)) { const test = ln ? `${ln} ${word}` : word; if (x.measureText(test).width > maxW && ln) { x.fillText(ln, 96, y); ln = word; y += lh; } else ln = test; }
+    if (ln) x.fillText(ln, 96, y); return y; };
+  x.textBaseline = 'alphabetic';
+  x.font = '500 28px "Geist Mono", ui-monospace, monospace'; x.fillStyle = '#5E616A'; x.fillText('PARALLAX · THE FEED OF HUMAN PROGRESS', 96, 132);
+  wrap(name, '600 46px Geist, system-ui, sans-serif', W - 192, 56, 214, '#111214');
+  let size = 230; x.font = `600 ${size}px Geist, system-ui, sans-serif`;
+  while (x.measureText(num).width > W - 192 && size > 90) { size -= 10; x.font = `600 ${size}px Geist, system-ui, sans-serif`; }
+  x.fillStyle = '#111214'; x.fillText(num, 96, 620);
+  wrap(line, '400 46px Geist, system-ui, sans-serif', W - 192, 58, 700, '#3C3F45');
+  x.fillStyle = 'rgba(16,17,40,.12)'; x.fillRect(96, 880, W - 192, 2);
+  const y = wrap(`Source: ${source}`, '400 28px Geist, system-ui, sans-serif', W - 192, 36, 930, '#4A4D55');
+  x.font = '500 28px "Geist Mono", ui-monospace, monospace'; x.fillStyle = '#3D4BF2'; x.fillText(url.replace(/^https?:\/\//, '').replace(/\/$/, ''), 96, Math.max(y + 52, 1000));
+  const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+  if (!blob) return;
+  const file = new File([blob], `parallax-${slug}.png`, { type: 'image/png' });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: `${name} on Parallax`, text: `${num} ${line}. Source: ${source}. ${url}` }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Image saved. The source is on the card.');
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-sn]'); if (b) { e.preventDefault(); shareNumber(b); } });
+// a long press on the number's panel does the same
+let snTimer = null;
+document.addEventListener('pointerdown', (e) => { const host = e.target.closest('.ro-c,.bfx-st,.c-why .bfx-body'); const b = host && host.querySelector('[data-sn]'); if (!b || e.target.closest('a,button')) return; snTimer = setTimeout(() => { snTimer = null; navigator.vibrate?.(10); shareNumber(b); }, 550); });
+['pointerup', 'pointercancel', 'pointerleave', 'scroll'].forEach((t) => document.addEventListener(t, () => { clearTimeout(snTimer); snTimer = null; }, { passive: true, capture: true }));
+
+// 3. Tappable problem map in the briefing: a tap shows a problem's title and status, with a link to open it.
+document.addEventListener('click', (e) => {
+  const o = e.target.closest('[data-dot-open]'); if (o) { closeBriefing(); return; }
+  const d = e.target.closest('[data-dot]'); if (!d) return;
+  const box = d.closest('.bfx-map'), sel = box.querySelector('.bfx-mapsel');
+  box.querySelectorAll('.dbtn.sel').forEach((x) => x.classList.remove('sel')); d.classList.add('sel');
+  const href = `${briefState?.base || '#'}/tree/${encodeURIComponent(d.dataset.dot)}`;
+  sel.innerHTML = `<b>${esc(d.dataset.dotT)}</b><span class="mv"><i class="dot st-${esc(d.dataset.dotS)}"></i>${esc(leafStatusLabel(d.dataset.dotS))}</span><a href="${href}" data-dot-open>Open this problem →</a>`;
+});
+
+// 6. Follow feedback: a quick fill and glow on the button, and a short tap where phones support it.
+function followFeedback(slug) {
+  try { navigator.vibrate?.(10); } catch {}
+  if (CALM) return;
+  document.querySelectorAll(`[data-follow="${CSS.escape(slug)}"]`).forEach((b) => { b.classList.remove('fb'); void b.offsetWidth; b.classList.add('fb'); setTimeout(() => b.classList.remove('fb'), 900); });
+}
 let pointer = { x: 0, y: 0 };
 addEventListener('pointermove', (e) => { pointer = { x: e.clientX / innerWidth - 0.5, y: e.clientY / innerHeight - 0.5 }; }, { passive: true });
 
@@ -7021,15 +7213,16 @@ function countUp(el) {
   el.textContent = '0'; requestAnimationFrame(step);
 }
 
-function enhance(root) {
+var enhance = function (root) {
   root.querySelectorAll('canvas.stars').forEach(starfield);
   if (REDUCED || !revealer) return;
   root.querySelectorAll('.post,.gcard,.metrics,.cmap,.bneck,.branch').forEach((el) => {
     if (el.classList.contains('rv')) return;
     el.classList.add('rv'); revealer.observe(el);
   });
-  root.querySelectorAll('[data-count]').forEach((el) => { if (!el.dataset.done) { el.dataset.done = '1'; countUp(el); } });
 }
+const _enhance = enhance;
+enhance = function (root) { _enhance(root); cuWatch(root); };
 new MutationObserver(() => enhance(view)).observe(view, { childList: true, subtree: true });
 
 // ------------------------------------------------------------ router
