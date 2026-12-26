@@ -121,6 +121,12 @@ async function build(full: boolean) {
     catalysts.push({ kind: "promise", date: String(p.due_year), goal_id: g.id, goal: g.handle, slug: g.slug, key: p.node_key, title: p.claim, detail: `Promised in ${p.made_year}`, url: null });
   }
   catalysts.sort((a, b) => a.date.localeCompare(b.date));
+  // Trial dates come from records saved when the evidence job last ran, so some have passed since.
+  // Keep upcoming ones (this month on, UTC+1) as the calendar; the passed ones go to "recently due".
+  const nowUtc1 = new Date(Date.now() + 3600_000).toISOString(), ymNow = nowUtc1.slice(0, 7), yNow = nowUtc1.slice(0, 4);
+  const passed = (d: string) => (/^\d{4}-\d{2}$/.test(d) ? d < ymNow : /^\d{4}$/.test(d) ? d < yNow : false);
+  const recentCatalysts = catalysts.filter((c) => passed(c.date)).slice(-12).reverse();
+  for (let i = catalysts.length - 1; i >= 0; i--) if (passed(catalysts[i].date)) catalysts.splice(i, 1);
 
   const byGoal = new Map<number, ReturnType<typeof blank>>();
   function blank() {
@@ -557,6 +563,7 @@ async function build(full: boolean) {
     fields_total: fields.length,
     radar: full ? radarPoints(problems) : [],
     catalysts: full ? catalysts : [],
+    catalysts_recent: full ? recentCatalysts : [],
     catalysts_total: catalysts.length,
     answers,
     money: full ? { goals: moneyGoals, awards } : null,
@@ -579,6 +586,7 @@ async function build(full: boolean) {
       index: [...rows].sort((a, b) => (b.papers_last ?? 0) - (a.papers_last ?? 0)).slice(0, 3),
       radar: radarPoints(problems).map((r, i) => (i < 2 && r.opportunity ? r : { x: r.x, y: r.y, size: r.size, opportunity: r.opportunity })),
       catalysts: catalysts.slice(0, 2),
+      catalysts_recent: recentCatalysts.slice(0, 2),
       // Money: the single largest new grant. Race: one goal's top 3 names, no figures. Pipeline: counts only.
       money: { award: awards[0] ?? null, goals: moneyGoals.length },
       race: race[0] ? { goal: race[0]!.goal, slug: race[0]!.slug, orgs: race[0].orgs.slice(0, 3).map((o: { name: string; place: number }) => ({ name: o.name, place: o.place })) } : null,
