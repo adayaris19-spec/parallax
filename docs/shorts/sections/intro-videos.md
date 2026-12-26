@@ -44,3 +44,30 @@ All three: Kling 4.5 Preview, 1080p (1072×1928), 24 fps, from the checked openi
 **Spend:** 177.5 credits in all (images 10, drafts 55, finals 112.5). Balance 1,210 → 1,032.5.
 
 **Lessons:** make the frame first and fix it by hand when only one object is wrong (a model edit made Earth worse). Kling 4.5 at 1080p keeps the start frame, moves smoothly and is the cheapest at good quality; ask for 15 s and trim. Over 15 s, Kling tends to keep travelling past the subject, so end the prompt on the subject or plan a trim.
+
+## Owner's verdict on v1 (Dec 26, via the Manager)
+
+The quality is "really, really good", but the videos fail as intros: "I'm just looking at pretty things… there's no plot line… nothing really happening… it doesn't really tell me why I should care." The Moon base video had no sound. Retry all 3 within the pilot cap.
+
+**The rule from now on:** each intro is a 3-beat micro-story inside ONE continuous move, and the goal's real blocker happens on screen as an event:
+1. **Hook (0–4 s):** the dream and the stakes.
+2. **Obstacle (4–11 s):** the blocker from the app's data (`nodes` table, the goal's first-level blockers).
+3. **Turn (11–18 s):** what people are doing, how close we are, an open question.
+
+Plus a score, and narration in Kokoro am_michael at speed 1.12 with captions and an "AI-generated" label. The narration and captions carry the facts, never the model.
+
+## v2 (Dec 26, ~02:15 UTC+1): sent to the Manager
+
+Method: one Kling 4.5 Preview 16 s clip per goal (1080p, 40 credits), with the timed beats written in the prompt and a score asked for in the prompt. The model hit the events but not always on time, so I retime the clip for free: a speed ramp in `tools/intro-videos/assemble.py`. That script also mixes the voice over the model's score (ducked) and burns in the captions (template style) and the label. Loudness is −16 LUFS. Each line was checked with faster-whisper small.en: "crewed" came back as "crude" and "Then night" as "The night", so both lines were reworded.
+
+| Goal | Blocker (app data) | Event on screen | Narration (sources) | Credits | Known problems |
+|---|---|---|---|---|---|
+| Moon base | b3 "Power through the lunar night" | Sunlit base, then night sweeps over it; the panels go dark and the lamps dim. The clip is ramped 1.5× then 0.75× so night lands under its line | "A base on the Moon would run on sunlight. / Then the long night comes, about fourteen days, and the panels go dark. / Small landers survived it by shutting down. / No base with people inside has ever made it through one." (nodes b3.1; Song Lei 2025, doi 10.1177/16878132251362316; Landis 1989 NASA) | 40 (reused the v1 frame) | The lamps only dim at the end and don't go out; the last 0.75× part is slightly soft (blended frames); the score is model-made |
+| Coral reefs | b1 "Corals that survive hotter oceans" | A thriving reef, then a heatwave turns it white as the camera glides; a few corals still have colour at the end | "Coral reefs shelter about a quarter of all ocean life. / Since 2023, bleaching heat has hit about 84% of them. / Scientists are breeding corals that handle heat better. / Can they keep up?" (goal-why; NOAA Coral Reef Watch 2025; Humanes et al. 2024, Nat Commun, doi 10.1038/s41467-024-52895-1) | 2 + 40 | "Bleaching heat" shortens "heat stress strong enough to bleach coral"; the bleaching is a time-lapse simplification (real bleaching takes weeks) |
+| Fusion | b1 "Sustained net energy from the plasma" | A dark chamber; the plasma ignites (4 s), burns, flashes and collapses (~12 s); back to dark | "Fusion, the power source of the Sun, can happen in machines like this. / But none has yet made more fusion energy than the heat put in. / The machines built to pass that line are still under construction." (nodes b1.1: no magnetic machine past breakeven; SPARC and ITER still being built; Creely 2020, doi 10.1017/s0022377820001257) | 2 + 40 | The video's machine is a generic spherical tokamak; "none" means magnetic machines (laser fusion at NIF reached ignition, and the line doesn't claim otherwise); real disruptions last milliseconds; a 2.3 s hold on the dark chamber at the end |
+
+**Spend for v2:** 124 credits (2 frames at 4, 3 clips at 120). **Pilot total:** 301.5 of 350. Balance 1,032.5 → 908.5.
+
+**Lessons:** write the beats with seconds in the prompt, then retime in assembly rather than regenerate. Kling ignores exact timings but does stage events in order. Asking for "score only, no sound effects" in the prompt gave a usable score for the Moon.
+
+**Reuse:** `tools/intro-videos/` has `tts.py` (Kokoro voice lines from `lines.json`), `assemble.py` (retime, mix, captions, label; per-goal timings in PLANS, RETIME, TAILS and PHR) and `lines.json`. Word timings come from faster-whisper small.en.
