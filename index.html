@@ -2572,6 +2572,45 @@ details.ws-fold[open]>summary{margin-bottom:12px}
 /* light-mode text contrast (WCAG AA): muted and faint greys and the blocked red, a touch darker */
 @media not (prefers-color-scheme: dark){:root{--muted:#62656D;--faint:#6B6E76;--blocked:#B83B3A;--progress:#8F6C2C}}
 @media (prefers-color-scheme: dark){:root{--faint:#83868F}}
+
+/* ---- Pictures, Dec 26 (docs/pictures/PROPOSAL.md) ---- */
+/* Feed covers: the post's own photo, framed on its subject, credit underneath. */
+.cover.has-img{aspect-ratio:16/10;min-height:0;background:linear-gradient(180deg,rgba(8,9,14,.20) 0%,rgba(8,9,14,.34) 40%,rgba(8,9,14,.90) 100%),var(--img) center var(--fy,40%)/cover no-repeat,#0B0C11}
+@media (min-width:900px){.post:not(.compact) .cover.has-img{aspect-ratio:2/1}}
+.post.compact .cover.has-img{aspect-ratio:auto;min-height:210px}
+.pic-credit{margin:7px 2px 0;font:500 11px/1.35 var(--f);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pic-credit a{color:inherit;text-decoration:none}.pic-credit a:hover{text-decoration:underline}
+/* No photo passed the check: an intentional editorial cover in the goal's colour, not an empty box. */
+.cover.ed{position:relative;overflow:hidden;min-height:190px;display:flex;flex-direction:column;justify-content:flex-start;
+  background:radial-gradient(90% 120% at 100% 0%,hsl(var(--h) 80% 58% / .50),transparent 60%),radial-gradient(80% 110% at 0% 100%,hsl(var(--h2) 80% 50% / .34),transparent 62%),linear-gradient(160deg,rgba(28,32,62,.92),rgba(12,14,30,.92))!important}
+.cover.ed .kind{position:relative;align-self:flex-start;margin:0 0 18px}
+.cover.ed .big{position:relative;margin:0 0 18px}
+.cover.ed h3{position:relative;font-size:24px;line-height:1.18;letter-spacing:-.025em;max-width:92%;margin-top:auto;text-wrap:balance}
+.post.compact .cover.ed h3{font-size:20px}
+.ed-mark{position:absolute;top:-38px;right:-38px;width:170px;height:170px;border-radius:50%;border:1px solid hsl(var(--h) 90% 80% / .22);pointer-events:none}
+.ed-mark::before{content:"";position:absolute;inset:30px;border-radius:50%;border:1px solid hsl(var(--h) 90% 80% / .16)}
+.ed-mark i{position:absolute;left:16px;top:58px;width:7px;height:7px;border-radius:50%;background:hsl(var(--h) 95% 78%);box-shadow:0 0 14px hsl(var(--h) 95% 70%)}
+/* Stories: editorial, the photo carries it. */
+.rl.ed .rl-media.rl-img{background-size:cover;background-position:center var(--fy,40%);animation:pxkb 9s ease-out both}
+.rl.ed .rl-scene[data-k="1"] .rl-media.rl-img{background-position:30% var(--fy,50%);animation-name:pxkb2}
+.rl.ed .rl-scene[data-k="2"] .rl-media.rl-img{background-position:70% var(--fy,35%)}
+@keyframes pxkb{from{transform:scale(1.02)}to{transform:scale(1.09)}}
+@keyframes pxkb2{from{transform:scale(1.12) translateX(1.5%)}to{transform:scale(1.04) translateX(0)}}
+@media (prefers-reduced-motion:reduce){.rl.ed .rl-media.rl-img{animation:none}}
+.st-mode .rl.ed .rl-shade{background:linear-gradient(180deg,rgba(5,6,11,.55) 0%,rgba(5,6,11,0) 16%,rgba(5,6,11,0) 34%,rgba(5,6,11,.62) 52%,rgba(5,6,11,.86) 68%,rgba(5,6,11,.97) 100%)!important}
+.st-mode .rl.ed .rl-scene:not(.has-visual) .rl-shade{background:radial-gradient(90% 60% at 85% 10%,hsl(var(--h,230) 80% 55% / .35),transparent 60%),linear-gradient(180deg,rgba(5,6,11,.2),rgba(5,6,11,.75))!important}
+.st-mode .rl.ed .rl-text,.st-mode .rl.ed .ly-center .rl-text,.st-mode .rl.ed .ly-top .rl-text,.st-mode .rl.ed .ly-number .rl-text,.st-mode .rl.ed .ly-quote .rl-text{top:auto;bottom:118px;left:22px;right:84px;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;text-align:left}
+.st-mode .rl.ed .rl-text:has(.rl-kick){padding-top:0}
+.st-mode .rl.ed .rl-kick,.st-mode .rl.ed .rl-kick.k0,.st-mode .rl.ed .rl-kick.k1,.st-mode .rl.ed .rl-kick.k2,.st-mode .rl.ed .rl-kick.k3{position:static;transform:none;box-shadow:none;border-radius:0;background:none;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:0;font:500 10.5px/1 var(--m);letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.82)}
+.st-mode .rl.ed .rl-kick::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--kc,#9AA2FF);box-shadow:0 0 10px var(--kc,#9AA2FF)}
+.st-mode .rl.ed .rl-text h2{font-weight:650;font-size:clamp(25px,7vw,31px);line-height:1.12;letter-spacing:-.025em;text-shadow:0 1px 24px rgba(0,0,0,.35)}
+.st-mode .rl.ed .rl-text p{margin:12px 0 0;font-size:15px;line-height:1.45;color:rgba(255,255,255,.74)}
+.rl.ed .rl-src{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:16px;padding:6px 11px;border-radius:999px;font:500 11.5px/1 var(--f);color:rgba(255,255,255,.88);background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.rl.ed .sw-credit{left:22px;right:22px;bottom:16px;font-size:10.5px;opacity:.62;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rl.ed [data-sound],.rl.ed [data-sound] + span{display:none}
+/* Watch is hidden for now: four tabs. */
+.bnav [hidden]{display:none!important}
+@media (max-width:899px){.bnav{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
@@ -2601,7 +2640,7 @@ details.ws-fold[open]>summary{margin-bottom:12px}
 <div class="toast" id="toast" role="status"></div>
 <nav class="bnav" id="bnav" aria-label="Main">
   <a href="#/" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg>Feed</a>
-  <a href="#/watch" data-nav="watch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/></svg>Watch</a>
+  <a href="#/watch" data-nav="watch" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/></svg>Watch</a>
   <a href="#/challenges" data-nav="challenges"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2"/><circle cx="6" cy="6" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10c0 4-6 3-11.4 6.6"/></svg>Challenges</a>
   <a href="#/lab" data-nav="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>Ideas</a>
   <button type="button" data-nav="me" id="navMe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.3-3.3 4-5 7-5s5.7 1.7 7 5"/></svg><span id="navMeLabel">Sign in</span></button>
@@ -3117,7 +3156,9 @@ function quoteBlock(q, paper, made) {
   return `<blockquote class="quote">“${esc(q)}”<cite>${esc(made)} · ${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>` : t}</cite></blockquote>`;
 }
 
-const WATCH_CHIP = '<span class="watch-chip" aria-hidden="true"><svg viewBox="0 0 24 24" width="12" height="12"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>Recap</span>';
+// A post's own picture (found and checked by the media function), or null. See docs/pictures/PROPOSAL.md.
+const postPic = (p) => (p && p.media && p.media.url && !p.media.none && p.media.kind === 'image' && safeUrl(p.media.url) ? p.media : null);
+const picCredit = (m) => `${m.ai ? 'AI illustration' : `Photo: ${safeUrl(m.source_url) ? `<a href="${esc(m.source_url)}" target="_blank" rel="noopener">${esc(m.credit)}</a>` : esc(m.credit)}`}${m.license ? ` · ${esc(m.license)}` : ''}`;
 function postCard(p, g, compact = false, { recap = true } = {}) {
   const srcs = (p.sources || []).slice(0, 4).map((x) => {
     const url = safeUrl(x.url);
@@ -3146,9 +3187,12 @@ function postCard(p, g, compact = false, { recap = true } = {}) {
     if (m) big = `<div class="big">${esc(m[1])}<span class="lbl">problems mapped</span></div>`;
   }
   const target = p.kind === 'mapped' ? `#/g/${encodeURIComponent(g.slug)}` : recap ? `#/p/${p.id}` : `#/g/${encodeURIComponent(g.slug)}/posts`; // one Recap per row; the rest open the readable list
-  const pics = g.pics || (goalsCache || []).find((x) => x.id === g.id)?.pics || [];
-  const pic = pics.length ? smallPic(pics[(p.id * 7) % pics.length], 'c') : '';
-  const coverStyle = `--h:${h};--h2:${h2}${pic ? `;--img:url('${esc(pic).replace(/'/g, '%27')}')` : ''}`, coverCls = pic ? 'cover has-img' : 'cover';
+  const pm = postPic(p), pic = pm ? pm.url : '';
+  const coverStyle = `--h:${h};--h2:${h2}${pic ? `;--img:url('${esc(pic).replace(/'/g, '%27')}');--fy:${Number.isFinite(+pm.focal_y) ? Math.round(+pm.focal_y) : 40}%` : ''}`;
+  const coverCls = pic ? 'cover has-img' : p.kind === 'mapped' ? 'cover' : 'cover ed';
+  // No picture passed the check: an editorial glass cover in the goal's colour, with its mark.
+  const edMark = !pic && p.kind !== 'mapped' ? `<span class="ed-mark" aria-hidden="true"><i></i></span>` : '';
+  const credit = pm ? `<div class="pic-credit">${picCredit(pm)}</div>` : '';
   const nPapers = (p.sources || []).length;
   const detail = [
     p.kind === 'promise' && p.meta?.quote ? quoteBlock(p.meta.quote, p.meta.paper, `Written in ${p.meta.made_year}, due ${p.meta.due_year}`) : '',
@@ -3163,13 +3207,13 @@ function postCard(p, g, compact = false, { recap = true } = {}) {
   if (compact) {
     // Inside a goal's row or on its own page: the goal is already named above, so no header.
     return `<article class="post compact">
-    <a class="${coverCls}" href="${target}" style="${coverStyle}">${kindLabel}${p.kind !== 'mapped' && recap ? WATCH_CHIP : ''}${big}<h3>${esc(p.headline)}</h3></a>${alsoLine}
+    <a class="${coverCls}" href="${target}" style="${coverStyle}">${kindLabel}${edMark}${big}<h3>${esc(p.headline)}</h3></a>${credit}${alsoLine}
     <div class="post-f">${more || '<span></span>'}<span class="spacer"></span><time class="when" datetime="${esc(p.created_at)}">${esc(ago(p.created_at))}</time>${shareBtn}</div>
   </article>`;
   }
   return `<article class="post">
     <div class="post-h">${avatar(g)}<div class="who"><a class="h" href="#/g/${encodeURIComponent(g.slug)}">@${esc(g.handle)}</a><span class="n">${esc(g.name)}</span></div><time class="when" datetime="${esc(p.created_at)}">${esc(ago(p.created_at))}</time></div>
-    <a class="${coverCls}" href="${target}" style="${coverStyle}">${kindLabel}${p.kind !== 'mapped' ? WATCH_CHIP : ''}${big}<h3>${esc(p.headline)}</h3></a>
+    <a class="${coverCls}" href="${target}" style="${coverStyle}">${kindLabel}${edMark}${big}<h3>${esc(p.headline)}</h3></a>${credit}
     ${alsoLine}${more}
     <div class="post-f">${check}${followBtn(g.slug)}<button class="btn icon" data-share="/g/${esc(g.slug)}" data-title="${esc(p.headline)}" aria-label="Share" title="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button></div>
   </article>`;
@@ -3258,7 +3302,8 @@ document.addEventListener('click', (e) => {
 
 // The site's sections, in one tab bar under the header (the header keeps search and Plus).
 // Public sections first, then the personal ones (they need an account).
-const NAV_TABS = [['all', '#/', 'Feed'], ['watch', '#/watch', 'Watch'], ['lab', '#/lab', 'Ideas'], ['challenges', '#/challenges', 'Challenges']];
+// Watch is hidden for now (owner, Dec 26): its route still works, it just has no tab.
+const NAV_TABS = [['all', '#/', 'Feed'], ['lab', '#/lab', 'Ideas'], ['challenges', '#/challenges', 'Challenges']];
 const navTabs = (active) => `<nav class="tabs feedtabs" role="tablist">${NAV_TABS.map(([k, href, t]) => `<a class="tab" role="tab" href="${href}" aria-selected="${k === active}">${t}</a>`).join('')}</nav>`;
 
 // Homepage: what a first-time visitor sees at the root (and anyone at #/welcome). Everything on it
@@ -3334,7 +3379,7 @@ async function feedView(tab) {
   view.innerHTML = `${navTabs('all')}${tab === 'all' && !me && !introSeen() ? `<section class="intro" id="intro">
       <h1>The feed of human progress</h1>
       <p>Parallax follows humanity’s biggest goals, from curing Alzheimer’s to fusion power. For each one: what is blocking it, what moved this week, who funds it, and where help would matter. Built from the research itself, with every claim linked to its papers.</p>
-      <div class="intro-a"><a class="btn primary" href="#/watch">Watch a 30-second story</a><a class="intro-x" href="#/how">How it works</a><button class="intro-x" type="button" data-intro-x style="margin-left:0">Got it</button></div>
+      <div class="intro-a"><a class="btn primary" href="#/stories">See today’s stories</a><a class="intro-x" href="#/how">How it works</a><button class="intro-x" type="button" data-intro-x style="margin-left:0">Got it</button></div>
     </section>` : ''}<div class="fsort" role="group" aria-label="Show"><button type="button" data-fsort="new" aria-pressed="${tab === 'all' && feedSort() === 'new'}">Newest</button><button type="button" data-fsort="popular" aria-pressed="${tab === 'all' && feedSort() === 'popular'}">Popular</button><a href="#/following" role="button" aria-pressed="${tab === 'following'}">Following</a></div><div id="posts"><div class="note"><span class="spin" style="display:inline-block"></span></div></div>`;
   const box = $('#posts');
   const popular = feedSort() === 'popular';
@@ -3641,7 +3686,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
       <div class="gx-who">${avatar(g, true)}<div><div class="handle">@${esc(g.handle)}</div><div class="followers" id="followers" data-goal="${g.id}" data-alt="${esc(g.name)}">${esc(g.name)}</div></div></div>
       <h1>${esc(g.name)}</h1>
       ${g.tagline || g.summary ? `<p class="sum">${esc(g.tagline || firstSentence(g.summary))}</p>` : ''}
-      <div class="gx-act">${followBtn(g.slug)}<a class="btn" href="#/watch/${encodeURIComponent(g.slug)}"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Watch</a><button class="btn" data-share="/g/${esc(g.slug)}" data-title="${esc(g.name)} on Parallax">Share</button></div>
+      <div class="gx-act">${followBtn(g.slug)}<button class="btn" data-share="/g/${esc(g.slug)}" data-title="${esc(g.name)} on Parallax">Share</button></div>
       <div class="ro">
         <div class="ro-c"><span class="ro-l">Problems solved</span><b class="mono"><span data-count="${solved}">${solved}</span><em> of ${leaves.length}</em></b>${statusBar({ solved, moving: going, blocked, open: openN }, 'ro-stbar')}<small>${going} moving · ${blocked} blocked · ${openN} barely started</small></div>
         <div class="ro-c"><span class="ro-l">Time to go</span><b class="mono">${horizon ? esc(horizon) : '—'}<em> yrs</em></b><small>at today’s pace</small></div>
@@ -6156,6 +6201,7 @@ async function teamView(sub, rest_) {
 
 // ------------------------------------------------------------ full-screen views
 const KIND_WORD = { advance: 'Step forward', solved: 'Solved', setback: 'Setback', bottleneck: 'The hardest part', forgotten: 'Old idea, back', promise: 'Then vs now', mapped: 'New goal' };
+const STORY_ACCENT = { advance: '#3DD68C', solved: '#3DD68C', setback: '#FF6369', bottleneck: '#F5B83D', forgotten: '#AEB4FF', promise: '#AEB4FF' };
 const KIND_DOT = { advance: 'var(--solved)', solved: 'var(--solved)', setback: 'var(--blocked)', bottleneck: 'var(--progress)', forgotten: '#AEB4FF', promise: '#AEB4FF', mapped: '#fff' };
 const lowerFirst = (t) => { const x = String(t || ''); return /^[A-Z][A-Z0-9]/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1); }; // keeps acronyms like NASA
 const firstSentenceOf = (t) => { const m = String(t || '').match(/^.*?[.!?](\s|$)/); return (m ? m[0] : String(t || '')).trim(); };
@@ -6203,9 +6249,9 @@ async function storyView(id) {
   if (!box.isConnected) return;
   if (listing) fundState = { goal: g, listings: [listing], perNode: {}, perListing: {} };
 
-  const media = clips[0] || (p.media && p.media.url ? p.media : (g.media && g.media.url ? g.media : null));
-  let clipAt = 1;
-  const nextClip = () => (clips.length > 1 ? clips[clipAt++ % clips.length] : null);
+  // Pictures, not videos (owner, Dec 26): the post's own checked picture on every screen, or none.
+  const media = postPic(p);
+  const nextClip = () => media;
   const seed = g.slug + p.id;
   const goalLink = `#/g/${encodeURIComponent(g.slug)}`;
   const dot = KIND_DOT[p.kind] || '#fff';
@@ -6417,43 +6463,39 @@ async function loadStories(list) {
   const chosen = [...pick.values()];
   if (!chosen.length && !dailyBy.size) return (storyState.list = [], storyState.at = Date.now(), []);
   const goalIds = [...new Set([...chosen.map((p) => p.goal_id), ...dailyBy.keys()])];
-  const [nodes, reels] = await Promise.all([
+  const since3w = new Date(Date.now() - 21 * 86400_000).toISOString();
+  const [nodes, pictured] = await Promise.all([
     rest(`nodes?goal_id=in.(${goalIds.join(',')})&parent_key=not.is.null&select=goal_id,key,title,plain_title,status`).catch(() => []),
-    rest(`reels?goal_id=in.(${goalIds.join(',')})&select=id,goal_id,post_id,kind,title,scenes,score,mood`).catch(() => []),
+    // Daily stories have no post of their own: they show the goal's recent checked pictures.
+    dailyBy.size ? rest(`posts?goal_id=in.(${[...dailyBy.keys()].join(',')})&created_at=gte.${since3w}&media->>v=eq.2&media->>kind=eq.image&select=goal_id,media&order=created_at.desc&limit=400`).catch(() => []) : [],
   ]);
-  // Fallback visuals: each goal's own approved shots from its videos.
-  const uniq = (arr) => [...new Map(arr.map((v) => [v.url, v])).values()];
-  const videosFirst = (arr) => [...arr].sort((a, b) => Number(b.kind === 'video') - Number(a.kind === 'video'));
-  const own = new Map(goalIds.map((id) => [id, videosFirst(uniq(reels.filter((r) => r.goal_id === id).flatMap((r) => (r.scenes || []).map((x) => x.visual).filter((v) => v?.url && v.kind !== 'anim'))))]));
-  // Matching shots from the visual library, every story in one request.
-  const queries = chosen.map((p) => { const n = nodes.find((x) => x.goal_id === p.goal_id && x.key === p.node_key); return `${n?.title || ''} ${p.headline}`; });
-  const visuals = await fetch(`${SUPA_URL}/rest/v1/rpc/parallax_match_visuals_many`, { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${SUPA_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ qs: queries, n: 6 }) })
-    .then((r) => (r.ok ? r.json() : [])).catch(() => []);
-  const out = chosen.map((p, i) => {
+  const own = new Map();
+  for (const x of pictured) { const m = postPic(x); if (!m) continue; const a = own.get(x.goal_id) || []; if (!a.some((y) => y.url === m.url)) a.push(m); own.set(x.goal_id, a); }
+  const out = chosen.map((p) => {
     const g = list.find((x) => x.id === p.goal_id), n = nodes.find((x) => x.goal_id === p.goal_id && x.key === p.node_key);
-    const mine = own.get(p.goal_id) || [], shift = p.id % Math.max(1, mine.length);
-    const rot = [...mine.slice(shift), ...mine.slice(0, shift)];
-    const v = videosFirst(uniq([...(visuals[i] || []), ...rot])), vis = (x) => (x ? { kind: x.kind, url: x.url, poster: x.poster, credit: x.credit, license: x.license, source_url: x.source_url } : null);
+    const pm = postPic(p), v = pm ? [pm, pm, pm] : [], vis = (x) => (x ? { kind: x.kind, url: x.url, poster: x.poster, credit: x.credit, license: x.license, source_url: x.source_url, focal_y: x.focal_y } : null);
+    const s0 = (p.sources || [])[0];
+    const src = s0 ? `${(p.independent_sources || 0) >= 2 ? `${p.independent_sources} independent sources` : /arxiv|rxiv|research square|preprint|ssrn/i.test(s0.venue || '') ? 'Preprint' : 'Source'}${[s0.venue, s0.year].filter(Boolean).length ? ` · ${[s0.venue, s0.year].filter(Boolean).join(' ')}` : ''}` : null;
     const sentences = String(p.body || '').match(/[^.!?]+[.!?]+/g) || [p.body || ''];
     const why = (sentences[1] || sentences[0] || '').trim();
     const gl = nodes.filter((x) => x.goal_id === p.goal_id), solvedN = gl.filter((x) => x.status === 'solved').length;
     const scenes = [
-      { caption: p.headline, sub: null, stat: null, visual: vis(v[0]), layout: 'bottom' },
-      why ? { caption: why, sub: n ? n.title : null, stat: null, visual: vis(v[1] || v[0]), layout: 'center' } : null,
+      { kicker: KIND_WORD[p.kind] || p.kind, caption: p.headline, sub: null, stat: null, visual: vis(v[0]), layout: 'bottom', src },
+      why ? { kicker: 'Why it matters', caption: why, sub: n ? n.title : null, stat: null, visual: vis(v[1] || v[0]), layout: 'center' } : null,
       // (No stock 'N of M solved / years to go' slide: it made every story look the same.)
       n && why ? null : { caption: n ? `${n.title}: ${lowerFirst(leafStatusLabel(n.status))}` : g.name, sub: g.tagline || null, stat: null, visual: vis(v[2] || v[1] || v[0]), layout: 'top' },
     ].filter(Boolean);
-    return { id: `s${p.id}`, story: p.id, goal_id: p.goal_id, post_id: p.id, kind: p.kind, mood: STORY_MOOD[p.kind] || 'calm', scenes, created_at: p.created_at };
+    return { id: `s${p.id}`, story: p.id, goal_id: p.goal_id, post_id: p.id, kind: p.kind, accent: STORY_ACCENT[p.kind] || '#AEB4FF', mood: STORY_MOOD[p.kind] || 'calm', scenes, created_at: p.created_at };
   });
-  // Daily stories: fresh slides over the goal's own clips, rotated by day so they look new too.
+  // Daily stories: fresh slides over the goal's recent pictures, rotated by day so they look new too.
   const dayN = Math.floor(Date.now() / 86400_000);
   for (const [gid, d] of dailyBy) {
     const mine = own.get(gid) || [], shift = (dayN * 3) % Math.max(1, mine.length);
     const rot = [...mine.slice(shift), ...mine.slice(0, shift)];
-    const vis = (x) => (x ? { kind: x.kind, url: x.url, poster: x.poster, credit: x.credit, license: x.license, source_url: x.source_url } : null);
+    const vis = (x) => (x ? { kind: x.kind, url: x.url, poster: x.poster, credit: x.credit, license: x.license, source_url: x.source_url, focal_y: x.focal_y } : null);
     const scenes = (d.slides || []).map((sl, k) => ({ kicker: sl.kicker, caption: sl.caption, sub: sl.sub, stat: sl.stat, visual: vis(rot[k % Math.max(1, rot.length)]),
       layout: sl.stat ? 'number' : ['bottom', 'center', 'top'][(k + dayN) % 3] }));
-    if (scenes.length) out.unshift({ id: `d${gid}-${d.day}`, story: `d${gid}-${d.day}`, goal_id: gid, post_id: null, kind: 'today', mood: 'uplifting', title: d.title, scenes, created_at: d.created_at });
+    if (scenes.length) out.unshift({ id: `d${gid}-${d.day}`, story: `d${gid}-${d.day}`, goal_id: gid, post_id: null, kind: 'today', accent: '#9AA2FF', mood: 'uplifting', title: d.title, scenes, created_at: d.created_at });
   }
   storyState.list = out; storyState.at = Date.now();
   return out;
@@ -6496,7 +6538,7 @@ function sceneBg(s, seed, k) {
   if (v.kind === 'anim') return base + `<canvas class="rl-media rl-anim" data-anim="${esc(String(v.url).replace(/^anim:/, ''))}" data-hue="${(hue(seed) + 200) % 360}" aria-hidden="true"></canvas>`;
   // The still sits under the video, so the shot is visible (and can blend in) before the video has loaded.
   if (v.kind === 'video') return base + (v.poster ? `<div class="rl-pst" style="background-image:url('${esc(v.poster).replace(/'/g, '%27')}')"></div>` : '') + `<video class="rl-media" src="${esc(v.url)}" poster="${esc(v.poster || '')}" muted loop playsinline preload="none"></video>`;
-  return base + `<div class="rl-media rl-img m${(hue(seed) + k) % 4}" style="background-image:url('${esc(v.url).replace(/'/g, '%27')}')"></div>`;
+  return base + `<div class="rl-media rl-img m${(hue(seed) + k) % 4}" style="background-image:url('${esc(v.url).replace(/'/g, '%27')}')${Number.isFinite(+v.focal_y) ? `;--fy:${Math.round(+v.focal_y)}%` : ''}"></div>`;
 }
 
 // Caption words as spans (for word-by-word entrances), with numbers picked out in colour.
@@ -6525,7 +6567,9 @@ function reelCard(r, g, i, studio = true) {
   const lys = studio ? studioLayouts(scenes, hue(String(r.id))) : null;
   // Watch videos rendered like the Reels: one continuous file with its own soundtrack.
   const rv = studio && r.render?.url && !r.once && r.kind !== 'weekly' ? r.render : null;
-  return `<section class="sw-card rl${studio ? ' studio' : ''}${r.kind === 'weekly' ? ' wk-card' : ''}${r.once ? ' one-card' : ''}${r.brief ? ' brief-card' : ''}${rv ? ' rv-card' : ''}" data-reel="${i}"${rv ? ` data-starts="${esc((rv.starts || []).join(','))}"` : ''}${r.once ? ' data-once="1"' : ''}${r.accent ? ` style="--kc:${esc(r.accent)}"` : ''}>
+  // Stories made of pictures (or of nothing) get the editorial layout; Watch videos keep theirs.
+  const ed = !rv && !studio && scenes.length && scenes.every((x) => !x.html && (!x.visual || x.visual.kind === 'image'));
+  return `<section class="sw-card rl${ed ? ' ed' : ''}${studio ? ' studio' : ''}${r.kind === 'weekly' ? ' wk-card' : ''}${r.once ? ' one-card' : ''}${r.brief ? ' brief-card' : ''}${rv ? ' rv-card' : ''}" data-reel="${i}"${rv ? ` data-starts="${esc((rv.starts || []).join(','))}"` : ''}${r.once ? ' data-once="1"' : ''}${r.accent ? ` style="--kc:${esc(r.accent)}"` : ''}>
     ${r.brief ? `<div class="bf-tag"><i></i>${esc(r.tag)}</div><div class="bf-chs">${r.chapters.map((c, j) => `<span data-c="${j}"${j ? '' : ' class="on"'}>${esc(c)}</span>`).join('')}</div>` : ''}
     ${r.once ? `<div class="rl-endbox"><button type="button" class="sw-cta" data-rl="replay">↺ Watch again</button><a class="sw-cta ghost" href="${esc(r.dive.href)}">${esc(r.dive.label)}</a></div>` : ''}
     ${rv ? `<video class="rv-video" src="${esc(rv.url)}" poster="${esc(rv.poster || '')}" playsinline loop preload="none" muted aria-label="${esc(scenes.map((x) => x.caption).join('. '))}"></video><div class="rv-shade"></div>
@@ -6547,7 +6591,7 @@ function reelCard(r, g, i, studio = true) {
       if (s.html) return `<div class="rl-scene ly-wk wk-${esc(s.type)}${ta}${mv}${s.visual && s.visual.url ? ' has-visual' : ''}${k ? '' : ' on'}" data-k="${k}"${s.dur ? ` data-dur="${Number(s.dur)}"` : ''}${s.ch != null ? ` data-ch="${Number(s.ch)}"` : ''}>${sceneBg(s, g.slug + r.id, k)}<div class="rl-shade"></div><div class="rl-text">${s.html}</div>${s.visual && s.visual.url && s.visual.kind === 'video' ? `<div class="sw-credit">Video: ${esc(s.visual.credit)} · ${esc(s.visual.license)}</div>` : ''}</div>`;
       return `<div class="rl-scene ly-${ly}${size}${ta}${mv}${tr}${s.visual && s.visual.url ? ' has-visual' : ''}${k ? '' : ' on'}" data-k="${k}"${s.ch != null ? ` data-ch="${Number(s.ch)}"` : ''}>${sceneBg(s, g.slug + r.id, k)}<div class="rl-shade"></div>
       <div class="rl-text">${s.kicker ? `<span class="rl-kick k${String(s.kicker).length % 4}">${esc(s.kicker)}</span>` : ''}${s.stat ? `<div class="rl-stat mono${String(s.stat.value).length > 7 ? ' xlong' : String(s.stat.value).length > 4 ? ' long' : ''}" data-stat="${esc(s.stat.value)}">${esc(String(s.stat.value).replace(/^\d{5,}$|^(?!1[89]\d\d$|20\d\d$)\d{4}$/, (n) => Number(n).toLocaleString('en-US')))}</div><div class="rl-statl">${esc(s.stat.label)}</div>` : ''}
-        ${lead}<h2>${ly === 'quote' ? `“${esc(s.caption)}”` : capWords(cap)}</h2>${s.sub ? `<p>${esc(s.sub)}</p>` : ''}</div>
+        ${lead}<h2>${ly === 'quote' ? `“${esc(s.caption)}”` : capWords(cap)}</h2>${s.sub ? `<p>${esc(s.sub)}</p>` : ''}${s.src ? `<span class="rl-src">${esc(s.src)}</span>` : ''}</div>
       ${s.visual && s.visual.url && s.visual.kind === 'anim' ? `<div class="sw-credit">Animation: Parallax</div>` : s.visual && s.visual.url ? `<div class="sw-credit">${s.visual.kind === 'video' ? 'Video' : 'Photo'}: ${safeUrl(s.visual.source_url) ? `<a href="${esc(s.visual.source_url)}" target="_blank" rel="noopener">${esc(s.visual.credit)}</a>` : esc(s.visual.credit)} · ${esc(s.visual.license)}</div>` : ''}</div>`; }).join('')}
     ${r.kind === 'weekly' && r.chapters?.length ? `<div class="wk-chs">${r.chapters.map((c, j) => `<span data-c="${j}"${j ? '' : ' class="on"'}>${esc(c)}</span>`).join('')}</div>` : ''}
     ${r.kind === 'weekly' && r.ticker?.length ? `<div class="wk-tick" aria-hidden="true"><b>This week</b><div class="wk-tt"><span>${r.ticker.map(esc).join('<i>•</i>')}<i>•</i></span><span>${r.ticker.map(esc).join('<i>•</i>')}<i>•</i></span></div></div>` : ''}
@@ -6712,7 +6756,7 @@ async function watchView(slug, storiesMode = false) {
     const start = list.find((g) => g.slug === slug);
     const goalsOrder = [...byGoal.keys()].sort((a, b) => (a === start?.id ? -1 : b === start?.id ? 1 : Number(byGoal.get(b).some((s) => !seen.has(s.story))) - Number(byGoal.get(a).some((s) => !seen.has(s.story)))));
     ordered = goalsOrder.flatMap((id) => byGoal.get(id));
-    if (!ordered.length) { box.innerHTML = `<section class="sw-card"><div class="sw-shade"></div><div class="sw-text"><h2>No new stories right now.</h2><p>When a goal moves forward or hits a setback, it shows up here for 48 hours.</p><a class="sw-go" href="#/watch">Watch videos instead →</a></div></section>`; return; }
+    if (!ordered.length) { box.innerHTML = `<section class="sw-card"><div class="sw-shade"></div><div class="sw-text"><h2>No new stories right now.</h2><p>When a goal moves forward or hits a setback, it shows up here for 48 hours.</p><a class="sw-go" href="#/">Back to the feed →</a></div></section>`; return; }
   }
   const want = !storiesMode && slug && list.find((g) => g.slug === slug);
   if (want) { const mine = ordered.filter((r) => r.goal_id === want.id); ordered.splice(0, ordered.length, ...mine, ...ordered.filter((r) => r.goal_id !== want.id)); }
@@ -6725,7 +6769,7 @@ async function watchView(slug, storiesMode = false) {
   }
   watchState.reels = ordered;
   const caught = caughtAt < 0 ? '' : `<section class="sw-card sw-caught"><div class="sw-shade"></div><div class="sw-text"><h2>${caughtAt ? 'You’re all caught up.' : 'You’ve watched them all.'}</h2><p>New videos arrive as goals move forward. ${caughtAt ? 'Keep scrolling to watch the earlier ones again.' : 'Until then, here they are again.'}</p><a class="sw-go" href="#/">See what’s new in the feed →</a></div></section>`;
-  box.innerHTML = ordered.map((r, i) => (i === caughtAt ? caught : '') + reelCard(r, list.find((g) => g.id === r.goal_id), i, !storiesMode)).join('') + (storiesMode ? `<section class="sw-card"><div class="sw-shade"></div><div class="sw-text"><h2>You’re all caught up.</h2><p>New stories appear when goals move forward or hit a setback.</p><div class="sw-acts"><a class="sw-cta" href="#/">Back to the feed</a><a class="sw-cta ghost" href="#/watch">Watch videos</a></div></div></section>` : '');
+  box.innerHTML = ordered.map((r, i) => (i === caughtAt ? caught : '') + reelCard(r, list.find((g) => g.id === r.goal_id), i, !storiesMode)).join('') + (storiesMode ? `<section class="sw-card"><div class="sw-shade"></div><div class="sw-text"><h2>You’re all caught up.</h2><p>New stories appear when goals move forward or hit a setback.</p><div class="sw-acts"><a class="sw-cta" href="#/">Back to the feed</a></div></div></section>` : '');
   const players = [...box.querySelectorAll('.rl')].map((c) => (c.classList.contains('rv-card') ? renderedPlayer(c) : reelPlayer(c)));
   let current = -1;
   const obs = new IntersectionObserver((entries) => {
