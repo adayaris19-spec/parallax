@@ -110,7 +110,7 @@ async function nasa(q: string): Promise<Cand[]> {
 }
 
 async function commons(q: string): Promise<Cand[]> {
-  const p = new URLSearchParams({ action: "query", format: "json", generator: "search", gsrsearch: `${q} filetype:bitmap`, gsrnamespace: "6", gsrlimit: "30", prop: "imageinfo", iiprop: "url|size|extmetadata|mime", iiurlwidth: "1920" });
+  const p = new URLSearchParams({ action: "query", format: "json", generator: "search", gsrsearch: `${q} filetype:bitmap`, gsrnamespace: "6", gsrlimit: "30", prop: "imageinfo", iiprop: "url|size|extmetadata|mime", iiurlwidth: "1280" });  // wider than the file returns the original (no thumbnail); 1280 keeps files of 1280 px and up
   const d = await getJson(`https://commons.wikimedia.org/w/api.php?${p}`, 20000);
   const strip = (h: unknown) => String(h ?? "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
   // deno-lint-ignore no-explicit-any
@@ -232,6 +232,7 @@ const Plan = z.object({
     queries: z.array(z.string()).describe("3 search terms, each 1-4 plain words that photo libraries really have (\"Anopheles mosquito\", \"tokamak interior\", \"coral spawning\"): the exact subject first, then a close alternative, then the broader real-world thing the post is about (\"coral reef\", \"malaria clinic\"). Never an idea or a feeling."),
     space: z.boolean().describe("True if NASA's photo library is likely to have it (space, Earth from orbit, aviation, NASA labs and tests)."),
   })),
+  goal_world: z.array(z.string()).describe("4 search terms (1-4 plain words each) for real photos of this goal's own world: the places, machines, organisms, procedures and people that work on it (for malaria: \"malaria clinic\", \"bed net\", \"Anopheles mosquito\", \"blood smear microscope\"). Different from each other."),
 });
 const SHOTS = ["lab", "field", "orbit", "people", "object", "micro", "aerial", "place"] as const;
 const Pick = z.object({
@@ -248,7 +249,9 @@ const Verdict = z.object({
   })),
 });
 // Accepted: a subject photo at 7+, or a context photo at 6+ (owner, Dec 26). Never off-topic.
-const passes = (x: { tier: string; score: number }) => (x.tier === "subject" ? x.score >= 7 : x.score >= 6);
+// (A "subject" photo scored 6 is kept as context: it is at least as good as an honest context photo.)
+const passes = (x: { tier: string; score: number }) => x.score >= 6;
+const tierOf = (x: { tier: string; score: number }): "subject" | "context" => (x.tier === "subject" && x.score >= 7 ? "subject" : "context");
 const EDITOR = `You are the photo editor of a credible science magazine. Each item is a news post; pick the candidate photo that a reader would instantly see is ABOUT that post's subject, shown on the post's card and full-screen story.
 Keep a photo only if it literally shows the post's subject or its real-world object: the organism, the disease's real carrier, the machine, the instrument, the place, the procedure, or people doing that exact kind of work.
 Judge what a non-expert SEES, not the file's title or tags: the subject must be recognisable at a glance, in the frame, without a caption. If a reader could mistake it for something else (an exposed reef flat that reads as a mudflat, a lab that could be any lab, a landscape where the subject is a speck), score it 5 or less. Match the subject, not the topic words: for "coral genetics after bleaching" a recognisable coral colony scores high, a wide shore scene scores low.
@@ -307,6 +310,14 @@ async function run(slug?: string) {
     await add(() => paperFigures(it.post.sources));
     cands.push(list.slice(0, 12));
   }
+  // A shared pool of real photos of the goal's own world (its clinics, labs, machines, field sites):
+  // any post in this run may use one as context, judged against that post; never one used before.
+  const pool: Cand[] = [];
+  const space = items.some((it) => it.plan!.space);
+  for (const q of (plan.goal_world ?? []).slice(0, 4)) {
+    try { for (const c of [...(space ? await nasa(q).catch(() => []) : []), ...await commons(q)]) if (!used.has(c.source_url) && !pool.some((x) => x.source_url === c.source_url) && !cands.flat().some((x) => x.source_url === c.source_url)) pool.push(c); } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); }
+  }
+  pool.splice(14);
 
   // Claude looks at small previews of every candidate, in one call.
   // deno-lint-ignore no-explicit-any
@@ -314,14 +325,19 @@ async function run(slug?: string) {
   // A preview the judge can't take (over ~8000 px on a side) is dropped, not sent: it would fail the whole call.
   const fits = (pv: { buf: Uint8Array; type: string } | null) => { const wh = pv && size(pv.buf); return pv && wh && Math.max(...wh) <= 7900 ? pv : null; };
   const previews = await Promise.all(cands.map((list) => Promise.all(list.map((c) => load(c.preview, c.source === "openverse" ? 4_000_000 : 1_500_000).then(fits)))));
+  const poolPv = await Promise.all(pool.map((c) => load(c.preview, 1_500_000).then(fits)));
   items.forEach((it, i) => {
     content.push({ type: "text", text: `\nItem ${i}: "${it.post.plain_headline || it.post.headline}" (subject: ${it.plan!.subject})` });
     cands[i].forEach((c, k) => { const pv = previews[i][k]; if (pv) { content.push({ type: "text", text: `Item ${i}, candidate ${k}${c.figure ? " (figure from the cited paper)" : ""}` }); content.push({ type: "image", source: { type: "base64", media_type: pv.type, data: b64(pv.buf) } }); } });
     if (!previews[i].some(Boolean)) content.push({ type: "text", text: "(no candidates)" });
   });
-  content.push({ type: "text", text: "Answer with one entry per item; id = the item number; picks = up to 3 different passing photos, best first." });
+  if (poolPv.some(Boolean)) {
+    content.push({ type: "text", text: `\nShared pool: real photos of this goal's world. Any item may pick one (k = 100 + pool number) when it honestly fits THAT item as context (score it against the item), but each pool photo can go to one item only.` });
+    pool.forEach((_c, j) => { const pv = poolPv[j]; if (pv) { content.push({ type: "text", text: `Pool ${j} (k = ${100 + j})` }); content.push({ type: "image", source: { type: "base64", media_type: pv.type, data: b64(pv.buf) } }); } });
+  }
+  content.push({ type: "text", text: "Answer with one entry per item; id = the item number; picks = up to 3 different passing photos, best first (own candidates k = 0.., pool k = 100..)." });
   let verdict: z.infer<typeof Verdict> | null = null;
-  if (previews.some((l) => l.some(Boolean))) {
+  if (previews.some((l) => l.some(Boolean)) || poolPv.some(Boolean)) {
     try {
       verdict = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 8000, output_config: { effort: "low", format: betaZodOutputFormat(Verdict) }, messages: [{ role: "user", content }] }).finalMessage().then(track)).parsed_output;
     } catch (e) { errors.push(`judge: ${e instanceof Error ? e.message.slice(0, 160) : e}`); }
@@ -343,16 +359,17 @@ async function run(slug?: string) {
   for (let i = 0; i < items.length; i++) {
     const { post, plan: pl } = items[i];
     const v = verdict?.items.find((x) => String(x.id).replace(/\D/g, "") === String(i));
-    if (!verdict && previews[i].some(Boolean)) continue;   // the judge failed: try again next run
-    const good = (v?.picks ?? []).filter((x) => passes(x) && x.k >= 0 && previews[i][x.k] && cands[i][x.k]);
+    if (!verdict && (previews[i].some(Boolean) || poolPv.some(Boolean))) continue;   // the judge failed: try again next run
+    const at = (k: number) => (k >= 100 ? (poolPv[k - 100] ? pool[k - 100] : null) : previews[i][k] ? cands[i][k] : null);
+    const good = (v?.picks ?? []).filter((x) => passes(x) && x.k >= 0 && at(x.k)).map((x) => ({ ...x, tier: tierOf(x) }));
     const kept: Record<string, unknown>[] = [];
     for (const x of good) {
       if (kept.length >= 3) break;
-      try { const m = await keep(cands[i][x.k], x); if (m) kept.push(m); } catch (e) { errors.push(e instanceof Error ? e.message.slice(0, 120) : String(e)); }
+      try { const m = await keep(at(x.k)!, x); if (m) kept.push(m); } catch (e) { errors.push(e instanceof Error ? e.message.slice(0, 120) : String(e)); }
     }
     const media: Record<string, unknown> = kept.length ? { v: 2, ...kept[0], alts: kept.slice(1) } : none;
     await db(`posts?id=eq.${post.id}`, { method: "PATCH", prefer: "return=minimal", body: { media, image_query: pl!.queries[0]?.slice(0, 80) ?? null } });
-    out.push(`${post.id}:${kept.length ? kept.map((m) => `${m.source}/${m.tier}/${m.score}`).join("+") : "none"} [${cands[i].map((c) => c.source[0]).join("")}|${previews[i].filter(Boolean).length} seen|${(v?.picks ?? []).map((x) => `${x.k}:${x.tier[0]}${x.score}`).join(",") || "-"}] ${pl!.queries[0] ?? ""}`);
+    out.push(`${post.id}:${kept.length ? kept.map((m) => `${m.source}/${m.tier}/${m.score}`).join("+") : "none"} [${cands[i].map((c) => c.source[0]).join("")}+${poolPv.filter(Boolean).length}pool|${previews[i].filter(Boolean).length} seen|${(v?.picks ?? []).map((x) => `${x.k}:${x.tier[0]}${x.score}`).join(",") || "-"}] ${pl!.queries[0] ?? ""}`);
   }
   return { slug: g.slug, looked_at: items.length, results: out, left: count(g.id) - out.length, errors: [...new Set(errors)].slice(0, 4) };
 }
