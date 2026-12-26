@@ -20,7 +20,6 @@ Which chat does what, so nothing gets mixed up. Every chat reads `CLAUDE.md`, th
 | Parallax · Manager | `session_011LtQFHgkt9dr9DqDsA6GE6` | Runs the team: knows the whole project, keeps chats moving, starts and retires chats, keeps this file | `claude/shorts-pipeline` for now | the owner |
 | Parallax · Design · Look and feel | `session_011LtQFJMhgJV9mndChGiDuM` | Started Dec 10. The app's look (aesthetics only, not layout or content): research premium brands' design, propose a light, futuristic direction with mockups, then restyle `index.html` after the owner's OK | `claude/design-look` | Manager |
 | Parallax · Shorts · Intro videos | `session_011LtQFEHYnMk3D3McWk7Do2` | Started Dec 26. One intro video per goal (26, made once) with Higgsfield Plus via its Claude connector; pilot of 3 first, capped at 350 credits | `claude/shorts-pipeline` | Manager |
-| Parallax · Shorts · AI video | `session_011LtQFHFMAVqjaerVYRWG9u` | Started Dec 14. A free route to photoreal AI video (owner's new bar, HANDBOOK Dec 14), proven with one 5 s test clip before anything else | `claude/shorts-pipeline` | Manager |
 | Parallax · Shorts · Pipeline | `session_011LtQFFqjpfeBZNxnJBkoik` | Shared shorts code: recipes, checks, render and save workflows. Makes no goal videos | `claude/shorts-pipeline` | Manager |
 | Parallax · Shorts · Space · Moon base | `session_011LtQFGm4KSXJsQ1GbXCB7z` | Moon base videos 2–6 (3 first) | `claude/shorts-pipeline` | Manager |
 | Parallax · Shorts · Earth · Coral reefs | `session_011LtQFGFeVQXNWkNvJYmKZK` | Coral reef videos 1–6 (1 first) | `claude/shorts-pipeline` | Manager |
@@ -32,6 +31,7 @@ The Manager forwards the owner's verdict on Moon base video 1 to `session_011LtQ
 
 | Chat | Session | What it was |
 |---|---|---|
+| Retired · Parallax · Shorts · AI video | `session_011LtQFHFMAVqjaerVYRWG9u` | Dec 14–26: tried free AI video (Wan 2.2 on Kaggle). About 2 h per 5 s clip, below the owner's bar; findings in `docs/shorts/sections/ai-video.md`. Replaced by Intro videos (Higgsfield) |
 | Retired · Shorts · Old pipeline chat | `session_011LtQFH6tRPF2DmVwJn8vqX` | First shorts pipeline builder. Retired Dec 9 because its history got too long; its work is on `claude/shorts-pipeline` |
 | Parallax project brainstorm | `session_01NWaYGsX8xkcTiwACgsLAUj` | The owner's planning chat (Oct 25 to Nov 21). Started the shorts coordinator |
 | Deploy Parallax feed v1 to Supabase | `session_014qh8CfzKFyf55mMmy3YfYm` | Oct 25. Stopped waiting for network settings; not resumed |
