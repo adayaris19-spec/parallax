@@ -66,11 +66,11 @@ lines = dict(json.load(open(os.environ.get("LINES", os.path.join(S, "lines.json"
 words = json.load(open(os.environ.get("WORDS", os.path.join(S, "words.json")))) if os.path.exists(os.environ.get("WORDS", os.path.join(S, "words.json"))) else {}
 rawdur = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", video]))
 segs = [(a, b if b is not None else rawdur, sp) for a, b, sp in RETIME.get(goal, [(0, None, 1.0)])]
-vdur = sum((b - a) / sp for a, b, sp in segs); TAIL = TAILS[goal]; dur = vdur + TAIL
-
 def speech_span(x, sr):
     e = np.abs(x); thr = 0.02 * e.max(); idx = np.nonzero(e > thr)[0]
     return idx[0] / sr, idx[-1] / sr
+
+vdur = sum((b - a) / sp for a, b, sp in segs); TAIL = TAILS.get(goal, 0.7); dur = vdur + TAIL
 
 def phrases(text):
     ws = text.split(); out = []; cur = []
@@ -108,6 +108,14 @@ def ts(t):
     return f"{h}:{m:02d}:{s:05.2f}"
 
 # ---- voice track and caption events
+if goal not in PLANS:
+    order = [lid for lid, _ in json.load(open(os.environ.get("LINES", os.path.join(S, "lines.json"))))[goal]]
+    at, plan = 0.3, {}
+    for lid in order:
+        x_, r_ = sf.read(os.path.join(VOICE, f"{lid}.wav"), dtype="float32"); a_, b_ = speech_span(x_, r_)
+        plan[lid] = round(at - a_, 3); at = at - a_ + b_ + 0.35
+    PLANS[goal] = plan; end_speech = at - 0.35
+    TAIL = max(0.7, end_speech + 0.6 - vdur); dur = vdur + TAIL
 sr = 24000; track = np.zeros(int((dur + 1) * sr), np.float32); events = []
 for lid, at in PLANS[goal].items():
     x, r = sf.read(os.path.join(VOICE, f"{lid}.wav"), dtype="float32"); assert r == sr

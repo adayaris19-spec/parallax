@@ -110,3 +110,18 @@ The remaining 18 go in batches of 6, sent to the Manager as each batch is done. 
 | Quantum computing | Vertical descent | b1.1, b4.1 | Down the cryostat to a chip whose qubits flicker red with errors | goal-why; b4.1 (no quantum chemistry run has beaten classical methods) | The cryostat is a side view rather than straight down; sped-up ramp |
 
 **Spend for batch 3:** 207 (6 frames at 12, 6 clips at 195).
+
+## Batch 4 (Dec 26, ~03:25 UTC+1): sent to the Manager
+
+13 s Kling 4.5 clips. Narration: `tools/intro-videos/lines-batch4.json`. Lines now default to automatic timing (one after another from 0.3 s; the end freeze is sized to fit). The speech check caught "sight" heard as "sites", "WHO" read as the word "who", and "crack" heard as "cracked"; all reworded.
+
+| Goal | Move | Blocker (nodes) | Event | Sources | Known problems |
+|---|---|---|---|---|---|
+| Tuberculosis | Pull-back | b2.1 the 4-month cure; persisters | Drugs kill most bacteria; a few slow-growing rods survive and spread | WHO Global TB Report 2024 (1.25 million deaths in 2023); b2.1 (shortest proven cure ~4 months; persisters) | none noted |
+| Feeding 10 billion | Aerial drift | b1.1 yields | The forest edge is cleared into crop plots | FAO 2024 (700+ million hungry in 2023); Our World in Data (farming uses ~half of habitable land); b1.1 (smallholder yields barely rose 2008–2019) | The "yields" line has no visual of its own |
+| Restoring sight | First-person dive | b3.1 implant resolution | Into the retina: light cells, a dead patch, an implant chip sparking | Lancet Global Health 2021 (43 million blind); goal-why; b3.1 (no implant gives reading- or face-level sight) | The cells don't clearly die on screen |
+| Solid-state batteries | Locked macro | b2.1 dendrites | A lithium spike grows through the solid layer and sparks | goal-why; b2.1 (no fix lasts a car battery's lifetime) | Lab background (wall sockets) is plain |
+| Lab-grown organs | Orbit (subtle) | b2.1 reseeding | A heart scaffold in a bioreactor turns pink only in patches | HRSA (100,000+ waiting in the US; ~17 die a day); b2.1 (can't refill scaffolds with enough cells) | The orbit is hard to see |
+| Clean air | Tracking | b3.1 clean stoves | The street disappears into thickening smog, then homes | WHO (99% breathe air above guidelines; 6.7 million early deaths a year); b3.1 (clean stoves exist; many can't afford fuel) | Cooking smoke isn't distinct |
+
+**Spend for batch 4:** 207 (6 frames at 12, 6 clips at 195).

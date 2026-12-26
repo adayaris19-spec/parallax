@@ -1,0 +1,86 @@
+{
+ "bci": [
+  [
+   "bc1",
+   "Millions have lost movement or speech to a stroke, an injury or ALS."
+  ],
+  [
+   "bc2",
+   "Brain implants have let a few trial volunteers type and talk again."
+  ],
+  [
+   "bc3",
+   "But their signals often fade within months to years."
+  ]
+ ],
+ "desal": [
+  [
+   "de1",
+   "About four billion people face severe water shortage at least a month a year."
+  ],
+  [
+   "de2",
+   "Desalination makes seawater drinkable, but it uses a lot of energy."
+  ],
+  [
+   "de3",
+   "So it stays too expensive for many towns, farms and poorer regions."
+  ]
+ ],
+ "dep": [
+  [
+   "dp1",
+   "About two hundred and eighty million people live with depression."
+  ],
+  [
+   "dp2",
+   "Many don't get better on the first treatments they try."
+  ],
+  [
+   "dp3",
+   "And no test yet predicts which treatment will work."
+  ]
+ ],
+ "sc": [
+  [
+   "rs1",
+   "Superconductors already run MRI scanners and fusion magnets."
+  ],
+  [
+   "rs2",
+   "But they only work when cooled far below freezing."
+  ],
+  [
+   "rs3",
+   "No material yet superconducts at room temperature and normal pressure."
+  ]
+ ],
+ "aging": [
+  [
+   "sa1",
+   "Age is the biggest risk factor for heart disease, cancer and dementia."
+  ],
+  [
+   "sa2",
+   "We live longer than ever, but many spend their last years in poor health."
+  ],
+  [
+   "sa3",
+   "No large trial has yet proven a drug slows human aging."
+  ]
+ ],
+ "pand": [
+  [
+   "pa1",
+   "During COVID, home tests took most of a year to arrive."
+  ],
+  [
+   "pa2",
+   "Cities now test sewage for known viruses."
+  ],
+  [
+   "pa3",
+   "But catching a brand-new germ within days is still unproven."
+  ]
+ ]
+}
