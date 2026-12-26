@@ -25,7 +25,7 @@ Live at https://adayaris19-spec.github.io/parallax (a custom domain, parallaxpro
   - Scripts and footage: `setup/functions/reels`.
   - Rendering: `tools/watch-render/`.
   - News video job: `.github/workflows/watch-news.yml`.
-- **AI budget:** the `parallax_budget` table, with `parallax_budget_status()` for the balance. Spend is logged in `ai_usage`. The balance refreshes monthly, next on Dec 8 2026.
+- **AI budget:** the `parallax_budget` table, with `parallax_budget_status()` for the balance. Spend is logged in `ai_usage`. The balance is $100 a month and refreshes on the 8th at 10:15 (UTC+1); next on Jan 8 2027. Update `parallax_budget` (balance, as_of, refresh_on) after each refresh, or the guard turns off.
 
 ## How we ship
 
