@@ -31,6 +31,10 @@ const MODEL = Deno.env.get("PARALLAX_MODEL") ?? "claude-opus-5-5";
 const MAIL = Deno.env.get("CONTACT_EMAIL") ?? "";
 const OA_KEY = Deno.env.get("OPENALEX_API_KEY") ?? "";
 const PULSE_EVERY_HOURS = 20;
+// The owner's priority areas (Dec 27) are checked on this interval even without visitors; other goals
+// with no followers or visits stay weekly. Set PRIORITY_EVERY_HOURS higher (e.g. 72) to spend less.
+const PRIORITY = new Set((Deno.env.get("PRIORITY_AREAS") ?? "space,frontier_science,future_tech,energy_climate").split(",").map((x) => x.trim()));
+const PRIORITY_EVERY_HOURS = Number(Deno.env.get("PRIORITY_EVERY_HOURS") ?? "20");
 
 const claude = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
 
@@ -256,10 +260,12 @@ async function collect() {
         const parsed = fmt.parse(text);
         const goal = (await db(`goals?id=eq.${j.goal_id}&select=id,slug,name,handle,pulsed_at,mapped_at,bottleneck_key`))[0];
         const nodes: Node[] = await db(`nodes?goal_id=eq.${j.goal_id}&select=*&order=position.asc`);
-        if (goal) result = await applyChanges(goal, nodes.filter((n) => n.parent_key), j.recs, j.by_leaf, parsed.changes);
+        // `returned` vs `posts` shows whether the model found nothing or a change was dropped (bad leaf or source ids).
+        if (goal) result = { ...(await applyChanges(goal, nodes.filter((n) => n.parent_key), j.recs, j.by_leaf, parsed.changes)), returned: parsed.changes.length, stop: m.stop_reason };
       } catch (e) { result = { note: `could not read the answer: ${String(e).slice(0, 100)}` }; }
     }
-    await db(`pulse_jobs?batch_id=eq.${j.batch_id}`, { method: "PATCH", prefer: "return=minimal", body: { status: "done" } });
+    // Keep what happened, so "nothing moved" can be told apart from an answer that was lost or dropped.
+    await db(`pulse_jobs?batch_id=eq.${j.batch_id}`, { method: "PATCH", prefer: "return=minimal", body: { status: "done", result } });
     out.push(result);
   }
   return out;
@@ -337,7 +343,7 @@ Deno.serve(async (req) => {
     const body: any = await req.json().catch(() => ({}));
     const restarted = await restartStuck();
     const collected = await collect().catch((e) => [{ error: String(e).slice(0, 120) }]);
-    const cols = "id,slug,name,handle,pulsed_at,mapped_at,bottleneck_key";
+    const cols = "id,slug,name,handle,pulsed_at,mapped_at,bottleneck_key,area";
     let goal;
     if (typeof body.slug === "string") {
       goal = (await db(`goals?slug=eq.${encodeURIComponent(body.slug)}&status=eq.ready&select=${cols}`))?.[0];
@@ -347,7 +353,9 @@ Deno.serve(async (req) => {
       const due = new Date(Date.now() - PULSE_EVERY_HOURS * 3600_000).toISOString();
       const candidates = await db(`goals?status=eq.ready&or=(pulsed_at.is.null,pulsed_at.lt.${due})&select=${cols}&order=pulsed_at.asc.nullsfirst&limit=50`);
       const att = new Map<number, number>((await db(`goal_attention?select=goal_id,score`).catch(() => [])).map((r: { goal_id: number; score: number }) => [r.goal_id, r.score]));
-      goal = candidates.find((g: { id: number; pulsed_at: string | null }) => !g.pulsed_at || (att.get(g.id) ?? 0) > 0 || Date.now() - new Date(g.pulsed_at).getTime() > 7 * 86_400_000);
+      const age = (g: { pulsed_at: string | null }) => Date.now() - new Date(g.pulsed_at ?? 0).getTime();
+      goal = candidates.find((g: { id: number; pulsed_at: string | null; area?: string | null }) => !g.pulsed_at || (att.get(g.id) ?? 0) > 0 ||
+        (PRIORITY.has(g.area ?? "") && age(g) > PRIORITY_EVERY_HOURS * 3600_000) || age(g) > 7 * 86_400_000);
     }
     if (!goal) return json({ pulsed: null, collected, restarted });
     const result = await pulseGoal(goal, body.live === true);
