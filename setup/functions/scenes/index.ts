@@ -148,6 +148,47 @@ export function buildMaterial(chosen: Any[], srcs: Any[], abs: string[]) {
     + "\n\nABSTRACTS:\n" + srcs.map((s: Any, i: number) => `[${i}] ${s.title} (${s.first_author ?? ""}, ${s.venue ?? ""}, ${s.year ?? ""}) for post #${s.post_id}:\n${abs[i] || "(no abstract)"}`).join("\n\n");
 }
 
+// ---- 2b. scene plan: one cheap call proposes how each scene type could carry this material; code checks
+// the plans and picks the judge's scene if its plan holds, else a counter, else no story. Nothing is forced.
+const Plan = z.object({
+  board: z.object({
+    measure: z.string().describe("The ONE measure every row is ranked on, e.g. 'signal-to-noise on the second-order test'"),
+    keywords: z.array(z.string()).describe("1 to 3 words that appear in every row's snippet and name that measure, e.g. ['SNR']"),
+    rows: z.array(z.object({ name: z.string(), value: z.number(), snippet: z.string().describe("An exact passage from the material, at most 25 words, containing this row's value and the measure"), post_id: z.number() })),
+  }).describe("Rivals or methods on the same measure. Leave rows empty if the material has no such comparison."),
+  map: z.object({ places: z.array(z.object({ name: z.string().describe("A name from the PLACES list"), post_id: z.number() })) }).describe("Places this story happens in; empty if none"),
+  timeline: z.object({ promise_year: z.number(), deadline: z.number(), snippet: z.string().describe("An exact passage with the promise and its deadline") }).describe("Zeros and empty if there is no promise with a deadline"),
+  counter: z.object({ value: z.string().describe("One striking number exactly as in the material"), label: z.string(), snippet: z.string().describe("An exact passage containing it") }).describe("Empty if none"),
+});
+type PlanT = z.infer<typeof Plan>;
+const squash = (s: string) => String(s).toLowerCase().replace(/[“”"]/g, "").replace(/\s+/g, " ").trim();
+const hasNum = (snippet: string, v: number | string) => nums(snippet).some((x) => parseFloat(x) === parseFloat(String(v).replace(/,/g, "")));
+// Does this scene's plan hold up against the material? Returns a reason when it doesn't.
+export function planProblem(scene: string, p: PlanT, material: string): string {
+  const M = squash(material), inM = (s: string) => !!s && M.includes(squash(s));
+  if (scene === "board") {
+    const rows = p.board.rows || [], kw = (p.board.keywords || []).map((k) => k.toLowerCase()).filter(Boolean);
+    if (rows.length < 2) return "fewer than 2 rows";
+    if (!kw.length) return "no measure keywords";
+    const bad = rows.filter((x) => !inM(x.snippet) || !hasNum(x.snippet, x.value) || !kw.some((k) => squash(x.snippet).includes(k)));
+    return bad.length ? `rows not on one sourced measure: ${bad.map((x) => x.name).join(", ")}` : "";
+  }
+  if (scene === "map") { const ok = [...new Set((p.map.places || []).map((x) => x.name))].filter((n) => PLACES[n] && M.includes(n.toLowerCase())); return ok.length >= 3 ? "" : `only ${ok.length} sourced places`; }
+  if (scene === "timeline") { const tl = p.timeline; return tl.promise_year && tl.deadline && inM(tl.snippet) && hasNum(tl.snippet, tl.deadline) ? "" : "no sourced promise and deadline"; }
+  if (scene === "counter") { const c = p.counter; return c.value && inM(c.snippet) && hasNum(c.snippet, c.value) ? "" : "no sourced headline number"; }
+  return "unknown scene";
+}
+// The judge's scene if its plan holds, else a counter if its plan holds, else none (no story now).
+export function pickScene(judged: string, p: PlanT, material: string) {
+  const tried: string[] = [];
+  for (const s of [...new Set([judged, "counter"])]) { const why = planProblem(s, p, material); if (!why) return { scene: s, tried }; tried.push(`${s}: ${why}`); }
+  return { scene: null, tried };
+}
+const planText = (scene: string, p: PlanT) => scene === "board" ? `Board ranks "${p.board.measure}". Rows (use exactly these, in at least 3 beats): ${p.board.rows.map((x) => `${x.name} = ${x.value}`).join("; ")}`
+  : scene === "map" ? `Places (one per beat in at least 3 beats): ${p.map.places.map((x) => x.name).join(", ")}`
+  : scene === "timeline" ? `Promise ${p.timeline.promise_year}, deadline ${p.timeline.deadline}`
+  : `Headline number: ${p.counter.value} (${p.counter.label})`;
+
 // ---- 4. checks (code)
 const JARGON_SRC = String.raw`\b(?!\d+-[a-z]+\b)(?=[A-Za-z-]*\d)(?=[\d-]*[A-Za-z])[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b|\b(infidelity|Clifford|Hadamard|OTOCs?|out-of-time-order|genotypes?|phenotyp\w*|isogenic|entanglement|T gates?)\b`;
 // Lab codes and terms in a text, skipping ordinals, years and terms explained in the same sentence
@@ -255,21 +296,28 @@ async function makeFor(g: Any, force = false) {
   const srcs = chosen.flatMap((p: Any) => (p.sources || []).slice(0, 2).map((s: Any) => ({ ...s, post_id: p.id }))).slice(0, 6);
   const abs = await Promise.all(srcs.map((s: Any) => abstract(s.url)));
   const material = buildMaterial(chosen, srcs, abs);
+  const plan = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 2000, output_config: { effort: "low", format: betaZodOutputFormat(Plan) },
+    system: "You plan how a short update story could be shown. Use ONLY the material; snippets must be copied exactly. A board compares rivals on ONE measure; if the material has no such comparison, leave its rows empty.",
+    messages: [{ role: "user", content: `PLACES list: ${Object.keys(PLACES).join(", ")}\n\nMATERIAL:\n${material}` }] }).finalMessage().then(track)).parsed_output as PlanT | null;
+  if (!plan) return mark("planner returned nothing");
+  const picked = pickScene(j.scene, plan, material);
+  if (!picked.scene) return mark(`not now: no scene fits (${picked.tried.join("; ").slice(0, 160)})`);
+  const scene = picked.scene;
   const photos = chosen.filter((p: Any) => p.media?.url && !p.media.none && (p.media.score ?? 0) >= 7).map((p: Any) => `#${p.id}: ${p.media.shot ?? "photo"}, ${p.media.credit ?? ""}`);
-  const prompt = `GOAL: ${g.name} (@${g.handle})\nTRIGGER: ${j.trigger}\nSCENE: ${j.scene}\nWHY NOW: ${j.reason}\nPHOTOS: ${photos.join("; ") || "none"}\nPLACES (map scene, use only these names): ${Object.keys(PLACES).join(", ")}\n\nMATERIAL:\n${material}`;
+  const prompt = `GOAL: ${g.name} (@${g.handle})\nTRIGGER: ${j.trigger}\nSCENE: ${scene}\nSCENE PLAN (checked against the material; follow it): ${planText(scene, plan)}\nWHY NOW: ${j.reason}\nPHOTOS: ${photos.join("; ") || "none"}\nPLACES (map scene, use only these names): ${Object.keys(PLACES).join(", ")}\n\nMATERIAL:\n${material}`;
   const write = (extra = "") => claude.beta.messages.stream({ model: MODEL, max_tokens: 6000, output_config: { effort: "medium", format: betaZodOutputFormat(Story) }, system: SYSTEM,
     messages: [{ role: "user", content: prompt + extra }] }).finalMessage().then(track).then((m: Any) => m.parsed_output as z.infer<typeof Story> | null);
   let st = await write();
   if (!st?.beats?.length) return mark("writer returned nothing");
   const evidence = `${material} ${chosen.map((p: Any) => dayLabel(p.created_at)).join(" ")}`;
-  let checks = checkStory(st, chosen, evidence, j.scene);
+  let checks = checkStory(st, chosen, evidence, scene);
   // one structural retry: when the scene doesn't carry the story or a card doesn't match its beat,
   // the writer gets the failed checks and rewrites the whole story once
   const STRUCT = new Set(["the scene carries the story", "each card matches its beat"]);
   if (checks.some((c) => !c.ok && STRUCT.has(c.check))) {
     const failed = checks.filter((c) => !c.ok).map((c) => `- ${c.check}${c.note ? ` (${c.note})` : ""}`).join("\n");
-    const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThe ${j.scene} must carry at least ${j.scene === "counter" ? 2 : 3} beats${j.scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : j.scene === "map" ? " (a place each time)" : j.scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence.`);
-    if (again?.beats?.length) { st = again; checks = checkStory(st, chosen, evidence, j.scene); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
+    const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThe ${scene} must carry at least ${scene === "counter" ? 2 : 3} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence.`);
+    if (again?.beats?.length) { st = again; checks = checkStory(st, chosen, evidence, scene); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
   }
   const bad = checks.filter((c) => !c.ok);
   const fixable = new Set(["text fits", "plain words (at most 3 lab terms)"]);
@@ -288,20 +336,21 @@ async function makeFor(g: Any, force = false) {
         if (m[1] === "tracker" && st.tracker[i]) st.tracker[i].label = x.v;
         if (m[1] === "beat" && st.beats[i] && (m[3] === "headline" || m[3] === "line")) st.beats[i][m[3]] = x.v;
       }
-      checks = checkStory(st, chosen, evidence, j.scene);
+      checks = checkStory(st, chosen, evidence, scene);
       checks.push({ check: "rewritten once", ok: true, note: `${items.length} line(s)` });
     }
   }
+  checks.unshift({ check: "the scene plan holds", ok: true, note: picked.tried.length ? `${scene} (fallback: ${picked.tried.join('; ')})`.slice(0, 200) : scene });
   const ok = checks.every((c) => c.ok);
-  const spec = { ...st, goal: { slug: g.slug, handle: g.handle, name: g.name }, trigger: j.trigger, scene: j.scene,
+  const spec = { ...st, goal: { slug: g.slug, handle: g.handle, name: g.name }, trigger: j.trigger, scene,
     posts: chosen.map((p: Any) => ({ id: p.id, date: dayLabel(p.created_at), kind: p.kind, media: p.media?.url && !p.media.none && (p.media.score ?? 0) >= 7 ? { url: p.media.url, credit: p.media.credit, license: p.media.license, focal_y: p.media.focal_y } : null })),
     sources: srcs.map((s: Any) => ({ title: s.title, meta: [s.first_author ? `${String(s.first_author).trim().split(/\s+/).pop()} et al.` : "", s.venue, s.year].filter(Boolean).join(" · "), url: s.url, post_id: s.post_id })) };
   const now = new Date();
-  const row = { goal_id: g.id, trigger: j.trigger, scene: j.scene, spec, post_ids: chosen.map((p: Any) => p.id), checks, cost_usd: Number(spent.toFixed(4)),
+  const row = { goal_id: g.id, trigger: j.trigger, scene, spec, post_ids: chosen.map((p: Any) => p.id), checks, cost_usd: Number(spent.toFixed(4)),
     status: !ok ? "failed" : AUTO ? "live" : "pending", starts_at: ok && AUTO ? now.toISOString() : null, ends_at: ok && AUTO ? new Date(now.getTime() + LIFE_DAYS * DAY).toISOString() : null };
   const [saved] = await db("goal_stories", { method: "POST", prefer: "return=representation", body: row });
-  await mark(`${row.status}: ${j.trigger}/${j.scene}`);
-  return { slug: g.slug, handle: g.handle, id: saved.id, status: row.status, title: st.title, trigger: j.trigger, scene: j.scene, cost: row.cost_usd, failed: checks.filter((c) => !c.ok) };
+  await mark(`${row.status}: ${j.trigger}/${scene}`);
+  return { slug: g.slug, handle: g.handle, id: saved.id, status: row.status, title: st.title, trigger: j.trigger, scene, cost: row.cost_usd, failed: checks.filter((c) => !c.ok) };
 }
 
 if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
