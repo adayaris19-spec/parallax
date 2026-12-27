@@ -2717,6 +2717,7 @@ body.bfx-on{overflow:hidden}
 .sx-btn svg{width:15px;height:15px}
 .sx-x{right:12px}.sx-mute{right:48px}
 .sx-mute .x{display:none}.sx-mute.off .w{display:none}.sx-mute.off .x{display:inline}.sx-mute.off{color:var(--mut)}
+.sx-dbg{position:absolute;left:8px;right:8px;top:58px;z-index:35;padding:5px 8px;border-radius:8px;background:rgba(11,18,32,.82);color:#fff;font:500 10.5px/1.35 ui-monospace,Menlo,monospace}
 .sx-tap{position:absolute;bottom:6px;left:24px;z-index:30;height:28px;padding:0 12px;border-radius:15px;border:0;background:var(--ink);color:var(--bg);font:600 12px/1 var(--f);opacity:0;pointer-events:none;transition:opacity .4s}.sx-tap.on{opacity:1;pointer-events:auto}
 .sx-trk{position:absolute;top:66px;left:12px;right:12px;z-index:25;display:grid;gap:6px;transition:opacity .6s,transform .6s}
 .sx-trk.off{opacity:0;transform:translateY(-6px)}
@@ -2829,6 +2830,51 @@ body.sxon{overflow:hidden}
 /* Share one number: the first big number says "Share", so people learn the icon */
 .ro-c:first-child .sn-btn{width:auto;padding:0 10px 0 8px;border-radius:99px;display:flex;gap:5px;opacity:.8}
 .ro-c:first-child .sn-btn::before{content:"Share";font:600 12px var(--f);order:2}
+/* Promises timeline and posts strip (Dec 28) */
+.ptl{margin:14px 0 6px;padding:14px 16px 12px;border-radius:16px;background:var(--glass,var(--card));border:1px solid var(--glass-edge,var(--line))}
+.ptl-rows{position:relative;display:grid;gap:3px}
+.ptl-r{appearance:none;border:0;background:none;padding:0;height:14px;position:relative;cursor:pointer}
+.ptl-r i{position:absolute;top:3px;height:8px;border-radius:99px;background:var(--pc,var(--faint))}
+.ptl-r:hover i,.ptl-r:focus-visible i{box-shadow:0 0 0 2px var(--bg),0 0 0 3px var(--pc)}
+.pr-kept{--pc:var(--solved)}.pr-partly{--pc:#C9A227}.pr-broken{--pc:var(--blocked)}.pr-pending{--pc:color-mix(in srgb,var(--ink) 28%,transparent)}
+.ptl-now{position:absolute;top:-4px;bottom:-4px;width:0;border-left:1.5px dashed var(--accent)}.ptl-now small{position:absolute;top:-16px;left:-12px;font-size:11px;color:var(--accent)}
+.ptl-rows{padding-top:14px}
+.ptl-ax{position:relative;height:18px;margin-top:6px;border-top:1px solid var(--line)}.ptl-ax span{position:absolute;top:3px;transform:translateX(-50%);font:500 11px var(--m);color:var(--muted)}
+.ptl-ax span:first-child{transform:none}.ptl-ax span:last-child{transform:translateX(-100%)}
+.ptl-key{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:12px;color:var(--muted)}.ptl-key i{display:inline-block;width:14px;height:6px;border-radius:99px;background:var(--pc);margin-right:5px;vertical-align:middle}
+.pr-hl{outline:2px solid var(--accent);outline-offset:3px;transition:outline-color 1s}
+.pst{margin:16px 0 4px;padding:14px 16px 12px;border-radius:16px;background:var(--glass,var(--card));border:1px solid var(--glass-edge,var(--line))}
+.pst-h{display:flex;justify-content:space-between;align-items:center}.pst-h .up{color:var(--solved)}.pst-h .down{color:var(--blocked)}.pst-h .mono{font-size:13px;font-weight:600}
+.pst-c{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin-top:10px}
+.pst-w{appearance:none;border:0;background:none;padding:0;display:grid;grid-template-rows:44px 26px;gap:2px;cursor:pointer;border-radius:6px;min-height:44px}
+.pst-w:disabled{cursor:default;opacity:.5}
+.pst-w span{display:flex;justify-content:center}.pst-up{align-items:flex-end;border-bottom:1px solid var(--line)}.pst-dn{align-items:flex-start}
+.pst-w i{display:block;width:70%;max-width:22px;border-radius:4px;min-height:0}.pst-up i{background:var(--solved)}.pst-dn i{background:var(--blocked)}
+.pst-w.on{background:var(--accent-soft)}.pst-c:has(.on) .pst-w:not(.on) i{opacity:.35}
+.pst-ax{display:flex;justify-content:space-between;font:500 11px var(--m);color:var(--muted);margin-top:4px}
+.pst-sel{margin:8px 0 0;font-size:12.5px;color:var(--muted)}
+/* Text | Visual (Dec 28) */
+.ocards{align-items:start}
+.kdots{display:grid;gap:1px;margin-top:4px}
+.kdots i{aspect-ratio:1;border-radius:1px;background:var(--sunk)}.kdots i.s{background:var(--solved)}
+.ksplit{display:flex;height:10px;border-radius:99px;overflow:hidden;gap:2px;margin:2px 0}.ksplit i.up{background:var(--solved)}.ksplit i.dn{background:var(--blocked)}
+.kshare{display:block;height:10px;border-radius:99px;background:var(--sunk);overflow:hidden;margin:2px 0}.kshare i{display:block;height:100%;background:var(--solved);border-radius:99px}
+.oc-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tvseg{display:inline-flex;padding:2px;border-radius:99px;background:var(--sunk);border:1px solid var(--line);flex:none}
+.tvseg button{appearance:none;border:0;background:none;font:600 12px var(--f);color:var(--muted);padding:5px 11px;border-radius:99px;cursor:pointer;position:relative}
+.tvseg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+@media (pointer:coarse){.tvseg button{min-height:32px}.tvseg button::after{content:"";position:absolute;inset:-6px -2px}}
+.tvc.tv-text .tv-v,.tvc.tv-visual .tv-t{display:none}
+.pgv{display:grid;gap:4px;margin:10px 0 0}.pgv:not(.all)>.pgr:nth-child(n+9){display:none}
+.pgr{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;align-items:center;gap:10px;min-height:30px;text-decoration:none;color:inherit;border-radius:8px}
+.pgh{font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pgb{display:grid;gap:2px}.pgb i{display:block;border-radius:3px;min-width:2px}.pgb i.up{height:9px;background:var(--solved)}.pgb i.dn{height:4px;background:var(--blocked)}
+.pgr b{font-size:12px;white-space:nowrap}.pgr .up{color:var(--solved)}.pgr .down{color:var(--blocked)}
+.tv-all{margin-top:8px}.tv-cap{font-size:12px;color:var(--muted);margin:8px 0 0}
+.calv{display:grid;align-items:end;gap:6px;height:110px;margin:10px 0 0}
+.calc{display:flex;flex-direction:column;align-items:center;gap:4px}.calc i{width:70%;max-width:34px;border-radius:5px;background:color-mix(in srgb,var(--ink) 24%,transparent)}.calc.now i{background:var(--accent)}
+.calc b{font-size:12px}.calc small{font-size:11px;color:var(--muted)}
+@media (max-width:420px){.pgr{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto;gap:8px}.kstrip b{font-size:22px}}
 /* Phone audit fixes (Dec 27): cards fit 360 px phones, touch targets reach 44 px, small labels read at 11 px+. */
 .slides .post{min-width:0}
 @media (max-width:520px){.slides .post{flex-basis:calc(100% - 24px)}.slides .post:only-child{flex-basis:100%}}
@@ -3476,6 +3522,45 @@ document.addEventListener('click', (e) => {
   document.querySelectorAll('.pits-all .pit').forEach((x) => { x.hidden = !!b.dataset.pkind && !x.classList.contains(`k-${b.dataset.pkind}`); });
 });
 
+// ---- Promises timeline (Dec 28): each promise as a line from the year it was made to the year it's
+// due, coloured by verdict, with today marked. A tap jumps to the promise's card.
+function promiseTimeline(list) {
+  const ps = list.filter((p) => p.made_year && p.due_year); if (ps.length < 2) return '';
+  const nowY = new Date(Date.now() + 3600e3).getUTCFullYear();
+  const y0 = Math.min(...ps.map((p) => p.made_year)), y1 = Math.max(nowY + 1, ...ps.map((p) => p.due_year)), X = (y) => ((y - y0) / Math.max(1, y1 - y0) * 100).toFixed(2);
+  const ticks = [...new Set([y0, Math.round((y0 + nowY) / 2), nowY, y1])].filter((y, i, a) => i === 0 || y - a[i - 1] >= Math.max(3, (y1 - y0) / 7));
+  return `<div class="ptl" role="img" aria-label="${ps.length} promises from ${y0} to ${y1}: when each was made and when it is due">
+    <div class="ptl-rows">${ps.map((p) => `<button type="button" class="ptl-r pr-${esc(p.status)}" data-prjump="${p.id}" title="${esc(p.made_year)} → ${esc(p.due_year)} · ${esc(PSTATUS[p.status] || p.status)}"><i style="left:${X(p.made_year)}%;width:${Math.max(1.5, X(p.due_year) - X(p.made_year))}%"></i></button>`).join('')}
+      <span class="ptl-now" style="left:${X(nowY)}%"><small>Now</small></span></div>
+    <div class="ptl-ax">${ticks.map((y) => `<span style="left:${X(y)}%">${y}</span>`).join('')}</div>
+    <div class="ptl-key">${[['kept', 'Kept'], ['partly', 'Partly'], ['broken', 'Broken'], ['pending', 'Not due yet']].map(([k, l]) => `<span class="pr-${k}"><i></i>${l}</span>`).join('')}</div></div>`;
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-prjump]'); if (!b) return; const c = document.getElementById(`pr-${b.dataset.prjump}`); if (!c) return; c.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' }); c.classList.add('pr-hl'); setTimeout(() => c.classList.remove('pr-hl'), 1600); });
+
+// ---- Posts strip (Dec 28): the last 12 weeks, advances up and setbacks down. A tap shows that week only.
+const weekStart = (t) => { const d = new Date(new Date(t).getTime() + 3600e3); const w = (d.getUTCDay() + 6) % 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - w); };
+function postStrip(list) {
+  const cur = weekStart(Date.now()), weeks = Array.from({ length: 12 }, (_, i) => cur - (11 - i) * 7 * 864e5);
+  const W = weeks.map((w) => { const ps = list.filter((p) => weekStart(p.created_at) === w); return { w, ps, a: ps.filter((p) => p.kind === 'advance' || p.kind === 'solved').length, s: ps.filter((p) => p.kind === 'setback').length }; });
+  if (!W.some((x) => x.ps.length)) return '';
+  const mx = Math.max(1, ...W.map((x) => Math.max(x.a, x.s))), d = (w) => new Date(w).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const ta = W.reduce((t, x) => t + x.a, 0), ts = W.reduce((t, x) => t + x.s, 0);
+  return `<div class="pst"><div class="pst-h"><span class="lbl">Last 12 weeks</span><span class="mono"><span class="up">+${ta}</span> <span class="down">−${ts}</span></span></div>
+    <div class="pst-c" role="group" aria-label="Posts per week">${W.map((x) => `<button type="button" class="pst-w" data-pweek="${x.w}" data-ids="${x.ps.map((p) => p.id).join(',')}" aria-label="Week of ${d(x.w)}: ${x.a} advances, ${x.s} setbacks, ${x.ps.length} posts"${x.ps.length ? '' : ' disabled'}><span class="pst-up"><i style="height:${(x.a / mx * 100).toFixed(0)}%"></i></span><span class="pst-dn"><i style="height:${(x.s / mx * 100).toFixed(0)}%"></i></span></button>`).join('')}</div>
+    <div class="pst-ax"><span>${d(weeks[0])}</span><span>This week</span></div><p class="pst-sel" aria-live="polite">Advances up, setbacks down. Tap a week to see its posts.</p></div>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pweek]'); if (!b) return;
+  const on = !b.classList.contains('on'), strip = b.closest('.pst');
+  strip.querySelectorAll('[data-pweek]').forEach((x) => x.classList.toggle('on', on && x === b));
+  const ids = new Set(on ? b.dataset.ids.split(',').filter(Boolean) : []);
+  document.querySelectorAll('.pfilter [data-pkind]').forEach((x) => x.classList.toggle('on', !x.dataset.pkind));
+  document.querySelectorAll('.pits-all .pit').forEach((x) => { x.hidden = on && !ids.has(x.id.replace('post-', '')); });
+  const d = new Date(Number(b.dataset.pweek)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  strip.querySelector('.pst-sel').innerHTML = on ? `Week of ${esc(d)}: ${ids.size} post${ids.size === 1 ? '' : 's'}. <button type="button" class="linkish" data-pweekoff>Show all weeks</button>` : 'Advances up, setbacks down. Tap a week to see its posts.';
+});
+document.addEventListener('click', (e) => { if (!e.target.closest('[data-pweekoff]')) return; e.target.closest('.pst').querySelector('.pst-w.on')?.click(); });
+
 // Idea of the day: one open idea a day (the same for everyone that day), to invite a verdict.
 async function ideaOfTheDay(list) {
   // Pick by id first (a tiny list), then fetch just that one idea.
@@ -4012,7 +4097,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
       const leaf = leaves.find((l) => l.key === p.node_key);
       const vs = (p.verdict_sources || []).slice(0, 3).map((s) => { const u = safeUrl(s.url); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(s.title)}</a>` : esc(s.title)}${s.year ? ` <span>(${esc(s.year)})</span>` : ''}</li>`; }).join('');
       const left = p.due_year - nowY, span = Math.max(1, p.due_year - p.made_year), gone = Math.min(1, Math.max(0, (nowY - p.made_year) / span));
-      return `<article class="pr pr-${esc(p.status)}">
+      return `<article class="pr pr-${esc(p.status)}" id="pr-${p.id}">
         <div class="pr-top"><span class="pr-yrs mono">${esc(p.made_year)}<i>→</i>${esc(p.due_year)}</span><span class="pr-st">${esc(PSTATUS[p.status] || p.status)}</span></div>
         <h3 class="pr-c">${esc(p.claim)}</h3>
         ${promiseCountdown(p)}${p.status === 'pending' ? `<div class="pr-cd"><div class="pr-bar"><i style="width:${(gone * 100).toFixed(0)}%"></i></div><span>${left > 0 ? `${left} year${left === 1 ? '' : 's'} left` : 'Due this year'}</span></div>` : ''}
@@ -4025,7 +4110,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
     const cnt = (st) => promises.filter((p) => p.status === st).length;
     const board = `<div class="pr-board">${[['kept', 'Kept'], ['partly', 'Partly kept'], ['broken', 'Broken'], ['pending', 'Not due yet']].map(([k, label]) => `<div class="pr-sc pr-${k}"><b class="mono">${cnt(k)}</b><span>${label}</span></div>`).join('')}</div>`;
     body = promises.length
-      ? `<p class="cap" style="margin-top:18px">What older research promised, by when, and what happened. Quoted word for word and checked once the deadline passes.</p>${board}` +
+      ? `<p class="cap" style="margin-top:18px">What older research promised, by when, and what happened. Quoted word for word and checked once the deadline passes.</p>${board}${promiseTimeline([...done, ...coming])}` +
         (done.length ? `<div class="prom-h">Checked</div><div class="prs">${done.map(card).join('')}</div>` : '') + (coming.length ? `<div class="prom-h">Coming due</div><div class="prs">${coming.map(card).join('')}</div>` : '')
       : note('No promises found yet', 'Parallax searches older research on this goal for dated promises once a month.');
   } else if (tab === 'posts') {
@@ -4033,7 +4118,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
     const RANK = { solved: 5, advance: 4, setback: 3, bottleneck: 2, forgotten: 1 };
     const top = [...list].sort((a, b) => (RANK[b.kind] || 0) - (RANK[a.kind] || 0) || b.created_at.localeCompare(a.created_at))[0];
     const kinds = [...new Set(list.map((p) => p.kind))];
-    body = list.length ? `${top ? `<div class="prom-h">The one to read</div><div class="pit-top">${postItem(top, g, leaves)}</div>` : ''}
+    body = list.length ? `${postStrip(list)}${top ? `<div class="prom-h">The one to read</div><div class="pit-top">${postItem(top, g, leaves)}</div>` : ''}
       ${list.length > 1 ? `<div class="prom-h">More posts</div>${kinds.length > 1 ? `<div class="chips pfilter" role="group" aria-label="Show">${[['', 'All'], ...kinds.map((k) => [k, POST_SIGN[k] || k])].map(([k, label]) => `<button type="button" class="chip${k ? '' : ' on'}" data-pkind="${esc(k)}">${esc(label)}${k ? ` <small>${list.filter((p) => p.kind === k).length}</small>` : ''}</button>`).join('')}</div>` : ''}
       <div class="pits pits-all">${list.filter((p) => p !== top).map((p) => postItem(p, g, leaves, { open: false })).join('')}</div>` : ''}` : note('No posts yet', 'New research on this goal will appear here.');
   } else {
@@ -5607,6 +5692,51 @@ function teaserOverview(t, kstrip) {
     ${card('Goal index', t.goals_total || null, 'goals side by side', 'Solved, research growth, funding and time to go for every goal, updated daily.', 4)}
   </div>`;
 }
+// ---- Text | Visual (Dec 28). The figures as small charts, drawn from the same numbers as the text.
+function dotGrid(n, total) {
+  if (!total) return '';
+  const cols = Math.max(20, Math.ceil(total / 12)); // about twelve rows, whatever the count
+  return `<span class="kdots" style="grid-template-columns:repeat(${cols},1fr)" role="img" aria-label="${n} of ${total} problems solved">${'<i class="s"></i>'.repeat(Math.min(n, total))}${'<i></i>'.repeat(Math.max(0, total - n))}</span>`;
+}
+function splitBar(a, sb) {
+  const t = a + sb; if (!t) return '';
+  return `<span class="ksplit" role="img" aria-label="${a} advances, ${sb} setbacks"><i class="dn" style="flex:${sb}"></i><i class="up" style="flex:${a}"></i></span>`;
+}
+const tvMode = (k) => { try { return JSON.parse(localStorage.getItem('px.tv') || '{}')[k] === 'visual' ? 'visual' : 'text'; } catch { return 'text'; } };
+const tvSeg = (m) => `<span class="tvseg" role="group" aria-label="Show as"><button type="button" data-tvm="text" aria-pressed="${m === 'text'}">Text</button><button type="button" data-tvm="visual" aria-pressed="${m === 'visual'}">Visual</button></span>`;
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tvm]'); if (b) { const c = b.closest('[data-tvk]'), m = b.dataset.tvm; if (!c) return;
+    c.classList.toggle('tv-text', m === 'text'); c.classList.toggle('tv-visual', m === 'visual');
+    c.querySelectorAll('[data-tvm]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    try { const o = JSON.parse(localStorage.getItem('px.tv') || '{}'); o[c.dataset.tvk] = m; localStorage.setItem('px.tv', JSON.stringify(o)); } catch { /* storage blocked: the choice lasts this page */ } return; }
+  const a = e.target.closest('[data-tvall]'); if (a) { const l = a.previousElementSibling; l.classList.toggle('all'); a.textContent = l.classList.contains('all') ? 'Show fewer' : `Show all ${l.children.length}`; }
+});
+const tvMore = (n) => (n > 8 ? `<button type="button" class="btn sm tv-all" data-tvall>Show all ${n}</button>` : '');
+// The weekly brief: advances and setbacks per goal, last 30 days (the same rows the totals add up).
+function briefVis(t) {
+  const rows = (t.goals || []).filter((g) => g.advances30 || g.setbacks30).sort((a, b) => (b.advances30 + b.setbacks30) - (a.advances30 + a.setbacks30) || b.advances30 - a.advances30);
+  if (!rows.length) return '';
+  const mx = Math.max(1, ...rows.map((g) => Math.max(g.advances30, g.setbacks30)));
+  return `<div class="pgv">${rows.map((g) => `<a class="pgr" href="#/g/${encodeURIComponent(g.slug)}"><span class="pgh">@${esc(g.handle)}</span><span class="pgb"><i class="up" style="width:${(g.advances30 / mx * 100).toFixed(1)}%"></i><i class="dn" style="width:${(g.setbacks30 / mx * 100).toFixed(1)}%"></i></span><b class="mono"><span class="up">+${g.advances30}</span> <span class="down">−${g.setbacks30}</span></b></a>`).join('')}</div>${tvMore(rows.length)}<p class="tv-cap">Advances (top bar) and setbacks (thin bar) per goal, last 30 days.</p>`;
+}
+// The calendar: how many readouts and promises fall due this month, then by year (many promises are
+// dated only by year, so years are the honest unit).
+function calVis(cats) {
+  if (!cats?.length) return '';
+  const now = new Date(Date.now() + 3600e3), ym = now.toISOString().slice(0, 7), Y = now.getUTCFullYear();
+  const yr = (c) => Number(String(c.date).slice(0, 4)), cols = [[monthLabel(ym).slice(0, 3), cats.filter((c) => String(c.date) === ym).length, true]];
+  const rest = cats.filter((c) => yr(c) === Y && String(c.date) !== ym).length; if (rest) cols.push([`Rest of ${Y}`, rest]);
+  for (let y = Y + 1; y <= Y + 4; y++) cols.push([String(y), cats.filter((c) => yr(c) === y).length]);
+  cols.push(['Later', cats.filter((c) => yr(c) > Y + 4).length]);
+  const mx = Math.max(1, ...cols.map((c) => c[1]));
+  return `<div class="calv" style="grid-template-columns:repeat(${cols.length},1fr)" role="img" aria-label="Catalysts due: ${cols.map((c) => `${c[0]} ${c[1]}`).join(', ')}">${cols.map(([l, v, on]) => `<span class="calc${on ? ' now' : ''}"><b class="mono">${v}</b><i style="height:${Math.max(3, v / mx * 64).toFixed(0)}px"></i><small>${esc(l)}</small></span>`).join('')}</div><p class="tv-cap">Trial readouts and promises due: this month, then by year.</p>`;
+}
+// The goal index: each goal's problems as one status bar, most solved first.
+function indexVis(t) {
+  const rows = [...(t.goals || [])].filter((g) => g.problems).sort((a, b) => b.solved / b.problems - a.solved / a.problems || b.in_progress / b.problems - a.in_progress / a.problems);
+  if (!rows.length) return '';
+  return `<div class="pgv">${rows.map((g) => `<a class="pgr" href="#/g/${encodeURIComponent(g.slug)}"><span class="pgh">@${esc(g.handle)}</span>${statusBar({ solved: g.solved, moving: g.in_progress, blocked: g.blocked, open: g.open })}<b class="mono">${g.solved}/${g.problems}</b></a>`).join('')}</div>${tvMore(rows.length)}<p class="tv-cap">Solved, moving, blocked and barely started, per goal.</p>`;
+}
 function calmOverview(t, kstrip) {
   if (t.access !== 'full') return teaserOverview(t, kstrip);
   const full = true, k = t.kpis || {};
@@ -5623,17 +5753,18 @@ function calmOverview(t, kstrip) {
   const fmt = (x) => esc(x).replace(/@([A-Za-z0-9]+)/g, '<span class="hchip">@$1</span>');
   const wk = b.week ? new Date(b.week).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Etc/GMT-1' }) : '';
   const top = `<section class="o30"><span class="lbl">This week in 30 seconds${wk ? ` · week of ${esc(wk)}` : ''}</span><ul>${lines.map((l) => `<li>${fmt(l)}</li>`).join('')}</ul></section>`;
-  const card = (title, fig, figLab, line, more) => `<section class="oc"><span class="lbl">${title}</span>${fig != null ? `<div class="oc-n"><b class="mono oc-fig">${esc(String(fig))}</b><span>${esc(figLab)}</span></div>` : ''}
-    ${line ? `<p>${fmt(line)}</p>` : ''}${more}</section>`;
+  const card = (title, fig, figLab, line, more, tv) => { const m = tv?.vis ? tvMode(tv.key) : 'text';
+    return `<section class="oc${tv?.vis ? ` tvc tv-${m}` : ''}"${tv?.vis ? ` data-tvk="${tv.key}"` : ''}><div class="oc-hd"><span class="lbl">${title}</span>${tv?.vis ? tvSeg(m) : ''}</div><div class="tv-t">${fig != null ? `<div class="oc-n"><b class="mono oc-fig">${esc(String(fig))}</b><span>${esc(figLab)}</span></div>` : ''}
+    ${line ? `<p>${fmt(line)}</p>` : ''}</div>${tv?.vis ? `<div class="tv-v">${tv.vis}</div>` : ''}${more}</section>`; };
   const open = (label, html) => (html ? `<details class="oc-more"><summary>${label}</summary>${html}</details>` : '');
   const see = (href, label) => `<a class="oc-see" href="${href}">${label} →</a>`;
   const nMoved = (b.moved?.length || 0) + (b.watch?.length || 0) + (b.money?.length || 0);
   const rip = t.answers?.crossovers?.[2];
   return `${top}${kstrip}<div class="ocards">
-    ${card('The weekly brief', full && nMoved ? nMoved : null, 'items this week', b.headline || 'What moved across every goal, every Monday.', open('Read the brief', full ? weekBox(t) : briefPanel(t)))}
+    ${card('The weekly brief', full && nMoved ? nMoved : null, 'items this week', b.headline || 'What moved across every goal, every Monday.', open('Read the brief', full ? weekBox(t) : briefPanel(t)), { key: 'brief', vis: briefVis(t) })}
     ${card('Crossovers', t.crossover_totals?.links ?? null, 'links between goals', rip || firstLine(t.answers?.crossovers), see('#/plus/crossovers', 'See all crossovers'))}
-    ${card('Calendar', full ? cats.length : null, 'trial readouts and promises ahead', nx ? `Next due: ${due(nx)}.` : 'Nothing due in the coming months yet.', see('#/plus/calendar', 'See the calendar'))}
-    ${card('Goal index', t.goals_total ?? null, 'goals side by side', firstLine(t.answers?.index), open('Show the index', goalIndex(t)))}
+    ${card('Calendar', full ? cats.length : null, 'trial readouts and promises ahead', nx ? `Next due: ${due(nx)}.` : 'Nothing due in the coming months yet.', see('#/plus/calendar', 'See the calendar'), { key: 'cal', vis: calVis(cats) })}
+    ${card('Goal index', t.goals_total ?? null, 'goals side by side', firstLine(t.answers?.index), open('Show the index', goalIndex(t)), { key: 'index', vis: indexVis(t) })}
   </div>`;
 }
 // Overview: a front page.
@@ -5983,10 +6114,10 @@ function renderTerminal(box, tab = 'overview') {
       <div class="act">${full ? `<span class="pill">${t.status === 'comp' ? 'Complimentary' : 'Subscribed'}</span>${['comp', 'none'].includes(t.status) ? '' : '<button class="btn" type="button" id="tBill">Manage billing</button>'}` : `<button class="btn primary" type="button" data-sub>${proCta('Subscribe')}</button>`}</div></div>
     <nav class="tabs ttabs" role="tablist" aria-label="Terminal sections">${TTABS.map(([id, label]) => `<a class="tab" role="tab" href="#/plus/${id}" aria-selected="${id === tab}">${label}</a>`).join('')}</nav>`;
   const kstrip = `<section class="kstrip">
-      <div><span class="lbl">Problems solved</span><b class="mono">${k.solved ?? 0}<small> / ${k.problems}</small></b>${statusBar({ solved: k.solved ?? 0, moving: k.moving ?? 0, blocked: k.blocked ?? 0, open: k.open ?? 0 })}</div>
-      <div><span class="lbl">Last 30 days</span><b class="mono"><span class="up">+${k.advances30}</span> <span class="down">−${k.setbacks30}</span></b><small>advances · setbacks</small></div>
+      <div><span class="lbl">Problems solved</span><b class="mono">${k.solved ?? 0}<small> / ${k.problems}</small></b>${dotGrid(k.solved ?? 0, k.problems ?? 0)}</div>
+      <div><span class="lbl">Last 30 days</span><b class="mono"><span class="up">+${k.advances30}</span> <span class="down">−${k.setbacks30}</span></b>${splitBar(k.advances30 || 0, k.setbacks30 || 0)}<small>advances · setbacks</small></div>
       <div><span class="lbl">Catalysts ahead</span><b class="mono">${t.catalysts_total ?? 0}</b><small>trial readouts and promises due</small></div>
-      <div><span class="lbl">Promises kept</span><b class="mono">${k.promise_score == null ? '—' : pct(k.promise_score)}</b><small>of ${k.promises_judged} judged</small></div>
+      <div><span class="lbl">Promises kept</span><b class="mono">${k.promise_score == null ? '—' : pct(k.promise_score)}</b>${k.promise_score == null ? '' : `<span class="kshare" role="img" aria-label="${pct(k.promise_score)} of judged promises kept"><i style="width:${pct(k.promise_score)}"></i></span>`}<small>of ${k.promises_judged} judged</small></div>
     </section>`;
   // Subscribers on a wide screen get a distinct layout per tab; phones and visitors get sections.
   const own = full; // subscribers get each tab's own layout on every screen (phones: stacked)
@@ -6996,7 +7127,7 @@ function sxPlay(S, root, o = {}) {
     <div class="sx-pnl">${beats.map((b, i) => `<div class="sx-tx" data-b="${i}" style="--c:${sxCol(b.color)}"><div class="sx-dt"><i></i>${esc(b.date)}${b.kicker ? ` · ${esc(b.kicker)}` : ''}</div><div class="sx-h">${sxHead(b.headline)}</div><div class="sx-p">${sxLine(b.line)}</div>${srcBtn(b.post_id)}</div>`).join('')}
       <div class="sx-tx" data-b="${beats.length}" style="top:${(S.watch || []).length > 3 ? -44 : 6}px"><div class="sx-wh"><i></i>What to watch next</div><div class="sx-h" style="font-size:23px">${esc(S.title)}</div><div class="sx-watch">${(S.watch || []).map((w) => `<div style="--c:${sxCol(w.color)}"><i></i><span><b>${esc(w.bold)}</b> ${esc(w.text)}</span></div>`).join('')}</div>
       <div class="sx-acts">${followBtn(g.slug)}<button class="btn" type="button" data-s="all">${srcs.length} source${srcs.length === 1 ? '' : 's'}</button></div></div></div>
-    <div class="sx-hint" id="sxhint">Tap to continue ›</div>
+    <div class="sx-hint" id="sxhint">Tap to continue ›</div>${/debug=sound/.test(location.hash + location.search) ? '<div class="sx-dbg" id="sxdbg">sound · not tapped yet</div>' : ''}
     <div class="sx-scrim" id="sxscrim"></div><div class="sx-sheet" id="sxsheet"><div class="gb"></div><h4 id="sxshh">Sources</h4><div id="sxshb"></div></div></div>`;
   // Fit the visible viewport exactly (iPad and iPhone Safari bars included), and scale with CSS zoom
   // where supported, so text and vector re-render sharp instead of a scaled-up bitmap.
@@ -7014,7 +7145,9 @@ function sxPlay(S, root, o = {}) {
   // allows after a tap (silent mode included). Each element is primed inside the first tap.
   const FILES = ['fly', 'tick', 'hit', 'low', 'mark', 'tog', 'rise'], pool = {};
   const webOk = () => !!ac && ac.state === 'running';
-  const report = () => { window.SXSOUND = { webaudio: ac ? ac.state : 'none', fallback: !webOk() && htmlOk, wanted: music.wanted, tried }; console.info('[story sound]', JSON.stringify(window.SXSOUND)); soundUi(); };
+  const report = () => { window.SXSOUND = { webaudio: ac ? ac.state : 'none', fallback: !webOk() && htmlOk, wanted: music.wanted, tried }; console.info('[story sound]', JSON.stringify(window.SXSOUND)); soundUi();
+    const dbg = $x('#sxdbg'); if (dbg) dbg.textContent = `sound · wanted ${music.wanted ? 'yes' : 'no'} · tapped ${tried ? 'yes' : 'no'} · web audio ${ac ? ac.state : 'none'} · file fallback ${htmlOk ? 'ready' : 'no'} · last played ${lastSnd || '-'}`; };
+  let lastSnd = '';
   const unlock = () => {
     if (!music.wanted) return;
     try {
@@ -7036,10 +7169,11 @@ function sxPlay(S, root, o = {}) {
   const tone = (f, dur, gn, type = 'sine', at = 0, f2) => { const a = ac, t = a.currentTime + at, os = a.createOscillator(), v = a.createGain(); os.type = type; os.frequency.setValueAtTime(f, t); if (f2) os.frequency.exponentialRampToValueAtTime(f2, t + dur); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(gn, t + .006); v.gain.exponentialRampToValueAtTime(.0001, t + dur); os.connect(v).connect(a.destination); os.start(t); os.stop(t + dur + .05); };
   const noise = (dur, gn, f, q, f2) => { const a = ac, n = a.createBufferSource(), bf = a.createBuffer(1, a.sampleRate * dur, a.sampleRate), d = bf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / d.length); n.buffer = bf; const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(f, a.currentTime); if (f2) bp.frequency.exponentialRampToValueAtTime(f2, a.currentTime + dur); bp.Q.value = q; const v = a.createGain(); v.gain.value = gn; n.connect(bp).connect(v).connect(a.destination); n.start(); };
   const SND = { fly: () => noise(1.5, .16, 350, .9, 1800), tick: () => tone(2600, .03, .045), hit: () => { tone(587.3, 1.1, .1); tone(880, .9, .055); tone(1174.7, .5, .022); tone(70, .28, .2, 'sine', 0, 42); }, low: () => { tone(110, 2.6, .085); tone(164.8, 2.4, .05); }, mark: () => { tone(1318.5, .35, .045); tone(1975.5, .25, .018); }, tog: () => { tone(1800, .025, .045); tone(2400, .025, .035, 'sine', .05); }, rise: () => tone(330, .7, .05, 'triangle', 0, 990) };
-  const snd = (k) => { window.SXEV?.push([performance.now(), k]); if (!music.wanted) return; if (audio()) { try { SND[k](); } catch { /* no audio */ } } else if (tried) playFile(k); }; // SXEV: a recording's event log
+  const snd = (k) => { window.SXEV?.push([performance.now(), k]); if (!music.wanted) return; if (audio()) { try { SND[k](); lastSnd = `${k} (web audio)`; } catch { /* no audio */ } } else if (tried) { playFile(k); lastSnd = `${k} (file)`; } if ($x('#sxdbg')) report(); }; // SXEV: a recording's event log
   const soundUi = () => { const b = $x('#sxmu'); b.classList.toggle('off', !music.wanted); b.setAttribute('aria-pressed', String(music.wanted)); b.setAttribute('aria-label', music.wanted ? 'Sound on' : 'Sound off');
-    const t = $x('#sxtap'); if (t) { t.classList.toggle('on', music.wanted && !webOk() && !htmlOk); t.textContent = tried ? 'Tap again for sound' : 'Tap for sound'; } };
+    const t = $x('#sxtap'); if (t) { const show = music.wanted && !webOk() && !htmlOk; clearTimeout(t._h); if (show) t.classList.add('on'); else t._h = setTimeout(() => t.classList.remove('on'), 450); t.textContent = tried ? 'Tap again for sound' : 'Tap for sound'; } };
   soundUi();
+  $x('#sxtap').onclick = (e) => { e.stopPropagation(); unlock(); snd('tog'); }; // takes its own tap (it hides a moment later), so the tap never lands on what's under it
   $x('#sxmu').onclick = (e) => { e.stopPropagation(); music.wanted = !music.wanted; if (music.wanted) { unlock(); snd('tog'); } report(); };
   // WebKit only counts some events as a gesture that may start audio: unlock on all of them, every time until it runs.
   const gest = () => { if (!webOk()) unlock(); };
