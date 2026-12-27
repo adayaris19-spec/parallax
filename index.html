@@ -143,7 +143,7 @@ main{max-width:680px;margin:0 auto;padding:0 20px 96px}
 .cover .big .arr{color:var(--faint);font-size:24px}
 .cover .big .pill{font-family:var(--f);font-size:13px;padding:4px 11px;margin-left:4px;align-self:center;letter-spacing:0}
 .cover .big .lbl{font-family:var(--f);font-size:14px;color:var(--muted);letter-spacing:0;font-weight:500}
-details.more{margin-top:10px}
+details.more{display:block;margin-top:10px}
 details.more + .post-f{margin-top:6px}
 details.more > summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:500;color:var(--muted);padding:4px 0}
 details.more > summary::-webkit-details-marker{display:none}
@@ -410,6 +410,9 @@ h2.big{font-size:clamp(28px,4.4vw,40px);line-height:1.1;letter-spacing:-.035em;m
 body.swipe main{max-width:none;padding:0}
 body.swipe .foot{display:none}
 .sw-wrap{position:relative;display:flex;justify-content:center;padding:12px 0}
+.pview{max-width:640px;margin:0 auto}
+.pv-back{display:inline-block;margin:4px 0 14px;font-size:14px;color:var(--muted);text-decoration:none}
+.pv-more{display:block;margin:16px 0 8px;font-weight:600;text-decoration:none}
 .sw{--h:calc(100dvh - 57px - 24px);width:min(460px,100vw);height:var(--h);overflow-y:auto;scroll-snap-type:y mandatory;border-radius:22px;background:#05060B;scrollbar-width:none;overscroll-behavior:contain}
 .sw::-webkit-scrollbar{display:none}
 .sw-card{position:relative;height:var(--h);scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;color:#fff;isolation:isolate}
@@ -1097,19 +1100,6 @@ table.gindex td .sub{display:block;font-size:12px;color:var(--muted);max-width:2
 .fsort button,.fsort a{text-decoration:none;border:0;background:none;font:500 13px var(--f);color:var(--muted);padding:6px 12px;border-radius:999px;cursor:pointer}
 .fsort button[aria-pressed="true"],.fsort a[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:var(--shadow),0 0 0 1px var(--line)}
 .fsort button:hover,.fsort a:hover{color:var(--ink)}
-/* Feed cards open a short video: say so */
-.cover{position:relative}
-.watch-chip{position:absolute;top:14px;right:14px;z-index:2;display:inline-flex;align-items:center;gap:5px;padding:5px 10px 5px 8px;border-radius:999px;background:rgba(10,12,22,.62);color:#fff;font:600 11.5px var(--f);letter-spacing:.01em;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.cover:not(.has-img) .watch-chip{background:var(--ink);color:var(--bg)}
-/* A post's video: one card that plays once */
-.sw.one{scroll-snap-type:none;overflow:hidden}
-.sw-bar.one{background:none;border:0;justify-content:flex-end;top:52px}
-.sw-bar.one .sw-x{width:34px;height:34px;font-size:13px}
-.rl-endbox{position:absolute;inset:0;z-index:4;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(4,5,12,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.rl.ended .rl-endbox{display:flex}
-.rl.ended .rl-tap.mid::after{display:none}
-.one-card .rl-kick,.one-card .ly-ig-hook .rl-kick,.one-card .ly-ig-low .rl-kick,.one-card .ly-ig-end .rl-kick{display:inline-block!important;align-self:flex-start;background:none;padding:0;margin:0 0 10px;font:500 clamp(10px,2.8cqw,12px) var(--m);letter-spacing:.14em;text-transform:uppercase;color:#C4C8FF;backdrop-filter:none;-webkit-backdrop-filter:none}
-.one-card .ly-ig-hook .ig-lab{display:none}
 /* Watch plays like a Reel: one continuous progress line, tap to pause (no skipping like a story) */
 .studio .rl-bars{gap:0}
 .studio .rl-bars i{border-radius:0;height:2.5px;background:rgba(255,255,255,.22)}
@@ -1120,7 +1110,6 @@ table.gindex td .sub{display:block;font-size:12px;color:var(--muted);max-width:2
 /* the still under each video (shown until the video draws its first frame) */
 .rl-pst{position:absolute;inset:0;background:center/cover no-repeat;transform:scale(1.03)}
 .studio video.rl-media{opacity:0;transition:opacity .9s ease}.studio video.rl-media.live{opacity:1}
-.brief-card .rl-pst{top:96px;left:14px;right:14px;bottom:auto;height:max(150px,26%);border-radius:18px}
 /* Watch plays as one continuous video, like the Reels: every cut is a soft dissolve or a smooth
    push (both shots moving together); the outgoing footage keeps moving and playing underneath. */
 .studio .rl-scene.was{opacity:1;z-index:1}
@@ -1140,68 +1129,6 @@ table.gindex td .sub{display:block;font-size:12px;color:var(--muted);max-width:2
 .studio .rl-scene.on.ly-ig-stat .rl-stat{animation:statIn .8s cubic-bezier(.2,.8,.2,1) .2s both}
 @keyframes statIn{from{opacity:0;transform:scale(.92)}}
 @media (prefers-reduced-motion:reduce){.studio .rl-scene.on,.studio .rl-scene.was{animation:none!important}}
-/* The Briefing: a post's video. Footage in a framed window, a case-file panel below. */
-.brief-card{--kc:#AEB4FF;background:#06070C}
-.brief-card .rl-top{display:none}
-.brief-card .rl-scene{background:#06070C linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/100% 28px}
-.brief-card .rl-shade,.brief-card .rl-scene.has-visual .rl-grad{display:none}
-.brief-card .rl-media,.brief-card .rl-bg{top:96px;left:14px;right:14px;bottom:auto;height:max(150px,26%);border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 20px 50px rgba(0,0,0,.5)}
-.brief-card video.rl-media{width:calc(100% - 28px);height:max(150px,26%)}
-.brief-card .rl-media{transform:none!important;animation:none!important}
-.brief-card .rl-scene.on .rl-media{animation:bfDrift 7s ease-in-out both!important}
-@keyframes bfDrift{from{object-position:40% 50%;background-position:40% 50%}to{object-position:60% 50%;background-position:60% 50%}}
-.brief-card .rl-scene::after{content:"";position:absolute;top:96px;left:14px;right:14px;height:max(150px,26%);border-radius:18px;pointer-events:none;background:linear-gradient(180deg,rgba(6,7,12,0) 55%,rgba(6,7,12,.55));box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
-.bf-tag{position:absolute;top:18px;left:16px;z-index:5;display:flex;align-items:center;gap:8px;font:600 clamp(10px,2.9cqw,12px) var(--m);letter-spacing:.14em;text-transform:uppercase;color:#fff}
-.bf-tag i{width:8px;height:8px;border-radius:50%;background:var(--kc);box-shadow:0 0 12px var(--kc);animation:bfPulse 1.6s ease-in-out infinite}
-@keyframes bfPulse{50%{opacity:.35}}
-.bf-chs{position:absolute;top:52px;left:16px;right:64px;z-index:5;display:flex;gap:5px}
-.bf-chs span{flex:1;padding-top:6px;border-top:2px solid rgba(255,255,255,.18);font:600 clamp(7.5px,2.2cqw,9.5px) var(--m);letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.38);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .3s,border-color .3s}
-.bf-chs span.on{color:#fff;border-top-color:var(--kc)}
-.brief-card .rl-rail{top:calc(96px + max(150px,26%) - 54px);bottom:auto;right:24px;flex-direction:row;gap:8px}
-.brief-card .rl-rail span{display:none}.brief-card .rl-rail .sw-b{width:38px;height:38px;background:rgba(6,7,12,.55)}
-.brief-card .ly-wk .rl-text{top:calc(96px + max(150px,26%) + 16px);bottom:34px;left:20px;right:20px;display:block;overflow:hidden}
-.brief-card .bf-panel.fit h2{font-size:clamp(19px,5.8cqw,26px)}.brief-card .bf-panel.fit p{font-size:clamp(13px,3.6cqw,15px);margin-top:8px}.brief-card .bf-panel.fit .bf-paper{padding:7px 10px}
-.bf-panel{height:100%;display:flex;flex-direction:column;justify-content:flex-start}
-.brief-card .rl-scene.on .rl-text > *{animation:none}
-.bf-ch{display:flex;align-items:baseline;gap:10px;margin:0 0 12px;font:600 clamp(10px,2.9cqw,12px) var(--m);letter-spacing:.14em;text-transform:uppercase;color:var(--kc)}
-.bf-ch b{font-size:clamp(18px,5.4cqw,24px);letter-spacing:-.02em;color:#fff;opacity:.9}
-.brief-card .bf-panel h2{font-size:clamp(22px,7.2cqw,34px);line-height:1.08;letter-spacing:-.03em;font-weight:650;margin:0;text-wrap:balance}
-.brief-card .bf-panel p{font-size:clamp(14px,4.1cqw,17px);line-height:1.45;color:rgba(255,255,255,.78);margin:12px 0 0}
-.bf-w{display:inline-block;opacity:0}
-.rl-scene.on .bf-w{animation:bfType .28s ease-out both;animation-delay:calc(.25s + var(--i) * 55ms)}
-@keyframes bfType{from{opacity:0;transform:translateY(.25em)}to{opacity:1}}
-.rl-scene.on .bf-panel > p,.rl-scene.on .bf-goal,.rl-scene.on .bf-flag{animation:rise .5s ease-out 1.1s both}
-.rl-scene.on .bf-ch{animation:rise .4s ease-out both}
-.bf-goal{display:block;margin-top:14px;font-size:clamp(12px,3.4cqw,14px);color:rgba(255,255,255,.55)}
-.bf-years{display:flex;align-items:center;gap:10px;font-size:clamp(28px,10cqw,44px);letter-spacing:-.04em;margin:0 0 10px}
-.bf-years i{font-style:normal;color:var(--kc);font-size:.7em}
-.bf-ev{display:flex;align-items:center;gap:14px;margin:2px 0 14px}
-.bf-num{font-size:clamp(56px,20cqw,96px);line-height:.9;letter-spacing:-.06em;color:var(--kc);text-shadow:0 0 30px color-mix(in srgb,var(--kc) 45%,transparent)}
-.bf-ev span{font-size:clamp(14px,4.2cqw,17px);font-weight:600;line-height:1.3}
-.bf-ev small{font-weight:400;color:rgba(255,255,255,.6);font-size:.85em}
-.rl-scene.on .bf-num{animation:statIn .6s cubic-bezier(.2,1.2,.3,1) .15s both}
-.bf-papers{display:grid;gap:8px}
-.bf-paper{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);border-left:3px solid var(--kc)}
-.bf-paper b{display:block;font-size:clamp(12.5px,3.6cqw,14.5px);font-weight:550;line-height:1.3}
-.bf-paper small{display:block;margin-top:3px;font-size:clamp(10.5px,3cqw,12px);color:rgba(255,255,255,.55)}
-.rl-scene.on .bf-paper{animation:bfPaper .5s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(.6s + var(--j) * .35s)}
-@keyframes bfPaper{from{opacity:0;transform:translateX(40px) rotate(2deg)}}
-.bf-meter{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 18px}
-.bf-seg i{display:block;height:8px;border-radius:999px;background:rgba(255,255,255,.12)}
-.bf-seg span{display:block;margin-top:6px;font:600 clamp(8px,2.4cqw,10px) var(--m);letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.4)}
-.bf-seg.on i{background:var(--kc);box-shadow:0 0 16px var(--kc)}
-.bf-seg.on span{color:#fff}
-.rl-scene.on .bf-seg.on i{animation:bfSeg .7s cubic-bezier(.2,1.2,.3,1) .3s both;transform-origin:left}
-@keyframes bfSeg{from{transform:scaleX(0)}}
-.bf-flag{display:inline-block;margin-top:14px;padding:6px 10px;border-radius:8px;font:600 clamp(10px,2.9cqw,12px) var(--m);text-transform:uppercase;letter-spacing:.08em;color:#06070C;background:var(--kc)}
-.brief-card .rl-dive{display:none}
-.brief-card .bf-panel.fit2 .bf-goal,.brief-card .bf-panel.fit2 .bf-paper + .bf-paper,.brief-card .bf-panel.fit2 .bf-ev small{display:none}
-.brief-card .bf-panel.fit3 > p{display:none}
-.brief-card .bf-panel.fit4 .bf-flag,.brief-card .bf-panel.fit4 .bf-seg span{display:none}.brief-card .bf-panel.fit4 .bf-meter{margin-bottom:8px}
-.brief-card .bf-panel.fit2 .bf-num{font-size:clamp(44px,15cqw,72px)}.brief-card .bf-panel.fit2 .bf-meter{margin-bottom:10px}
-.brief-card .sw-credit{bottom:10px}
-.sw-bar.one.bf{top:12px}
-@media (prefers-reduced-motion:reduce){.rl-scene.on .bf-w,.rl-scene.on .bf-paper,.rl-scene.on .bf-num{animation:none;opacity:1}}
 /* Plus episode: research timelapse and where-they-stand scenes */
 .tl-yr{font-size:clamp(44px,17cqw,84px);line-height:.95;letter-spacing:-.05em;margin:2px 0 14px;background:linear-gradient(180deg,#fff 30%,#C9CCFF);-webkit-background-clip:text;background-clip:text;color:transparent}
 .tl-rows{display:grid;gap:12px}
@@ -6641,102 +6568,33 @@ async function teamView(sub, rest_) {
 // ------------------------------------------------------------ full-screen views
 const KIND_WORD = { advance: 'Step forward', solved: 'Solved', setback: 'Setback', bottleneck: 'The hardest part', forgotten: 'Old idea, back', promise: 'Then vs now', mapped: 'New goal' };
 const STORY_ACCENT = { advance: '#3DD68C', solved: '#3DD68C', setback: '#FF6369', bottleneck: '#F5B83D', forgotten: '#AEB4FF', promise: '#AEB4FF' };
-const KIND_DOT = { advance: 'var(--solved)', solved: 'var(--solved)', setback: 'var(--blocked)', bottleneck: 'var(--progress)', forgotten: '#AEB4FF', promise: '#AEB4FF', mapped: '#fff' };
 const lowerFirst = (t) => { const x = String(t || ''); return /^[A-Z][A-Z0-9]/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1); }; // keeps acronyms like NASA
 const firstSentenceOf = (t) => { const m = String(t || '').match(/^.*?[.!?](\s|$)/); return (m ? m[0] : String(t || '')).trim(); };
 
-// ------------------------------------------------------------ post story (tap a post)
-// A post opens as a short story you scroll through, one screen at a time: what happened, why it
-// matters, the evidence, where the problem stands, and how to help.
-function bgMedia(media, seed, lazy = false) {
+// ------------------------------------------------------------ one post (#/p/<id>)
+// A link to a post opens it as its normal post card, opened up to show the details and papers.
+// (The five-step post viewer was retired, Dec 2026.)
+// bgMedia: a goal's big background picture or clip, used by the goal page's header.
+function bgMedia(media, seed) {
   const h = hue(seed);
   const base = `background:radial-gradient(120% 80% at 70% 15%, hsl(${h} 45% 22%) 0%, #05060B 62%)`;
   if (!media || !media.url) return `<div class="sw-bg" style="${base}"></div>`;
-  // Later screens load their clip only when shown (see storyView), so a story doesn't pull five videos at once.
-  if (media.kind === 'video' && lazy) return `<div class="sw-bg" style="${base}"><video data-src="${esc(media.url)}" poster="${esc(media.poster || '')}" muted loop playsinline preload="none" aria-hidden="true"></video></div>`;
   if (media.kind === 'video') return `<div class="sw-bg" style="${base}"><video src="${esc(media.url)}" poster="${esc(media.poster || '')}" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video></div>`;
   return `<div class="sw-bg" style="${base}"><img src="${esc(media.url)}" alt="" loading="lazy" onerror="this.remove()"></div>`;
 }
 
-async function storyView(id) {
-  document.body.classList.add('swipe');
-  view.innerHTML = `<div class="sw-wrap"><div class="sw" id="sw"><section class="sw-card"><div class="sw-text"><span class="spin" style="display:inline-block"></span></div></section></div></div>`;
-  const box = $('#sw');
-  let p, g, node, total = 0, listing = null, nextPost = null;
-  const clips = [];
+async function postView(id) {
+  view.innerHTML = `<div class="pview"><span class="spin" style="display:inline-block"></span></div>`;
+  let p, g;
   try {
     p = (await rest(`posts?id=eq.${Number(id)}&select=${POST_COLS}`))[0];
-    if (!p) { box.innerHTML = `<section class="sw-card"><div class="sw-text"><h2>This post is gone.</h2><a class="sw-go" href="#/">Back to the feed →</a></div></section>`; return; }
-    g = (await rest(`goals?id=eq.${p.goal_id}&select=${GOAL_COLS}`))[0];
-    const [nodes, lst, others, goalReels] = await Promise.all([
-      p.node_key ? rest(`nodes?goal_id=eq.${g.id}&key=eq.${encodeURIComponent(p.node_key)}&select=key,title,why,status,blocker_kind,blocker,independent_sources,plain_title,plain_why,plain_blocker`) : [],
-      p.node_key ? rest(`team_problems?goal_id=eq.${g.id}&node_key=eq.${encodeURIComponent(p.node_key)}&status=eq.active&select=id,node_key,node_title,plan,target_cents,teams(id,name,kind,website,country,about)&limit=1`).catch(() => []) : [],
-      rest(`posts?goal_id=eq.${g.id}&id=neq.${p.id}&kind=neq.mapped&select=id,headline,plain_headline,created_at&order=created_at.desc&limit=1&created_at=lte.${encodeURIComponent(p.created_at)}`).catch(() => []),
-      rest(`reels?goal_id=eq.${g.id}&select=post_id,kind,scenes`).catch(() => []),
-    ]);
-    node = nodes[0]; listing = lst.find((x) => x.teams) || null; nextPost = others[0] || null;
-    // Every screen gets one of this goal's own approved clips: this post's video first, then the rest.
-    const ordered = [...goalReels].sort((a, b) => Number(b.post_id === p.id) - Number(a.post_id === p.id) || Number(b.kind === 'intro') - Number(a.kind === 'intro'));
-    const seen = new Set();
-    for (const v of ordered.flatMap((r) => (r.scenes || []).map((x) => x.visual))) if (v?.url && v.kind !== 'anim' && !seen.has(v.url)) { seen.add(v.url); clips.push(v); }
-    clips.sort((a, b) => Number(b.kind === 'video') - Number(a.kind === 'video'));
-    if (node) {
-      const r = await fetch(`${SUPA_URL}/rest/v1/node_papers?goal_id=eq.${g.id}&node_key=eq.${encodeURIComponent(node.key)}&select=paper_id&limit=1`, { headers: { apikey: SUPA_KEY, Authorization: `Bearer ${SUPA_KEY}`, Prefer: 'count=exact' } });
-      total = Number((r.headers.get('content-range') || '').split('/')[1]) || 0;
-    }
-  } catch (e) { box.innerHTML = `<section class="sw-card"><div class="sw-text">${failNote(e, 'route()')}</div></section>`; return; }
-  if (!box.isConnected) return;
-  if (listing) fundState = { goal: g, listings: [listing], perNode: {}, perListing: {} };
-
-  // Pictures, not videos (owner, Dec 26): the post's own checked picture on every screen, or none.
-  const pics = postPics(p), media = pics[0] || null;
-  let picAt = 1;
-  const nextClip = () => pics[picAt++] || null; // never the same photo twice in one story
-  const seed = g.slug + p.id;
-  const goalLink = `#/g/${encodeURIComponent(g.slug)}`;
-  const dot = KIND_DOT[p.kind] || '#fff';
-  const srcs = (p.sources || []).slice(0, 4);
-  const st = node ? (node.status || 'open') : null;
-  const scr = (inner, bg = '') => `<section class="sw-card">${bg || bgMedia(nextClip(), seed, true)}<div class="sw-shade"></div>${inner}</section>`;
-
-  // One short video, made from the post and its problem: the news, why it matters, the evidence,
-  // where it stands, and how to follow it. Plays once, then offers to replay or read the research.
-  const clip = (t, n) => { t = String(t || ''); return t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, '')}…` : t; };
-  const vis = (v) => (v && v.url ? { kind: v.kind, url: v.url, poster: v.poster, credit: v.credit, license: v.license, source_url: v.source_url } : null);
-  const n = p.independent_sources || srcs.length || 0;
-  const promise = p.kind === 'promise' && p.meta?.made_year;
-  // The Briefing: a post's own video format, unlike Watch or Stories. Footage plays in a framed
-  // window; below it a case-file panel: numbered chapters, the headline typed out, the papers
-  // stacking in as cards, and a meter of where the problem stands. Coloured by the post's kind.
-  const ACC = { advance: '#3DD68C', solved: '#3DD68C', setback: '#FF6369', bottleneck: '#F5B83D', forgotten: '#AEB4FF', promise: '#AEB4FF' };
-  const typed = (t) => String(t || '').split(/\s+/).filter(Boolean).map((w, i) => `<span class="bf-w" style="--i:${i}">${esc(w)}</span>`).join(' ');
-  const chap = (i, label) => `<div class="bf-ch"><b class="mono">0${i + 1}</b><span>${esc(label)}</span></div>`;
-  const parts = [];
-  parts.push({ label: 'News', html: (i) => `${chap(i, KIND_WORD[p.kind] || p.kind)}${promise ? `<div class="bf-years mono">${esc(p.meta.made_year)}<i>→</i>${esc(p.meta.due_year)}</div>` : ''}<h2>${typed(p.plain_headline || p.headline)}</h2>${p.body ? `<p>${esc(clip(firstSentenceOf(p.body), 150))}</p>` : ''}`, visual: media });
-  parts.push({ label: 'Why', html: (i) => `${chap(i, 'Why it matters')}<h2>${typed(clip(node ? (node.plain_title || node.title) : g.name, 90))}</h2><p>${esc(clip(node ? (node.plain_why || node.why) : (g.tagline || ''), 160))}</p><span class="bf-goal">One of the problems between us and ${esc(lowerFirst(g.name))}.</span>`, visual: nextClip() });
-  if (n || srcs.length) parts.push({ label: 'Evidence', html: (i) => `${chap(i, 'The evidence')}<div class="bf-ev"><div class="bf-num mono">${n}</div><span>${(p.independent_sources || 0) >= 2 ? 'independent sources agree' : n === 1 ? 'source so far' : 'sources'}${total ? `<br><small>${total.toLocaleString()} papers on this problem</small>` : ''}</span></div>
-      <div class="bf-papers">${srcs.slice(0, 2).map((x, j) => `<div class="bf-paper" style="--j:${j}"><b>${esc(clip(x.title, 80))}</b><small>${esc([x.first_author, x.venue, x.year].filter(Boolean).join(' · '))}</small></div>`).join('')}</div>`, visual: nextClip() });
-  if (node) { const steps = ['open', 'in_progress', 'blocked', 'solved'], at = Math.max(0, steps.indexOf(st));
-    parts.push({ label: 'Status', html: (i) => `${chap(i, 'Where it stands')}<div class="bf-meter">${steps.map((x, j) => `<div class="bf-seg${j === at ? ' on' : ''} s-${x}" style="--j:${j}"><i></i><span>${esc(leafStatusLabel(x))}</span></div>`).join('')}</div>
-      <h2>${typed(clip(node.plain_blocker || node.blocker || (st === 'solved' ? 'Solved, with independent sources.' : 'Work continues.'), 110))}</h2>${node.key === g.bottleneck_key ? '<span class="bf-flag">The biggest bottleneck for the whole goal</span>' : ''}`, visual: nextClip() }); }
-  parts.push({ label: 'Next', html: (i) => `${chap(i, 'What next')}<h2>${typed(listing ? `${listing.teams.name} is working on this.` : `Follow @${g.handle} to see what happens next.`)}</h2>${g.horizon_low != null ? `<p>About ${esc(g.horizon_low === g.horizon_high ? String(g.horizon_low) : `${g.horizon_low}–${g.horizon_high}`)} years to go at today’s pace.</p>` : ''}`, visual: nextClip() });
-  const scenes = parts.map((x, i) => ({ type: 'bf', html: `<div class="bf-panel">${x.html(i)}</div>`, visual: vis(x.visual), dur: i === 2 ? 6200 : 5600, ch: i }));
-  const research = node ? `#/g/${encodeURIComponent(g.slug)}/tree/${encodeURIComponent(node.key)}` : goalLink;
-  const reel = { id: `p${p.id}`, kind: p.kind, title: p.headline, scenes, once: true, brief: true, accent: ACC[p.kind] || '#AEB4FF',
-    chapters: parts.map((x) => x.label), tag: `${KIND_WORD[p.kind] || p.kind} · @${g.handle}`, dive: { href: research, label: 'Read the research' } };
-  box.classList.add('one');
-  box.innerHTML = reelCard(reel, g, 0, false);
-  box.insertAdjacentHTML('beforebegin', `<div class="sw-bar one bf"><button type="button" class="sw-x" data-close aria-label="Close">✕</button></div>`);
-  const wrap = box.parentElement;
-  wrap.querySelector('[data-close]').onclick = () => { if (history.length > 1) history.back(); else location.hash = '#/'; };
-  const card = box.querySelector('.rl'), pl = reelPlayer(card);
-  pl.play();
-  if (music.wanted) music.start(g.slug, STORY_MOOD[p.kind] || 'calm', reel.id);
-  card.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-rl]');
-    if (t) { const a2 = t.dataset.rl; if (a2 === 'replay') { pl.replay(); if (music.wanted) music.start(g.slug, STORY_MOOD[p.kind] || 'calm', reel.id); } else pl[a2 === 'pause' ? 'toggle' : a2](); return; }
-    if (e.target.closest('[data-sound]')) { music.wanted = !music.wanted; if (music.wanted) music.start(g.slug, STORY_MOOD[p.kind] || 'calm', reel.id); else music.stop(); card.querySelectorAll('[data-sound]').forEach((x) => { x.innerHTML = music.wanted ? SOUND_ON : SOUND_OFF; }); }
-  });
+    if (p) g = (await rest(`goals?id=eq.${p.goal_id}&select=${GOAL_COLS}`))[0];
+  } catch (e) { view.innerHTML = `<div class="pview">${failNote(e, 'route()')}</div>`; return; }
+  if (!p || !g) { view.innerHTML = `<div class="pview">${note('This post is gone', 'It may have been removed.')}<p><a href="#/">Back to the feed →</a></p></div>`; return; }
+  const base = `#/g/${encodeURIComponent(g.slug)}`;
+  const card = postCard(p, g, false, { recap: false }).replace('<details class="more">', '<details class="more" open>');
+  view.innerHTML = `<div class="pview"><a class="pv-back" href="#/" data-pv-back>← Back</a>${card}<a class="pv-more" href="${base}/posts">More from @${esc(g.handle)} →</a></div>`;
+  view.querySelector('[data-pv-back]').onclick = (e) => { if (history.length > 1) { e.preventDefault(); history.back(); } };
 }
 
 // ------------------------------------------------------------ watch (short videos)
@@ -7019,12 +6877,10 @@ function reelCard(r, g, i, studio = true) {
   const scenes = r.scenes || [];
   const lys = studio ? studioLayouts(scenes, hue(String(r.id))) : null;
   // Watch videos rendered like the Reels: one continuous file with its own soundtrack.
-  const rv = studio && r.render?.url && !r.once && r.kind !== 'weekly' ? r.render : null;
+  const rv = studio && r.render?.url && r.kind !== 'weekly' ? r.render : null;
   // Stories made of pictures (or of nothing) get the editorial layout; Watch videos keep theirs.
   const ed = !rv && !studio && scenes.length && scenes.every((x) => !x.html && (!x.visual || x.visual.kind === 'image'));
-  return `<section class="sw-card rl${ed ? ' ed' : ''}${studio ? ' studio' : ''}${r.kind === 'weekly' ? ' wk-card' : ''}${r.once ? ' one-card' : ''}${r.brief ? ' brief-card' : ''}${rv ? ' rv-card' : ''}" data-reel="${i}"${rv ? ` data-starts="${esc((rv.starts || []).join(','))}"` : ''}${r.once ? ' data-once="1"' : ''}${r.accent ? ` style="--kc:${esc(r.accent)}"` : ''}>
-    ${r.brief ? `<div class="bf-tag"><i></i>${esc(r.tag)}</div><div class="bf-chs">${r.chapters.map((c, j) => `<span data-c="${j}"${j ? '' : ' class="on"'}>${esc(c)}</span>`).join('')}</div>` : ''}
-    ${r.once ? `<div class="rl-endbox"><button type="button" class="sw-cta" data-rl="replay">↺ Watch again</button><a class="sw-cta ghost" href="${esc(r.dive.href)}">${esc(r.dive.label)}</a></div>` : ''}
+  return `<section class="sw-card rl${ed ? ' ed' : ''}${studio ? ' studio' : ''}${r.kind === 'weekly' ? ' wk-card' : ''}${rv ? ' rv-card' : ''}" data-reel="${i}"${rv ? ` data-starts="${esc((rv.starts || []).join(','))}"` : ''}${r.accent ? ` style="--kc:${esc(r.accent)}"` : ''}>
     ${rv ? `<video class="rv-video" src="${esc(rv.url)}" poster="${esc(rv.poster || '')}" playsinline loop preload="none" muted aria-label="${esc(scenes.map((x) => x.caption).join('. '))}"></video><div class="rv-shade"></div>
       <div class="sw-credit rv-credit" data-credits="${esc(JSON.stringify(scenes.map((x) => (x.visual?.kind === 'anim' ? 'Animation: Parallax' : x.visual?.credit ? `${x.visual.kind === 'video' ? 'Video' : 'Photo'}: ${x.visual.credit} · ${x.visual.license || ''}` : ''))))}"></div>` : ''}
     ${rv ? '' : scenes.map((s, k) => {
@@ -7094,12 +6950,9 @@ function renderedPlayer(card) {
 function reelPlayer(card) {
   const scenes = [...card.querySelectorAll('.rl-scene')], bars = [...card.querySelectorAll('.rl-bars i b')];
   let k = 0, t0 = 0, left = 0, timer = 0, wtimer = 0, ptimer = 0, raf = 0, paused = true, started = false;
-  const once = card.dataset.once === '1';
   // A video fades in over its still once it is actually playing (no jump from still to first frame).
   card.addEventListener('playing', (e) => { if (e.target.tagName === 'VIDEO') e.target.classList.add('live'); }, true);
   // Briefing panels: shrink the text of any that wouldn't fit this screen.
-  const fitPanel = (bp) => { bp.dataset.fit = '1'; for (const c of ['fit', 'fit2', 'fit3', 'fit4']) { if (bp.scrollHeight <= bp.parentElement.clientHeight + 6) break; bp.classList.add(c); } };
-  requestAnimationFrame(() => card.querySelectorAll('.bf-panel').forEach(fitPanel));
   const studio = card.classList.contains('studio');
   const dur = (i) => Number(scenes[i].dataset.dur) || (studio ? (scenes[i].querySelector('p') ? 4600 : 3600) : (scenes[i].querySelector('p') ? 5200 : 4200));
   const countUp = (el) => {
@@ -7118,8 +6971,7 @@ function reelPlayer(card) {
   const show = (i) => {
     const was = k;
     k = (i + scenes.length) % scenes.length;
-    const bp = scenes[k].querySelector('.bf-panel'); if (bp && !bp.dataset.fit) requestAnimationFrame(() => fitPanel(bp));
-    if (scenes[k].dataset.ch != null) card.querySelectorAll('.wk-chs span, .bf-chs span').forEach((x) => x.classList.toggle('on', x.dataset.c === scenes[k].dataset.ch));
+    if (scenes[k].dataset.ch != null) card.querySelectorAll('.wk-chs span').forEach((x) => x.classList.toggle('on', x.dataset.c === scenes[k].dataset.ch));
     // The music marks each cut (the player that is playing is the only one with sound).
     if (!paused && was !== k) { music.hit(k === scenes.length - 1); if (k === scenes.length - 1) music.resolve(); }
     if (studio && was !== k) {
@@ -7155,11 +7007,11 @@ function reelPlayer(card) {
     t0 = performance.now();
     const b = bars[k];
     if (b) { const done = 1 - left / dur(k); b.style.transition = 'none'; b.style.width = `${done * 100}%`; requestAnimationFrame(() => { b.style.transition = `width ${left}ms linear`; b.style.width = '100%'; }); }
-    timer = setTimeout(() => { if (once && k === scenes.length - 1) { stop(); paused = true; card.classList.add('paused', 'ended'); return; } show(k + 1); }, left);
+    timer = setTimeout(() => show(k + 1), left);
     clearTimeout(wtimer); if (left > 700) wtimer = setTimeout(() => music.whoosh(0.5), left - 520);
     // Studio: the next shot starts fading in under the current caption, so footage and words never change at the same moment.
     clearTimeout(ptimer);
-    if (studio && left > 1400 && !(once && k === scenes.length - 1)) ptimer = setTimeout(() => { const nx = scenes[(k + 1) % scenes.length]; nx.classList.add('pre'); anim(nx, true); const v = nx.querySelector('video'); if (v) { v.preload = 'auto'; v.currentTime = 0; v.play().catch(() => {}); } }, left - 1150);
+    if (studio && left > 1400) ptimer = setTimeout(() => { const nx = scenes[(k + 1) % scenes.length]; nx.classList.add('pre'); anim(nx, true); const v = nx.querySelector('video'); if (v) { v.preload = 'auto'; v.currentTime = 0; v.play().catch(() => {}); } }, left - 1150);
   };
   const stop = () => {
     clearTimeout(timer); clearTimeout(wtimer); clearTimeout(ptimer);
@@ -7174,7 +7026,6 @@ function reelPlayer(card) {
     play() { if (!paused) return; if (!started) { started = true; paused = false; card.classList.remove('paused'); show(k); return; } paused = false; card.classList.remove('paused'); anim(scenes[k], true); const v = scenes[k].querySelector('video'); if (v) { v.preload = 'auto'; v.play().catch(() => {}); } preloadNext(); run(); },
     pause() { if (paused) return; paused = true; card.classList.add('paused'); stop(); },
     reset() { this.pause(); left = 0; show(0); },
-    replay() { card.classList.remove('ended'); this.reset(); this.play(); },
     go(i) { stop(); show(i); },
     next() { stop(); show(k + 1); },
     prev() { stop(); show(k - 1); },
@@ -7581,7 +7432,7 @@ function route() {
   if (parts[0] === 'stories') return watchView(parts[1], true);
   if (parts[0] === 'lab') return labView(parts[1], query === 'new' ? 'new' : 'top');
   if (parts[0] === 'idea' && parts[1]) return ideaView(parts[1]);
-  if (parts[0] === 'p' && parts[1]) return storyView(parts[1]);
+  if (parts[0] === 'p' && parts[1]) return postView(parts[1]);
   if (parts[0] === 'team') return teamView(parts[1], parts.slice(2));
   if (parts[0] === 'g' && parts[4] === 'backed') { setTimeout(() => toast('Thank you for backing this problem. It shows here in a moment.'), 600); history.replaceState(null, '', location.pathname + `#/g/${encodeURIComponent(parts[1])}/tree/${encodeURIComponent(parts[3])}`); }
   if (parts[0] === 'g' && parts[1]) return goalView(parts[1], { posts: 'posts', promises: 'promises' }[parts[2]] || 'overview', parts[2] === 'tree' ? parts[3] : undefined, parts[2] === 'map');
