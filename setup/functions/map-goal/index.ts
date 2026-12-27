@@ -46,6 +46,7 @@
 import Anthropic from "npm:@anthropic-ai/sdk@1.3.0";
 import { betaZodOutputFormat } from "npm:@anthropic-ai/sdk@1.3.0/helpers/beta/zod";
 import { z } from "npm:zod@4.6.7";
+import { extractText, getDocumentProxy } from "npm:unpdf@0.12.1";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 
@@ -559,6 +560,7 @@ const KIT_RULES = `Rules (the same as for Parallax's 26 hand-checked goals):
 - Use web_search and cite pages from its results, with URLs exactly as they appear there. You cannot open pages
   yourself: Parallax's code fetches every cited page and drops any item whose number or name is not on it, so
   cite the page that states the fact (the agency's or journal's own page), not a page that only mentions it.
+  Prefer an HTML page to a PDF or slide deck when both state the fact.
 - Every number must appear on the cited page. Keep its qualifiers: "estimate", the year, "up to", the place.
 - Never invent anything. If you cannot find a sourced fact, return null or an empty list and say why in note.
 - Plain words for a curious non-expert. No hype.
@@ -656,7 +658,14 @@ async function pageText(url: string, fetched: Map<string, string>): Promise<Page
     clearTimeout(t);
     status = r.status;
     const type = r.headers.get("content-type") ?? "";
-    if (r.ok && !type.includes("pdf")) ours = flat((await r.text()).slice(0, 3_000_000));
+    if (r.ok && (type.includes("pdf") || /\.pdf($|\?)/i.test(url))) {
+      // PDFs (agency reports, meeting slides): read their text, up to 20 MB and the first 80 pages.
+      const buf = new Uint8Array(await r.arrayBuffer());
+      if (buf.length <= 20_000_000) {
+        const pdf = await getDocumentProxy(buf);
+        if (pdf.numPages <= 80) ours = flat(String((await extractText(pdf, { mergePages: true })).text));
+      }
+    } else if (r.ok) ours = flat((await r.text()).slice(0, 3_000_000));
   } catch { /* unreachable from here */ }
   const copy = fetched.get(url) ?? [...fetched].find(([u]) => u.replace(/\/$/, "") === url.replace(/\/$/, ""))?.[1] ?? "";
   return { ours, copy: copy ? flat(copy) : "", status };
@@ -664,7 +673,7 @@ async function pageText(url: string, fetched: Map<string, string>): Promise<Page
 function verify(p: Page, pass: (text: string) => boolean, what: string): { ok: boolean; how: string } {
   if (p.ours && pass(p.ours)) return { ok: true, how: "fetched and confirmed" };
   if (p.copy && pass(p.copy)) return { ok: true, how: `confirmed in the page Claude read${p.status && p.status !== 200 ? ` (our check got HTTP ${p.status})` : p.ours ? " (our copy was incomplete)" : ""}` };
-  return { ok: false, how: !p.ours && !p.copy ? `page not reachable${p.status ? ` (HTTP ${p.status})` : ""}` : `${what} not found on the page` };
+  return { ok: false, how: !p.ours && !p.copy ? (p.status === 200 ? "the page answered but its text could not be read" : `page not reachable${p.status ? ` (HTTP ${p.status})` : ""}`) : `${what} not found on the page` };
 }
 
 async function stageKit(slug: string, goal: { id: number; name: string; summary: string; bottleneck_key: string | null }, work: Work & { posts?: unknown[]; kit_attempts?: number }) {
