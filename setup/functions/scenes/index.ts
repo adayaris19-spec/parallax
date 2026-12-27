@@ -121,9 +121,9 @@ const Beat = z.object({
   tracker_on: z.array(z.number()).describe("Indexes of tracker items lit by now (cumulative); empty if no tracker"),
   place: z.string().describe("map scene: one name from the PLACES list for this beat, or empty for a wide view"),
   card: z.enum(["none", "stat", "bars", "quote", "photo", "text"]).describe("What appears in the scene for this beat"),
-  card_title: z.string(), card_value: z.string().describe("A number exactly as in the material, e.g. 1,176 or 87%"), card_label: z.string(),
+  card_title: z.string(), card_value: z.string().describe("A number exactly as in the material, e.g. 1,176 or 87%. It must also appear in this beat's headline or line: the card shows what the sentence says."), card_label: z.string(),
   card_quote: z.string().describe("An exact quote from the material, or empty"), card_by: z.string(),
-  bars: z.array(Bar).describe("card 'bars': 2-4 bars with values from the material"),
+  bars: z.array(Bar).describe("card 'bars': 2-4 bars with values from the material; the same comparison the beat's line talks about"),
   board_title: z.string().describe("board scene: what the board ranks, e.g. 'Signal-to-noise on Willow's own test'"), board_mode: z.enum(["none", "list", "bars"]), board_max: z.number().describe("bars: the axis maximum"),
   rows: z.array(Row).describe("board scene: the rows shown at this beat, in rank order"),
   focus_year: z.number().describe("timeline scene: the year the camera looks at (decimal ok, e.g. 2019.9); 0 if not a timeline"),
@@ -143,6 +143,7 @@ Use ONLY the material given: posts and abstracts. Never invent numbers, names, p
 Tell ONE storyline. Use the scene in most beats (a board story shows the board in at least 3 beats, always ranking the same measure; a map story names a place in most beats). Write numbers the way a newspaper would (0.016%, 1 in 6,000, about twice), never scientific notation (×10^, e-4) and never symbols like Λ. Plain words for everyone: name genes, codes or methods only with a few words saying what they are, and skip lab details that don't change the story. Short and spoken. No hype words (revolutionary, game-changer, unlock, journey, imagine). No questions as headlines.`;
 
 // ---- 4. checks (code)
+const JARGON_SRC = String.raw`\b(?!\d+-[a-z]+\b)(?=[A-Za-z-]*\d)(?=[\d-]*[A-Za-z])[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b|\b(infidelity|Clifford|Hadamard|OTOCs?|out-of-time-order|genotypes?|phenotyp\w*|isogenic|entanglement|T gates?)\b`;
 const nums = (s: string) => (String(s).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => x.replace(/,/g, "")).filter((x) => x !== "");
 function checkStory(st: Any, posts: Any[], evidence: string) {
   const out: { check: string; ok: boolean; note: string }[] = [];
@@ -169,6 +170,17 @@ function checkStory(st: Any, posts: Any[], evidence: string) {
   add("quotes are exact", quotes.length === 0, quotes.length ? `${quotes.length} quote(s) not found word for word` : "");
   const notation = texts.filter((x) => /×\s*10|10\^|\^-?\d|\de-\d|Λ|λ/.test(String(x)));
   add("plain numbers (no scientific notation or symbols)", notation.length === 0, notation.slice(0, 2).join(" | ").slice(0, 120));
+  // the scene carries the story: used in at least 3 beats (counter: 2)
+  const used = st.beats.filter((b: Any) => st.scene === "map" ? !!b.place : st.scene === "board" ? b.board_mode !== "none" && b.rows.length >= 2 : st.scene === "timeline" ? b.focus_year > 0 : !!b.card_value).length;
+  const need = st.scene === "counter" ? 2 : 3;
+  add("the scene carries the story", used >= need, `${st.scene} used in ${used} of ${st.beats.length} beats (needs ${need})`);
+  // a card shows what its own sentence says: at least one of its numbers appears in the beat's text
+  const mismatch = st.beats.filter((b: Any) => { const cn = [...nums(b.card_value), ...b.bars.flatMap((x: Any) => [String(x.value), ...nums(x.note)])].map((x) => String(parseFloat(x))); if (!cn.length || b.card === "none") return false; const tn = new Set(nums(`${b.headline} ${b.line}`).map((x) => String(parseFloat(x)))); return !cn.some((x) => tn.has(x)); });
+  add("each card matches its beat", mismatch.length === 0, mismatch.map((b: Any) => b.date).join(", "));
+  // plain words: lab codes (kelch13, R561H-K189T, pfhrp2, distance-5) and lab terms, at most 3 in the whole story
+  const JARGON = new RegExp(JARGON_SRC, "g");
+  const jargon = [...new Set(texts.flatMap((x) => String(x).match(JARGON) || []).filter((x) => !/^\d+(st|nd|rd|th|s)$/i.test(x) && !/^(19|20)\d\ds?$/.test(x)))];
+  add("plain words (at most 3 lab terms)", jargon.length <= 3, jargon.slice(0, 6).join(", "));
   const long = st.beats.filter((b: Any) => b.headline.replace(/\[\[|\]\]/g, "").length > 90 || b.line.replace(/\*\*/g, "").length > 175);
   const longWatch = [...st.watch.filter((w: Any) => `${w.bold} ${w.text}`.length > 90), ...st.tracker.filter((x: Any) => x.label.length > 12)];
   add("text fits", long.length === 0 && longWatch.length === 0 && st.beats.length >= 4 && st.beats.length <= 6 && st.watch.length >= 2 && st.watch.length <= 4, long.length || longWatch.length ? `${long.length} beat(s), ${longWatch.length} watch item(s) too long` : `${st.beats.length} beats, ${st.watch.length} watch items`);
@@ -221,17 +233,19 @@ async function makeFor(g: Any, force = false) {
   const evidence = `${material} ${chosen.map((p: Any) => dayLabel(p.created_at)).join(" ")}`;
   let checks = checkStory(st, chosen, evidence);
   const bad = checks.filter((c) => !c.ok);
-  if (bad.length === 1 && bad[0].check === "text fits") {
-    // one cheap retry: shorten only the lines that are too long, keeping every fact and number
+  const fixable = new Set(["text fits", "plain words (at most 3 lab terms)"]);
+  if (bad.length && bad.every((c) => fixable.has(c.check))) {
+    // one cheap retry: rewrite only the lines that are too long or use lab terms, keeping every fact and number
+    const J = new RegExp(JARGON_SRC, "");
     const items = [
-      ...st.beats.flatMap((b, i) => [b.headline.replace(/\[\[|\]\]/g, "").length > 90 ? { k: `beat ${i} headline`, max: 80, v: b.headline } : null, b.line.replace(/\*\*/g, "").length > 175 ? { k: `beat ${i} line`, max: 160, v: b.line } : null]),
-      ...st.watch.map((w, i) => (`${w.bold} ${w.text}`.length > 90 ? { k: `watch ${i}`, max: 65, v: w.text } : null)),
+      ...st.beats.flatMap((b, i) => [b.headline.replace(/\[\[|\]\]/g, "").length > 90 || J.test(b.headline) ? { k: `beat ${i} headline`, max: 80, v: b.headline } : null, b.line.replace(/\*\*/g, "").length > 175 || J.test(b.line) ? { k: `beat ${i} line`, max: 160, v: b.line } : null]),
+      ...st.watch.map((w, i) => (`${w.bold} ${w.text}`.length > 90 || J.test(w.text) ? { k: `watch ${i}`, max: 65, v: w.text } : null)),
       ...st.tracker.map((x, i) => (x.label.length > 12 ? { k: `tracker ${i}`, max: 10, v: x.label } : null)),
     ].filter(Boolean) as { k: string; max: number; v: string }[];
     if (items.length) {
       const Short = z.object({ items: z.array(z.object({ k: z.string(), v: z.string() })) });
       const fix = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 1200, output_config: { effort: "low", format: betaZodOutputFormat(Short) },
-        system: "Shorten each text to its character limit. Keep every fact and every number exactly; keep [[brackets]] and **stars** markup. Plain words. Return the same keys.",
+        system: "Rewrite each text within its character limit, in plain words anyone understands: replace lab codes and terms (gene names, mutation codes, code distances, technical measures) with a few plain words saying what they are. Keep every fact and every number exactly; keep [[brackets]] and **stars** markup. Return the same keys.",
         messages: [{ role: "user", content: items.map((x) => `${x.k} (max ${x.max} characters): ${x.v}`).join("\n") }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Short> | null;
       for (const x of fix?.items ?? []) {
         const m = x.k.match(/^(beat|watch|tracker) (\d+)\s*(headline|line)?/); if (!m) continue;
@@ -241,7 +255,7 @@ async function makeFor(g: Any, force = false) {
         if (m[1] === "beat" && st.beats[i] && (m[3] === "headline" || m[3] === "line")) st.beats[i][m[3]] = x.v;
       }
       checks = checkStory(st, chosen, evidence);
-      checks.push({ check: "shortened once", ok: true, note: `${items.length} line(s)` });
+      checks.push({ check: "rewritten once", ok: true, note: `${items.length} line(s)` });
     }
   }
   const ok = checks.every((c) => c.ok);
