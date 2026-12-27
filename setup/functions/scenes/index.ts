@@ -134,26 +134,27 @@ const Story = z.object({
   timeline: z.object({ start: z.number(), end: z.number(), promise_year: z.number(), deadline: z.number(), deadline_label: z.string() }).describe("timeline scene only; zeros otherwise"),
   photo_post_id: z.number().describe("A post id from PHOTOS for a striking opening photo, or 0"),
   beats: z.array(Beat).describe("4 to 6 beats: the event first, then the tension, then the details, then what it means"),
-  watch: z.array(z.object({ bold: z.string(), text: z.string(), color: z.enum(["a1", "a2", "a3", "a4", "next"]) })).describe("2 to 4 'what to watch next' items, each from the papers' own next steps or the posts"),
+  watch: z.array(z.object({ bold: z.string().describe("At most 4 words, e.g. 'Bangladesh.'"), text: z.string().describe("At most 70 characters, plain words, no jargon"), color: z.enum(["a1", "a2", "a3", "a4", "next"]) })).describe("2 to 4 'what to watch next' items, each a plain-words version of the papers' own next steps"),
 });
 
 const SYSTEM = `You write update stories for Parallax, a feed that follows humanity's biggest goals. A story is an UPDATE, not an introduction: lead with what just happened and its date, then the tension (why it matters now, what it threatens or changes), then the details, then what to watch next. One line of goal background at most.
 It plays as one continuous scene (a map, a race board, a promise timeline or a big counter) that changes beat by beat. Write the beats as data for that scene.
 Use ONLY the material given: posts and abstracts. Never invent numbers, names, places, dates or events; every number you write must appear in the material exactly. Prefer exact figures from the abstracts. Plain words; explain technical terms in a few words.
-Short and spoken. No hype words (revolutionary, game-changer, unlock, journey, imagine). No questions as headlines.`;
+Plain words for everyone: name genes or methods only with a few words saying what they are. Short and spoken. No hype words (revolutionary, game-changer, unlock, journey, imagine). No questions as headlines.`;
 
 // ---- 4. checks (code)
 const nums = (s: string) => (String(s).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => x.replace(/,/g, "")).filter((x) => x !== "");
 function checkStory(st: Any, posts: Any[], evidence: string) {
   const out: { check: string; ok: boolean; note: string }[] = [];
   const add = (check: string, ok: boolean, note = "") => out.push({ check, ok, note });
-  const have = new Set(nums(evidence));
+  // compare numbers by value, so 8.20 in an abstract matches 8.2 in the story (and 1,176 matches 1176)
+  const have = new Set(nums(evidence).map((x) => String(parseFloat(x))));
   // numbers written as words or derived counts are not checked; small counts (<= 12) are allowed
   const unsourced: string[] = [];
   const texts: string[] = [st.title];
   for (const b of st.beats) texts.push(b.headline, b.line, b.card_title, b.card_value, b.card_label, b.card_quote, b.board_title, ...b.bars.flatMap((x: Any) => [x.label, String(x.value), x.note]), ...b.rows.flatMap((r: Any) => [r.name, r.sub, r.value == null ? "" : String(r.value), r.badge]));
   for (const w of st.watch) texts.push(w.bold, w.text);
-  for (const t of texts) for (const n of nums(t)) { const v = parseFloat(n); if (have.has(n) || (Number.isInteger(v) && v <= 12) || have.has(String(v))) continue; unsourced.push(n); }
+  for (const t of texts) for (const n of nums(t)) { const v = parseFloat(n); if (have.has(String(v)) || (Number.isInteger(v) && v <= 12)) continue; unsourced.push(n); }
   add("every number is in the material", unsourced.length === 0, unsourced.length ? `not found: ${[...new Set(unsourced)].join(", ")}` : "");
   const ids = new Set(posts.map((p) => p.id));
   const badPost = st.beats.filter((b: Any) => !ids.has(b.post_id));
@@ -167,7 +168,8 @@ function checkStory(st: Any, posts: Any[], evidence: string) {
   const quotes = st.beats.filter((b: Any) => b.card_quote && !evidence.toLowerCase().includes(b.card_quote.toLowerCase().replace(/[“”"]/g, "").trim()));
   add("quotes are exact", quotes.length === 0, quotes.length ? `${quotes.length} quote(s) not found word for word` : "");
   const long = st.beats.filter((b: Any) => b.headline.replace(/\[\[|\]\]/g, "").length > 90 || b.line.replace(/\*\*/g, "").length > 175);
-  add("text fits", long.length === 0 && st.beats.length >= 4 && st.beats.length <= 6 && st.watch.length >= 2 && st.watch.length <= 4, long.length ? `${long.length} beat(s) too long` : `${st.beats.length} beats, ${st.watch.length} watch items`);
+  const longWatch = st.watch.filter((w: Any) => `${w.bold} ${w.text}`.length > 90);
+  add("text fits", long.length === 0 && longWatch.length === 0 && st.beats.length >= 4 && st.beats.length <= 6 && st.watch.length >= 2 && st.watch.length <= 4, long.length || longWatch.length ? `${long.length} beat(s), ${longWatch.length} watch item(s) too long` : `${st.beats.length} beats, ${st.watch.length} watch items`);
   return out;
 }
 
@@ -219,7 +221,7 @@ async function makeFor(g: Any, force = false) {
   const ok = checks.every((c) => c.ok);
   const spec = { ...st, goal: { slug: g.slug, handle: g.handle, name: g.name }, trigger: j.trigger, scene: j.scene,
     posts: chosen.map((p: Any) => ({ id: p.id, date: dayLabel(p.created_at), kind: p.kind, media: p.media?.url && !p.media.none && (p.media.score ?? 0) >= 7 ? { url: p.media.url, credit: p.media.credit, license: p.media.license, focal_y: p.media.focal_y } : null })),
-    sources: srcs.map((s: Any) => ({ title: s.title, meta: [s.first_author ? `${s.first_author} et al.` : "", s.venue, s.year].filter(Boolean).join(" · "), url: s.url, post_id: s.post_id })) };
+    sources: srcs.map((s: Any) => ({ title: s.title, meta: [s.first_author ? `${String(s.first_author).trim().split(/\s+/).pop()} et al.` : "", s.venue, s.year].filter(Boolean).join(" · "), url: s.url, post_id: s.post_id })) };
   const now = new Date();
   const row = { goal_id: g.id, trigger: j.trigger, scene: j.scene, spec, post_ids: chosen.map((p: Any) => p.id), checks, cost_usd: Number(spent.toFixed(4)),
     status: !ok ? "failed" : AUTO ? "live" : "pending", starts_at: ok && AUTO ? now.toISOString() : null, ends_at: ok && AUTO ? new Date(now.getTime() + LIFE_DAYS * DAY).toISOString() : null };
