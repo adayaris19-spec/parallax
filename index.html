@@ -2827,6 +2827,28 @@ body.sxon{overflow:hidden}
 /* Share one number: the first big number says "Share", so people learn the icon */
 .ro-c:first-child .sn-btn{width:auto;padding:0 10px 0 8px;border-radius:99px;display:flex;gap:5px;opacity:.8}
 .ro-c:first-child .sn-btn::before{content:"Share";font:600 12px var(--f);order:2}
+/* Text | Visual (Dec 28) */
+.ocards{align-items:start}
+.kdots{display:grid;gap:1px;margin-top:4px}
+.kdots i{aspect-ratio:1;border-radius:1px;background:var(--sunk)}.kdots i.s{background:var(--solved)}
+.ksplit{display:flex;height:10px;border-radius:99px;overflow:hidden;gap:2px;margin:2px 0}.ksplit i.up{background:var(--solved)}.ksplit i.dn{background:var(--blocked)}
+.kshare{display:block;height:10px;border-radius:99px;background:var(--sunk);overflow:hidden;margin:2px 0}.kshare i{display:block;height:100%;background:var(--solved);border-radius:99px}
+.oc-hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tvseg{display:inline-flex;padding:2px;border-radius:99px;background:var(--sunk);border:1px solid var(--line);flex:none}
+.tvseg button{appearance:none;border:0;background:none;font:600 12px var(--f);color:var(--muted);padding:5px 11px;border-radius:99px;cursor:pointer;position:relative}
+.tvseg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+@media (pointer:coarse){.tvseg button{min-height:32px}.tvseg button::after{content:"";position:absolute;inset:-6px -2px}}
+.tvc.tv-text .tv-v,.tvc.tv-visual .tv-t{display:none}
+.pgv{display:grid;gap:4px;margin:10px 0 0}.pgv:not(.all)>.pgr:nth-child(n+9){display:none}
+.pgr{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto;align-items:center;gap:10px;min-height:30px;text-decoration:none;color:inherit;border-radius:8px}
+.pgh{font-size:12.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pgb{display:grid;gap:2px}.pgb i{display:block;border-radius:3px;min-width:2px}.pgb i.up{height:9px;background:var(--solved)}.pgb i.dn{height:4px;background:var(--blocked)}
+.pgr b{font-size:12px;white-space:nowrap}.pgr .up{color:var(--solved)}.pgr .down{color:var(--blocked)}
+.tv-all{margin-top:8px}.tv-cap{font-size:12px;color:var(--muted);margin:8px 0 0}
+.calv{display:grid;align-items:end;gap:6px;height:110px;margin:10px 0 0}
+.calc{display:flex;flex-direction:column;align-items:center;gap:4px}.calc i{width:70%;max-width:34px;border-radius:5px;background:color-mix(in srgb,var(--ink) 24%,transparent)}.calc.now i{background:var(--accent)}
+.calc b{font-size:12px}.calc small{font-size:11px;color:var(--muted)}
+@media (max-width:420px){.pgr{grid-template-columns:minmax(0,7.5em) minmax(0,1fr) auto;gap:8px}.kstrip b{font-size:22px}}
 /* Phone audit fixes (Dec 27): cards fit 360 px phones, touch targets reach 44 px, small labels read at 11 px+. */
 .slides .post{min-width:0}
 @media (max-width:520px){.slides .post{flex-basis:calc(100% - 24px)}.slides .post:only-child{flex-basis:100%}}
@@ -5605,6 +5627,51 @@ function teaserOverview(t, kstrip) {
     ${card('Goal index', t.goals_total || null, 'goals side by side', 'Solved, research growth, funding and time to go for every goal, updated daily.', 4)}
   </div>`;
 }
+// ---- Text | Visual (Dec 28). The figures as small charts, drawn from the same numbers as the text.
+function dotGrid(n, total) {
+  if (!total) return '';
+  const cols = Math.max(20, Math.ceil(total / 12)); // about twelve rows, whatever the count
+  return `<span class="kdots" style="grid-template-columns:repeat(${cols},1fr)" role="img" aria-label="${n} of ${total} problems solved">${'<i class="s"></i>'.repeat(Math.min(n, total))}${'<i></i>'.repeat(Math.max(0, total - n))}</span>`;
+}
+function splitBar(a, sb) {
+  const t = a + sb; if (!t) return '';
+  return `<span class="ksplit" role="img" aria-label="${a} advances, ${sb} setbacks"><i class="dn" style="flex:${sb}"></i><i class="up" style="flex:${a}"></i></span>`;
+}
+const tvMode = (k) => { try { return JSON.parse(localStorage.getItem('px.tv') || '{}')[k] === 'visual' ? 'visual' : 'text'; } catch { return 'text'; } };
+const tvSeg = (m) => `<span class="tvseg" role="group" aria-label="Show as"><button type="button" data-tvm="text" aria-pressed="${m === 'text'}">Text</button><button type="button" data-tvm="visual" aria-pressed="${m === 'visual'}">Visual</button></span>`;
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tvm]'); if (b) { const c = b.closest('[data-tvk]'), m = b.dataset.tvm; if (!c) return;
+    c.classList.toggle('tv-text', m === 'text'); c.classList.toggle('tv-visual', m === 'visual');
+    c.querySelectorAll('[data-tvm]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    try { const o = JSON.parse(localStorage.getItem('px.tv') || '{}'); o[c.dataset.tvk] = m; localStorage.setItem('px.tv', JSON.stringify(o)); } catch { /* storage blocked: the choice lasts this page */ } return; }
+  const a = e.target.closest('[data-tvall]'); if (a) { const l = a.previousElementSibling; l.classList.toggle('all'); a.textContent = l.classList.contains('all') ? 'Show fewer' : `Show all ${l.children.length}`; }
+});
+const tvMore = (n) => (n > 8 ? `<button type="button" class="btn sm tv-all" data-tvall>Show all ${n}</button>` : '');
+// The weekly brief: advances and setbacks per goal, last 30 days (the same rows the totals add up).
+function briefVis(t) {
+  const rows = (t.goals || []).filter((g) => g.advances30 || g.setbacks30).sort((a, b) => (b.advances30 + b.setbacks30) - (a.advances30 + a.setbacks30) || b.advances30 - a.advances30);
+  if (!rows.length) return '';
+  const mx = Math.max(1, ...rows.map((g) => Math.max(g.advances30, g.setbacks30)));
+  return `<div class="pgv">${rows.map((g) => `<a class="pgr" href="#/g/${encodeURIComponent(g.slug)}"><span class="pgh">@${esc(g.handle)}</span><span class="pgb"><i class="up" style="width:${(g.advances30 / mx * 100).toFixed(1)}%"></i><i class="dn" style="width:${(g.setbacks30 / mx * 100).toFixed(1)}%"></i></span><b class="mono"><span class="up">+${g.advances30}</span> <span class="down">−${g.setbacks30}</span></b></a>`).join('')}</div>${tvMore(rows.length)}<p class="tv-cap">Advances (top bar) and setbacks (thin bar) per goal, last 30 days.</p>`;
+}
+// The calendar: how many readouts and promises fall due this month, then by year (many promises are
+// dated only by year, so years are the honest unit).
+function calVis(cats) {
+  if (!cats?.length) return '';
+  const now = new Date(Date.now() + 3600e3), ym = now.toISOString().slice(0, 7), Y = now.getUTCFullYear();
+  const yr = (c) => Number(String(c.date).slice(0, 4)), cols = [[monthLabel(ym).slice(0, 3), cats.filter((c) => String(c.date) === ym).length, true]];
+  const rest = cats.filter((c) => yr(c) === Y && String(c.date) !== ym).length; if (rest) cols.push([`Rest of ${Y}`, rest]);
+  for (let y = Y + 1; y <= Y + 4; y++) cols.push([String(y), cats.filter((c) => yr(c) === y).length]);
+  cols.push(['Later', cats.filter((c) => yr(c) > Y + 4).length]);
+  const mx = Math.max(1, ...cols.map((c) => c[1]));
+  return `<div class="calv" style="grid-template-columns:repeat(${cols.length},1fr)" role="img" aria-label="Catalysts due: ${cols.map((c) => `${c[0]} ${c[1]}`).join(', ')}">${cols.map(([l, v, on]) => `<span class="calc${on ? ' now' : ''}"><b class="mono">${v}</b><i style="height:${Math.max(3, v / mx * 64).toFixed(0)}px"></i><small>${esc(l)}</small></span>`).join('')}</div><p class="tv-cap">Trial readouts and promises due: this month, then by year.</p>`;
+}
+// The goal index: each goal's problems as one status bar, most solved first.
+function indexVis(t) {
+  const rows = [...(t.goals || [])].filter((g) => g.problems).sort((a, b) => b.solved / b.problems - a.solved / a.problems || b.in_progress / b.problems - a.in_progress / a.problems);
+  if (!rows.length) return '';
+  return `<div class="pgv">${rows.map((g) => `<a class="pgr" href="#/g/${encodeURIComponent(g.slug)}"><span class="pgh">@${esc(g.handle)}</span>${statusBar({ solved: g.solved, moving: g.in_progress, blocked: g.blocked, open: g.open })}<b class="mono">${g.solved}/${g.problems}</b></a>`).join('')}</div>${tvMore(rows.length)}<p class="tv-cap">Solved, moving, blocked and barely started, per goal.</p>`;
+}
 function calmOverview(t, kstrip) {
   if (t.access !== 'full') return teaserOverview(t, kstrip);
   const full = true, k = t.kpis || {};
@@ -5621,17 +5688,18 @@ function calmOverview(t, kstrip) {
   const fmt = (x) => esc(x).replace(/@([A-Za-z0-9]+)/g, '<span class="hchip">@$1</span>');
   const wk = b.week ? new Date(b.week).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Etc/GMT-1' }) : '';
   const top = `<section class="o30"><span class="lbl">This week in 30 seconds${wk ? ` · week of ${esc(wk)}` : ''}</span><ul>${lines.map((l) => `<li>${fmt(l)}</li>`).join('')}</ul></section>`;
-  const card = (title, fig, figLab, line, more) => `<section class="oc"><span class="lbl">${title}</span>${fig != null ? `<div class="oc-n"><b class="mono oc-fig">${esc(String(fig))}</b><span>${esc(figLab)}</span></div>` : ''}
-    ${line ? `<p>${fmt(line)}</p>` : ''}${more}</section>`;
+  const card = (title, fig, figLab, line, more, tv) => { const m = tv?.vis ? tvMode(tv.key) : 'text';
+    return `<section class="oc${tv?.vis ? ` tvc tv-${m}` : ''}"${tv?.vis ? ` data-tvk="${tv.key}"` : ''}><div class="oc-hd"><span class="lbl">${title}</span>${tv?.vis ? tvSeg(m) : ''}</div><div class="tv-t">${fig != null ? `<div class="oc-n"><b class="mono oc-fig">${esc(String(fig))}</b><span>${esc(figLab)}</span></div>` : ''}
+    ${line ? `<p>${fmt(line)}</p>` : ''}</div>${tv?.vis ? `<div class="tv-v">${tv.vis}</div>` : ''}${more}</section>`; };
   const open = (label, html) => (html ? `<details class="oc-more"><summary>${label}</summary>${html}</details>` : '');
   const see = (href, label) => `<a class="oc-see" href="${href}">${label} →</a>`;
   const nMoved = (b.moved?.length || 0) + (b.watch?.length || 0) + (b.money?.length || 0);
   const rip = t.answers?.crossovers?.[2];
   return `${top}${kstrip}<div class="ocards">
-    ${card('The weekly brief', full && nMoved ? nMoved : null, 'items this week', b.headline || 'What moved across every goal, every Monday.', open('Read the brief', full ? weekBox(t) : briefPanel(t)))}
+    ${card('The weekly brief', full && nMoved ? nMoved : null, 'items this week', b.headline || 'What moved across every goal, every Monday.', open('Read the brief', full ? weekBox(t) : briefPanel(t)), { key: 'brief', vis: briefVis(t) })}
     ${card('Crossovers', t.crossover_totals?.links ?? null, 'links between goals', rip || firstLine(t.answers?.crossovers), see('#/plus/crossovers', 'See all crossovers'))}
-    ${card('Calendar', full ? cats.length : null, 'trial readouts and promises ahead', nx ? `Next due: ${due(nx)}.` : 'Nothing due in the coming months yet.', see('#/plus/calendar', 'See the calendar'))}
-    ${card('Goal index', t.goals_total ?? null, 'goals side by side', firstLine(t.answers?.index), open('Show the index', goalIndex(t)))}
+    ${card('Calendar', full ? cats.length : null, 'trial readouts and promises ahead', nx ? `Next due: ${due(nx)}.` : 'Nothing due in the coming months yet.', see('#/plus/calendar', 'See the calendar'), { key: 'cal', vis: calVis(cats) })}
+    ${card('Goal index', t.goals_total ?? null, 'goals side by side', firstLine(t.answers?.index), open('Show the index', goalIndex(t)), { key: 'index', vis: indexVis(t) })}
   </div>`;
 }
 // Overview: a front page.
@@ -5981,10 +6049,10 @@ function renderTerminal(box, tab = 'overview') {
       <div class="act">${full ? `<span class="pill">${t.status === 'comp' ? 'Complimentary' : 'Subscribed'}</span>${['comp', 'none'].includes(t.status) ? '' : '<button class="btn" type="button" id="tBill">Manage billing</button>'}` : `<button class="btn primary" type="button" data-sub>${proCta('Subscribe')}</button>`}</div></div>
     <nav class="tabs ttabs" role="tablist" aria-label="Terminal sections">${TTABS.map(([id, label]) => `<a class="tab" role="tab" href="#/plus/${id}" aria-selected="${id === tab}">${label}</a>`).join('')}</nav>`;
   const kstrip = `<section class="kstrip">
-      <div><span class="lbl">Problems solved</span><b class="mono">${k.solved ?? 0}<small> / ${k.problems}</small></b>${statusBar({ solved: k.solved ?? 0, moving: k.moving ?? 0, blocked: k.blocked ?? 0, open: k.open ?? 0 })}</div>
-      <div><span class="lbl">Last 30 days</span><b class="mono"><span class="up">+${k.advances30}</span> <span class="down">−${k.setbacks30}</span></b><small>advances · setbacks</small></div>
+      <div><span class="lbl">Problems solved</span><b class="mono">${k.solved ?? 0}<small> / ${k.problems}</small></b>${dotGrid(k.solved ?? 0, k.problems ?? 0)}</div>
+      <div><span class="lbl">Last 30 days</span><b class="mono"><span class="up">+${k.advances30}</span> <span class="down">−${k.setbacks30}</span></b>${splitBar(k.advances30 || 0, k.setbacks30 || 0)}<small>advances · setbacks</small></div>
       <div><span class="lbl">Catalysts ahead</span><b class="mono">${t.catalysts_total ?? 0}</b><small>trial readouts and promises due</small></div>
-      <div><span class="lbl">Promises kept</span><b class="mono">${k.promise_score == null ? '—' : pct(k.promise_score)}</b><small>of ${k.promises_judged} judged</small></div>
+      <div><span class="lbl">Promises kept</span><b class="mono">${k.promise_score == null ? '—' : pct(k.promise_score)}</b>${k.promise_score == null ? '' : `<span class="kshare" role="img" aria-label="${pct(k.promise_score)} of judged promises kept"><i style="width:${pct(k.promise_score)}"></i></span>`}<small>of ${k.promises_judged} judged</small></div>
     </section>`;
   // Subscribers on a wide screen get a distinct layout per tab; phones and visitors get sections.
   const own = full; // subscribers get each tab's own layout on every screen (phones: stacked)
