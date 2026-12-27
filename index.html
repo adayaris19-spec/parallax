@@ -6911,14 +6911,9 @@ function storiesRow(list, stories = []) {
 // #/stories (old links): the first new story, else the feed.
 async function storiesRedirect(slug) {
   const all = await goalStories();
-<<<<<<< HEAD
   if (slug) { location.replace(all.some((r) => r.spec.goal.slug === slug) ? `#/s/${encodeURIComponent(slug)}` : `#/g/${encodeURIComponent(slug)}`); return; } // a goal's old link: its new story, else its page
   const pick = all.find(storyUnseen) || all[0];
   location.replace(pick ? `#/s/${encodeURIComponent(pick.spec.goal.slug)}` : '#/');
-=======
-  const pick = (slug && all.find((r) => r.spec.goal.slug === slug)) || all.find(storyUnseen) || all[0];
-  location.replace(pick ? `#/s/${encodeURIComponent(pick.spec.goal.slug)}` : slug ? `#/g/${encodeURIComponent(slug)}` : '#/');
->>>>>>> origin/main
 }
 
 let sxRun = null; // the story playing now: { stop() }
