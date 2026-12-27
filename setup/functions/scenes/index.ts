@@ -104,7 +104,7 @@ const Judge = z.object({
   worthy: z.boolean().describe("true only if these posts carry a real update story: an event people would want to hear about now, with tension and a next step. Most single lab findings are not."),
   trigger: z.enum(["promise", "cluster", "race", "milestone", "setback", "beforeafter"]),
   scene: z.enum(["map", "board", "timeline", "counter"]).describe("map: events in several named places. board: rivals or methods compared on one measure, or a lead changing. timeline: a promise or deadline. counter: one big number, a before/after."),
-  post_ids: z.array(z.number()).describe("1 to 5 post ids the story is built on, the lead post first"),
+  post_ids: z.array(z.number()).describe("1 to 5 post ids that tell ONE storyline (one race, one promise, one place story or one setback), the lead post first. Leave out posts that are a different thread, even if interesting."),
   reason: z.string().describe("One sentence: why this is (or is not) a story now."),
 });
 
@@ -115,8 +115,8 @@ const Beat = z.object({
   post_id: z.number().describe("The post this beat comes from"),
   date: z.string().describe("The post's date as given (e.g. Dec 23), or a year that appears in the material (e.g. 2019)"),
   kicker: z.string().describe("At most 3 words after the date, e.g. 'new study', 'the promise', 'what to watch'"),
-  headline: z.string().describe("At most 80 characters. The update itself, plain and concrete. Put the key phrase in [[double brackets]]."),
-  line: z.string().describe("At most 160 characters. Put 3-7 key words in **double stars**."),
+  headline: z.string().describe("HARD LIMIT 80 characters (longer is rejected). The update itself, plain and concrete. Put the key phrase in [[double brackets]]."),
+  line: z.string().describe("HARD LIMIT 160 characters (longer is rejected). Put 3-7 key words in **double stars**."),
   color: z.enum(["a1", "a2", "a3", "a4", "ink", "red"]).describe("The accent of the player or place this beat is about; red for the opening"),
   tracker_on: z.array(z.number()).describe("Indexes of tracker items lit by now (cumulative); empty if no tracker"),
   place: z.string().describe("map scene: one name from the PLACES list for this beat, or empty for a wide view"),
@@ -130,17 +130,17 @@ const Beat = z.object({
 });
 const Story = z.object({
   title: z.string().describe("At most 60 characters"),
-  tracker: z.array(z.object({ label: z.string(), color: z.enum(["a1", "a2", "a3", "a4"]) })).describe("0 to 4 items: the tools, players or fronts this story counts off. Empty if none."),
+  tracker: z.array(z.object({ label: z.string().describe("HARD LIMIT 10 characters, e.g. 'Drug', 'Quantinuum', 'Classical'"), color: z.enum(["a1", "a2", "a3", "a4"]) })).describe("0 to 4 items: the tools, players or fronts this story counts off. Empty if none."),
   timeline: z.object({ start: z.number(), end: z.number(), promise_year: z.number(), deadline: z.number(), deadline_label: z.string() }).describe("timeline scene only; zeros otherwise"),
   photo_post_id: z.number().describe("A post id from PHOTOS for a striking opening photo, or 0"),
   beats: z.array(Beat).describe("4 to 6 beats: the event first, then the tension, then the details, then what it means"),
-  watch: z.array(z.object({ bold: z.string().describe("At most 4 words, e.g. 'Bangladesh.'"), text: z.string().describe("At most 70 characters, plain words, no jargon"), color: z.enum(["a1", "a2", "a3", "a4", "next"]) })).describe("2 to 4 'what to watch next' items, each a plain-words version of the papers' own next steps"),
+  watch: z.array(z.object({ bold: z.string().describe("At most 3 words, e.g. 'Bangladesh.'"), text: z.string().describe("HARD LIMIT 65 characters, plain words. Only a next step the material itself names; never guess what someone will do."), color: z.enum(["a1", "a2", "a3", "a4", "next"]) })).describe("2 to 4 'what to watch next' items, each a plain-words version of the papers' own next steps"),
 });
 
 const SYSTEM = `You write update stories for Parallax, a feed that follows humanity's biggest goals. A story is an UPDATE, not an introduction: lead with what just happened and its date, then the tension (why it matters now, what it threatens or changes), then the details, then what to watch next. One line of goal background at most.
 It plays as one continuous scene (a map, a race board, a promise timeline or a big counter) that changes beat by beat. Write the beats as data for that scene.
 Use ONLY the material given: posts and abstracts. Never invent numbers, names, places, dates or events; every number you write must appear in the material exactly. Prefer exact figures from the abstracts. Plain words; explain technical terms in a few words.
-Plain words for everyone: name genes or methods only with a few words saying what they are. Short and spoken. No hype words (revolutionary, game-changer, unlock, journey, imagine). No questions as headlines.`;
+Tell ONE storyline. Use the scene in most beats (a board story shows the board in at least 3 beats, always ranking the same measure; a map story names a place in most beats). Write numbers the way a newspaper would (0.016%, 1 in 6,000, about twice), never scientific notation (×10^, e-4) and never symbols like Λ. Plain words for everyone: name genes, codes or methods only with a few words saying what they are, and skip lab details that don't change the story. Short and spoken. No hype words (revolutionary, game-changer, unlock, journey, imagine). No questions as headlines.`;
 
 // ---- 4. checks (code)
 const nums = (s: string) => (String(s).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => x.replace(/,/g, "")).filter((x) => x !== "");
@@ -167,8 +167,10 @@ function checkStory(st: Any, posts: Any[], evidence: string) {
   add("the photo is the post's own checked photo", !st.photo_post_id || !!(photo?.media?.url && !photo.media.none && (photo.media.score ?? 0) >= 7), "");
   const quotes = st.beats.filter((b: Any) => b.card_quote && !evidence.toLowerCase().includes(b.card_quote.toLowerCase().replace(/[“”"]/g, "").trim()));
   add("quotes are exact", quotes.length === 0, quotes.length ? `${quotes.length} quote(s) not found word for word` : "");
+  const notation = texts.filter((x) => /×\s*10|10\^|\^-?\d|\de-\d|Λ|λ/.test(String(x)));
+  add("plain numbers (no scientific notation or symbols)", notation.length === 0, notation.slice(0, 2).join(" | ").slice(0, 120));
   const long = st.beats.filter((b: Any) => b.headline.replace(/\[\[|\]\]/g, "").length > 90 || b.line.replace(/\*\*/g, "").length > 175);
-  const longWatch = st.watch.filter((w: Any) => `${w.bold} ${w.text}`.length > 90);
+  const longWatch = [...st.watch.filter((w: Any) => `${w.bold} ${w.text}`.length > 90), ...st.tracker.filter((x: Any) => x.label.length > 12)];
   add("text fits", long.length === 0 && longWatch.length === 0 && st.beats.length >= 4 && st.beats.length <= 6 && st.watch.length >= 2 && st.watch.length <= 4, long.length || longWatch.length ? `${long.length} beat(s), ${longWatch.length} watch item(s) too long` : `${st.beats.length} beats, ${st.watch.length} watch items`);
   return out;
 }
@@ -217,7 +219,29 @@ async function makeFor(g: Any, force = false) {
     messages: [{ role: "user", content: `GOAL: ${g.name} (@${g.handle})\nTRIGGER: ${j.trigger}\nSCENE: ${j.scene}\nWHY NOW: ${j.reason}\nPHOTOS: ${photos.join("; ") || "none"}\nPLACES (map scene, use only these names): ${Object.keys(PLACES).join(", ")}\n\nMATERIAL:\n${material}` }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Story> | null;
   if (!st?.beats?.length) return mark("writer returned nothing");
   const evidence = `${material} ${chosen.map((p: Any) => dayLabel(p.created_at)).join(" ")}`;
-  const checks = checkStory(st, chosen, evidence);
+  let checks = checkStory(st, chosen, evidence);
+  const bad = checks.filter((c) => !c.ok);
+  if (bad.length === 1 && bad[0].check === "text fits") {
+    // one cheap retry: shorten only the lines that are too long, keeping every fact and number
+    const items = [
+      ...st.beats.flatMap((b, i) => [b.headline.replace(/\[\[|\]\]/g, "").length > 90 ? { k: `beat ${i} headline`, max: 80, v: b.headline } : null, b.line.replace(/\*\*/g, "").length > 175 ? { k: `beat ${i} line`, max: 160, v: b.line } : null]),
+      ...st.watch.map((w, i) => (`${w.bold} ${w.text}`.length > 90 ? { k: `watch ${i}`, max: 65, v: w.text } : null)),
+    ].filter(Boolean) as { k: string; max: number; v: string }[];
+    if (items.length) {
+      const Short = z.object({ items: z.array(z.object({ k: z.string(), v: z.string() })) });
+      const fix = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 1200, output_config: { effort: "low", format: betaZodOutputFormat(Short) },
+        system: "Shorten each text to its character limit. Keep every fact and every number exactly; keep [[brackets]] and **stars** markup. Plain words. Return the same keys.",
+        messages: [{ role: "user", content: items.map((x) => `${x.k} (max ${x.max} characters): ${x.v}`).join("\n") }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Short> | null;
+      for (const x of fix?.items ?? []) {
+        const m = x.k.match(/^(beat|watch) (\d+)\s*(headline|line)?/); if (!m) continue;
+        const i = Number(m[2]);
+        if (m[1] === "watch" && st.watch[i]) st.watch[i].text = x.v;
+        if (m[1] === "beat" && st.beats[i] && (m[3] === "headline" || m[3] === "line")) st.beats[i][m[3]] = x.v;
+      }
+      checks = checkStory(st, chosen, evidence);
+      checks.push({ check: "shortened once", ok: true, note: `${items.length} line(s)` });
+    }
+  }
   const ok = checks.every((c) => c.ok);
   const spec = { ...st, goal: { slug: g.slug, handle: g.handle, name: g.name }, trigger: j.trigger, scene: j.scene,
     posts: chosen.map((p: Any) => ({ id: p.id, date: dayLabel(p.created_at), kind: p.kind, media: p.media?.url && !p.media.none && (p.media.score ?? 0) >= 7 ? { url: p.media.url, credit: p.media.credit, license: p.media.license, focal_y: p.media.focal_y } : null })),
