@@ -582,8 +582,11 @@ async function research<T extends z.ZodType>(schema: T, prompt: string, spend: {
         // Each search or fetch step re-reads the whole conversation so far: cache it (reads cost 10%).
         cache_control: { type: "ephemeral" },
         tools: [
-          { type: "web_search_20260209", name: "web_search", max_uses: 8 }, // $0.01 each; dynamic filtering can use several per step
-          { type: "web_fetch_20260209", name: "web_fetch", max_uses: 5, max_content_tokens: 16000 }, // big agency pages put their figures after long menus
+          // The basic tools (Dec 27): the dynamic-filtering versions read search results inside their own
+          // code, so the URLs never entered the conversation and web_fetch refused them
+          // (url_not_in_prior_context), leaving the asteroid kit with no sources at all.
+          { type: "web_search_20250305", name: "web_search", max_uses: 6 }, // $0.01 each
+          { type: "web_fetch_20250910", name: "web_fetch", max_uses: 5, max_content_tokens: 16000 }, // big agency pages put their figures after long menus
         ],
         system: VOICE,
         messages,
