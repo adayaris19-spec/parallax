@@ -143,7 +143,7 @@ main{max-width:680px;margin:0 auto;padding:0 20px 96px}
 .cover .big .arr{color:var(--faint);font-size:24px}
 .cover .big .pill{font-family:var(--f);font-size:13px;padding:4px 11px;margin-left:4px;align-self:center;letter-spacing:0}
 .cover .big .lbl{font-family:var(--f);font-size:14px;color:var(--muted);letter-spacing:0;font-weight:500}
-details.more{margin-top:10px}
+details.more{display:block;margin-top:10px}
 details.more + .post-f{margin-top:6px}
 details.more > summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:500;color:var(--muted);padding:4px 0}
 details.more > summary::-webkit-details-marker{display:none}
@@ -410,6 +410,9 @@ h2.big{font-size:clamp(28px,4.4vw,40px);line-height:1.1;letter-spacing:-.035em;m
 body.swipe main{max-width:none;padding:0}
 body.swipe .foot{display:none}
 .sw-wrap{position:relative;display:flex;justify-content:center;padding:12px 0}
+.pview{max-width:640px;margin:0 auto}
+.pv-back{display:inline-block;margin:4px 0 14px;font-size:14px;color:var(--muted);text-decoration:none}
+.pv-more{display:block;margin:16px 0 8px;font-weight:600;text-decoration:none}
 .sw{--h:calc(100dvh - 57px - 24px);width:min(460px,100vw);height:var(--h);overflow-y:auto;scroll-snap-type:y mandatory;border-radius:22px;background:#05060B;scrollbar-width:none;overscroll-behavior:contain}
 .sw::-webkit-scrollbar{display:none}
 .sw-card{position:relative;height:var(--h);scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;color:#fff;isolation:isolate}
@@ -550,23 +553,7 @@ canvas.rl-anim{width:100%;height:100%;display:block}
 .rl-text h2 .w{display:inline-block}
 /* Stories look like stories, not like Watch: text on a frosted card, a bold tag, a small pill
    instead of the big button, more of the video showing, quick snappy entrances. */
-.st-mode .rl-shade{background:linear-gradient(180deg,rgba(5,6,11,.45) 0%,rgba(5,6,11,0) 22%,rgba(5,6,11,0) 55%,rgba(5,6,11,.35) 100%)!important}
-.st-mode .rl-text,.st-mode .ly-center .rl-text,.st-mode .ly-top .rl-text,.st-mode .ly-number .rl-text,.st-mode .ly-quote .rl-text{top:auto;bottom:104px;left:16px;right:78px;display:block;text-align:left;padding:16px 18px 18px;border-radius:22px;background:rgba(12,14,24,.58);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 40px rgba(0,0,0,.35)}
-.st-mode .ly-top .rl-text{top:104px;bottom:auto}
-.st-mode .rl-text h2,.st-mode .ly-center .rl-text h2,.st-mode .ly-quote .rl-text h2{font-family:var(--f);font-style:normal;font-weight:650;font-size:clamp(21px,5.8vw,27px);line-height:1.15;letter-spacing:-.02em}
-.st-mode .rl-text p{font-size:15px;margin-top:9px}
-.st-mode .rl-stat,.st-mode .ly-number .rl-stat,.st-mode .ly-number .rl-stat.long{font-size:clamp(46px,14vw,72px);line-height:1}
-.st-mode .rl-stat.xlong{font-size:clamp(34px,10vw,52px)}
-.st-mode .rl-statl{font-size:13px;margin:4px 0 10px}
-.st-mode .rl-kick{position:absolute;top:-14px;left:14px;margin:0;padding:6px 12px;border-radius:8px;transform:rotate(-2.5deg);font:700 12px var(--m);letter-spacing:.06em;text-transform:uppercase;color:#0B0C14;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 6px 16px rgba(0,0,0,.3)}
-.st-mode .rl-kick.k0{background:#FFD66B}.st-mode .rl-kick.k1{background:#9CF0D8}.st-mode .rl-kick.k2{background:#FFB4C8}.st-mode .rl-kick.k3{background:#B9C0FF}
-.st-mode .rl-text:has(.rl-kick){padding-top:24px}
-.st-mode .rl-scene.on .rl-text{animation:stcard .35s cubic-bezier(.2,1.2,.4,1) both}
-.st-mode .rl-scene.on .rl-text > *,.st-mode .rl-scene.on .rl-text h2,.st-mode .rl-scene.on .rl-text h2 .w{animation:none!important}
 @keyframes stcard{from{opacity:0;transform:translateY(14px) scale(.96)}}
-.st-mode .rl-dive{left:50%;right:auto;transform:translateX(-50%);width:auto;height:40px;padding:0 18px;bottom:40px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:14px}
-.st-mode .rl-bars i{height:2px}
-.st-mode .rl-text h2 .w.num{background:none;color:#FFD66B;-webkit-background-clip:initial;background-clip:initial}
 
 .rl-kick{display:inline-block;width:fit-content;align-self:flex-start;margin:0 0 10px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font:600 12px var(--f);letter-spacing:.02em;color:#fff}
 .ly-center .rl-kick,.ly-quote .rl-kick{align-self:center}
@@ -1097,19 +1084,6 @@ table.gindex td .sub{display:block;font-size:12px;color:var(--muted);max-width:2
 .fsort button,.fsort a{text-decoration:none;border:0;background:none;font:500 13px var(--f);color:var(--muted);padding:6px 12px;border-radius:999px;cursor:pointer}
 .fsort button[aria-pressed="true"],.fsort a[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:var(--shadow),0 0 0 1px var(--line)}
 .fsort button:hover,.fsort a:hover{color:var(--ink)}
-/* Feed cards open a short video: say so */
-.cover{position:relative}
-.watch-chip{position:absolute;top:14px;right:14px;z-index:2;display:inline-flex;align-items:center;gap:5px;padding:5px 10px 5px 8px;border-radius:999px;background:rgba(10,12,22,.62);color:#fff;font:600 11.5px var(--f);letter-spacing:.01em;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.cover:not(.has-img) .watch-chip{background:var(--ink);color:var(--bg)}
-/* A post's video: one card that plays once */
-.sw.one{scroll-snap-type:none;overflow:hidden}
-.sw-bar.one{background:none;border:0;justify-content:flex-end;top:52px}
-.sw-bar.one .sw-x{width:34px;height:34px;font-size:13px}
-.rl-endbox{position:absolute;inset:0;z-index:4;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(4,5,12,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.rl.ended .rl-endbox{display:flex}
-.rl.ended .rl-tap.mid::after{display:none}
-.one-card .rl-kick,.one-card .ly-ig-hook .rl-kick,.one-card .ly-ig-low .rl-kick,.one-card .ly-ig-end .rl-kick{display:inline-block!important;align-self:flex-start;background:none;padding:0;margin:0 0 10px;font:500 clamp(10px,2.8cqw,12px) var(--m);letter-spacing:.14em;text-transform:uppercase;color:#C4C8FF;backdrop-filter:none;-webkit-backdrop-filter:none}
-.one-card .ly-ig-hook .ig-lab{display:none}
 /* Watch plays like a Reel: one continuous progress line, tap to pause (no skipping like a story) */
 .studio .rl-bars{gap:0}
 .studio .rl-bars i{border-radius:0;height:2.5px;background:rgba(255,255,255,.22)}
@@ -1120,7 +1094,6 @@ table.gindex td .sub{display:block;font-size:12px;color:var(--muted);max-width:2
 /* the still under each video (shown until the video draws its first frame) */
 .rl-pst{position:absolute;inset:0;background:center/cover no-repeat;transform:scale(1.03)}
 .studio video.rl-media{opacity:0;transition:opacity .9s ease}.studio video.rl-media.live{opacity:1}
-.brief-card .rl-pst{top:96px;left:14px;right:14px;bottom:auto;height:max(150px,26%);border-radius:18px}
 /* Watch plays as one continuous video, like the Reels: every cut is a soft dissolve or a smooth
    push (both shots moving together); the outgoing footage keeps moving and playing underneath. */
 .studio .rl-scene.was{opacity:1;z-index:1}
@@ -1140,68 +1113,6 @@ table.gindex td .sub{display:block;font-size:12px;color:var(--muted);max-width:2
 .studio .rl-scene.on.ly-ig-stat .rl-stat{animation:statIn .8s cubic-bezier(.2,.8,.2,1) .2s both}
 @keyframes statIn{from{opacity:0;transform:scale(.92)}}
 @media (prefers-reduced-motion:reduce){.studio .rl-scene.on,.studio .rl-scene.was{animation:none!important}}
-/* The Briefing: a post's video. Footage in a framed window, a case-file panel below. */
-.brief-card{--kc:#AEB4FF;background:#06070C}
-.brief-card .rl-top{display:none}
-.brief-card .rl-scene{background:#06070C linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px) 0 0/100% 28px}
-.brief-card .rl-shade,.brief-card .rl-scene.has-visual .rl-grad{display:none}
-.brief-card .rl-media,.brief-card .rl-bg{top:96px;left:14px;right:14px;bottom:auto;height:max(150px,26%);border-radius:18px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 20px 50px rgba(0,0,0,.5)}
-.brief-card video.rl-media{width:calc(100% - 28px);height:max(150px,26%)}
-.brief-card .rl-media{transform:none!important;animation:none!important}
-.brief-card .rl-scene.on .rl-media{animation:bfDrift 7s ease-in-out both!important}
-@keyframes bfDrift{from{object-position:40% 50%;background-position:40% 50%}to{object-position:60% 50%;background-position:60% 50%}}
-.brief-card .rl-scene::after{content:"";position:absolute;top:96px;left:14px;right:14px;height:max(150px,26%);border-radius:18px;pointer-events:none;background:linear-gradient(180deg,rgba(6,7,12,0) 55%,rgba(6,7,12,.55));box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
-.bf-tag{position:absolute;top:18px;left:16px;z-index:5;display:flex;align-items:center;gap:8px;font:600 clamp(10px,2.9cqw,12px) var(--m);letter-spacing:.14em;text-transform:uppercase;color:#fff}
-.bf-tag i{width:8px;height:8px;border-radius:50%;background:var(--kc);box-shadow:0 0 12px var(--kc);animation:bfPulse 1.6s ease-in-out infinite}
-@keyframes bfPulse{50%{opacity:.35}}
-.bf-chs{position:absolute;top:52px;left:16px;right:64px;z-index:5;display:flex;gap:5px}
-.bf-chs span{flex:1;padding-top:6px;border-top:2px solid rgba(255,255,255,.18);font:600 clamp(7.5px,2.2cqw,9.5px) var(--m);letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.38);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .3s,border-color .3s}
-.bf-chs span.on{color:#fff;border-top-color:var(--kc)}
-.brief-card .rl-rail{top:calc(96px + max(150px,26%) - 54px);bottom:auto;right:24px;flex-direction:row;gap:8px}
-.brief-card .rl-rail span{display:none}.brief-card .rl-rail .sw-b{width:38px;height:38px;background:rgba(6,7,12,.55)}
-.brief-card .ly-wk .rl-text{top:calc(96px + max(150px,26%) + 16px);bottom:34px;left:20px;right:20px;display:block;overflow:hidden}
-.brief-card .bf-panel.fit h2{font-size:clamp(19px,5.8cqw,26px)}.brief-card .bf-panel.fit p{font-size:clamp(13px,3.6cqw,15px);margin-top:8px}.brief-card .bf-panel.fit .bf-paper{padding:7px 10px}
-.bf-panel{height:100%;display:flex;flex-direction:column;justify-content:flex-start}
-.brief-card .rl-scene.on .rl-text > *{animation:none}
-.bf-ch{display:flex;align-items:baseline;gap:10px;margin:0 0 12px;font:600 clamp(10px,2.9cqw,12px) var(--m);letter-spacing:.14em;text-transform:uppercase;color:var(--kc)}
-.bf-ch b{font-size:clamp(18px,5.4cqw,24px);letter-spacing:-.02em;color:#fff;opacity:.9}
-.brief-card .bf-panel h2{font-size:clamp(22px,7.2cqw,34px);line-height:1.08;letter-spacing:-.03em;font-weight:650;margin:0;text-wrap:balance}
-.brief-card .bf-panel p{font-size:clamp(14px,4.1cqw,17px);line-height:1.45;color:rgba(255,255,255,.78);margin:12px 0 0}
-.bf-w{display:inline-block;opacity:0}
-.rl-scene.on .bf-w{animation:bfType .28s ease-out both;animation-delay:calc(.25s + var(--i) * 55ms)}
-@keyframes bfType{from{opacity:0;transform:translateY(.25em)}to{opacity:1}}
-.rl-scene.on .bf-panel > p,.rl-scene.on .bf-goal,.rl-scene.on .bf-flag{animation:rise .5s ease-out 1.1s both}
-.rl-scene.on .bf-ch{animation:rise .4s ease-out both}
-.bf-goal{display:block;margin-top:14px;font-size:clamp(12px,3.4cqw,14px);color:rgba(255,255,255,.55)}
-.bf-years{display:flex;align-items:center;gap:10px;font-size:clamp(28px,10cqw,44px);letter-spacing:-.04em;margin:0 0 10px}
-.bf-years i{font-style:normal;color:var(--kc);font-size:.7em}
-.bf-ev{display:flex;align-items:center;gap:14px;margin:2px 0 14px}
-.bf-num{font-size:clamp(56px,20cqw,96px);line-height:.9;letter-spacing:-.06em;color:var(--kc);text-shadow:0 0 30px color-mix(in srgb,var(--kc) 45%,transparent)}
-.bf-ev span{font-size:clamp(14px,4.2cqw,17px);font-weight:600;line-height:1.3}
-.bf-ev small{font-weight:400;color:rgba(255,255,255,.6);font-size:.85em}
-.rl-scene.on .bf-num{animation:statIn .6s cubic-bezier(.2,1.2,.3,1) .15s both}
-.bf-papers{display:grid;gap:8px}
-.bf-paper{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);border-left:3px solid var(--kc)}
-.bf-paper b{display:block;font-size:clamp(12.5px,3.6cqw,14.5px);font-weight:550;line-height:1.3}
-.bf-paper small{display:block;margin-top:3px;font-size:clamp(10.5px,3cqw,12px);color:rgba(255,255,255,.55)}
-.rl-scene.on .bf-paper{animation:bfPaper .5s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(.6s + var(--j) * .35s)}
-@keyframes bfPaper{from{opacity:0;transform:translateX(40px) rotate(2deg)}}
-.bf-meter{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 18px}
-.bf-seg i{display:block;height:8px;border-radius:999px;background:rgba(255,255,255,.12)}
-.bf-seg span{display:block;margin-top:6px;font:600 clamp(8px,2.4cqw,10px) var(--m);letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.4)}
-.bf-seg.on i{background:var(--kc);box-shadow:0 0 16px var(--kc)}
-.bf-seg.on span{color:#fff}
-.rl-scene.on .bf-seg.on i{animation:bfSeg .7s cubic-bezier(.2,1.2,.3,1) .3s both;transform-origin:left}
-@keyframes bfSeg{from{transform:scaleX(0)}}
-.bf-flag{display:inline-block;margin-top:14px;padding:6px 10px;border-radius:8px;font:600 clamp(10px,2.9cqw,12px) var(--m);text-transform:uppercase;letter-spacing:.08em;color:#06070C;background:var(--kc)}
-.brief-card .rl-dive{display:none}
-.brief-card .bf-panel.fit2 .bf-goal,.brief-card .bf-panel.fit2 .bf-paper + .bf-paper,.brief-card .bf-panel.fit2 .bf-ev small{display:none}
-.brief-card .bf-panel.fit3 > p{display:none}
-.brief-card .bf-panel.fit4 .bf-flag,.brief-card .bf-panel.fit4 .bf-seg span{display:none}.brief-card .bf-panel.fit4 .bf-meter{margin-bottom:8px}
-.brief-card .bf-panel.fit2 .bf-num{font-size:clamp(44px,15cqw,72px)}.brief-card .bf-panel.fit2 .bf-meter{margin-bottom:10px}
-.brief-card .sw-credit{bottom:10px}
-.sw-bar.one.bf{top:12px}
-@media (prefers-reduced-motion:reduce){.rl-scene.on .bf-w,.rl-scene.on .bf-paper,.rl-scene.on .bf-num{animation:none;opacity:1}}
 /* Plus episode: research timelapse and where-they-stand scenes */
 .tl-yr{font-size:clamp(44px,17cqw,84px);line-height:.95;letter-spacing:-.05em;margin:2px 0 14px;background:linear-gradient(180deg,#fff 30%,#C9CCFF);-webkit-background-clip:text;background-clip:text;color:transparent}
 .tl-rows{display:grid;gap:12px}
@@ -1572,9 +1483,10 @@ details.ip-more .ip-sec{margin-top:18px}details.ip-more .ip-evgrid{margin-top:14
 .story.st.new .ring{background:conic-gradient(from 200deg,#7C83FF,#5EEAD4,#F5C76B,#FF7A8A,#7C83FF);animation:stspin 6s linear infinite}
 .story.st.new .ring .av{animation:stspin 6s linear infinite reverse}
 .story.st.new span:last-child{color:var(--ink);font-weight:600}
+.story.st.seen .ring{padding:1.5px;background:var(--line2)}
+.story.st.seen .ring .av{width:57px;height:57px;box-shadow:0 0 0 2px var(--bg)}
 @keyframes stspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.story.st.new .ring,.story.st.new .ring .av{animation:none}}
-.st-x{position:fixed;top:92px;right:max(16px,calc(50% - 220px));z-index:20;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff;text-decoration:none;font-size:16px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 
 /* ideas: tiles and the idea page */
 .itiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
@@ -2607,14 +2519,6 @@ details.ws-fold[open]>summary{margin-bottom:12px}
 @keyframes pxkb{from{transform:scale(1.02)}to{transform:scale(1.09)}}
 @keyframes pxkb2{from{transform:scale(1.12) translateX(1.5%)}to{transform:scale(1.04) translateX(0)}}
 @media (prefers-reduced-motion:reduce){.rl.ed .rl-media.rl-img{animation:none}}
-.st-mode .rl.ed .rl-shade{background:linear-gradient(180deg,rgba(5,6,11,.55) 0%,rgba(5,6,11,0) 16%,rgba(5,6,11,0) 34%,rgba(5,6,11,.62) 52%,rgba(5,6,11,.86) 68%,rgba(5,6,11,.97) 100%)!important}
-.st-mode .rl.ed .rl-scene:not(.has-visual) .rl-shade{background:radial-gradient(90% 60% at 85% 10%,hsl(var(--h,230) 80% 55% / .35),transparent 60%),linear-gradient(180deg,rgba(5,6,11,.2),rgba(5,6,11,.75))!important}
-.st-mode .rl.ed .rl-text,.st-mode .rl.ed .ly-center .rl-text,.st-mode .rl.ed .ly-top .rl-text,.st-mode .rl.ed .ly-number .rl-text,.st-mode .rl.ed .ly-quote .rl-text{top:auto;bottom:118px;left:22px;right:84px;padding:0;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;text-align:left}
-.st-mode .rl.ed .rl-text:has(.rl-kick){padding-top:0}
-.st-mode .rl.ed .rl-kick,.st-mode .rl.ed .rl-kick.k0,.st-mode .rl.ed .rl-kick.k1,.st-mode .rl.ed .rl-kick.k2,.st-mode .rl.ed .rl-kick.k3{position:static;transform:none;box-shadow:none;border-radius:0;background:none;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:0;font:500 10.5px/1 var(--m);letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.82)}
-.st-mode .rl.ed .rl-kick::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--kc,#9AA2FF);box-shadow:0 0 10px var(--kc,#9AA2FF)}
-.st-mode .rl.ed .rl-text h2{font-weight:650;font-size:clamp(25px,7vw,31px);line-height:1.12;letter-spacing:-.025em;text-shadow:0 1px 24px rgba(0,0,0,.35)}
-.st-mode .rl.ed .rl-text p{margin:12px 0 0;font-size:15px;line-height:1.45;color:rgba(255,255,255,.74)}
 .rl.ed .rl-src{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:16px;padding:6px 11px;border-radius:999px;font:500 11.5px/1 var(--f);color:rgba(255,255,255,.88);background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
 .rl.ed .sw-credit{left:22px;right:22px;bottom:16px;font-size:10.5px;opacity:.62;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rl.ed [data-sound],.rl.ed [data-sound] + span{display:none}
@@ -2738,7 +2642,6 @@ body.bfx-on{overflow:hidden}
 @keyframes fb-glow{0%{box-shadow:0 0 0 0 rgba(61,75,242,.45)}100%{box-shadow:0 0 0 12px rgba(61,75,242,0)}}
 @media (prefers-reduced-motion:reduce){.btn[data-follow].fb,.btn[data-follow].fb::after{animation:none}}
 @media not (prefers-color-scheme: dark){.mv-l b.up{color:#0E7A4E}}
-.st-mode .rl.ed .ly-number.has-visual .rl-shade{background:linear-gradient(180deg,rgba(5,6,11,.6) 0%,rgba(5,6,11,.55) 30%,rgba(5,6,11,.82) 60%,rgba(5,6,11,.97) 100%)!important}
 
 /* ---------- Plus: calm overview and fresh calendar (Dec 2026) ---------- */
 .o30{margin:18px 0 14px;padding:18px 20px;border-radius:var(--r);background:var(--glass,rgba(255,255,255,.62));border:1px solid var(--glass-edge,rgba(16,17,40,.06));box-shadow:inset 0 1px 0 var(--glass-line,#fff),var(--shadow)}
@@ -2801,6 +2704,104 @@ body.bfx-on{overflow:hidden}
 .ago{display:block;margin:18px 0 4px;padding:14px 16px;border-radius:16px;text-decoration:none;color:inherit;background:var(--glass,rgba(255,255,255,.62));border:1px solid var(--glass-edge,rgba(16,17,40,.06))}
 .ago b{display:block;margin:4px 0 6px;font-weight:600;line-height:1.35}
 .ago-now{font-size:13px;color:var(--muted)}
+/* ---- Goal stories (#/s/<slug>): one living scene per story, from the approved prototypes ---- */
+.sxw{position:fixed;inset:0;z-index:60;background:#E9EBEF;display:flex;align-items:center;justify-content:center}
+.sx{--bg:#F5F6F8;--ink:#0B1220;--mut:#687084;--faint:#A3AAB8;--hair:rgba(11,18,32,.13);--red:#D3382A;--link:#2B55E6;--a1:#2F6FDB;--a2:#C27A12;--a3:#7357D1;--a4:#12897A;--next:#1E9A57;--ink2:#3C4458;--card:#fff;--glass:rgba(255,255,255,.92);--dots:#BCC3CE;--e:cubic-bezier(.16,1,.3,1);
+  position:relative;width:min(100vw,calc(100vh*390/844));aspect-ratio:390/844;max-height:100vh;overflow:hidden;background:var(--bg);color:var(--ink);user-select:none;font-family:var(--f);font-feature-settings:'cv11','ss01'}
+.sx *{box-sizing:border-box}
+.sx-sc{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0}
+.sx-prog{position:absolute;top:12px;left:12px;right:12px;height:2px;background:rgba(11,18,32,.1);border-radius:2px;z-index:30;overflow:hidden}.sx-prog b{display:block;height:100%;width:0;background:var(--ink)}
+.sx-who{position:absolute;top:24px;left:12px;z-index:30;display:flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 4px;border-radius:15px;background:var(--glass);font:600 13px/1 var(--f);color:var(--ink);text-decoration:none;box-shadow:0 1px 0 rgba(11,18,32,.06)}
+.sx-who .av{width:22px;height:22px;font-size:9px;box-shadow:none}.sx-who span{font-weight:500;color:var(--mut)}
+.sx-btn{position:absolute;top:24px;z-index:30;width:30px;height:30px;border-radius:50%;background:var(--glass);display:grid;place-items:center;border:0;color:var(--ink);font-size:13px;text-decoration:none;cursor:pointer}
+.sx-btn svg{width:15px;height:15px}
+.sx-x{right:12px}.sx-mute{right:48px}
+.sx-trk{position:absolute;top:66px;left:12px;right:12px;z-index:25;display:grid;gap:6px;transition:opacity .6s,transform .6s}
+.sx-trk.off{opacity:0;transform:translateY(-6px)}
+.sx-trk div{height:40px;border-radius:10px;background:var(--glass);border:1px solid var(--hair);display:flex;align-items:center;gap:7px;padding:0 9px;font:500 12px/1.1 var(--f);color:var(--faint);transition:all .6s var(--e);overflow:hidden;white-space:nowrap}
+.sx-trk div i{width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor;flex:0 0 auto;transition:all .6s var(--e)}
+.sx-trk div.seen{color:var(--ink)}.sx-trk div.seen i{background:var(--c);border-color:var(--c)}.sx-trk div.now{border-color:var(--c)}
+/* map */
+.sx-map{position:absolute;inset:0;transition:opacity 1s var(--e)}.sx-map path{stroke:var(--dots);stroke-linecap:round;vector-effect:non-scaling-stroke}.sx-map.dim{opacity:.45}
+.sx-pin{position:absolute;z-index:10;width:0;height:0;opacity:0;transition:opacity .6s}.sx-pin.on{opacity:1}
+.sx-pin i{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2.5px var(--card)}
+.sx-pin.now i:after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid var(--c);animation:sxrg 2.2s var(--e) infinite}
+@keyframes sxrg{0%{transform:scale(.6);opacity:1}100%{transform:scale(3.4);opacity:0}}
+.sx-pin span{position:absolute;left:12px;top:-9px;white-space:nowrap;font:600 12.5px/1 var(--f);background:var(--glass);padding:4px 7px;border-radius:6px}
+.sx-pin span em{font-style:normal;font-weight:500;color:var(--mut);margin-left:5px}.sx-pin.l span{left:auto;right:12px}
+.sx-lead{position:absolute;z-index:11;width:1px;background:var(--ink);transform-origin:top;transform:scaleY(0);transition:transform .6s var(--e)}.sx-lead.on{transform:scaleY(1)}
+/* cards (grow out of a pin, a year or the centre) */
+.sx-card{position:absolute;z-index:12;background:var(--card);border:1px solid var(--hair);border-radius:16px;box-shadow:0 14px 40px rgba(11,18,32,.1);opacity:0;transform:scale(.3);pointer-events:none;transition:opacity .5s var(--e),transform .8s var(--e);overflow:hidden}
+.sx-card.on{opacity:1;transform:none;pointer-events:auto}
+.sx-card .pad{padding:16px}
+.sx-card .k{font:600 12px/1.2 var(--f);color:var(--c,var(--mut));margin-bottom:8px;display:flex;gap:7px;align-items:center}.sx-card .k i{width:6px;height:6px;border-radius:50%;background:var(--c,var(--mut))}
+.sx-card img{display:block;width:100%;height:190px;object-fit:cover}
+.sx-card .cr{font:400 10px/1.3 var(--f);color:var(--faint);padding:7px 12px 10px}
+.sx-card q{display:block;font:500 17px/1.4 var(--f);quotes:"“" "”";color:var(--ink)}
+.sx-card .by{font:400 12px/1.35 var(--f);color:var(--mut);margin-top:10px}
+.sx-num{font:600 52px/1 var(--f);letter-spacing:-.04em;font-feature-settings:'tnum'}
+.sx-cap{font:500 12.5px/1.35 var(--f);color:var(--mut);font-feature-settings:'tnum'}
+.sx-bar{margin-top:12px}.sx-bar .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:500 13px/1.25 var(--f);margin-bottom:6px}
+.sx-bar .t b{font:600 20px/1 var(--f);letter-spacing:-.02em;font-feature-settings:'tnum';white-space:nowrap}.sx-bar .t small{font-size:11px;color:var(--mut);margin-left:5px;font-weight:400}
+.sx-bar .tr{height:9px;border-radius:5px;background:rgba(11,18,32,.06);overflow:hidden}.sx-bar .tr i{display:block;height:100%;width:0;border-radius:5px;background:var(--faint);transition:width 1.1s var(--e)}
+.sx-bar.hi .tr i{background:var(--c,var(--red))}
+/* board */
+.sx-bd{position:absolute;left:16px;right:16px;top:118px;height:400px;z-index:5;transition:opacity .8s}.sx-bd.dim{opacity:.35}
+.sx-bt{position:absolute;left:4px;right:4px;top:0;font:600 19px/1.15 var(--f);letter-spacing:-.015em;transition:opacity .4s}.sx-bt.sw{opacity:0}
+.sx-rows{position:absolute;left:0;right:0;top:58px;bottom:0}
+.sx-row{position:absolute;left:0;right:0;height:74px;border-radius:14px;background:var(--card);border:1px solid var(--hair);padding:12px 14px;transition:top .9s var(--e),opacity .6s var(--e),transform .9s var(--e),border-color .5s;opacity:0;transform:translateX(30px)}
+.sx-row.on{opacity:1;transform:none}.sx-row.lead{border-color:var(--c)}
+.sx-row .n{display:flex;align-items:center;gap:8px;font:600 15px/1.2 var(--f);padding-right:70px}.sx-row .n i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:0 0 auto}
+.sx-row .n em{font-style:normal;font-weight:400;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sx-row .v{position:absolute;right:14px;top:12px;font:600 15px/1.2 var(--f);font-feature-settings:'tnum'}
+.sx-row .bg{position:absolute;right:14px;top:13px;font:600 12px/1 var(--f);color:var(--c)}
+.sx-row .tr{position:absolute;left:14px;right:14px;bottom:13px;height:8px;border-radius:4px;background:rgba(11,18,32,.06);overflow:hidden;transition:opacity .5s}
+.sx-row .tr i{display:block;height:100%;width:0;border-radius:4px;background:var(--c);transition:width 1.3s var(--e)}
+.sx-row.list .tr{opacity:0}
+/* timeline */
+.sx-tl{position:absolute;left:0;top:0;height:520px;transform-origin:0 0;transition:transform 1.7s cubic-bezier(.65,0,.35,1),opacity .8s;z-index:5}
+.sx-tl .ax{position:absolute;left:0;right:0;top:440px;height:1px;background:var(--ink)}
+.sx-tl .yr{position:absolute;top:440px;width:1px;height:8px;background:var(--ink)}.sx-tl .yr span{position:absolute;top:13px;left:50%;transform:translateX(-50%);font:600 13px/1 var(--f);font-feature-settings:'tnum';color:var(--mut)}
+.sx-tl .od{position:absolute;top:432px;height:16px;background:repeating-linear-gradient(-45deg,rgba(211,56,42,.85) 0 3px,rgba(211,56,42,.18) 3px 7px);border-radius:2px;transform-origin:left;transform:scaleX(0);transition:transform 1.6s var(--e)}.sx-tl .od.on{transform:none}
+.sx-tl .flag{position:absolute;top:150px;width:0;height:290px;border-left:2px solid var(--red)}.sx-tl .flag span{position:absolute;right:8px;top:196px;white-space:nowrap;text-align:right;font:600 13px/1.25 var(--f);color:var(--red)}
+.sx-tl .dot{position:absolute;top:433px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--bg)}
+/* counter */
+.sx-ct{position:absolute;left:24px;right:24px;top:130px;z-index:5}
+.sx-ct .sx-num{font-size:84px}.sx-ct .lab{font:600 19px/1.25 var(--f);margin-top:10px;max-width:320px}
+/* narration panel */
+.sx-pnl{position:absolute;left:0;right:0;bottom:0;height:318px;z-index:20;background:linear-gradient(transparent,var(--bg) 46px)}
+.sx-tx{position:absolute;left:24px;right:24px;top:56px;opacity:0;transform:translateY(16px);transition:opacity .6s var(--e),transform .9s var(--e);pointer-events:none}
+.sx-tx.on{opacity:1;transform:none;pointer-events:auto}.sx-tx.out{opacity:0;transform:translateY(-12px)}
+.sx-dt{font:600 12.5px/1 var(--f);color:var(--c,var(--red));font-feature-settings:'tnum';margin-bottom:10px;display:flex;gap:8px;align-items:center}.sx-dt i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.sx-h{font:650 28px/1.1 var(--f);letter-spacing:-.022em}.sx-h .r{color:var(--red)}
+.sx-p{font:400 16.5px/1.42 var(--f);color:var(--ink2);margin-top:12px}.sx-p b{font-weight:600;color:var(--ink)}
+.sx-src{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:14px;border:1px solid var(--hair);background:var(--card);font:500 12px/1 var(--f);margin-top:14px;cursor:pointer;color:var(--ink);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sx-src span{color:var(--mut)}.sx-src svg{width:10px;height:10px;color:var(--link);flex:none}
+.sx-wh{display:flex;align-items:center;gap:8px;font:600 12.5px/1 var(--f);color:var(--next);margin-bottom:10px}.sx-wh i{width:6px;height:6px;border-radius:50%;background:var(--next)}
+.sx-watch{margin-top:12px;border-top:1px solid var(--hair)}
+.sx-watch div{display:grid;grid-template-columns:14px 1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--hair);font:400 14px/1.38 var(--f);color:var(--ink2)}
+.sx-watch div i{width:8px;height:8px;border-radius:50%;background:var(--c,var(--next));margin-top:6px}.sx-watch div b{color:var(--ink);font-weight:600}
+.sx-acts{display:flex;gap:8px;margin-top:14px}.sx-acts .btn{flex:1;height:46px;border-radius:13px;justify-content:center}
+.sx-hint{position:absolute;right:16px;bottom:6px;z-index:22;font:500 11.5px/1 var(--f);color:var(--mut);transition:opacity .5s}
+.sx-sheet{position:absolute;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-radius:20px 20px 0 0;padding:10px 22px 28px;transform:translateY(105%);transition:transform .5s var(--e);box-shadow:0 -12px 40px rgba(11,18,32,.12);max-height:70%;overflow:auto}
+.sx-sheet.open{transform:none}.sx-sheet .gb{width:36px;height:4px;border-radius:2px;background:rgba(11,18,32,.15);margin:0 auto 14px}
+.sx-sheet h4{font:600 13px/1 var(--f);color:var(--mut);margin:0 0 10px}.sx-sheet .it{padding:11px 0;border-top:1px solid var(--hair)}
+.sx-sheet .it b{display:block;font:600 14.5px/1.3 var(--f)}.sx-sheet .it span{display:block;font:400 12.5px/1.4 var(--f);color:var(--mut);margin-top:3px}
+.sx-sheet .it a{display:inline-block;font:500 12.5px/1 var(--f);color:var(--link);margin-top:7px;text-decoration:none}
+.sx-scrim{position:absolute;inset:0;z-index:39;background:rgba(11,18,32,.22);opacity:0;pointer-events:none;transition:opacity .4s}.sx-scrim.open{opacity:1;pointer-events:auto}
+/* review bar (owner only, from the review email) */
+.sx-rv{position:fixed;left:0;right:0;bottom:0;z-index:70;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13.5px}
+.sx-rv .ck{flex:1 1 100%;color:var(--muted);font-size:12.5px}.sx-rv .ck b.bad{color:#C0392B}.sx-rv .btn{flex:1}
+body.sxon{overflow:hidden}
+@media (prefers-color-scheme: dark){
+.sxw{background:#07080B}
+.sx{--bg:#0E1117;--ink:#EEF1F6;--mut:#98A0B3;--faint:#5C6478;--hair:rgba(255,255,255,.12);--red:#F06A5C;--link:#7C9BFF;--a1:#5B8EF0;--a2:#E0A03A;--a3:#9580F0;--a4:#2FB5A2;--next:#3CC57A;--ink2:#C5CBD8;--card:#171B24;--glass:rgba(23,27,36,.92);--dots:#394050}
+.sx-bar .tr,.sx-row .tr{background:rgba(255,255,255,.08)}
+.sx-card{box-shadow:0 14px 40px rgba(0,0,0,.4)}
+.sx-tl .ax,.sx-tl .yr{background:var(--mut)}
+.sx-lead{background:var(--mut)}
+}
+@media (prefers-reduced-motion:reduce){.sx *{transition-duration:.01s!important;animation:none!important}}
 
 .nxp{display:flex;align-items:center;gap:12px;margin:10px 0 4px;padding:12px 14px;border-radius:16px;background:var(--glass,rgba(255,255,255,.62));border:1px solid var(--glass-edge,rgba(16,17,40,.06));box-shadow:inset 0 1px 0 var(--glass-line,#fff)}
 .nxp a{flex:1;min-width:0;text-decoration:none;color:inherit}.nxp b{display:block;margin-top:3px;font-size:14px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -3391,7 +3392,6 @@ function quoteBlock(q, paper, made) {
 // A post's own picture (found and checked by the media function), or null. See docs/pictures/PROPOSAL.md.
 const postPic = (p) => (p && p.media && p.media.url && !p.media.none && p.media.kind === 'image' && safeUrl(p.media.url) ? p.media : null);
 // All of a post's checked photos, different ones: the main photo, then up to two more (media.alts).
-const postPics = (p) => { const m = postPic(p); if (!m) return []; const out = [m]; for (const a of m.alts || []) if (a?.url && safeUrl(a.url) && !out.some((x) => x.url === a.url)) out.push({ kind: 'image', ...a }); return out; };
 const picCredit = (m) => `${m.ai ? 'AI illustration' : `Photo: ${safeUrl(m.source_url) ? `<a href="${esc(m.source_url)}" target="_blank" rel="noopener">${esc(m.credit)}</a>` : esc(m.credit)}`}${m.license ? ` · ${esc(m.license)}` : ''}`;
 function postCard(p, g, compact = false, { recap = true } = {}) {
   const srcs = (p.sources || []).slice(0, 4).map((x) => {
@@ -3614,7 +3614,7 @@ async function feedView(tab) {
   view.innerHTML = `${navTabs('all')}${tab === 'all' && !me && !introSeen() ? `<section class="intro" id="intro">
       <h1>The feed of human progress</h1>
       <p>Parallax follows humanity’s biggest goals, from curing Alzheimer’s to fusion power. For each one: what is blocking it, what moved this week, who funds it, and where help would matter. Built from the research itself, with every claim linked to its papers.</p>
-      <div class="intro-a"><a class="btn primary" href="#/stories">See today’s stories</a><a class="intro-x" href="#/how">How it works</a><button class="intro-x" type="button" data-intro-x style="margin-left:0">Got it</button></div>
+      <div class="intro-a"><a class="btn primary" href="#/stories">See the latest updates</a><a class="intro-x" href="#/how">How it works</a><button class="intro-x" type="button" data-intro-x style="margin-left:0">Got it</button></div>
     </section>` : ''}<div class="fsort" role="group" aria-label="Show"><button type="button" data-fsort="new" aria-pressed="${tab === 'all' && feedSort() === 'new'}">Newest</button><button type="button" data-fsort="popular" aria-pressed="${tab === 'all' && feedSort() === 'popular'}">Popular</button><a href="#/following" role="button" aria-pressed="${tab === 'following'}">Following</a></div><div id="posts"><div class="note"><span class="spin" style="display:inline-block"></span></div></div>`;
   const box = $('#posts');
   if (tab === 'all') { moversStrip(box); sinceStrip(box); }
@@ -3679,7 +3679,7 @@ async function feedView(tab) {
     // Posts show at once; the story rings and the idea of the day fill in when they're ready.
     box.innerHTML = (tab === 'all' ? storiesRow(list, []) : '') + first.html + (first.more ? '<button class="btn more" id="more">Load more</button>' : '');
     if (tab === 'all') {
-      loadStories(list).then((stories) => { const row = box.querySelector('.stories'); if (row && stories.length) { row.outerHTML = storiesRow(list, stories); const sn2 = $('#storyNew'); if (sn2) sn2.onclick = () => { qInput.focus(); toast('Type any goal, like "cure malaria"'); }; } }).catch(() => {});
+      goalStories().then((stories) => { const row = box.querySelector('.stories'); if (row && stories.length) { row.outerHTML = storiesRow(list, stories); const sn2 = $('#storyNew'); if (sn2) sn2.onclick = () => { qInput.focus(); toast('Type any goal, like "cure malaria"'); }; } }).catch(() => {});
       // The idea of the day sits after the first goal's row, so the feed still opens on news.
       ideaOfTheDay(list).then((daily) => { const firstRow = box.querySelector('.stories + *'); if (daily && firstRow) firstRow.insertAdjacentHTML('afterend', daily); }).catch(() => {});
     }
@@ -4039,7 +4039,6 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   }
 
   document.body.classList.add('goalpage');
-  storySeen.mark(g.slug);
   view.innerHTML = hero + tabs + `<div class="gbody${tab === 'overview' ? '' : ' narrow'}">${tab === 'overview' ? nextPromise(g, promises) : ''}${body}${isHealthGoal(g, evidence) ? medNote('gp') : ''}</div>`;
   refreshFollowers();
   if (tab === 'overview') { drawField(focusKey); fieldW = $('#fxMap')?.clientWidth || 0; if (scrollField) $('#field')?.scrollIntoView(); }
@@ -6706,104 +6705,32 @@ async function teamView(sub, rest_) {
 }
 
 // ------------------------------------------------------------ full-screen views
-const KIND_WORD = { advance: 'Step forward', solved: 'Solved', setback: 'Setback', bottleneck: 'The hardest part', forgotten: 'Old idea, back', promise: 'Then vs now', mapped: 'New goal' };
-const STORY_ACCENT = { advance: '#3DD68C', solved: '#3DD68C', setback: '#FF6369', bottleneck: '#F5B83D', forgotten: '#AEB4FF', promise: '#AEB4FF' };
-const KIND_DOT = { advance: 'var(--solved)', solved: 'var(--solved)', setback: 'var(--blocked)', bottleneck: 'var(--progress)', forgotten: '#AEB4FF', promise: '#AEB4FF', mapped: '#fff' };
-const lowerFirst = (t) => { const x = String(t || ''); return /^[A-Z][A-Z0-9]/.test(x) ? x : x.charAt(0).toLowerCase() + x.slice(1); }; // keeps acronyms like NASA
 const firstSentenceOf = (t) => { const m = String(t || '').match(/^.*?[.!?](\s|$)/); return (m ? m[0] : String(t || '')).trim(); };
 
-// ------------------------------------------------------------ post story (tap a post)
-// A post opens as a short story you scroll through, one screen at a time: what happened, why it
-// matters, the evidence, where the problem stands, and how to help.
-function bgMedia(media, seed, lazy = false) {
+// ------------------------------------------------------------ one post (#/p/<id>)
+// A link to a post opens it as its normal post card, opened up to show the details and papers.
+// (The five-step post viewer was retired, Dec 2026.)
+// bgMedia: a goal's big background picture or clip, used by the goal page's header.
+function bgMedia(media, seed) {
   const h = hue(seed);
   const base = `background:radial-gradient(120% 80% at 70% 15%, hsl(${h} 45% 22%) 0%, #05060B 62%)`;
   if (!media || !media.url) return `<div class="sw-bg" style="${base}"></div>`;
-  // Later screens load their clip only when shown (see storyView), so a story doesn't pull five videos at once.
-  if (media.kind === 'video' && lazy) return `<div class="sw-bg" style="${base}"><video data-src="${esc(media.url)}" poster="${esc(media.poster || '')}" muted loop playsinline preload="none" aria-hidden="true"></video></div>`;
   if (media.kind === 'video') return `<div class="sw-bg" style="${base}"><video src="${esc(media.url)}" poster="${esc(media.poster || '')}" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video></div>`;
   return `<div class="sw-bg" style="${base}"><img src="${esc(media.url)}" alt="" loading="lazy" onerror="this.remove()"></div>`;
 }
 
-async function storyView(id) {
-  document.body.classList.add('swipe');
-  view.innerHTML = `<div class="sw-wrap"><div class="sw" id="sw"><section class="sw-card"><div class="sw-text"><span class="spin" style="display:inline-block"></span></div></section></div></div>`;
-  const box = $('#sw');
-  let p, g, node, total = 0, listing = null, nextPost = null;
-  const clips = [];
+async function postView(id) {
+  view.innerHTML = `<div class="pview"><span class="spin" style="display:inline-block"></span></div>`;
+  let p, g;
   try {
     p = (await rest(`posts?id=eq.${Number(id)}&select=${POST_COLS}`))[0];
-    if (!p) { box.innerHTML = `<section class="sw-card"><div class="sw-text"><h2>This post is gone.</h2><a class="sw-go" href="#/">Back to the feed →</a></div></section>`; return; }
-    g = (await rest(`goals?id=eq.${p.goal_id}&select=${GOAL_COLS}`))[0];
-    const [nodes, lst, others, goalReels] = await Promise.all([
-      p.node_key ? rest(`nodes?goal_id=eq.${g.id}&key=eq.${encodeURIComponent(p.node_key)}&select=key,title,why,status,blocker_kind,blocker,independent_sources,plain_title,plain_why,plain_blocker`) : [],
-      p.node_key ? rest(`team_problems?goal_id=eq.${g.id}&node_key=eq.${encodeURIComponent(p.node_key)}&status=eq.active&select=id,node_key,node_title,plan,target_cents,teams(id,name,kind,website,country,about)&limit=1`).catch(() => []) : [],
-      rest(`posts?goal_id=eq.${g.id}&id=neq.${p.id}&kind=neq.mapped&select=id,headline,plain_headline,created_at&order=created_at.desc&limit=1&created_at=lte.${encodeURIComponent(p.created_at)}`).catch(() => []),
-      rest(`reels?goal_id=eq.${g.id}&select=post_id,kind,scenes`).catch(() => []),
-    ]);
-    node = nodes[0]; listing = lst.find((x) => x.teams) || null; nextPost = others[0] || null;
-    // Every screen gets one of this goal's own approved clips: this post's video first, then the rest.
-    const ordered = [...goalReels].sort((a, b) => Number(b.post_id === p.id) - Number(a.post_id === p.id) || Number(b.kind === 'intro') - Number(a.kind === 'intro'));
-    const seen = new Set();
-    for (const v of ordered.flatMap((r) => (r.scenes || []).map((x) => x.visual))) if (v?.url && v.kind !== 'anim' && !seen.has(v.url)) { seen.add(v.url); clips.push(v); }
-    clips.sort((a, b) => Number(b.kind === 'video') - Number(a.kind === 'video'));
-    if (node) {
-      const r = await fetch(`${SUPA_URL}/rest/v1/node_papers?goal_id=eq.${g.id}&node_key=eq.${encodeURIComponent(node.key)}&select=paper_id&limit=1`, { headers: { apikey: SUPA_KEY, Authorization: `Bearer ${SUPA_KEY}`, Prefer: 'count=exact' } });
-      total = Number((r.headers.get('content-range') || '').split('/')[1]) || 0;
-    }
-  } catch (e) { box.innerHTML = `<section class="sw-card"><div class="sw-text">${failNote(e, 'route()')}</div></section>`; return; }
-  if (!box.isConnected) return;
-  if (listing) fundState = { goal: g, listings: [listing], perNode: {}, perListing: {} };
-
-  // Pictures, not videos (owner, Dec 26): the post's own checked picture on every screen, or none.
-  const pics = postPics(p), media = pics[0] || null;
-  let picAt = 1;
-  const nextClip = () => pics[picAt++] || null; // never the same photo twice in one story
-  const seed = g.slug + p.id;
-  const goalLink = `#/g/${encodeURIComponent(g.slug)}`;
-  const dot = KIND_DOT[p.kind] || '#fff';
-  const srcs = (p.sources || []).slice(0, 4);
-  const st = node ? (node.status || 'open') : null;
-  const scr = (inner, bg = '') => `<section class="sw-card">${bg || bgMedia(nextClip(), seed, true)}<div class="sw-shade"></div>${inner}</section>`;
-
-  // One short video, made from the post and its problem: the news, why it matters, the evidence,
-  // where it stands, and how to follow it. Plays once, then offers to replay or read the research.
-  const clip = (t, n) => { t = String(t || ''); return t.length > n ? `${t.slice(0, n).replace(/\s+\S*$/, '')}…` : t; };
-  const vis = (v) => (v && v.url ? { kind: v.kind, url: v.url, poster: v.poster, credit: v.credit, license: v.license, source_url: v.source_url } : null);
-  const n = p.independent_sources || srcs.length || 0;
-  const promise = p.kind === 'promise' && p.meta?.made_year;
-  // The Briefing: a post's own video format, unlike Watch or Stories. Footage plays in a framed
-  // window; below it a case-file panel: numbered chapters, the headline typed out, the papers
-  // stacking in as cards, and a meter of where the problem stands. Coloured by the post's kind.
-  const ACC = { advance: '#3DD68C', solved: '#3DD68C', setback: '#FF6369', bottleneck: '#F5B83D', forgotten: '#AEB4FF', promise: '#AEB4FF' };
-  const typed = (t) => String(t || '').split(/\s+/).filter(Boolean).map((w, i) => `<span class="bf-w" style="--i:${i}">${esc(w)}</span>`).join(' ');
-  const chap = (i, label) => `<div class="bf-ch"><b class="mono">0${i + 1}</b><span>${esc(label)}</span></div>`;
-  const parts = [];
-  parts.push({ label: 'News', html: (i) => `${chap(i, KIND_WORD[p.kind] || p.kind)}${promise ? `<div class="bf-years mono">${esc(p.meta.made_year)}<i>→</i>${esc(p.meta.due_year)}</div>` : ''}<h2>${typed(p.plain_headline || p.headline)}</h2>${p.body ? `<p>${esc(clip(firstSentenceOf(p.body), 150))}</p>` : ''}`, visual: media });
-  parts.push({ label: 'Why', html: (i) => `${chap(i, 'Why it matters')}<h2>${typed(clip(node ? (node.plain_title || node.title) : g.name, 90))}</h2><p>${esc(clip(node ? (node.plain_why || node.why) : (g.tagline || ''), 160))}</p><span class="bf-goal">One of the problems between us and ${esc(lowerFirst(g.name))}.</span>`, visual: nextClip() });
-  if (n || srcs.length) parts.push({ label: 'Evidence', html: (i) => `${chap(i, 'The evidence')}<div class="bf-ev"><div class="bf-num mono">${n}</div><span>${(p.independent_sources || 0) >= 2 ? 'independent sources agree' : n === 1 ? 'source so far' : 'sources'}${total ? `<br><small>${total.toLocaleString()} papers on this problem</small>` : ''}</span></div>
-      <div class="bf-papers">${srcs.slice(0, 2).map((x, j) => `<div class="bf-paper" style="--j:${j}"><b>${esc(clip(x.title, 80))}</b><small>${esc([x.first_author, x.venue, x.year].filter(Boolean).join(' · '))}</small></div>`).join('')}</div>`, visual: nextClip() });
-  if (node) { const steps = ['open', 'in_progress', 'blocked', 'solved'], at = Math.max(0, steps.indexOf(st));
-    parts.push({ label: 'Status', html: (i) => `${chap(i, 'Where it stands')}<div class="bf-meter">${steps.map((x, j) => `<div class="bf-seg${j === at ? ' on' : ''} s-${x}" style="--j:${j}"><i></i><span>${esc(leafStatusLabel(x))}</span></div>`).join('')}</div>
-      <h2>${typed(clip(node.plain_blocker || node.blocker || (st === 'solved' ? 'Solved, with independent sources.' : 'Work continues.'), 110))}</h2>${node.key === g.bottleneck_key ? '<span class="bf-flag">The biggest bottleneck for the whole goal</span>' : ''}`, visual: nextClip() }); }
-  parts.push({ label: 'Next', html: (i) => `${chap(i, 'What next')}<h2>${typed(listing ? `${listing.teams.name} is working on this.` : `Follow @${g.handle} to see what happens next.`)}</h2>${g.horizon_low != null ? `<p>About ${esc(g.horizon_low === g.horizon_high ? String(g.horizon_low) : `${g.horizon_low}–${g.horizon_high}`)} years to go at today’s pace.</p>` : ''}`, visual: nextClip() });
-  const scenes = parts.map((x, i) => ({ type: 'bf', html: `<div class="bf-panel">${x.html(i)}</div>`, visual: vis(x.visual), dur: i === 2 ? 6200 : 5600, ch: i }));
-  const research = node ? `#/g/${encodeURIComponent(g.slug)}/tree/${encodeURIComponent(node.key)}` : goalLink;
-  const reel = { id: `p${p.id}`, kind: p.kind, title: p.headline, scenes, once: true, brief: true, accent: ACC[p.kind] || '#AEB4FF',
-    chapters: parts.map((x) => x.label), tag: `${KIND_WORD[p.kind] || p.kind} · @${g.handle}`, dive: { href: research, label: 'Read the research' } };
-  box.classList.add('one');
-  box.innerHTML = reelCard(reel, g, 0, false);
-  box.insertAdjacentHTML('beforebegin', `<div class="sw-bar one bf"><button type="button" class="sw-x" data-close aria-label="Close">✕</button></div>`);
-  const wrap = box.parentElement;
-  wrap.querySelector('[data-close]').onclick = () => { if (history.length > 1) history.back(); else location.hash = '#/'; };
-  const card = box.querySelector('.rl'), pl = reelPlayer(card);
-  pl.play();
-  if (music.wanted) music.start(g.slug, STORY_MOOD[p.kind] || 'calm', reel.id);
-  card.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-rl]');
-    if (t) { const a2 = t.dataset.rl; if (a2 === 'replay') { pl.replay(); if (music.wanted) music.start(g.slug, STORY_MOOD[p.kind] || 'calm', reel.id); } else pl[a2 === 'pause' ? 'toggle' : a2](); return; }
-    if (e.target.closest('[data-sound]')) { music.wanted = !music.wanted; if (music.wanted) music.start(g.slug, STORY_MOOD[p.kind] || 'calm', reel.id); else music.stop(); card.querySelectorAll('[data-sound]').forEach((x) => { x.innerHTML = music.wanted ? SOUND_ON : SOUND_OFF; }); }
-  });
+    if (p) g = (await rest(`goals?id=eq.${p.goal_id}&select=${GOAL_COLS}`))[0];
+  } catch (e) { view.innerHTML = `<div class="pview">${failNote(e, 'route()')}</div>`; return; }
+  if (!p || !g) { view.innerHTML = `<div class="pview">${note('This post is gone', 'It may have been removed.')}<p><a href="#/">Back to the feed →</a></p></div>`; return; }
+  const base = `#/g/${encodeURIComponent(g.slug)}`;
+  const card = postCard(p, g, false, { recap: false }).replace('<details class="more">', '<details class="more" open>');
+  view.innerHTML = `<div class="pview"><a class="pv-back" href="#/" data-pv-back>← Back</a>${card}<a class="pv-more" href="${base}/posts">More from @${esc(g.handle)} →</a></div>`;
+  view.querySelector('[data-pv-back]').onclick = (e) => { if (history.length > 1) { e.preventDefault(); history.back(); } };
 }
 
 // ------------------------------------------------------------ watch (short videos)
@@ -6935,109 +6862,252 @@ const music = {
   },
 };
 
-// ------------------------------------------------------------ stories
-// When something real happens to a goal (a step forward, a setback, a problem solved, a promise
-// checked), it becomes a story for 48 hours: a ring around the goal at the top of the feed. Stories
-// play in the Watch player. They are built from the post Parallax already wrote, with a visual from
-// the shared photo library, so they cost nothing to make. A big moment that already has a video
-// (the videos job makes one for solved problems and new bottlenecks) plays that video instead.
-const STORY_KINDS = ['solved', 'advance', 'setback', 'bottleneck', 'promise'];
-const STORY_MOOD = { solved: 'epic', advance: 'uplifting', setback: 'tense', bottleneck: 'tense', promise: 'bittersweet' };
-Object.assign(REEL_KIND, { solved: 'Solved', advance: 'Step forward', setback: 'Setback', bottleneck: 'New bottleneck', promise: 'Promise check' });
-const storyState = { list: null, at: 0 };
-const seenStories = () => { try { return new Set(JSON.parse(localStorage.getItem('px.seen') || '[]')); } catch { return new Set(); } };
-function markSeen(id) { try { const s = seenStories(); s.add(id); localStorage.setItem('px.seen', JSON.stringify([...s].slice(-400))); } catch { /* private mode */ } }
+// ------------------------------------------------------------ goal stories (#/s/<slug>)
+// An update story per goal, made by the scenes function only when something story-worthy happened
+// (a promise due, a race lead changing, a first, a big setback, several posts that add up). It plays as
+// one living scene, never slides: a map the camera flies across, a race board that re-sorts, a promise
+// timeline it pans along, or a big counter. Text lifts out and rises in while the scene keeps moving.
+// Every number in it was checked against the posts and their papers before it went live.
+const SX_COL = { a1: 'var(--a1)', a2: 'var(--a2)', a3: 'var(--a3)', a4: 'var(--a4)', ink: 'var(--ink)', red: 'var(--red)', next: 'var(--next)' };
+const sxCol = (c) => SX_COL[c] || 'var(--ink)';
+const sxHead = (t) => esc(t).replace(/\[\[(.+?)\]\]/g, '<span class="r">$1</span>').replace(/\[\[|\]\]/g, '');
+const sxLine = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*\*/g, '');
+// Same place table as the scenes function (approximate centres); a story may only name these.
+const SX_PLACES = { 'Afghanistan': [33.9, 67.7], 'Algeria': [28, 2.6], 'Angola': [-12.3, 17.5], 'Argentina': [-38.4, -63.6], 'Australia': [-25.3, 133.8], 'Bangladesh': [23.7, 90.4], 'Benin': [9.3, 2.3], 'Bolivia': [-16.3, -63.6], 'Botswana': [-22.3, 24.7], 'Brazil': [-14.2, -51.9], 'Burkina Faso': [12.2, -1.6], 'Burundi': [-3.4, 29.9], 'Cambodia': [12.6, 104.9], 'Cameroon': [7.4, 12.4], 'Canada': [56.1, -106.3], 'Central African Republic': [6.6, 20.9], 'Chad': [15.5, 18.7], 'Chile': [-35.7, -71.5], 'China': [35.9, 104.2], 'Colombia': [4.6, -74.3], 'DR Congo': [-4, 21.8], 'Côte d\'Ivoire': [7.5, -5.5], 'Egypt': [26.8, 30.8], 'Eritrea': [15.2, 39.8], 'Ethiopia': [9.1, 40.5], 'France': [46.2, 2.2], 'Gabon': [-0.8, 11.6], 'Germany': [51.2, 10.5], 'Ghana': [7.9, -1], 'Guinea': [9.9, -9.7], 'Haiti': [19, -72.3], 'India': [21, 78], 'Indonesia': [-0.8, 113.9], 'Iran': [32.4, 53.7], 'Iraq': [33.2, 43.7], 'Israel': [31, 34.9], 'Italy': [41.9, 12.6], 'Japan': [36.2, 138.3], 'Jordan': [30.6, 36.2], 'Kenya': [0, 37.9], 'Laos': [19.9, 102.5], 'Liberia': [6.4, -9.4], 'Madagascar': [-18.8, 46.9], 'Malawi': [-13.3, 34.3], 'Malaysia': [4.2, 101.9], 'Mali': [17.6, -4], 'Mexico': [23.6, -102.6], 'Morocco': [31.8, -7.1], 'Mozambique': [-18.7, 35.5], 'Myanmar': [21.9, 95.9], 'Nepal': [28.4, 84.1], 'Netherlands': [52.1, 5.3], 'Niger': [17.6, 8.1], 'Nigeria': [9.1, 8.7], 'Pakistan': [30.4, 69.3], 'Papua New Guinea': [-6.3, 143.9], 'Peru': [-9.2, -75], 'Philippines': [12.9, 121.8], 'Rwanda': [-1.95, 29.9], 'Saudi Arabia': [23.9, 45.1], 'Senegal': [14.5, -14.5], 'Sierra Leone': [8.5, -11.8], 'Somalia': [5.2, 46.2], 'South Africa': [-30.6, 22.9], 'South Korea': [35.9, 127.8], 'South Sudan': [6.9, 31.3], 'Spain': [40.5, -3.7], 'Sri Lanka': [7.9, 80.8], 'Sudan': [12.9, 30.2], 'Tanzania': [-6.4, 34.9], 'Thailand': [15.9, 101], 'Tunisia': [34, 9.5], 'Turkey': [39, 35.2], 'Uganda': [1.4, 32.3], 'United Kingdom': [55.4, -3.4], 'United States': [37.1, -95.7], 'Venezuela': [6.4, -66.6], 'Vietnam': [14.1, 108.3], 'Wales': [52.1, -3.8], 'Yemen': [15.6, 48.5], 'Zambia': [-13.1, 27.8], 'Zimbabwe': [-19, 29.2] };
 
-async function loadStories(list) {
-  if (storyState.list && Date.now() - storyState.at < 120_000) return storyState.list;
-  const since = new Date(Date.now() - 48 * 3600_000).toISOString();
-  const yday = new Date(Date.now() - 86400_000).toISOString().slice(0, 10);
-  const [posts, daily] = await Promise.all([
-    rest(`posts?created_at=gte.${since}&kind=in.(${STORY_KINDS.join(',')})&select=${POST_COLS}&order=created_at.desc&limit=80`).catch(() => []),
-    // Today's story for each goal (written daily by the stories function); yesterday's until today's is ready.
-    rest(`daily_stories?day=gte.${yday}&select=goal_id,day,title,slides,created_at&order=day.desc`).catch(() => []),
-  ]);
-  const dailyBy = new Map();
-  for (const d of daily) if (!dailyBy.has(d.goal_id) && list.some((g) => g.id === d.goal_id)) dailyBy.set(d.goal_id, d);
-  // One story per goal per day: the most important post of that day.
-  const rank = (p) => STORY_KINDS.indexOf(p.kind);
-  const pick = new Map();
-  for (const p of posts) {
-    if (!list.some((g) => g.id === p.goal_id)) continue;
-    const k = `${p.goal_id}:${p.created_at.slice(0, 10)}`, cur = pick.get(k);
-    if (!cur || rank(p) < rank(cur)) pick.set(k, p);
+// Live stories, newest per goal. Also fills pxStoryIndex so a followed goal's avatar rings elsewhere.
+let goalStoriesP = null, goalStoriesAt = 0;
+function goalStories(force = false) {
+  if (!force && goalStoriesP && Date.now() - goalStoriesAt < 120_000) return goalStoriesP;
+  goalStoriesAt = Date.now();
+  goalStoriesP = rest('goal_stories?select=id,goal_id,scene,spec,created_at,ends_at&order=created_at.desc&limit=60').then((rows) => {
+    const by = new Map();
+    for (const r of rows) if (r.spec?.goal?.slug && !by.has(r.goal_id)) by.set(r.goal_id, r);
+    for (const r of by.values()) window.pxStoryIndex[r.spec.goal.slug] = r.created_at;
+    return [...by.values()];
+  }).catch(() => []);
+  return goalStoriesP;
+}
+const storyUnseen = (r) => r.created_at > storySeen.get(r.spec.goal.slug);
+
+// The circles at the top of the feed: only goals with a live story. Bright ring = a story you haven't
+// seen; thin grey ring = seen. Followed goals' new stories first; neighbours avoid the same scene type.
+function storiesRow(list, stories = []) {
+  const byId = new Map(list.map((g) => [g.id, g]));
+  const items = stories.map((s) => ({ s, g: byId.get(s.goal_id) })).filter((x) => x.g);
+  const rank = (x) => (storyUnseen(x.s) ? (follows.has(x.g.slug) ? 0 : 1) : 2);
+  items.sort((a, b) => rank(a) - rank(b) || b.s.created_at.localeCompare(a.s.created_at));
+  for (let i = 1; i < items.length; i++) if (items[i].s.scene === items[i - 1].s.scene) {
+    const j = items.findIndex((x, k) => k > i && rank(x) === rank(items[i]) && x.s.scene !== items[i - 1].s.scene);
+    if (j > 0) [items[i], items[j]] = [items[j], items[i]];
   }
-  const chosen = [...pick.values()];
-  if (!chosen.length && !dailyBy.size) return (storyState.list = [], storyState.at = Date.now(), []);
-  const goalIds = [...new Set([...chosen.map((p) => p.goal_id), ...dailyBy.keys()])];
-  const since3w = new Date(Date.now() - 21 * 86400_000).toISOString();
-  const [nodes, pictured] = await Promise.all([
-    rest(`nodes?goal_id=in.(${goalIds.join(',')})&parent_key=not.is.null&select=goal_id,key,title,plain_title,status`).catch(() => []),
-    // Daily stories have no post of their own: they show the goal's recent checked pictures.
-    dailyBy.size ? rest(`posts?goal_id=in.(${[...dailyBy.keys()].join(',')})&created_at=gte.${since3w}&media->>v=eq.2&media->>kind=eq.image&select=goal_id,headline,plain_headline,media&order=created_at.desc&limit=400`).catch(() => []) : [],
-  ]);
-  // A daily slide shows a photo only when it is clearly about that post (two or more shared key words).
-  const STOP = new Set('about after again also among been before being between both could does from have into just like made make many more most much must only over said same should show shows some such than that their them then there these they this those through under very were what when where which while will with would your'.split(' '));
-  const words = (t) => new Set(String(t || '').toLowerCase().match(/[a-z0-9]{4,}/g)?.filter((w) => !STOP.has(w)).map((w) => w.replace(/s$/, '')) || []);
-  // Otherwise one of the goal's own checked photos (its field: context), never repeated within the story.
-  const picFor = (gid, text, used) => {
-    const A = words(text); let best = null, bestN = 1;
-    for (const x of pictured) if (x.goal_id === gid) for (const m of postPics(x)) {
-      if (used.has(m.url)) continue;
-      const B = words(`${x.plain_headline || ''} ${x.headline || ''}`);
-      let n = 0; for (const w of A) if (B.has(w)) n++;
-      if (n > bestN) { best = m; bestN = n; }
-    }
-    if (!best) best = pictured.filter((x) => x.goal_id === gid).flatMap(postPics).find((m) => !used.has(m.url) && m.shot !== 'micro') || null;
-    if (best) used.add(best.url);
-    return best;
-  };
-  const out = chosen.map((p) => {
-    const g = list.find((x) => x.id === p.goal_id), n = nodes.find((x) => x.goal_id === p.goal_id && x.key === p.node_key);
-    const v = postPics(p), vis = (x) => (x ? { kind: x.kind, url: x.url, poster: x.poster, credit: x.credit, license: x.license, source_url: x.source_url, focal_y: x.focal_y } : null);
-    const s0 = (p.sources || [])[0];
-    const src = s0 ? `${(p.independent_sources || 0) >= 2 ? `${p.independent_sources} independent sources` : /arxiv|rxiv|research square|preprint|ssrn/i.test(s0.venue || '') ? 'Preprint' : 'Source'}${[s0.venue, s0.year].filter(Boolean).length ? ` · ${[s0.venue, s0.year].filter(Boolean).join(' ')}` : ''}` : null;
-    const sentences = String(p.body || '').match(/[^.!?]+[.!?]+/g) || [p.body || ''];
-    const why = (sentences[1] || sentences[0] || '').trim();
-    const gl = nodes.filter((x) => x.goal_id === p.goal_id), solvedN = gl.filter((x) => x.status === 'solved').length;
-    const scenes = [
-      { kicker: KIND_WORD[p.kind] || p.kind, caption: p.headline, sub: null, stat: null, visual: vis(v[0]), layout: 'bottom', src },
-      why ? { kicker: 'Why it matters', caption: why, sub: n ? n.title : null, stat: null, visual: vis(v[1]), layout: 'center' } : null,
-      // (No stock 'N of M solved / years to go' slide: it made every story look the same.)
-      n && why ? null : { caption: n ? `${n.title}: ${lowerFirst(leafStatusLabel(n.status))}` : g.name, sub: g.tagline || null, stat: null, visual: vis(v[2]), layout: 'top' },
-    ].filter(Boolean);
-    return { id: `s${p.id}`, story: p.id, goal_id: p.goal_id, post_id: p.id, kind: p.kind, accent: STORY_ACCENT[p.kind] || '#AEB4FF', mood: STORY_MOOD[p.kind] || 'calm', scenes, created_at: p.created_at };
-  });
-  // Daily stories: fresh slides over the goal's recent pictures, rotated by day so they look new too.
-  const dayN = Math.floor(Date.now() / 86400_000);
-  for (const [gid, d] of dailyBy) {
-    const vis = (x) => (x ? { kind: x.kind, url: x.url, poster: x.poster, credit: x.credit, license: x.license, source_url: x.source_url, focal_y: x.focal_y } : null);
-    const usedPics = new Set();
-    const scenes = (d.slides || []).map((sl, k) => ({ kicker: sl.kicker, caption: sl.caption, sub: sl.sub, stat: sl.stat, visual: vis(picFor(gid, sl.caption, usedPics)),
-      layout: sl.stat ? 'number' : ['bottom', 'center', 'top'][(k + dayN) % 3] }));
-    if (scenes.length) out.unshift({ id: `d${gid}-${d.day}`, story: `d${gid}-${d.day}`, goal_id: gid, post_id: null, kind: 'today', accent: '#9AA2FF', mood: 'uplifting', title: d.title, scenes, created_at: d.created_at });
-  }
-  storyState.list = out; storyState.at = Date.now();
-  return out;
+  const orbOf = (g) => avatar(g).replace('<a ', '<span ').replace('</a>', '</span>').replace(/ href="[^"]*"/, '');
+  return `<div class="stories" aria-label="Goal updates">
+    <button class="story" type="button" id="storyNew"><span class="plus" aria-hidden="true">+</span><span>Any goal</span></button>
+    ${items.map(({ s, g }) => { const n = storyUnseen(s); return `<a class="story st ${n ? 'new' : 'seen'}" href="#/s/${encodeURIComponent(g.slug)}" aria-label="@${esc(g.handle)}: ${n ? 'new update story' : 'update story you have seen'}"><span class="ring">${orbOf(g)}</span><span>${esc(g.handle)}</span></a>`; }).join('')}
+  </div>`;
 }
 
-// The circles at the top of the feed: goals with unseen stories first (bright ring), then watched
-// stories (grey ring), then every other goal (opens the goal page).
-function storiesRow(list, stories = []) {
-  const ready = list.filter((g) => g.status === 'ready');
-  const seen = seenStories();
-  const has = new Map();
-  for (const s of stories) { const x = has.get(s.goal_id) || { unseen: 0, n: 0 }; x.n++; if (!seen.has(s.story)) x.unseen++; has.set(s.goal_id, x); }
-  const order = (g) => (has.get(g.id)?.unseen ? 0 : has.has(g.id) ? 1 : follows.has(g.slug) ? 2 : 3);
-  const orbOf = (g) => avatar(g).replace('<a ', '<span ').replace('</a>', '</span>').replace(/ href="[^"]*"/, '');
-  return `<div class="stories" aria-label="Goals and their stories">
-    <button class="story" type="button" id="storyNew"><span class="plus" aria-hidden="true">+</span><span>Any goal</span></button>
-    ${[...ready].sort((a, b) => order(a) - order(b)).map((g) => {
-      const h = has.get(g.id);
-      return h ? `<a class="story st${h.unseen ? ' new' : ' seen'}" href="#/stories/${encodeURIComponent(g.slug)}" aria-label="@${esc(g.handle)}: ${h.unseen ? `${h.unseen} new stor${h.unseen === 1 ? 'y' : 'ies'}` : 'stories you have seen'}"><span class="ring">${orbOf(g)}</span><span>${esc(g.handle)}</span></a>`
-        : `<a class="story${follows.has(g.slug) ? ' fol' : ''}" href="#/g/${encodeURIComponent(g.slug)}">${orbOf(g)}<span>${esc(g.handle)}</span></a>`;
-    }).join('')}
-  </div>`;
+// #/stories (old links): the first new story, else the feed.
+async function storiesRedirect(slug) {
+  const all = await goalStories();
+  const pick = (slug && all.find((r) => r.spec.goal.slug === slug)) || all.find(storyUnseen) || all[0];
+  location.replace(pick ? `#/s/${encodeURIComponent(pick.spec.goal.slug)}` : slug ? `#/g/${encodeURIComponent(slug)}` : '#/');
+}
+
+let sxRun = null; // the story playing now: { stop() }
+function sxStop() { if (sxRun) { sxRun.stop(); sxRun = null; } document.body.classList.remove('sxon'); }
+
+async function sceneView(slug) {
+  document.body.classList.add('sxon');
+  view.innerHTML = `<div class="sxw"><div class="sx" id="sx"><div class="sx-sc"><div class="sx-tx on" style="top:400px"><span class="spin" style="display:inline-block"></span></div></div></div></div>`;
+  const row = (await goalStories()).find((r) => r.spec?.goal?.slug === slug);
+  if (!$('#sx')) return;
+  if (!row) { location.replace(`#/g/${encodeURIComponent(slug)}`); return; }
+  storySeen.mark(slug);
+  sxPlay(row.spec, $('#sx'));
+}
+
+// The owner's review page (from the review email): the story exactly as it would go live, then Approve or Reject.
+const sceneCall = (body) => fetch(`${SUPA_URL}/functions/v1/scenes`, { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${SUPA_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || `error ${r.status}`); return d; });
+async function sceneReview(id, sig) {
+  view.innerHTML = `<div class="note"><span class="spin" style="display:inline-block"></span></div>`;
+  let s;
+  try { s = await sceneCall({ action: 'get', id, sig }); } catch (e) { view.innerHTML = note('Review link not valid', esc(e.message)); return; }
+  document.body.classList.add('sxon');
+  view.innerHTML = `<div class="sxw" style="padding-bottom:120px"><div class="sx" id="sx"></div></div>`;
+  sxPlay(s.spec, $('#sx'), { review: true });
+  const bad = (s.checks || []).filter((c) => !c.ok);
+  document.body.insertAdjacentHTML('beforeend', `<div class="sx-rv" id="sxrv"><div class="ck">${s.status === 'pending' ? `Waiting for you · ${s.trigger} · ${s.scene} · AI cost $${Number(s.cost_usd || 0).toFixed(3)}` : `This story is ${esc(s.status)}.`} · Checks: ${(s.checks || []).map((c) => `<b class="${c.ok ? '' : 'bad'}">${c.ok ? '✓' : '✕'} ${esc(c.check)}${c.note ? ` (${esc(c.note)})` : ''}</b>`).join(' · ')}</div>
+    ${s.status === 'pending' && !bad.length ? '<button class="btn primary" data-sxa="approve">Approve and publish</button><button class="btn" data-sxa="reject">Reject</button>' : ''}</div>`);
+  $('#sxrv').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-sxa]'); if (!b) return;
+    b.disabled = true;
+    try { const r = await sceneCall({ action: b.dataset.sxa, id, sig }); $('#sxrv').innerHTML = `<div class="ck"><b>${r.status === 'live' ? 'Published. It stays up for 7 days.' : r.status === 'rejected' ? 'Rejected. It will not be shown.' : esc(r.note || r.status)}</b></div>`; }
+    catch (err) { b.disabled = false; toast(err.message); }
+  });
+}
+
+function sxPlay(S, root, o = {}) {
+  sxStop(); document.body.classList.add('sxon');
+  const $$x = (q) => [...root.querySelectorAll(q)], $x = (q) => root.querySelector(q);
+  const g = (goalsCache || []).find((x) => x.slug === S.goal.slug) || { id: 0, slug: S.goal.slug, handle: S.goal.handle, name: S.goal.name };
+  const beats = S.beats || [], T = (S.tracker || []).slice(0, 4), srcs = S.sources || [], scene = S.scene;
+  const postOf = (id) => (S.posts || []).find((p) => p.id === id) || null;
+  const photoPost = S.photo_post_id ? postOf(S.photo_post_id) : null;
+  const ICON = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h6v6M10 2L3 9"/></svg>';
+  const srcBtn = (pid) => { const i = srcs.findIndex((s) => s.post_id === pid); if (i < 0) return ''; const m = String(srcs[i].meta || '').split(' · '); m[0] = m[0].replace(/^.*\s(\S+ et al\.)$/, '$1'); return `<button class="sx-src" data-s="${i}">${ICON}${esc(m[0] || 'Source')}<span>${esc(m.slice(1).join(' · '))}</span></button>`; };
+  // ---- cards (one per beat) ----
+  const cardOf = (b, i) => {
+    let kind = b.card; if (i === 0 && photoPost && (kind === 'none' || !kind)) kind = 'photo';
+    const k = b.card_title ? `<div class="k"><i></i>${esc(b.card_title)}</div>` : '';
+    if (kind === 'photo') { const p = (kind === b.card && postOf(b.post_id)?.media) ? postOf(b.post_id) : photoPost; if (!p?.media) return ''; return `<img src="${esc(p.media.url)}" alt="" style="object-position:50% ${Number.isFinite(+p.media.focal_y) ? +p.media.focal_y : 40}%"><div class="cr">Photo: ${esc(p.media.credit || '')}${p.media.license ? ` · ${esc(p.media.license)}` : ''}</div>`; }
+    if (kind === 'stat' && b.card_value) return `<div class="pad">${k}<div class="sx-num" data-n="${esc(b.card_value)}">${esc(b.card_value)}</div>${b.card_label ? `<div class="sx-cap" style="margin-top:6px">${esc(b.card_label)}</div>` : ''}</div>`;
+    if (kind === 'bars' && b.bars?.length) { const mx = Math.max(...b.bars.map((x) => +x.value || 0)) || 1; return `<div class="pad">${k}${b.card_label ? `<div class="sx-cap">${esc(b.card_label)}</div>` : ''}${b.bars.slice(0, 4).map((x) => `<div class="sx-bar${+x.value === mx ? ' hi' : ''}"><div class="t"><span>${esc(x.label)}</span><b>${esc(x.note || String(x.value))}</b></div><div class="tr"><i data-w="${Math.max(2, (+x.value || 0) / mx * 100)}"></i></div></div>`).join('')}</div>`; }
+    if (kind === 'quote' && b.card_quote) return `<div class="pad">${k}<q>${esc(b.card_quote.replace(/^["“]|["”]$/g, ''))}</q>${b.card_by ? `<div class="by">${esc(b.card_by)}</div>` : ''}</div>`;
+    if (kind === 'text' && (b.card_title || b.card_label)) return `<div class="pad">${k}<div class="sx-p" style="margin:0">${esc(b.card_label)}</div></div>`;
+    return '';
+  };
+  const cards = beats.map((b, i) => { const h = cardOf(b, i); return h ? `<div class="sx-card" id="sxc${i}" style="width:${h.startsWith('<img') ? 300 : 280}px;--c:${sxCol(b.color)}">${h}</div>` : ''; }).join('');
+  // ---- scene layer ----
+  const places = [...new Set(beats.map((b) => b.place).filter((p) => SX_PLACES[p]))];
+  const tl = S.timeline || {}, tlOn = scene === 'timeline' && tl.end > tl.start, X = (y) => 60 + (y - tl.start) * 120;
+  let sceneHtml = '';
+  if (scene === 'map') sceneHtml = `<svg class="sx-map" id="sxmap" width="390" height="844"><g id="sxcam"><path id="sxdots" d=""/></g></svg>${places.map((p) => { const b = beats.find((x) => x.place === p); return `<div class="sx-pin" data-p="${esc(p)}" style="--c:${sxCol(b.color === 'red' ? 'a1' : b.color)}"><i></i><span>${esc(p)}<em>${esc(b.date)}</em></span></div>`; }).join('')}<div class="sx-lead" id="sxld"></div>`;
+  if (scene === 'board') sceneHtml = `<div class="sx-bd" id="sxbd"><div class="sx-bt" id="sxbt"></div><div class="sx-rows" id="sxrows"></div></div>`;
+  if (tlOn) {
+    const yrs = []; for (let y = Math.ceil(tl.start); y <= Math.floor(tl.end); y++) yrs.push(y);
+    sceneHtml = `<div class="sx-tl" id="sxtl" style="width:${X(tl.end) + 80}px"><div class="ax"></div>${yrs.map((y) => `<div class="yr" style="left:${X(y)}px"><span>${y}</span></div>`).join('')}
+      ${tl.deadline && tl.deadline < tl.end ? `<div class="od" id="sxod" style="left:${X(tl.deadline)}px;width:${X(tl.end) - X(tl.deadline)}px"></div><div class="flag" style="left:${X(tl.deadline)}px"><span>${esc(tl.deadline_label || `Deadline · ${tl.deadline}`)}</span></div>` : ''}
+      ${beats.filter((b) => b.focus_year).map((b) => `<div class="dot" style="left:${X(b.focus_year)}px;--c:${sxCol(b.color)}"></div>`).join('')}</div>`;
+  }
+  if (scene === 'counter') sceneHtml = `<div class="sx-ct" id="sxct"><div class="sx-num" id="sxn"></div><div class="lab" id="sxnl"></div></div>`;
+  root.innerHTML = `<div class="sx-sc" id="sxsc">${sceneHtml}${cards}
+    <div class="sx-prog"><b id="sxpg"></b></div>
+    <a class="sx-who" href="#/g/${encodeURIComponent(g.slug)}">${avatar(g).replace('<a ', '<span ').replace('</a>', '</span>').replace(/ href="[^"]*"/, '')}@${esc(g.handle)}<span>Update</span></a>
+    <button class="sx-btn sx-mute" id="sxmu" aria-label="Sound"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 6h2.2L8 3.3v9.4L4.7 10H2.5z"/><path class="w" d="M10.6 5.6a3.3 3.3 0 0 1 0 4.8"/><path class="w" d="M12.4 3.9a5.8 5.8 0 0 1 0 8.2"/></svg></button>
+    ${o.review ? '' : '<a class="sx-btn sx-x" href="#/" id="sxx" aria-label="Close">✕</a>'}
+    ${T.length ? `<div class="sx-trk off" id="sxtrk" style="grid-template-columns:repeat(${T.length},1fr)">${T.map((t) => `<div style="--c:${sxCol(t.color)}"><i></i>${esc(t.label)}</div>`).join('')}</div>` : ''}
+    <div class="sx-pnl">${beats.map((b, i) => `<div class="sx-tx" data-b="${i}" style="--c:${sxCol(b.color)}"><div class="sx-dt"><i></i>${esc(b.date)}${b.kicker ? ` · ${esc(b.kicker)}` : ''}</div><div class="sx-h">${sxHead(b.headline)}</div><div class="sx-p">${sxLine(b.line)}</div>${srcBtn(b.post_id)}</div>`).join('')}
+      <div class="sx-tx" data-b="${beats.length}" style="top:${(S.watch || []).length > 3 ? -44 : 6}px"><div class="sx-wh"><i></i>What to watch next</div><div class="sx-h" style="font-size:23px">${esc(S.title)}</div><div class="sx-watch">${(S.watch || []).map((w) => `<div style="--c:${sxCol(w.color)}"><i></i><span><b>${esc(w.bold)}</b> ${esc(w.text)}</span></div>`).join('')}</div>
+      <div class="sx-acts">${followBtn(g.slug)}<button class="btn" type="button" data-s="all">${srcs.length} source${srcs.length === 1 ? '' : 's'}</button></div></div></div>
+    <div class="sx-hint" id="sxhint">Tap to continue ›</div>
+    <div class="sx-scrim" id="sxscrim"></div><div class="sx-sheet" id="sxsheet"><div class="gb"></div><h4 id="sxshh">Sources</h4><div id="sxshb"></div></div></div>`;
+  const sc = $x('#sxsc'); const fit = () => { sc.style.transform = `scale(${root.clientWidth / 390})`; }; fit(); addEventListener('resize', fit);
+  // ---- sound: short hits on reveals, no music bed; follows the site's sound setting ----
+  let ac = null;
+  const audio = () => { if (!music.wanted) return null; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch { ac = null; } return ac; };
+  const tone = (f, dur, gn, type = 'sine', at = 0, f2) => { const a = ac, t = a.currentTime + at, os = a.createOscillator(), v = a.createGain(); os.type = type; os.frequency.setValueAtTime(f, t); if (f2) os.frequency.exponentialRampToValueAtTime(f2, t + dur); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(gn, t + .006); v.gain.exponentialRampToValueAtTime(.0001, t + dur); os.connect(v).connect(a.destination); os.start(t); os.stop(t + dur + .05); };
+  const noise = (dur, gn, f, q, f2) => { const a = ac, n = a.createBufferSource(), bf = a.createBuffer(1, a.sampleRate * dur, a.sampleRate), d = bf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / d.length); n.buffer = bf; const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(f, a.currentTime); if (f2) bp.frequency.exponentialRampToValueAtTime(f2, a.currentTime + dur); bp.Q.value = q; const v = a.createGain(); v.gain.value = gn; n.connect(bp).connect(v).connect(a.destination); n.start(); };
+  const SND = { fly: () => noise(1.5, .16, 350, .9, 1800), tick: () => tone(2600, .03, .045), hit: () => { tone(587.3, 1.1, .1); tone(880, .9, .055); tone(1174.7, .5, .022); tone(70, .28, .2, 'sine', 0, 42); }, low: () => { tone(110, 2.6, .085); tone(164.8, 2.4, .05); }, mark: () => { tone(1318.5, .35, .045); tone(1975.5, .25, .018); }, tog: () => { tone(1800, .025, .045); tone(2400, .025, .035, 'sine', .05); }, rise: () => tone(330, .7, .05, 'triangle', 0, 990) };
+  const snd = (k) => { window.SXEV?.push([performance.now(), k]); if (audio()) try { SND[k](); } catch { /* no audio */ } }; // SXEV: a recording's event log
+  const muteIcon = () => $$x('#sxmu .w').forEach((w) => { w.style.opacity = music.wanted ? 1 : .15; }); muteIcon();
+  $x('#sxmu').onclick = (e) => { e.stopPropagation(); music.wanted = !music.wanted; muteIcon(); };
+  // ---- player state ----
+  let at = -1, tms = [], held = false, pt0 = 0, raf = 0, alive = true;
+  const D = beats.map((b) => 6400 + Math.min(2600, (b.line.length + b.headline.length) * 12) + (b.card === 'bars' ? 1200 : 0)), total = D.reduce((a, b) => a + b, 0) + 6000;
+  const later = (ms, f) => tms.push(setTimeout(() => alive && f(), ms));
+  const count = (el, txt, dur = 1100) => { const m = String(txt).match(/^(\D*)([\d,]*\.?\d+)(.*)$/); if (!m) { el.textContent = txt; return; } const to = parseFloat(m[2].replace(/,/g, '')), dec = (m[2].split('.')[1] || '').length, comma = m[2].includes(','), t0 = performance.now(); let last = 0;
+    const f = (t) => { if (!alive) return; const k = Math.min(1, (t - t0) / dur), v = to * (1 - Math.pow(1 - k, 4)); el.textContent = m[1] + (comma ? v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : v.toFixed(dec)) + m[3]; if (t - last > 70 && k < 1) { last = t; snd('tick'); } if (k < 1) requestAnimationFrame(f); else el.textContent = txt; }; requestAnimationFrame(f); };
+  (function pg() { if (!alive) return; const done = D.slice(0, Math.max(0, at)).reduce((a, b) => a + b, 0); const cur = at < 0 ? 0 : at < beats.length ? Math.min(D[at], performance.now() - pt0) : 6000; $x('#sxpg').style.width = Math.min(100, (done + cur) / total * 100) + '%'; requestAnimationFrame(pg); })();
+  // ---- map camera ----
+  const K = 2.4, wxy = (la, lo) => [(lo + 180) * K, (72 - la) * K];
+  let C = { x: 0, y: 0, z: 1.6, fy: 360 };
+  const placeCard = () => {
+    const c = at >= 0 && at < beats.length ? $x(`#sxc${at}`) : null, ld = $x('#sxld'); if (!c) return;
+    const b = beats[at], pin = scene === 'map' && b.place && SX_PLACES[b.place] ? $x(`.sx-pin[data-p="${CSS.escape(b.place)}"]`) : null, w = c.offsetWidth, h = c.offsetHeight, top0 = T.length ? 122 : 72;
+    if (!pin) { c.style.left = (390 - w) / 2 + 'px'; c.style.top = top0 + (scene === 'counter' ? 190 : 0) + 'px'; c.style.transformOrigin = '50% 100%'; ld?.classList.remove('on'); return; }
+    const px = parseFloat(pin.style.left), py = parseFloat(pin.style.top), top = Math.max(top0, Math.min(py - 30 - h, py - 210 - h / 2));
+    c.style.left = Math.max(16, Math.min(390 - w - 16, px - w / 2)) + 'px'; c.style.top = top + 'px'; c.style.transformOrigin = `${px - parseFloat(c.style.left)}px ${py - top}px`;
+    if (ld) { ld.style.left = px + 'px'; ld.style.top = top + h + 'px'; ld.style.height = Math.max(0, py - 10 - (top + h)) + 'px'; }
+  };
+  const apply = () => {
+    const cam = $x('#sxcam'); if (!cam) return;
+    cam.setAttribute('transform', `translate(${195 - C.x * C.z} ${C.fy - C.y * C.z}) scale(${C.z})`);
+    $x('#sxdots').style.strokeWidth = Math.max(1, Math.min(3.2, .75 * K * C.z * .5)) + 'px';
+    $$x('.sx-pin').forEach((p) => { const [la, lo] = SX_PLACES[p.dataset.p], [x, y] = wxy(la, lo), sx = 195 + (x - C.x) * C.z; p.style.left = sx + 'px'; p.style.top = C.fy + (y - C.y) * C.z + 'px'; p.classList.toggle('l', sx + p.querySelector('span').offsetWidth + 16 > 384); });
+    placeCard();
+  };
+  const fly = (la, lo, z, fy, dur = 1750) => {
+    const [x1, y1] = wxy(la, lo), s = { ...C }, t0 = performance.now(), dist = Math.hypot(x1 - s.x, y1 - s.y), dip = Math.min(1.4, dist / 90) * (Math.min(s.z, z) > 3 ? 1 : .3);
+    cancelAnimationFrame(raf);
+    const f = (t) => { if (!alive) return; const k = Math.min(1, (t - t0) / dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      C.x = s.x + (x1 - s.x) * e; C.y = s.y + (y1 - s.y) * e; C.fy = s.fy + (fy - s.fy) * e; C.z = Math.exp(Math.log(s.z) + (Math.log(z) - Math.log(s.z)) * e - dip * Math.sin(Math.PI * e)); apply(); if (k < 1) raf = requestAnimationFrame(f); };
+    raf = requestAnimationFrame(f);
+  };
+  const wide = () => { const pts = places.map((p) => SX_PLACES[p]); if (!pts.length) return [20, 20, 1.2]; const la = pts.map((p) => p[0]), lo = pts.map((p) => p[1]); const sx = Math.max(...lo) - Math.min(...lo), sy = Math.max(...la) - Math.min(...la);
+    return [(Math.max(...la) + Math.min(...la)) / 2, (Math.max(...lo) + Math.min(...lo)) / 2, Math.max(1, Math.min(pts.length === 1 ? 2.5 : 5, 290 / (Math.max(sx, 8) * K), 220 / (Math.max(sy, 6) * K)))]; };
+  if (scene === 'map') {
+    fetch('lib/world-dots-1.txt').then((r) => r.text()).then((d) => { const p = $x('#sxdots'); if (p) p.setAttribute('d', d); }).catch(() => {});
+    const [la, lo] = beats[0]?.place && SX_PLACES[beats[0].place] ? SX_PLACES[beats[0].place] : wide(); [C.x, C.y] = wxy(la, lo); apply();
+  }
+  // ---- board rows (kept by name, so a row moves and changes instead of being replaced) ----
+  const rowEl = (r) => { const key = r.name.toLowerCase(); let el = $$x('.sx-row').find((x) => x.dataset.k === key);
+    if (!el) { $x('#sxrows').insertAdjacentHTML('beforeend', `<div class="sx-row" data-k="${esc(key)}"><div class="n"><i></i><span class="nm"></span><em></em></div><div class="v" data-v=""></div><div class="bg"></div><div class="tr"><i></i></div></div>`); el = $$x('.sx-row').pop(); }
+    return el; };
+  const board = (b) => {
+    const bd = $x('#sxbd'); if (!bd) return;
+    const show = b.board_mode && b.board_mode !== 'none' && b.rows?.length; bd.classList.toggle('dim', !show); if (!show) return;
+    const bt = $x('#sxbt'); if (bt.textContent !== b.board_title) { bt.classList.add('sw'); later(260, () => { bt.textContent = b.board_title; bt.classList.remove('sw'); }); }
+    const keep = new Set(); let y = 0;
+    b.rows.slice(0, 4).forEach((r, k) => { const el = rowEl(r); keep.add(el); el.style.setProperty('--c', sxCol(r.color)); el.querySelector('.nm').textContent = r.name; el.querySelector('em').textContent = r.sub || '';
+      el.classList.toggle('list', b.board_mode === 'list'); el.classList.toggle('lead', k === 0);
+      const bars = b.board_mode === 'bars' && r.value != null; el.querySelector('.bg').textContent = bars ? '' : (r.badge || ''); const v = el.querySelector('.v');
+      if (bars) { el.querySelector('.tr i').style.width = Math.min(100, r.value / (b.board_max || Math.max(...b.rows.map((x) => x.value || 0)) || 1) * 100) + '%'; if (v.dataset.v !== String(r.value)) { v.dataset.v = String(r.value); count(v, String(r.value), 1200); } } else v.textContent = '';
+      el.style.top = y + 'px'; el.classList.add('on'); y += 84; });
+    $$x('.sx-row').forEach((el) => { if (!keep.has(el)) el.classList.remove('on'); });
+  };
+  // ---- timeline camera ----
+  const tlCam = (year) => { const t = $x('#sxtl'); if (t && year) t.style.transform = `translate(${195 - X(year)}px,0)`; };
+  if (tlOn) { const t = $x('#sxtl'); t.style.transition = 'none'; tlCam(beats.find((b) => b.focus_year)?.focus_year || tl.end); void t.offsetWidth; t.style.transition = ''; }
+  // ---- beats ----
+  function beat(i) {
+    if (i < 0 || i > beats.length || !alive) return;
+    tms.forEach(clearTimeout); tms = []; held = false; const prev = at; at = i; pt0 = performance.now();
+    $$x('.sx-tx').forEach((t) => { const k = +t.dataset.b; t.classList.toggle('out', k === prev && k !== i); t.classList.remove('on'); });
+    later(prev < 0 ? 650 : 480, () => { $$x('.sx-tx').forEach((t) => t.classList.remove('out')); $x(`.sx-tx[data-b="${i}"]`)?.classList.add('on'); });
+    $$x('.sx-card').forEach((c) => c.classList.remove('on')); $x('#sxld')?.classList.remove('on');
+    $x('#sxhint').style.opacity = i === 0 ? 1 : 0;
+    const end = i === beats.length, b = beats[i];
+    if (prev < 0) snd('low');
+    const trk = $x('#sxtrk');
+    if (trk) { trk.classList.toggle('off', end ? false : !(b.tracker_on || []).length); const lit = end ? T.map((_t, k) => k) : (b.tracker_on || []), was = prev >= 0 && prev < beats.length ? beats[prev].tracker_on || [] : [];
+      [...trk.children].forEach((d, k) => { const on = lit.includes(k), fresh = on && !was.includes(k); d.classList.toggle('now', !end && fresh); if (fresh && !end) later(900 + k * 180, () => { d.classList.add('seen'); snd('mark'); }); else d.classList.toggle('seen', on); }); }
+    let arrive = 500;
+    if (scene === 'map') {
+      $x('#sxmap').classList.toggle('dim', end || (!b.place && !!$x(`#sxc${i}`)));
+      if (end) { const [la, lo, z] = wide(); fly(la, lo, z * .9, 250); snd('fly'); }
+      else if (b.place && SX_PLACES[b.place]) { const [la, lo] = SX_PLACES[b.place]; fly(la, lo, 6, 430); snd('fly'); arrive = 1750;
+        later(arrive - 300, () => { $$x('.sx-pin').forEach((p) => p.classList.toggle('now', p.dataset.p === b.place)); $x(`.sx-pin[data-p="${CSS.escape(b.place)}"]`)?.classList.add('on'); snd('mark'); }); }
+      else { const [la, lo, z] = wide(); fly(la, lo, z, 300); snd('fly'); arrive = 1750; later(1500, () => { $$x('.sx-pin').forEach((p) => { p.classList.add('on'); p.classList.remove('now'); }); snd('mark'); }); }
+    }
+    if (scene === 'board') { if (end) $x('#sxbd')?.classList.add('dim'); else { board(b); snd('fly'); arrive = 900; } }
+    if (tlOn) { const t = $x('#sxtl'); t.style.opacity = end ? .3 : 1; if (!end && b.focus_year) { tlCam(b.focus_year); snd('fly'); arrive = 1500; } if (i === 0) later(700, () => { $x('#sxod')?.classList.add('on'); snd('rise'); }); }
+    if (scene === 'counter' && !end) { const n = $x('#sxn'); if (b.card_value && b.card !== 'bars') { n.parentElement.style.opacity = 1; count(n, b.card_value, 1300); $x('#sxnl').textContent = b.card_label || ''; } $x('#sxct').style.opacity = end ? .3 : 1; }
+    const c = !end && $x(`#sxc${i}`);
+    if (c && !(scene === 'counter' && b.card === 'stat')) later(arrive, () => { placeCard(); c.classList.add('on'); if (scene === 'map' && b.place) $x('#sxld')?.classList.add('on'); c.querySelectorAll('.tr i[data-w]').forEach((x, k) => later(300 + k * 250, () => { x.style.width = x.dataset.w + '%'; })); c.querySelectorAll('.sx-num[data-n]').forEach((x) => count(x, x.dataset.n)); snd('hit'); });
+    else if (!end) later(arrive + 200, () => snd('hit'));
+    if (end) later(400, () => snd('hit'));
+    if (!end) later(D[i], () => { if (!held) beat(i + 1); });
+  }
+  const hold = () => { held = true; tms.forEach(clearTimeout); tms = []; };
+  // ---- input ----
+  root.addEventListener('click', (e) => {
+    audio();
+    const s = e.target.closest('[data-s]');
+    if (s) { e.stopPropagation(); hold(); const list = s.dataset.s === 'all' ? srcs : [srcs[+s.dataset.s]]; $x('#sxshh').textContent = list.length > 1 ? 'Sources' : 'Source';
+      $x('#sxshb').innerHTML = list.map((x) => { const u = safeUrl(x.url); return `<div class="it"><b>${esc(x.title)}</b><span>${esc(x.meta)}</span>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, ''))} ↗</a>` : ''}</div>`; }).join('');
+      $x('#sxsheet').classList.add('open'); $x('#sxscrim').classList.add('open'); snd('tog'); return; }
+    if (e.target.closest('#sxscrim')) { $x('#sxsheet').classList.remove('open'); $x('#sxscrim').classList.remove('open'); return; }
+    if (e.target.closest('button,a,.sx-sheet')) return;
+    const r = root.getBoundingClientRect(); (e.clientX - r.left < r.width / 4) ? beat(at - 1) : beat(at + 1);
+  });
+  const key = (e) => { if (e.key === 'ArrowRight') beat(at + 1); if (e.key === 'ArrowLeft') beat(at - 1); if (e.key === 'Escape' && !o.review) location.hash = '#/'; };
+  addEventListener('keydown', key);
+  sxRun = { stop() { alive = false; tms.forEach(clearTimeout); cancelAnimationFrame(raf); removeEventListener('keydown', key); removeEventListener('resize', fit); try { ac?.close(); } catch { /* closed */ } document.getElementById('sxrv')?.remove(); }, beat, get at() { return at; } };
+  window.SXSTORY = sxRun;
+  beat(0);
 }
 
 function reelOrder(reels) {
@@ -7086,12 +7156,10 @@ function reelCard(r, g, i, studio = true) {
   const scenes = r.scenes || [];
   const lys = studio ? studioLayouts(scenes, hue(String(r.id))) : null;
   // Watch videos rendered like the Reels: one continuous file with its own soundtrack.
-  const rv = studio && r.render?.url && !r.once && r.kind !== 'weekly' ? r.render : null;
+  const rv = studio && r.render?.url && r.kind !== 'weekly' ? r.render : null;
   // Stories made of pictures (or of nothing) get the editorial layout; Watch videos keep theirs.
   const ed = !rv && !studio && scenes.length && scenes.every((x) => !x.html && (!x.visual || x.visual.kind === 'image'));
-  return `<section class="sw-card rl${ed ? ' ed' : ''}${studio ? ' studio' : ''}${r.kind === 'weekly' ? ' wk-card' : ''}${r.once ? ' one-card' : ''}${r.brief ? ' brief-card' : ''}${rv ? ' rv-card' : ''}" data-reel="${i}"${rv ? ` data-starts="${esc((rv.starts || []).join(','))}"` : ''}${r.once ? ' data-once="1"' : ''}${r.accent ? ` style="--kc:${esc(r.accent)}"` : ''}>
-    ${r.brief ? `<div class="bf-tag"><i></i>${esc(r.tag)}</div><div class="bf-chs">${r.chapters.map((c, j) => `<span data-c="${j}"${j ? '' : ' class="on"'}>${esc(c)}</span>`).join('')}</div>` : ''}
-    ${r.once ? `<div class="rl-endbox"><button type="button" class="sw-cta" data-rl="replay">↺ Watch again</button><a class="sw-cta ghost" href="${esc(r.dive.href)}">${esc(r.dive.label)}</a></div>` : ''}
+  return `<section class="sw-card rl${ed ? ' ed' : ''}${studio ? ' studio' : ''}${r.kind === 'weekly' ? ' wk-card' : ''}${rv ? ' rv-card' : ''}" data-reel="${i}"${rv ? ` data-starts="${esc((rv.starts || []).join(','))}"` : ''}${r.accent ? ` style="--kc:${esc(r.accent)}"` : ''}>
     ${rv ? `<video class="rv-video" src="${esc(rv.url)}" poster="${esc(rv.poster || '')}" playsinline loop preload="none" muted aria-label="${esc(scenes.map((x) => x.caption).join('. '))}"></video><div class="rv-shade"></div>
       <div class="sw-credit rv-credit" data-credits="${esc(JSON.stringify(scenes.map((x) => (x.visual?.kind === 'anim' ? 'Animation: Parallax' : x.visual?.credit ? `${x.visual.kind === 'video' ? 'Video' : 'Photo'}: ${x.visual.credit} · ${x.visual.license || ''}` : ''))))}"></div>` : ''}
     ${rv ? '' : scenes.map((s, k) => {
@@ -7161,12 +7229,9 @@ function renderedPlayer(card) {
 function reelPlayer(card) {
   const scenes = [...card.querySelectorAll('.rl-scene')], bars = [...card.querySelectorAll('.rl-bars i b')];
   let k = 0, t0 = 0, left = 0, timer = 0, wtimer = 0, ptimer = 0, raf = 0, paused = true, started = false;
-  const once = card.dataset.once === '1';
   // A video fades in over its still once it is actually playing (no jump from still to first frame).
   card.addEventListener('playing', (e) => { if (e.target.tagName === 'VIDEO') e.target.classList.add('live'); }, true);
   // Briefing panels: shrink the text of any that wouldn't fit this screen.
-  const fitPanel = (bp) => { bp.dataset.fit = '1'; for (const c of ['fit', 'fit2', 'fit3', 'fit4']) { if (bp.scrollHeight <= bp.parentElement.clientHeight + 6) break; bp.classList.add(c); } };
-  requestAnimationFrame(() => card.querySelectorAll('.bf-panel').forEach(fitPanel));
   const studio = card.classList.contains('studio');
   const dur = (i) => Number(scenes[i].dataset.dur) || (studio ? (scenes[i].querySelector('p') ? 4600 : 3600) : (scenes[i].querySelector('p') ? 5200 : 4200));
   const countUp = (el) => {
@@ -7185,8 +7250,7 @@ function reelPlayer(card) {
   const show = (i) => {
     const was = k;
     k = (i + scenes.length) % scenes.length;
-    const bp = scenes[k].querySelector('.bf-panel'); if (bp && !bp.dataset.fit) requestAnimationFrame(() => fitPanel(bp));
-    if (scenes[k].dataset.ch != null) card.querySelectorAll('.wk-chs span, .bf-chs span').forEach((x) => x.classList.toggle('on', x.dataset.c === scenes[k].dataset.ch));
+    if (scenes[k].dataset.ch != null) card.querySelectorAll('.wk-chs span').forEach((x) => x.classList.toggle('on', x.dataset.c === scenes[k].dataset.ch));
     // The music marks each cut (the player that is playing is the only one with sound).
     if (!paused && was !== k) { music.hit(k === scenes.length - 1); if (k === scenes.length - 1) music.resolve(); }
     if (studio && was !== k) {
@@ -7222,11 +7286,11 @@ function reelPlayer(card) {
     t0 = performance.now();
     const b = bars[k];
     if (b) { const done = 1 - left / dur(k); b.style.transition = 'none'; b.style.width = `${done * 100}%`; requestAnimationFrame(() => { b.style.transition = `width ${left}ms linear`; b.style.width = '100%'; }); }
-    timer = setTimeout(() => { if (once && k === scenes.length - 1) { stop(); paused = true; card.classList.add('paused', 'ended'); return; } show(k + 1); }, left);
+    timer = setTimeout(() => show(k + 1), left);
     clearTimeout(wtimer); if (left > 700) wtimer = setTimeout(() => music.whoosh(0.5), left - 520);
     // Studio: the next shot starts fading in under the current caption, so footage and words never change at the same moment.
     clearTimeout(ptimer);
-    if (studio && left > 1400 && !(once && k === scenes.length - 1)) ptimer = setTimeout(() => { const nx = scenes[(k + 1) % scenes.length]; nx.classList.add('pre'); anim(nx, true); const v = nx.querySelector('video'); if (v) { v.preload = 'auto'; v.currentTime = 0; v.play().catch(() => {}); } }, left - 1150);
+    if (studio && left > 1400) ptimer = setTimeout(() => { const nx = scenes[(k + 1) % scenes.length]; nx.classList.add('pre'); anim(nx, true); const v = nx.querySelector('video'); if (v) { v.preload = 'auto'; v.currentTime = 0; v.play().catch(() => {}); } }, left - 1150);
   };
   const stop = () => {
     clearTimeout(timer); clearTimeout(wtimer); clearTimeout(ptimer);
@@ -7241,7 +7305,6 @@ function reelPlayer(card) {
     play() { if (!paused) return; if (!started) { started = true; paused = false; card.classList.remove('paused'); show(k); return; } paused = false; card.classList.remove('paused'); anim(scenes[k], true); const v = scenes[k].querySelector('video'); if (v) { v.preload = 'auto'; v.play().catch(() => {}); } preloadNext(); run(); },
     pause() { if (paused) return; paused = true; card.classList.add('paused'); stop(); },
     reset() { this.pause(); left = 0; show(0); },
-    replay() { card.classList.remove('ended'); this.reset(); this.play(); },
     go(i) { stop(); show(i); },
     next() { stop(); show(k + 1); },
     prev() { stop(); show(k - 1); },
@@ -7254,9 +7317,9 @@ const watchKey = (r) => r.render?.url || `r${r.id}`;
 const watchSeen = () => { try { return new Set(JSON.parse(localStorage.getItem('px.wseen') || '[]')); } catch { return new Set(); } };
 function watchMark(k) { try { const a = JSON.parse(localStorage.getItem('px.wseen') || '[]'); if (a.includes(k)) return; a.push(k); localStorage.setItem('px.wseen', JSON.stringify(a.slice(-800))); } catch { /* private mode */ } }
 
-async function watchView(slug, storiesMode = false) {
+async function watchView(slug) {
   document.body.classList.add('swipe');
-  view.innerHTML = `${storiesMode ? '' : navTabs('watch')}<div class="sw-wrap${storiesMode ? ' st-mode' : ''}">${storiesMode ? '<a class="st-x" href="#/" aria-label="Close stories">✕</a>' : ''}<div class="sw" id="sw"><section class="sw-card"><div class="sw-text"><span class="spin" style="display:inline-block"></span></div></section></div></div>`;
+  view.innerHTML = `${navTabs('watch')}<div class="sw-wrap"><div class="sw" id="sw"><section class="sw-card"><div class="sw-text"><span class="spin" style="display:inline-block"></span></div></section></div></div>`;
   const box = $('#sw');
   let list, reels;
   try {
@@ -7267,29 +7330,18 @@ async function watchView(slug, storiesMode = false) {
   // the other goals' videos (the round-robin keeps the same goal from playing twice in a row).
   let ordered = reelOrder(reels.filter((r) => list.some((g) => g.id === r.goal_id) && (r.scenes || []).length)
     .flatMap((r) => (r.render?.parts?.length ? r.render.parts.map((p) => ({ ...r, scenes: r.scenes.slice(p.from, p.to), render: p })) : [r])));
-  if (storiesMode) {
-    // Stories: this goal's first, then other goals with unseen stories, then the rest; oldest first within a goal.
-    const st = await loadStories(list).catch(() => []), seen = seenStories();
-    const byGoal = new Map();
-    // Today's story first, then the goal's news, oldest first.
-    for (const s of [...st].sort((a, b) => Number(b.kind === 'today') - Number(a.kind === 'today') || a.created_at.localeCompare(b.created_at))) byGoal.set(s.goal_id, [...(byGoal.get(s.goal_id) || []), s]);
-    const start = list.find((g) => g.slug === slug);
-    const goalsOrder = [...byGoal.keys()].sort((a, b) => (a === start?.id ? -1 : b === start?.id ? 1 : Number(byGoal.get(b).some((s) => !seen.has(s.story))) - Number(byGoal.get(a).some((s) => !seen.has(s.story)))));
-    ordered = goalsOrder.flatMap((id) => byGoal.get(id));
-    if (!ordered.length) { box.innerHTML = `<section class="sw-card"><div class="sw-shade"></div><div class="sw-text"><h2>No new stories right now.</h2><p>When a goal moves forward or hits a setback, it shows up here for 48 hours.</p><a class="sw-go" href="#/">Back to the feed →</a></div></section>`; return; }
-  }
-  const want = !storiesMode && slug && list.find((g) => g.slug === slug);
+  const want = slug && list.find((g) => g.slug === slug);
   if (want) { const mine = ordered.filter((r) => r.goal_id === want.id); ordered.splice(0, ordered.length, ...mine, ...ordered.filter((r) => r.goal_id !== want.id)); }
   if (!ordered.length) { box.innerHTML = `<section class="sw-card"><div class="sw-shade"></div><div class="sw-text"><h2>Videos are on their way.</h2><p>Parallax is making short videos for every goal. Check back soon.</p><a class="sw-go" href="#/">Back to the feed →</a></div></section>`; return; }
   // Videos you haven't seen come first; after them, a caught-up card, then the ones you've seen.
   let caughtAt = -1;
-  if (!storiesMode && !want) {
+  if (!want) {
     const seen = watchSeen(), fresh = ordered.filter((r) => !seen.has(watchKey(r))), old = ordered.filter((r) => seen.has(watchKey(r)));
     if (old.length) { ordered = [...fresh, ...old]; caughtAt = fresh.length; }
   }
   watchState.reels = ordered;
   const caught = caughtAt < 0 ? '' : `<section class="sw-card sw-caught"><div class="sw-shade"></div><div class="sw-text"><h2>${caughtAt ? 'You’re all caught up.' : 'You’ve watched them all.'}</h2><p>New videos arrive as goals move forward. ${caughtAt ? 'Keep scrolling to watch the earlier ones again.' : 'Until then, here they are again.'}</p><a class="sw-go" href="#/">See what’s new in the feed →</a></div></section>`;
-  box.innerHTML = ordered.map((r, i) => (i === caughtAt ? caught : '') + reelCard(r, list.find((g) => g.id === r.goal_id), i, !storiesMode)).join('') + (storiesMode ? `<section class="sw-card"><div class="sw-shade"></div><div class="sw-text"><h2>You’re all caught up.</h2><p>New stories appear when goals move forward or hit a setback.</p><div class="sw-acts"><a class="sw-cta" href="#/">Back to the feed</a></div></div></section>` : '');
+  box.innerHTML = ordered.map((r, i) => (i === caughtAt ? caught : '') + reelCard(r, list.find((g) => g.id === r.goal_id), i, true)).join('');
   const players = [...box.querySelectorAll('.rl')].map((c) => (c.classList.contains('rv-card') ? renderedPlayer(c) : reelPlayer(c)));
   let current = -1;
   const obs = new IntersectionObserver((entries) => {
@@ -7298,9 +7350,9 @@ async function watchView(slug, storiesMode = false) {
       if (e.isIntersecting && e.intersectionRatio > 0.6) {
         if (current !== i) { if (current >= 0) players[current].reset(); players[i].reset(); }
         current = i; players[i].play();
-        if (ordered[i].story) markSeen(ordered[i].story); else if (!storiesMode) watchMark(watchKey(ordered[i]));
+        watchMark(watchKey(ordered[i]));
         const g = list.find((x) => x.id === ordered[i].goal_id);
-        if (ordered[i].render?.url && !storiesMode) music.stop(); else if (music.wanted) music.start(g.slug, reelMood(ordered[i], g), ordered[i].id);
+        if (ordered[i].render?.url) music.stop(); else if (music.wanted) music.start(g.slug, reelMood(ordered[i], g), ordered[i].id);
       } else if (i === current && e.intersectionRatio < 0.3) players[i].pause();
     }
   }, { root: box, threshold: [0, 0.3, 0.6, 1] });
@@ -7407,8 +7459,7 @@ async function sinceStrip(before) {
 }
 
 // 5. "New" rings: a followed goal's avatar gets a ring when it has a story you haven't seen.
-// The stories code fills pxStoryIndex[slug] = ISO time of that goal's newest story; until stories
-// are live it stays empty and no ring shows.
+// goalStories() fills pxStoryIndex[slug] = ISO time of that goal's live story.
 window.pxStoryIndex = window.pxStoryIndex || {};
 const storySeen = { get(s) { try { return JSON.parse(localStorage.getItem('px_story_seen') || '{}')[s] || ''; } catch { return ''; } },
   mark(s) { try { const m = JSON.parse(localStorage.getItem('px_story_seen') || '{}'); m[s] = new Date().toISOString(); localStorage.setItem('px_story_seen', JSON.stringify(m)); } catch {} } };
@@ -7638,6 +7689,7 @@ function route() {
   clearTimeout(pollTimer);
   closeModal();
   document.querySelector('.sheet-back')?.remove();
+  sxStop();
   document.body.classList.remove('goalpage', 'labpage', 'noscroll', 'swipe', 'home');
   toggleMenu(false);
   const query = location.hash.includes('?') ? location.hash.split('?')[1] : '';
@@ -7663,10 +7715,12 @@ function route() {
   if (parts[0] === 'search' && parts[1]) return searchView(parts.slice(1).join('/'));
   if (parts[0] === 'review' && parts[1] && parts[2]) return reviewView(parts[1], parts[2]);
   if (parts[0] === 'watch') return watchView(parts[1]);
-  if (parts[0] === 'stories') return watchView(parts[1], true);
+  if (parts[0] === 'stories') return storiesRedirect(parts[1]); // old links
+  if (parts[0] === 's' && parts[1]) return sceneView(parts[1]);
+  if (parts[0] === 'review-story' && parts[1] && parts[2]) return sceneReview(Number(parts[1]), parts[2]);
   if (parts[0] === 'lab') return labView(parts[1], query === 'new' ? 'new' : 'top');
   if (parts[0] === 'idea' && parts[1]) return ideaView(parts[1]);
-  if (parts[0] === 'p' && parts[1]) return storyView(parts[1]);
+  if (parts[0] === 'p' && parts[1]) return postView(parts[1]);
   if (parts[0] === 'team') return teamView(parts[1], parts.slice(2));
   if (parts[0] === 'g' && parts[4] === 'backed') { setTimeout(() => toast('Thank you for backing this problem. It shows here in a moment.'), 600); history.replaceState(null, '', location.pathname + `#/g/${encodeURIComponent(parts[1])}/tree/${encodeURIComponent(parts[3])}`); }
   if (parts[0] === 'g' && parts[1]) return goalView(parts[1], { posts: 'posts', promises: 'promises' }[parts[2]] || 'overview', parts[2] === 'tree' ? parts[3] : undefined, parts[2] === 'map');

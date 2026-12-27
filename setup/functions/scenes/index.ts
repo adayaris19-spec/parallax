@@ -1,0 +1,425 @@
+// PARALLAX scenes — Supabase Edge Function named `scenes`. Per-goal update stories (the circles at the
+// top of the feed), made only when something story-worthy happened on that goal.
+//
+// For each goal, on its own timeline:
+//   1. Trigger (code, no AI): in its last 14 days of posts, a promise post, 3+ setbacks or advances on
+//      different problems, a "first"/record/milestone, a big counted number, or two rivals.
+//   2. Judge (one short call): story-worthy or not, which trigger, which posts, which scene.
+//   3. Writer (one call, fixed shape): the story as data, 4-6 beats, every beat tied to a post.
+//   4. Checks (code): every number appears in a chosen post or a cited abstract; dates match posts;
+//      places come from the coordinate table; photos are the posts' own checked photos; lengths fit.
+//      Any failure: status 'failed', kept with the reasons, never shown.
+// Review mode (default): a story waits as 'pending' and the owner gets an email with a review link
+// (#/review-story/<id>/<sig>), where the page, not the link, approves. SCENES_AUTO=1 publishes after
+// the checks instead. A story lives 7 days; a goal gets at most one story a week.
+//
+//   POST {}                                  admin header: hourly run, up to 4 goals with new posts
+//   POST {"slug":"x","force":true}           admin header: try one goal now ("notify":false: no email)
+//   POST {"action":"get","id","sig"}         a story, for the review page
+//   POST {"action":"approve"|"reject","id","sig"}
+//
+// Secrets: ANTHROPIC_API_KEY, ADMIN_TOKEN, RESEND_API_KEY; REVIEW_EMAIL (else CONTACT_EMAIL); DIGEST_FROM.
+// Optional: SCENES_MODEL (default Sonnet), SCENES_AUTO. Deploy with verify_jwt false (the review page
+// calls it without a login; the admin header or a signed id guards every action).
+
+import Anthropic from "npm:@anthropic-ai/sdk@1.3.0";
+import { betaZodOutputFormat } from "npm:@anthropic-ai/sdk@1.3.0/helpers/beta/zod";
+import { z } from "npm:zod@4.6.7";
+
+const SB = Deno.env.get("SUPABASE_URL")!;
+const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const ADMIN = Deno.env.get("ADMIN_TOKEN") ?? "";
+const RESEND = Deno.env.get("RESEND_API_KEY") ?? "";
+const TO = Deno.env.get("REVIEW_EMAIL") ?? Deno.env.get("CONTACT_EMAIL") ?? "";
+const FROM = Deno.env.get("DIGEST_FROM") ?? "Parallax <onboarding@resend.dev>";
+const SITE = (Deno.env.get("SITE_URL") ?? "https://adayaris19-spec.github.io/parallax/").replace(/\/?$/, "/");
+const MODEL = Deno.env.get("SCENES_MODEL") ?? "claude-sonnet-5-5";
+const AUTO = Deno.env.get("SCENES_AUTO") === "1";
+const claude = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
+const DAY = 86400_000, LIFE_DAYS = 7, WINDOW_DAYS = 14, PER_RUN = 4;
+
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-parallax-admin", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+// deno-lint-ignore no-explicit-any
+type Any = any;
+
+async function db(path: string, init: { method?: string; body?: unknown; prefer?: string } = {}) {
+  const r = await fetch(`${SB}/rest/v1/${path}`, {
+    method: init.method ?? "GET",
+    headers: { apikey: SRK, Authorization: `Bearer ${SRK}`, "Content-Type": "application/json", ...(init.prefer ? { Prefer: init.prefer } : {}) },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  });
+  const text = await r.text();
+  if (!r.ok) throw new Error(`database ${r.status} on ${path.split("?")[0]}: ${text.slice(0, 200)}`);
+  return text ? JSON.parse(text) : null;
+}
+
+// ---- cost: every call is logged in ai_usage (job 'scenes') and summed onto the story
+const PRICE: Record<string, [number, number]> = { "claude-opus-5-5": [4, 20], "claude-sonnet-5-5": [2, 10], "claude-haiku-5-5": [0.1, 0.5] };
+let spent = 0;
+function track(m: Any) {
+  const u = m?.usage ?? {}, [pi, po] = PRICE[String(m?.model ?? "").replace(/-\d{8}$/, "")] ?? PRICE["claude-sonnet-5-5"];
+  const cost = ((u.input_tokens ?? 0) * pi + (u.output_tokens ?? 0) * po) / 1e6;
+  spent += cost;
+  db("ai_usage", { method: "POST", prefer: "return=minimal", body: { job: "scenes", model: m?.model ?? null, input_tokens: u.input_tokens ?? 0, output_tokens: u.output_tokens ?? 0, cache_read: 0, cache_write: 0, searches: 0, batch: false, cost_usd: Number(cost.toFixed(5)) } }).catch(() => {});
+  return m;
+}
+
+// ---- places the map scene can show (approximate centres). A story may only use these names.
+const PLACES: Record<string, [number, number]> = {
+  "Afghanistan": [33.9, 67.7], "Algeria": [28, 2.6], "Angola": [-12.3, 17.5], "Argentina": [-38.4, -63.6], "Australia": [-25.3, 133.8], "Bangladesh": [23.7, 90.4], "Benin": [9.3, 2.3], "Bolivia": [-16.3, -63.6], "Botswana": [-22.3, 24.7], "Brazil": [-14.2, -51.9], "Burkina Faso": [12.2, -1.6], "Burundi": [-3.4, 29.9], "Cambodia": [12.6, 104.9], "Cameroon": [7.4, 12.4], "Canada": [56.1, -106.3], "Central African Republic": [6.6, 20.9], "Chad": [15.5, 18.7], "Chile": [-35.7, -71.5], "China": [35.9, 104.2], "Colombia": [4.6, -74.3], "DR Congo": [-4, 21.8], "Côte d'Ivoire": [7.5, -5.5], "Egypt": [26.8, 30.8], "Eritrea": [15.2, 39.8], "Ethiopia": [9.1, 40.5], "France": [46.2, 2.2], "Gabon": [-0.8, 11.6], "Germany": [51.2, 10.5], "Ghana": [7.9, -1], "Guinea": [9.9, -9.7], "Haiti": [19, -72.3], "India": [21, 78], "Indonesia": [-0.8, 113.9], "Iran": [32.4, 53.7], "Iraq": [33.2, 43.7], "Israel": [31, 34.9], "Italy": [41.9, 12.6], "Japan": [36.2, 138.3], "Jordan": [30.6, 36.2], "Kenya": [0, 37.9], "Laos": [19.9, 102.5], "Liberia": [6.4, -9.4], "Madagascar": [-18.8, 46.9], "Malawi": [-13.3, 34.3], "Malaysia": [4.2, 101.9], "Mali": [17.6, -4], "Mexico": [23.6, -102.6], "Morocco": [31.8, -7.1], "Mozambique": [-18.7, 35.5], "Myanmar": [21.9, 95.9], "Nepal": [28.4, 84.1], "Netherlands": [52.1, 5.3], "Niger": [17.6, 8.1], "Nigeria": [9.1, 8.7], "Pakistan": [30.4, 69.3], "Papua New Guinea": [-6.3, 143.9], "Peru": [-9.2, -75], "Philippines": [12.9, 121.8], "Rwanda": [-1.95, 29.9], "Saudi Arabia": [23.9, 45.1], "Senegal": [14.5, -14.5], "Sierra Leone": [8.5, -11.8], "Somalia": [5.2, 46.2], "South Africa": [-30.6, 22.9], "South Korea": [35.9, 127.8], "South Sudan": [6.9, 31.3], "Spain": [40.5, -3.7], "Sri Lanka": [7.9, 80.8], "Sudan": [12.9, 30.2], "Tanzania": [-6.4, 34.9], "Thailand": [15.9, 101], "Tunisia": [34, 9.5], "Turkey": [39, 35.2], "Uganda": [1.4, 32.3], "United Kingdom": [55.4, -3.4], "United States": [37.1, -95.7], "Venezuela": [6.4, -66.6], "Vietnam": [14.1, 108.3], "Wales": [52.1, -3.8], "Yemen": [15.6, 48.5], "Zambia": [-13.1, 27.8], "Zimbabwe": [-19, 29.2],
+};
+
+// ---- 1. trigger (code)
+const TZ = "Europe/Paris"; // UTC+1 in winter, the owner's time
+export const dayLabel = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: TZ });
+function triggers(posts: Any[]) {
+  const why: string[] = [];
+  const text = (p: Any) => `${p.headline} ${p.body ?? ""}`;
+  if (posts.some((p) => p.kind === "promise")) why.push("promise: a promise post (due, missed or kept)");
+  const byKind = (k: string) => new Set(posts.filter((p) => p.kind === k).map((p) => p.node_key || p.id)).size;
+  if (byKind("setback") >= 3) why.push(`cluster: ${byKind("setback")} setbacks on different problems`);
+  if (byKind("advance") >= 3) why.push(`cluster: ${byKind("advance")} advances on different problems`);
+  if (posts.some((p) => /\b(first|record|milestone|for the first time|largest|biggest|below threshold)\b/i.test(text(p)))) why.push("milestone: a first, record or milestone");
+  if (posts.some((p) => /\b\d{1,3}(,\d{3})+\b|\b\d{4,}\b(?!\s*(?:-|–)?\s*\d{4})/.test(String(p.body ?? "").replace(/\b(19|20)\d{2}\b/g, "")) && /\b(cases|deaths|people|patients|households|children|families)\b/i.test(text(p)))) why.push("setback: a big counted number");
+  if (posts.some((p) => /\b(beats?|outperform\w*|overtak\w*|faster than|rival\w*|versus|vs\.?|catch(es)? up|lead)\b/i.test(text(p)))) why.push("race: rivals or a lead");
+  return why;
+}
+
+// ---- abstracts for the chosen posts' papers (OpenAlex, free)
+export async function abstract(doiUrl: string) {
+  const doi = String(doiUrl || "").replace(/^https?:\/\/(dx\.)?doi\.org\//i, "");
+  if (!doi || !/^10\./.test(doi)) return "";
+  try {
+    const r = await fetch(`https://api.openalex.org/works/doi:${encodeURIComponent(doi)}?select=abstract_inverted_index`, { headers: { "User-Agent": "parallax-scenes" } });
+    if (!r.ok) return "";
+    const ix = (await r.json())?.abstract_inverted_index || {}, w: string[] = [];
+    for (const [k, ps] of Object.entries(ix)) for (const p of ps as number[]) w[p] = k;
+    return w.join(" ").slice(0, 3000);
+  } catch { return ""; }
+}
+
+// ---- 2. judge
+const Judge = z.object({
+  worthy: z.boolean().describe("true only if these posts carry a real update story: an event people would want to hear about now, with tension and a next step. Most single lab findings are not."),
+  trigger: z.enum(["promise", "cluster", "race", "milestone", "setback", "beforeafter"]),
+  scene: z.enum(["map", "board", "timeline", "counter"]).describe("map: events in several named places. board: rivals or methods compared on one measure, or a lead changing. timeline: a promise or deadline. counter: one big number, a before/after."),
+  post_ids: z.array(z.number()).describe("1 to 5 post ids that tell ONE storyline (one race, one promise, one place story or one setback), the lead post first. Leave out posts that are a different thread, even if interesting."),
+  reason: z.string().describe("One sentence: why this is (or is not) a story now."),
+});
+
+// ---- 3. writer: the story as data. Highlights in headlines go in [[double brackets]]; bold in **stars**.
+const Bar = z.object({ label: z.string(), value: z.number(), note: z.string().describe("Short, e.g. 11/61 or $32. Empty if none.") });
+const Row = z.object({ name: z.string(), sub: z.string(), value: z.number().nullable(), badge: z.string().describe("Short, e.g. 'Below threshold'. Empty if none."), color: z.enum(["a1", "a2", "a3", "a4", "ink"]) });
+const Beat = z.object({
+  post_id: z.number().describe("The post this beat comes from"),
+  date: z.string().describe("The date of THIS beat's post_id as given (e.g. Dec 23), or a year that appears in the material (e.g. 2019). A beat that sums up several posts cites the one it mostly rests on."),
+  kicker: z.string().describe("At most 3 words after the date, e.g. 'new study', 'the promise', 'what to watch'"),
+  headline: z.string().describe("HARD LIMIT 80 characters (longer is rejected). The update itself, plain and concrete. Put the key phrase in [[double brackets]]."),
+  line: z.string().describe("HARD LIMIT 160 characters (longer is rejected). Put 3-7 key words in **double stars**."),
+  color: z.enum(["a1", "a2", "a3", "a4", "ink", "red"]).describe("The accent of the player or place this beat is about; red for the opening"),
+  tracker_on: z.array(z.number()).describe("Indexes of tracker items lit by now (cumulative); empty if no tracker"),
+  place: z.string().describe("map scene: one name from the PLACES list for this beat, or empty for a wide view"),
+  card: z.enum(["none", "stat", "bars", "quote", "photo", "text"]).describe("What appears in the scene for this beat"),
+  card_title: z.string(), card_value: z.string().describe("A number exactly as in the material, e.g. 1,176 or 87%. It must also appear in this beat's headline or line: the card shows what the sentence says."), card_label: z.string(),
+  card_quote: z.string().describe("An exact quote from the material, or empty"), card_by: z.string(),
+  bars: z.array(Bar).describe("card 'bars': 2-4 bars with values from the material; the same comparison the beat's line talks about"),
+  board_title: z.string().describe("board scene: what the board ranks, e.g. 'Signal-to-noise on Willow's own test'"), board_mode: z.enum(["none", "list", "bars"]), board_max: z.number().describe("bars: the axis maximum"),
+  rows: z.array(Row).describe("board scene: the rows shown at this beat, in rank order"),
+  focus_year: z.number().describe("timeline scene: the year the camera looks at (decimal ok, e.g. 2019.9); 0 if not a timeline"),
+});
+const Story = z.object({
+  title: z.string().describe("At most 60 characters"),
+  tracker: z.array(z.object({ label: z.string().describe("HARD LIMIT 10 characters, e.g. 'Drug', 'Quantinuum', 'Classical'"), color: z.enum(["a1", "a2", "a3", "a4"]) })).describe("0 to 4 items: the tools, players or fronts this story counts off. Empty if none."),
+  timeline: z.object({ start: z.number(), end: z.number(), promise_year: z.number(), deadline: z.number(), deadline_label: z.string() }).describe("timeline scene only; zeros otherwise"),
+  photo_post_id: z.number().describe("A post id from PHOTOS for a striking opening photo, or 0"),
+  beats: z.array(Beat).describe("4 to 6 beats: the event first, then the tension, then the details, then what it means"),
+  watch: z.array(z.object({ bold: z.string().describe("At most 3 words, e.g. 'Bangladesh.'"), text: z.string().describe("HARD LIMIT 65 characters, plain words. Only a next step the material itself names; never guess what someone will do."), color: z.enum(["a1", "a2", "a3", "a4", "next"]) })).describe("2 to 4 'what to watch next' items, each a plain-words version of the papers' own next steps"),
+});
+
+const SYSTEM = `You write update stories for Parallax, a feed that follows humanity's biggest goals. A story is an UPDATE, not an introduction: lead with what just happened and its date, then the tension (why it matters now, what it threatens or changes), then the details, then what to watch next. One line of goal background at most.
+It plays as one continuous scene (a map, a race board, a promise timeline or a big counter) that changes beat by beat. Write the beats as data for that scene.
+Use ONLY the material given: posts and abstracts. Never invent numbers, names, places, dates or events; every number you write must appear in the material exactly. Prefer exact figures from the abstracts. Plain words; explain technical terms in a few words.
+Tell ONE storyline. Use the scene in most beats (a board story shows the board in at least 3 beats, always ranking the same measure; a map story names a place in most beats). Write numbers the way a newspaper would (0.016%, 1 in 6,000, about twice), never scientific notation (×10^, e-4) and never symbols like Λ. Plain words for everyone: name genes, codes or methods only with a few words saying what they are, and skip lab details that don't change the story. Short and spoken. No hype words (revolutionary, game-changer, unlock, journey, imagine). No questions as headlines.`;
+
+// The material the writer gets and the checks compare against: the chosen posts, then their abstracts.
+export function buildMaterial(chosen: Any[], srcs: Any[], abs: string[]) {
+  return chosen.map((p: Any) => `POST #${p.id} · ${dayLabel(p.created_at)} · ${p.kind}${p.meta?.made_year ? ` · promise made ${p.meta.made_year}, due ${p.meta.due_year}${p.meta.quote ? `, quote: "${p.meta.quote}"` : ""}` : ""}\n${p.headline}\n${p.body ?? ""}`).join("\n\n")
+    + "\n\nABSTRACTS:\n" + srcs.map((s: Any, i: number) => `[${i}] ${s.title} (${s.first_author ?? ""}, ${s.venue ?? ""}, ${s.year ?? ""}) for post #${s.post_id}:\n${abs[i] || "(no abstract)"}`).join("\n\n");
+}
+
+// ---- 2b. scene plan: one cheap call proposes how each scene type could carry this material; code checks
+// the plans and picks the judge's scene if its plan holds, else a counter, else no story. Nothing is forced.
+const Plan = z.object({
+  board: z.object({
+    measure: z.string().describe("The ONE measure every row is ranked on, e.g. 'signal-to-noise on the second-order test'"),
+    keywords: z.array(z.string()).describe("1 to 3 words that appear in every row's snippet and name that measure, e.g. ['SNR']"),
+    rows: z.array(z.object({ name: z.string(), value: z.number(), snippet: z.string().describe("An exact passage from the material, at most 25 words, containing this row's value and the measure"), post_id: z.number() })),
+  }).describe("Rivals or methods on the same measure. Leave rows empty if the material has no such comparison."),
+  map: z.object({ places: z.array(z.object({ name: z.string().describe("A name from the PLACES list"), post_id: z.number() })) }).describe("Places this story happens in; empty if none"),
+  timeline: z.object({ promise_year: z.number(), deadline: z.number(), snippet: z.string().describe("An exact passage with the promise and its deadline") }).describe("Zeros and empty if there is no promise with a deadline"),
+  counter: z.object({ value: z.string().describe("One striking number exactly as in the material"), label: z.string(), snippet: z.string().describe("An exact passage containing it") }).describe("Empty if none"),
+});
+type PlanT = z.infer<typeof Plan>;
+const squash = (s: string) => String(s).toLowerCase().replace(/[“”"]/g, "").replace(/\s+/g, " ").trim();
+const hasNum = (snippet: string, v: number | string) => nums(snippet).some((x) => parseFloat(x) === parseFloat(String(v).replace(/,/g, "")));
+// Does this scene's plan hold up against the material? Returns a reason when it doesn't.
+export function planProblem(scene: string, p: PlanT, material: string): string {
+  const M = squash(material), inM = (s: string) => !!s && M.includes(squash(s));
+  if (scene === "board") {
+    const rows = p.board.rows || [], kw = (p.board.keywords || []).map((k) => k.toLowerCase()).filter(Boolean);
+    if (rows.length < 2) return "fewer than 2 rows";
+    if (!kw.length) return "no measure keywords";
+    const bad = rows.filter((x) => !inM(x.snippet) || !hasNum(x.snippet, x.value) || !kw.some((k) => squash(x.snippet).includes(k)));
+    return bad.length ? `rows not on one sourced measure: ${bad.map((x) => x.name).join(", ")}` : "";
+  }
+  if (scene === "map") { const ok = [...new Set((p.map.places || []).map((x) => x.name))].filter((n) => PLACES[n] && M.includes(n.toLowerCase())); return ok.length >= 3 ? "" : `only ${ok.length} sourced places`; }
+  if (scene === "timeline") { const tl = p.timeline; return tl.promise_year && tl.deadline && inM(tl.snippet) && hasNum(tl.snippet, tl.deadline) ? "" : "no sourced promise and deadline"; }
+  if (scene === "counter") { const c = p.counter; return c.value && inM(c.snippet) && hasNum(c.snippet, c.value) ? "" : "no sourced headline number"; }
+  return "unknown scene";
+}
+// The judge's scene if its plan holds, else a counter if its plan holds, else none (no story now).
+export function pickScene(judged: string, p: PlanT, material: string) {
+  const tried: string[] = [];
+  for (const s of [...new Set([judged, "counter"])]) { const why = planProblem(s, p, material); if (!why) return { scene: s, tried }; tried.push(`${s}: ${why}`); }
+  return { scene: null, tried };
+}
+const planText = (scene: string, p: PlanT) => scene === "board" ? `Board ranks "${p.board.measure}". Rows (use exactly these, in at least 3 beats): ${p.board.rows.map((x) => `${x.name} = ${x.value}`).join("; ")}`
+  : scene === "map" ? `Places (one per beat in at least 3 beats): ${p.map.places.map((x) => x.name).join(", ")}`
+  : scene === "timeline" ? `Promise ${p.timeline.promise_year}, deadline ${p.timeline.deadline}`
+  : `Headline number: ${p.counter.value} (${p.counter.label})`;
+
+// A beat's date is its post's date (UTC+1), set in code rather than written by the AI; a year
+// (e.g. 2019, for a promise) is kept and still checked against the material.
+export function fixDates(st: Any, posts: Any[]) {
+  let n = 0;
+  for (const b of st?.beats ?? []) { if (/^\d{4}$/.test(String(b.date).trim())) continue; const p = posts.find((x) => x.id === b.post_id); if (p) { const d = dayLabel(p.created_at); if (b.date !== d) { b.date = d; n++; } } }
+  return n;
+}
+
+// One series, each story different: same visual system, but the opening and the lead accent differ from
+// the latest stories (other goals), and the scene type differs from neighbours in the row (client).
+export const opening = (st: Any) => { const b = st?.beats?.[0]; if (!b) return ""; return st.photo_post_id && (!b.card || b.card === "none") ? "photo" : (b.card || "none"); };
+const ROT: Record<string, string> = { a1: "a2", a2: "a3", a3: "a4", a4: "a1" };
+// Rotate every accent in the story by one step (a1→a2→a3→a4→a1); the story stays coherent inside.
+export function rotateAccents(st: Any) {
+  const rot = (c: string) => ROT[c] ?? c;
+  for (const b of st.beats ?? []) { b.color = rot(b.color); for (const x of b.rows ?? []) x.color = rot(x.color); }
+  for (const x of st.tracker ?? []) x.color = rot(x.color);
+  for (const w of st.watch ?? []) w.color = rot(w.color);
+}
+
+// ---- 4. checks (code)
+const JARGON_SRC = String.raw`\b(?!\d+-[a-z]+\b)(?=[A-Za-z-]*\d)(?=[\d-]*[A-Za-z])[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b|\b(infidelity|Clifford|Hadamard|OTOCs?|out-of-time-order|genotypes?|phenotyp\w*|isogenic|entanglement|T gates?)\b`;
+// Lab codes and terms in a text, skipping ordinals, years and terms explained in the same sentence
+// ("the pfhrp2 gene", "R561H (a mutation)", "HRP2-based tests").
+const EXPLAINS = /^\s*(\(|genes?\b|mutations?\b|proteins?\b|drugs?\b|tests?\b|codes?\b|chips?\b|virus\b|strains?\b|vaccines?\b|deletions?\b)/i;
+export function labTerms(text: string) {
+  const out: string[] = [];
+  for (const sent of String(text).split(/(?<=[.!?])\s+/)) {
+    const re = new RegExp(JARGON_SRC, "g"); let m: RegExpExecArray | null;
+    while ((m = re.exec(sent))) {
+      const w = m[0];
+      if (/^\d+(st|nd|rd|th|s)(-\w+)?$/i.test(w) || /^(19|20)\d\ds?$/.test(w)) continue;
+      if (EXPLAINS.test(sent.slice(m.index + w.length))) continue;
+      out.push(w);
+    }
+  }
+  return out;
+}
+const nums = (s: string) => (String(s).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => x.replace(/,/g, "")).filter((x) => x !== "");
+export function checkStory(st: Any, posts: Any[], evidence: string, scene: string) {
+  const out: { check: string; ok: boolean; note: string }[] = [];
+  const add = (check: string, ok: boolean, note = "") => out.push({ check, ok, note });
+  // compare numbers by value, so 8.20 in an abstract matches 8.2 in the story (and 1,176 matches 1176)
+  const have = new Set(nums(evidence).map((x) => String(parseFloat(x))));
+  // numbers written as words or derived counts are not checked; small counts (<= 12) are allowed
+  const unsourced: string[] = [];
+  const texts: string[] = [st.title];
+  for (const b of st.beats) texts.push(b.headline, b.line, b.card_title, b.card_value, b.card_label, b.card_quote, b.board_title, ...b.bars.flatMap((x: Any) => [x.label, String(x.value), x.note]), ...b.rows.flatMap((r: Any) => [r.name, r.sub, r.value == null ? "" : String(r.value), r.badge]));
+  for (const w of st.watch) texts.push(w.bold, w.text);
+  for (const t of texts) for (const n of nums(t)) { const v = parseFloat(n); if (have.has(String(v)) || (Number.isInteger(v) && v <= 12)) continue; unsourced.push(n); }
+  add("every number is in the material", unsourced.length === 0, unsourced.length ? `not found: ${[...new Set(unsourced)].join(", ")}` : "");
+  const ids = new Set(posts.map((p) => p.id));
+  const badPost = st.beats.filter((b: Any) => !ids.has(b.post_id));
+  add("every beat comes from a chosen post", badPost.length === 0, badPost.length ? `${badPost.length} beat(s) cite another post` : "");
+  const badDate = st.beats.filter((b: Any) => { const p = posts.find((x) => x.id === b.post_id); if (/^\d{4}$/.test(b.date)) return !have.has(b.date); return !p || dayLabel(p.created_at) !== b.date.trim(); });
+  add("dates match the posts", badDate.length === 0, badDate.map((b: Any) => b.date).join(", "));
+  const badPlace = st.beats.filter((b: Any) => b.place && !PLACES[b.place]);
+  add("places are known", badPlace.length === 0, badPlace.map((b: Any) => b.place).join(", "));
+  const photo = st.photo_post_id ? posts.find((p) => p.id === st.photo_post_id) : null;
+  add("the photo is the post's own checked photo", !st.photo_post_id || !!(photo?.media?.url && !photo.media.none && (photo.media.score ?? 0) >= 7), "");
+  const quotes = st.beats.filter((b: Any) => b.card_quote && !evidence.toLowerCase().includes(b.card_quote.toLowerCase().replace(/[“”"]/g, "").trim()));
+  add("quotes are exact", quotes.length === 0, quotes.length ? `${quotes.length} quote(s) not found word for word` : "");
+  const notation = texts.filter((x) => /×\s*10|10\^|\^-?\d|\de-\d|Λ|λ/.test(String(x)));
+  add("plain numbers (no scientific notation or symbols)", notation.length === 0, notation.slice(0, 2).join(" | ").slice(0, 120));
+  // the scene carries the story: used in at least 3 beats (counter: 2)
+  const used = st.beats.filter((b: Any) => scene === "map" ? !!b.place : scene === "board" ? b.board_mode !== "none" && b.rows.length >= 2 : scene === "timeline" ? b.focus_year > 0 : !!b.card_value).length;
+  const need = scene === "counter" ? 2 : 3;
+  add("the scene carries the story", used >= need, `${scene} used in ${used} of ${st.beats.length} beats (needs ${need})`);
+  // a card shows what its own sentence says: at least one of its numbers appears in the beat's text
+  const mismatch = st.beats.filter((b: Any) => { const cn = [...nums(b.card_value), ...b.bars.flatMap((x: Any) => [String(x.value), ...nums(x.note)])].map((x) => String(parseFloat(x))); if (!cn.length || b.card === "none") return false; const tn = new Set(nums(`${b.headline} ${b.line}`).map((x) => String(parseFloat(x)))); return !cn.some((x) => tn.has(x)); });
+  add("each card matches its beat", mismatch.length === 0, mismatch.map((b: Any) => b.date).join(", "));
+  // plain words: lab codes (kelch13, R561H-K189T, pfhrp2, distance-5) and lab terms, at most 3 in the whole story
+  const jargon = [...new Set(texts.flatMap((x) => labTerms(String(x))))];
+  add("plain words (at most 3 lab terms)", jargon.length <= 3, jargon.slice(0, 6).join(", "));
+  const long = st.beats.filter((b: Any) => b.headline.replace(/\[\[|\]\]/g, "").length > 90 || b.line.replace(/\*\*/g, "").length > 175);
+  const longWatch = [...st.watch.filter((w: Any) => `${w.bold} ${w.text}`.length > 90), ...st.tracker.filter((x: Any) => x.label.length > 12)];
+  add("text fits", long.length === 0 && longWatch.length === 0 && st.beats.length >= 4 && st.beats.length <= 6 && st.watch.length >= 2 && st.watch.length <= 4, long.length || longWatch.length ? `${long.length} beat(s), ${longWatch.length} watch item(s) too long` : `${st.beats.length} beats, ${st.watch.length} watch items`);
+  return out;
+}
+
+// The lines the one-time retry rewrites: too long, or with lab terms that aren't explained.
+export function retryItems(st: Any) {
+  return [
+      ...st.beats.flatMap((b: Any, i: number) => [b.headline.replace(/\[\[|\]\]/g, "").length > 90 || labTerms(b.headline).length > 0 ? { k: `beat ${i} headline`, max: 80, v: b.headline } : null, b.line.replace(/\*\*/g, "").length > 175 || labTerms(b.line).length > 0 ? { k: `beat ${i} line`, max: 160, v: b.line } : null]),
+      ...st.watch.map((w: Any, i: number) => (`${w.bold} ${w.text}`.length > 90 || labTerms(w.text).length > 0 ? { k: `watch ${i}`, max: 65, v: w.text } : null)),
+      ...st.tracker.map((x: Any, i: number) => (x.label.length > 12 ? { k: `tracker ${i}`, max: 10, v: x.label } : null)),
+  ].filter(Boolean) as { k: string; max: number; v: string }[];
+}
+
+async function sign(id: number) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(ADMIN), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`scene-review:${id}`)));
+  return [...mac].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+}
+function same(a: string, b: string) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+
+async function notify(made: Any[]) {
+  if (!RESEND || !TO || !made.length) return;
+  const rows = await Promise.all(made.map(async (m) => `<li style="margin:0 0 10px"><b>@${esc(m.handle)}</b>: ${esc(m.title)}<br><a href="${SITE}#/review-story/${m.id}/${await sign(m.id)}">Open and approve or reject</a></li>`));
+  await fetch("https://api.resend.com/emails", {
+    method: "POST", headers: { Authorization: `Bearer ${RESEND}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: FROM, to: [TO], subject: made.length === 1 ? `New story for @${made[0].handle}. Approve?` : `${made.length} new stories. Approve?`, html: `<div style="font:15px/1.5 -apple-system,Segoe UI,sans-serif;color:#0B1220"><p>New update stories passed the checks and are waiting for you. Each stays hidden until you approve it on its page.</p><ul style="padding-left:18px">${rows.join("")}</ul><p style="font-size:12px;color:#687084">Anyone with these links can approve or reject, so don’t forward this email.</p></div>` }),
+  }).catch(() => {});
+}
+
+// One goal: trigger, judge, writer, checks, save. Returns a summary line.
+async function makeFor(g: Any, force = false) {
+  const since = new Date(Date.now() - WINDOW_DAYS * DAY).toISOString();
+  const [posts, recent] = await Promise.all([
+    db(`posts?goal_id=eq.${g.id}&kind=neq.mapped&created_at=gte.${since}&select=id,kind,node_key,headline,body,sources,media,meta,created_at&order=created_at.desc&limit=12`),
+    db(`goal_stories?goal_id=eq.${g.id}&status=in.(pending,live)&created_at=gte.${new Date(Date.now() - LIFE_DAYS * DAY).toISOString()}&select=id&limit=1`),
+  ]);
+  const mark = (result: string) => db("goal_story_checks?on_conflict=goal_id", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: { goal_id: g.id, checked_at: new Date().toISOString(), result } }).then(() => ({ slug: g.slug, result }));
+  if (!force && recent.length) return mark("has a story this week");
+  const why = triggers(posts);
+  if (!why.length) return mark("no trigger");
+  const list = posts.map((p: Any) => `#${p.id} · ${dayLabel(p.created_at)} · ${p.kind}${p.meta?.made_year ? ` (promise made ${p.meta.made_year}, due ${p.meta.due_year})` : ""}\n${p.headline}\n${p.body ?? ""}`).join("\n\n");
+  const j = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 1500, output_config: { effort: "low", format: betaZodOutputFormat(Judge) },
+    system: "You decide whether a goal on Parallax has an update story right now. Be strict: most weeks don't. A story needs an event worth telling now, tension, and something to watch next.",
+    messages: [{ role: "user", content: `GOAL: ${g.name} (@${g.handle})\nTRIGGERS FOUND: ${why.join("; ")}\n\nLAST ${WINDOW_DAYS} DAYS OF POSTS:\n${list}` }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Judge> | null;
+  if (!j || !j.worthy) return mark(`judge: not now${j?.reason ? ` (${j.reason.slice(0, 120)})` : ""}`);
+  const chosen = j.post_ids.map((id) => posts.find((p: Any) => p.id === id)).filter(Boolean).slice(0, 5);
+  if (!chosen.length) return mark("judge picked no known posts");
+  const srcs = chosen.flatMap((p: Any) => (p.sources || []).slice(0, 2).map((s: Any) => ({ ...s, post_id: p.id }))).slice(0, 6);
+  const abs = await Promise.all(srcs.map((s: Any) => abstract(s.url)));
+  const material = buildMaterial(chosen, srcs, abs);
+  const plan = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 2000, output_config: { effort: "low", format: betaZodOutputFormat(Plan) },
+    system: "You plan how a short update story could be shown. Use ONLY the material; snippets must be copied exactly. A board compares rivals on ONE measure; if the material has no such comparison, leave its rows empty.",
+    messages: [{ role: "user", content: `PLACES list: ${Object.keys(PLACES).join(", ")}\n\nMATERIAL:\n${material}` }] }).finalMessage().then(track)).parsed_output as PlanT | null;
+  if (!plan) return mark("planner returned nothing");
+  const picked = pickScene(j.scene, plan, material);
+  if (!picked.scene) return mark(`not now: no scene fits (${picked.tried.join("; ").slice(0, 160)})`);
+  const scene = picked.scene;
+  const photos = chosen.filter((p: Any) => p.media?.url && !p.media.none && (p.media.score ?? 0) >= 7).map((p: Any) => `#${p.id}: ${p.media.shot ?? "photo"}, ${p.media.credit ?? ""}`);
+  const others = (await db(`goal_stories?status=in.(pending,live)&goal_id=neq.${g.id}&created_at=gte.${new Date(Date.now() - WINDOW_DAYS * DAY).toISOString()}&select=scene,created_at,spec&order=created_at.desc&limit=3`).catch(() => [])) as Any[];
+  const lastOpen = others[0] ? opening(others[0].spec) : "", lastAccent = others[0]?.spec?.beats?.[0]?.color ?? "";
+  const variety = others.length ? `\nRECENT STORIES ON OTHER GOALS (this one must feel like the same series but clearly different): ${others.map((x: Any) => `"${x.spec?.title}" (${x.scene}, opens with ${opening(x.spec)})`).join("; ")}. Open with a different first card than "${lastOpen}", and don't reuse their title pattern or story shape.` : "";
+  const prompt = `GOAL: ${g.name} (@${g.handle})\nTRIGGER: ${j.trigger}\nSCENE: ${scene}\nSCENE PLAN (checked against the material; follow it): ${planText(scene, plan)}\nWHY NOW: ${j.reason}\nPHOTOS: ${photos.join("; ") || "none"}\nPLACES (map scene, use only these names): ${Object.keys(PLACES).join(", ")}${variety}\n\nMATERIAL:\n${material}`;
+  const write = (extra = "") => claude.beta.messages.stream({ model: MODEL, max_tokens: 6000, output_config: { effort: "medium", format: betaZodOutputFormat(Story) }, system: SYSTEM,
+    messages: [{ role: "user", content: prompt + extra }] }).finalMessage().then(track).then((m: Any) => m.parsed_output as z.infer<typeof Story> | null);
+  let st = await write();
+  if (!st?.beats?.length) return mark("writer returned nothing");
+  let redated = fixDates(st, chosen);
+  const vary = (s: Any) => { if (lastAccent && lastAccent !== "red" && lastAccent !== "ink") for (let k = 0; k < 3 && s.beats?.[0]?.color === lastAccent; k++) rotateAccents(s); };
+  vary(st);
+  const evidence = `${material} ${chosen.map((p: Any) => dayLabel(p.created_at)).join(" ")}`;
+  let checks = checkStory(st, chosen, evidence, scene);
+  // one structural retry: when the scene doesn't carry the story or a card doesn't match its beat,
+  // the writer gets the failed checks and rewrites the whole story once
+  const openCheck = () => { if (lastOpen && opening(st) === lastOpen) checks.push({ check: "opens differently from the latest story", ok: false, note: `both open with ${lastOpen}` }); };
+  openCheck();
+  const STRUCT = new Set(["the scene carries the story", "each card matches its beat", "opens differently from the latest story"]);
+  if (checks.some((c) => !c.ok && STRUCT.has(c.check))) {
+    const failed = checks.filter((c) => !c.ok).map((c) => `- ${c.check}${c.note ? ` (${c.note})` : ""}`).join("\n");
+    const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThe ${scene} must carry at least ${scene === "counter" ? 2 : 3} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence.`);
+    if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); checks = checkStory(st, chosen, evidence, scene); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
+  }
+  const bad = checks.filter((c) => !c.ok);
+  const fixable = new Set(["text fits", "plain words (at most 3 lab terms)"]);
+  if (bad.length && bad.every((c) => fixable.has(c.check))) {
+    // one cheap retry: rewrite only the lines that are too long or use lab terms, keeping every fact and number
+    const items = retryItems(st);
+    if (items.length) {
+      const Short = z.object({ items: z.array(z.object({ k: z.string(), v: z.string() })) });
+      const fix = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 1200, output_config: { effort: "low", format: betaZodOutputFormat(Short) },
+        system: "Rewrite each text within its character limit, in plain words anyone understands: replace lab codes and terms (gene names, mutation codes, code distances, technical measures) with a few plain words saying what they are. Keep every fact and every number exactly; keep [[brackets]] and **stars** markup. Return the same keys.",
+        messages: [{ role: "user", content: items.map((x) => `${x.k} (max ${x.max} characters): ${x.v}`).join("\n") }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Short> | null;
+      for (const x of fix?.items ?? []) {
+        const m = x.k.match(/^(beat|watch|tracker) (\d+)\s*(headline|line)?/); if (!m) continue;
+        const i = Number(m[2]);
+        if (m[1] === "watch" && st.watch[i]) st.watch[i].text = x.v;
+        if (m[1] === "tracker" && st.tracker[i]) st.tracker[i].label = x.v;
+        if (m[1] === "beat" && st.beats[i] && (m[3] === "headline" || m[3] === "line")) st.beats[i][m[3]] = x.v;
+      }
+      checks = checkStory(st, chosen, evidence, scene); openCheck();
+      checks.push({ check: "rewritten once", ok: true, note: `${items.length} line(s)` });
+    }
+  }
+  if (redated) checks.push({ check: "dates set from the posts", ok: true, note: `${redated} beat(s) re-dated` });
+  checks.unshift({ check: "the scene plan holds", ok: true, note: picked.tried.length ? `${scene} (fallback: ${picked.tried.join('; ')})`.slice(0, 200) : scene });
+  const ok = checks.every((c) => c.ok);
+  const spec = { ...st, goal: { slug: g.slug, handle: g.handle, name: g.name }, trigger: j.trigger, scene,
+    posts: chosen.map((p: Any) => ({ id: p.id, date: dayLabel(p.created_at), kind: p.kind, media: p.media?.url && !p.media.none && (p.media.score ?? 0) >= 7 ? { url: p.media.url, credit: p.media.credit, license: p.media.license, focal_y: p.media.focal_y } : null })),
+    sources: srcs.map((s: Any) => ({ title: s.title, meta: [s.first_author ? `${String(s.first_author).trim().split(/\s+/).pop()} et al.` : "", s.venue, s.year].filter(Boolean).join(" · "), url: s.url, post_id: s.post_id })) };
+  const now = new Date();
+  const row = { goal_id: g.id, trigger: j.trigger, scene, spec, post_ids: chosen.map((p: Any) => p.id), checks, cost_usd: Number(spent.toFixed(4)),
+    status: !ok ? "failed" : AUTO ? "live" : "pending", starts_at: ok && AUTO ? now.toISOString() : null, ends_at: ok && AUTO ? new Date(now.getTime() + LIFE_DAYS * DAY).toISOString() : null };
+  const [saved] = await db("goal_stories", { method: "POST", prefer: "return=representation", body: row });
+  await mark(`${row.status}: ${j.trigger}/${scene}`);
+  return { slug: g.slug, handle: g.handle, id: saved.id, status: row.status, title: st.title, trigger: j.trigger, scene, cost: row.cost_usd, failed: checks.filter((c) => !c.ok) };
+}
+
+if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ error: "POST only" }, 405);
+  try {
+    if (!ADMIN) return json({ error: "not configured" }, 500);
+    const body = await req.json().catch(() => ({}));
+    const admin = req.headers.get("x-parallax-admin") === ADMIN;
+    if (body.action === "get" || body.action === "approve" || body.action === "reject") {
+      const id = Number(body.id);
+      if (!admin && !same(String(body.sig ?? ""), await sign(id))) return json({ error: "This review link is not valid." }, 403);
+      const s = (await db(`goal_stories?id=eq.${id}&select=id,goal_id,trigger,scene,spec,checks,status,cost_usd,created_at,starts_at,ends_at`))?.[0];
+      if (!s) return json({ error: "No story with that id." }, 404);
+      if (body.action === "get") return json(s);
+      if (s.status !== "pending") return json({ status: s.status, note: `Already ${s.status}.` });
+      const now = new Date();
+      await db(`goal_stories?id=eq.${id}&status=eq.pending`, { method: "PATCH", prefer: "return=minimal", body: body.action === "approve"
+        ? { status: "live", starts_at: now.toISOString(), ends_at: new Date(now.getTime() + LIFE_DAYS * DAY).toISOString(), reviewed_at: now.toISOString() }
+        : { status: "rejected", reviewed_at: now.toISOString() } });
+      return json({ status: body.action === "approve" ? "live" : "rejected" });
+    }
+    if (!admin) return json({ error: "not allowed" }, 403);
+    const st = (await db("rpc/parallax_budget_status", { method: "POST", body: {} }).catch(() => null)) as Any;
+    if (st && Number(st.left) < 4) return json({ skipped: "AI budget is low", left: st.left });
+    const goals = await db(`goals?status=eq.ready&select=id,slug,handle,name${typeof body.slug === "string" ? `&slug=eq.${encodeURIComponent(body.slug)}` : ""}`);
+    let todo = goals as Any[];
+    if (typeof body.slug !== "string") {
+      // only goals with posts newer than their last check
+      const [checks, newest] = await Promise.all([db("goal_story_checks?select=goal_id,checked_at"), db(`posts?kind=neq.mapped&created_at=gte.${new Date(Date.now() - WINDOW_DAYS * DAY).toISOString()}&select=goal_id,created_at&order=created_at.desc`)]);
+      const last = new Map((checks as Any[]).map((c) => [c.goal_id, c.checked_at]));
+      const fresh = new Map<number, string>(); for (const p of newest as Any[]) if (!fresh.has(p.goal_id)) fresh.set(p.goal_id, p.created_at);
+      todo = todo.filter((g) => fresh.has(g.id) && (!last.has(g.id) || fresh.get(g.id)! > last.get(g.id)!)).sort((a, b) => fresh.get(b.id)!.localeCompare(fresh.get(a.id)!));
+    }
+    const out: Any[] = [];
+    for (const g of todo.slice(0, PER_RUN)) { spent = 0; try { out.push(await makeFor(g, body.force === true)); } catch (e) { out.push({ slug: g.slug, error: e instanceof Error ? e.message.slice(0, 160) : String(e) }); } }
+    const made = out.filter((x) => x?.status === "pending");
+    if (body.notify !== false) await notify(made); // {"notify":false}: a test run, no review email
+    return json({ ran: out, mode: AUTO ? "auto" : "review" });
+  } catch (e) {
+    return json({ error: e instanceof Error ? e.message.slice(0, 300) : String(e) }, 500);
+  }
+});
