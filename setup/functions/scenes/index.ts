@@ -197,6 +197,18 @@ export function fixDates(st: Any, posts: Any[]) {
   return n;
 }
 
+// One series, each story different: same visual system, but the opening and the lead accent differ from
+// the latest stories (other goals), and the scene type differs from neighbours in the row (client).
+export const opening = (st: Any) => { const b = st?.beats?.[0]; if (!b) return ""; return st.photo_post_id && (!b.card || b.card === "none") ? "photo" : (b.card || "none"); };
+const ROT: Record<string, string> = { a1: "a2", a2: "a3", a3: "a4", a4: "a1" };
+// Rotate every accent in the story by one step (a1→a2→a3→a4→a1); the story stays coherent inside.
+export function rotateAccents(st: Any) {
+  const rot = (c: string) => ROT[c] ?? c;
+  for (const b of st.beats ?? []) { b.color = rot(b.color); for (const x of b.rows ?? []) x.color = rot(x.color); }
+  for (const x of st.tracker ?? []) x.color = rot(x.color);
+  for (const w of st.watch ?? []) w.color = rot(w.color);
+}
+
 // ---- 4. checks (code)
 const JARGON_SRC = String.raw`\b(?!\d+-[a-z]+\b)(?=[A-Za-z-]*\d)(?=[\d-]*[A-Za-z])[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b|\b(infidelity|Clifford|Hadamard|OTOCs?|out-of-time-order|genotypes?|phenotyp\w*|isogenic|entanglement|T gates?)\b`;
 // Lab codes and terms in a text, skipping ordinals, years and terms explained in the same sentence
@@ -312,21 +324,28 @@ async function makeFor(g: Any, force = false) {
   if (!picked.scene) return mark(`not now: no scene fits (${picked.tried.join("; ").slice(0, 160)})`);
   const scene = picked.scene;
   const photos = chosen.filter((p: Any) => p.media?.url && !p.media.none && (p.media.score ?? 0) >= 7).map((p: Any) => `#${p.id}: ${p.media.shot ?? "photo"}, ${p.media.credit ?? ""}`);
-  const prompt = `GOAL: ${g.name} (@${g.handle})\nTRIGGER: ${j.trigger}\nSCENE: ${scene}\nSCENE PLAN (checked against the material; follow it): ${planText(scene, plan)}\nWHY NOW: ${j.reason}\nPHOTOS: ${photos.join("; ") || "none"}\nPLACES (map scene, use only these names): ${Object.keys(PLACES).join(", ")}\n\nMATERIAL:\n${material}`;
+  const others = (await db(`goal_stories?status=in.(pending,live)&goal_id=neq.${g.id}&created_at=gte.${new Date(Date.now() - WINDOW_DAYS * DAY).toISOString()}&select=scene,created_at,spec&order=created_at.desc&limit=3`).catch(() => [])) as Any[];
+  const lastOpen = others[0] ? opening(others[0].spec) : "", lastAccent = others[0]?.spec?.beats?.[0]?.color ?? "";
+  const variety = others.length ? `\nRECENT STORIES ON OTHER GOALS (this one must feel like the same series but clearly different): ${others.map((x: Any) => `"${x.spec?.title}" (${x.scene}, opens with ${opening(x.spec)})`).join("; ")}. Open with a different first card than "${lastOpen}", and don't reuse their title pattern or story shape.` : "";
+  const prompt = `GOAL: ${g.name} (@${g.handle})\nTRIGGER: ${j.trigger}\nSCENE: ${scene}\nSCENE PLAN (checked against the material; follow it): ${planText(scene, plan)}\nWHY NOW: ${j.reason}\nPHOTOS: ${photos.join("; ") || "none"}\nPLACES (map scene, use only these names): ${Object.keys(PLACES).join(", ")}${variety}\n\nMATERIAL:\n${material}`;
   const write = (extra = "") => claude.beta.messages.stream({ model: MODEL, max_tokens: 6000, output_config: { effort: "medium", format: betaZodOutputFormat(Story) }, system: SYSTEM,
     messages: [{ role: "user", content: prompt + extra }] }).finalMessage().then(track).then((m: Any) => m.parsed_output as z.infer<typeof Story> | null);
   let st = await write();
   if (!st?.beats?.length) return mark("writer returned nothing");
   let redated = fixDates(st, chosen);
+  const vary = (s: Any) => { if (lastAccent && lastAccent !== "red" && lastAccent !== "ink") for (let k = 0; k < 3 && s.beats?.[0]?.color === lastAccent; k++) rotateAccents(s); };
+  vary(st);
   const evidence = `${material} ${chosen.map((p: Any) => dayLabel(p.created_at)).join(" ")}`;
   let checks = checkStory(st, chosen, evidence, scene);
   // one structural retry: when the scene doesn't carry the story or a card doesn't match its beat,
   // the writer gets the failed checks and rewrites the whole story once
-  const STRUCT = new Set(["the scene carries the story", "each card matches its beat"]);
+  const openCheck = () => { if (lastOpen && opening(st) === lastOpen) checks.push({ check: "opens differently from the latest story", ok: false, note: `both open with ${lastOpen}` }); };
+  openCheck();
+  const STRUCT = new Set(["the scene carries the story", "each card matches its beat", "opens differently from the latest story"]);
   if (checks.some((c) => !c.ok && STRUCT.has(c.check))) {
     const failed = checks.filter((c) => !c.ok).map((c) => `- ${c.check}${c.note ? ` (${c.note})` : ""}`).join("\n");
     const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThe ${scene} must carry at least ${scene === "counter" ? 2 : 3} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence.`);
-    if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); checks = checkStory(st, chosen, evidence, scene); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
+    if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); checks = checkStory(st, chosen, evidence, scene); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
   }
   const bad = checks.filter((c) => !c.ok);
   const fixable = new Set(["text fits", "plain words (at most 3 lab terms)"]);
@@ -345,7 +364,7 @@ async function makeFor(g: Any, force = false) {
         if (m[1] === "tracker" && st.tracker[i]) st.tracker[i].label = x.v;
         if (m[1] === "beat" && st.beats[i] && (m[3] === "headline" || m[3] === "line")) st.beats[i][m[3]] = x.v;
       }
-      checks = checkStory(st, chosen, evidence, scene);
+      checks = checkStory(st, chosen, evidence, scene); openCheck();
       checks.push({ check: "rewritten once", ok: true, note: `${items.length} line(s)` });
     }
   }
