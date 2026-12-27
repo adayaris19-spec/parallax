@@ -31,10 +31,11 @@ const MODEL = Deno.env.get("PARALLAX_MODEL") ?? "claude-opus-5-5";
 const MAIL = Deno.env.get("CONTACT_EMAIL") ?? "";
 const OA_KEY = Deno.env.get("OPENALEX_API_KEY") ?? "";
 const PULSE_EVERY_HOURS = 20;
-// The owner's priority areas (Dec 27) are checked on this interval even without visitors; other goals
-// with no followers or visits stay weekly. Set PRIORITY_EVERY_HOURS higher (e.g. 72) to spend less.
+// The owner's priority areas (Dec 27) can be checked on their own interval even without visitors (other
+// goals with no followers or visits stay weekly). Off unless the PRIORITY_EVERY_HOURS secret is set
+// (e.g. 72): daily for every priority goal was about $20 a month, which the owner turned down.
 const PRIORITY = new Set((Deno.env.get("PRIORITY_AREAS") ?? "space,frontier_science,future_tech,energy_climate").split(",").map((x) => x.trim()));
-const PRIORITY_EVERY_HOURS = Number(Deno.env.get("PRIORITY_EVERY_HOURS") ?? "20");
+const PRIORITY_EVERY_HOURS = Number(Deno.env.get("PRIORITY_EVERY_HOURS") ?? "0"); // 0 = off
 
 const claude = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
 
@@ -355,7 +356,7 @@ Deno.serve(async (req) => {
       const att = new Map<number, number>((await db(`goal_attention?select=goal_id,score`).catch(() => [])).map((r: { goal_id: number; score: number }) => [r.goal_id, r.score]));
       const age = (g: { pulsed_at: string | null }) => Date.now() - new Date(g.pulsed_at ?? 0).getTime();
       goal = candidates.find((g: { id: number; pulsed_at: string | null; area?: string | null }) => !g.pulsed_at || (att.get(g.id) ?? 0) > 0 ||
-        (PRIORITY.has(g.area ?? "") && age(g) > PRIORITY_EVERY_HOURS * 3600_000) || age(g) > 7 * 86_400_000);
+        (PRIORITY_EVERY_HOURS > 0 && PRIORITY.has(g.area ?? "") && age(g) > PRIORITY_EVERY_HOURS * 3600_000) || age(g) > 7 * 86_400_000);
     }
     if (!goal) return json({ pulsed: null, collected, restarted });
     const result = await pulseGoal(goal, body.live === true);
