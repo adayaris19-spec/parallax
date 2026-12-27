@@ -279,11 +279,14 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
   const authors = (ids: string[]) => new Set(ids.map((id) => recs[id]?.first_author?.toLowerCase().trim()).filter(Boolean)).size;
 
   const posts = [];
+  // What the model returned and why anything was not posted, so "nothing moved" can be told apart
+  // from a dropped change (kept in pulse_jobs.result and in the live response).
+  const dropped: { node_key: string; why: string; ids?: string[] }[] = [];
   for (const c of changes.slice(0, 3)) {
     const leaf = leafByKey.get(c.node_key);
-    if (!leaf) continue;
+    if (!leaf) { dropped.push({ node_key: c.node_key, why: "no such leaf" }); continue; }
     const ids = c.source_ids.filter((id) => (byLeaf[c.node_key] ?? []).includes(id));
-    if (ids.length === 0) continue; // every post must cite a real record
+    if (ids.length === 0) { dropped.push({ node_key: c.node_key, why: "no source id from that leaf's new records", ids: c.source_ids.slice(0, 5) }); continue; } // every post must cite a real record
     let kind: string = c.kind;
     let status = c.new_status === "unchanged" ? leaf.status : c.new_status;
     // Parallax rule: "solved" needs two independent sources, counting the leaf's existing evidence.
@@ -318,7 +321,7 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     method: "PATCH",
     body: { pulsed_at: now, updated_at: now, progress, bottleneck_key: bottleneck },
   });
-  return { slug: goal.slug, new_records: Object.keys(recs).length, posts: posts.length };
+  return { slug: goal.slug, new_records: Object.keys(recs).length, returned: changes.length, posts: posts.length, ...(dropped.length ? { dropped } : {}) };
 }
 
 async function restartStuck() {
