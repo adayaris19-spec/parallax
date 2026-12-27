@@ -57,13 +57,15 @@ async function send() {
   const since = (await cfg("push_last")) ?? new Date(Date.now() - 15 * 60_000).toISOString();
   const now = new Date().toISOString(), today = now.slice(0, 10);
   const [posts, goals, subs, paidRows, watch] = await Promise.all([
-    db(`posts?created_at=gt.${encodeURIComponent(since)}&kind=in.(${KINDS.join(",")})&select=id,goal_id,kind,headline,created_at&order=created_at.asc&limit=200`),
+    db(`posts?created_at=gt.${encodeURIComponent(since)}&kind=in.(${KINDS.join(",")})&select=id,goal_id,node_key,kind,headline,created_at&order=created_at.asc&limit=200`),
     db(`goals?select=id,slug,handle`),
-    db(`push_subscriptions?select=endpoint,p256dh,auth,goals,user_id,sent_day,sent_count&limit=50000`),
+    db(`push_subscriptions?select=endpoint,p256dh,auth,goals,watches,user_id,sent_day,sent_count&limit=50000`),
     db(`subscriptions?status=in.(${PAID.join(",")})&or=(plan.is.null,plan.neq.plus)&select=user_id`), // watchlists are Pro
     db(`watchlists?select=user_id,goals,rules`),
   ]);
   await setCfg("push_last", now);
+  // Watched promises judged since the last run (a device's "Remind me").
+  const judged = await db(`promises?checked_at=gt.${encodeURIComponent(since)}&status=neq.pending&select=id,goal_id,claim,status`).catch(() => []);
   const bySlug = new Map(goals.map((g: { id: number; slug: string; handle: string }) => [g.slug, g]));
   const byId = new Map(goals.map((g: { id: number; slug: string; handle: string }) => [g.id, g]));
   const paid = new Set(paidRows.map((r: { user_id: string }) => r.user_id));
@@ -158,6 +160,20 @@ async function send() {
       seenGoal.add(p.goal_id);
       queue.push({ title: `@${g.handle} · ${LABEL[p.kind] ?? p.kind}`, body: p.headline, url: `${SITE}#/p/${p.id}`, tag: `p${p.id}` });
     }
+    // Watched problems (a move on that one problem) and watched promises (their verdict).
+    const wset = new Set<string>(s.watches ?? []);
+    if (wset.size) {
+      for (const p of posts) {
+        const g = byId.get(p.goal_id); if (!g || seenGoal.has(p.goal_id) || !wset.has(`n:${p.goal_id}/${p.node_key}`)) continue;
+        seenGoal.add(p.goal_id);
+        queue.push({ title: `Problem you watch · ${LABEL[p.kind] ?? p.kind}`, body: p.headline, url: `${SITE}#/p/${p.id}`, tag: `p${p.id}` });
+      }
+      for (const pr of judged) {
+        const g = byId.get(pr.goal_id); if (!g || !wset.has(`pr:${pr.id}`)) continue;
+        const word = { kept: "Kept", partly: "Partly kept", broken: "Broken", unclear: "Unclear" }[pr.status as string] ?? pr.status;
+        queue.push({ title: `@${g.handle} · Promise checked: ${word}`, body: String(pr.claim).slice(0, 200), url: `${SITE}#/g/${g.slug}/promises`, tag: `pr${pr.id}` });
+      }
+    }
     for (const x of (s.user_id && extrasFor.get(s.user_id)) || []) queue.push({ title: `@${x.goal} · ${x.title}`, body: x.body, url: x.url, tag: x.key, mark: x.key });
     for (const m of queue) {
       if (count >= cap) break;
@@ -186,10 +202,11 @@ Deno.serve(async (req) => {
       const s = body.sub ?? {}, k = s.keys ?? {};
       if (typeof s.endpoint !== "string" || !/^https:\/\//.test(s.endpoint) || s.endpoint.length > 1000 || typeof k.p256dh !== "string" || typeof k.auth !== "string") return json({ error: "bad subscription" }, 400);
       const goals = (Array.isArray(body.goals) ? body.goals : []).filter((x: unknown) => typeof x === "string" && /^[a-z0-9-]{1,80}$/.test(x)).slice(0, 100);
-      if (!goals.length && !(await userId(req))) { await db(`push_subscriptions?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: "DELETE", prefer: "return=minimal" }); return json({ ok: true, goals: 0 }); }
+      const watches = (Array.isArray(body.watches) ? body.watches : []).filter((x: unknown) => typeof x === "string" && /^(n:\d{1,12}\/[A-Za-z0-9._-]{1,40}|pr:\d{1,12})$/.test(x)).slice(0, 200);
+      if (!goals.length && !watches.length && !(await userId(req))) { await db(`push_subscriptions?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: "DELETE", prefer: "return=minimal" }); return json({ ok: true, goals: 0 }); }
       // Signed in: link the device to the person, so their Terminal watchlist reaches it too.
       const uid = await userId(req);
-      await db("push_subscriptions?on_conflict=endpoint", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: { endpoint: s.endpoint, p256dh: k.p256dh.slice(0, 200), auth: k.auth.slice(0, 100), goals, ...(uid ? { user_id: uid } : {}) } });
+      await db("push_subscriptions?on_conflict=endpoint", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: { endpoint: s.endpoint, p256dh: k.p256dh.slice(0, 200), auth: k.auth.slice(0, 100), goals, watches, ...(uid ? { user_id: uid } : {}) } });
       return json({ ok: true, goals: goals.length });
     }
     if (body.action === "unsubscribe" && typeof body.endpoint === "string") {
