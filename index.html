@@ -2801,6 +2801,48 @@ body.bfx-on{overflow:hidden}
 .ago{display:block;margin:18px 0 4px;padding:14px 16px;border-radius:16px;text-decoration:none;color:inherit;background:var(--glass,rgba(255,255,255,.62));border:1px solid var(--glass-edge,rgba(16,17,40,.06))}
 .ago b{display:block;margin:4px 0 6px;font-weight:600;line-height:1.35}
 .ago-now{font-size:13px;color:var(--muted)}
+
+.nxp{display:flex;align-items:center;gap:12px;margin:10px 0 4px;padding:12px 14px;border-radius:16px;background:var(--glass,rgba(255,255,255,.62));border:1px solid var(--glass-edge,rgba(16,17,40,.06));box-shadow:inset 0 1px 0 var(--glass-line,#fff)}
+.nxp a{flex:1;min-width:0;text-decoration:none;color:inherit}.nxp b{display:block;margin-top:3px;font-size:14px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.nxp .btn{flex:none}
+/* A month ago, one line under the goal's numbers */
+.ago-l{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:12px 0 0;padding:10px 14px;border-radius:14px;text-decoration:none;color:inherit;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+.ago-l .mono{grid-column:1/3;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+.ago-l b{font-size:13.5px;font-weight:600;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ago-l .ago-now{font-size:12.5px;opacity:.8;white-space:nowrap;align-self:center}
+/* Watch on each problem row */
+.tiles:has(.tile-w){grid-template-columns:repeat(2,minmax(0,1fr))}
+.tile-w{position:relative;display:grid;min-width:0}.tile-w .tile{padding-bottom:50px;height:100%;box-sizing:border-box}
+.tile-w .watch{position:absolute;left:42px;bottom:12px;z-index:1;height:30px;padding:0 10px;font-size:12px}
+@media (max-width:760px){.tile-w{flex:0 0 72%;scroll-snap-align:start}.tile-w .tile{flex:none}}
+.tile-w .watch::after{content:"";position:absolute;inset:-7px -4px}
+/* Movers: each goal as a small pill with its picture and its net count */
+.mv-l a{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 3px;border-radius:99px;background:var(--sunk);min-height:30px}
+.mv-l a:hover{text-decoration:none;background:var(--accent-soft)}
+.mv-l img{width:24px;height:24px;border-radius:50%;object-fit:cover}
+.mv-l b{padding:1px 7px;border-radius:99px}.mv-l b.up{background:color-mix(in srgb,var(--solved) 14%,transparent)}.mv-l b.down{background:color-mix(in srgb,var(--blocked) 14%,transparent)}
+.hm-txt .movers,#hmMv+.movers,.movers:has(+#hmMv){margin-top:18px}
+.rn-act{display:flex;flex-wrap:wrap;gap:8px}
+/* Share one number: the first big number says "Share", so people learn the icon */
+.ro-c:first-child .sn-btn{width:auto;padding:0 10px 0 8px;border-radius:99px;display:flex;gap:5px;opacity:.8}
+.ro-c:first-child .sn-btn::before{content:"Share";font:600 12px var(--f);order:2}
+/* Phone audit fixes (Dec 27): cards fit 360 px phones, touch targets reach 44 px, small labels read at 11 px+. */
+.slides .post{min-width:0}
+@media (max-width:520px){.slides .post{flex-basis:calc(100% - 24px)}.slides .post:only-child{flex-basis:100%}}
+.pic-credit{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (pointer:coarse){
+  .dbtn,.linkish,.movers>summary,.post details>summary,.pfilter .chip,.chal-filter .chip,.oc-see,.chip2{position:relative}
+  .chip2::after{content:"";position:absolute;inset:-8px -2px}
+  .sn-btn::after,.dbtn::after,.linkish::after,.oc-see::after{content:"";position:absolute;inset:-8px}
+  .dbtn::after{inset:-9px}
+  .pfilter .chip,.chal-filter .chip{min-height:36px;display:inline-flex;align-items:center}
+  .pfilter .chip::after,.chal-filter .chip::after{content:"";position:absolute;inset:-4px 0}
+  .movers>summary::before,.post details>summary::before{content:"";position:absolute;inset:-10px 0}
+  input[type=checkbox]{width:20px;height:20px}
+}
+@media (max-width:760px){
+  .kind,.sig,.lbl,.ro-l,.gv-k,.fx-lab,.prom-h,.mv-k{font-size:11px}
+}
 </style>
 </head>
 <body>
@@ -3510,7 +3552,7 @@ async function homeView() {
       <h1>How close is humanity to its biggest goals?</h1>
       <p class="hm-sub">Parallax follows the goals that would change everything, from curing Alzheimer’s to fusion power. It maps what stands in the way of each one, reads the new research every day, and links every claim to its papers.</p>
       <div class="hm-cta"><a class="btn primary" href="#/" data-home-go>Start exploring</a></div>
-      <div class="hm-free">Free to read. No account needed.</div>
+      <div class="hm-free">Free to read. No account needed.</div><div id="hmMv"></div>
     </div><div class="hm-stack" id="hmStack"></div></section>
     <div class="hm-stats" id="hmStats"><div><b>·</b><span>goals tracked</span></div><div><b>·</b><span>problems mapped</span></div><div><b>·</b><span>problems solved</span></div><div><b>·</b><span>papers read</span></div></div>
     <section class="hm-sec"><div class="hm-k">What you see</div><h2>Not hype. Not doom. Where things actually stand.</h2>
@@ -3541,7 +3583,7 @@ async function homeView() {
   const fmt = (n) => Number(n || 0).toLocaleString('en-US');
   $('#hmStats').innerHTML = [[list.length, 'goals tracked'], [sum('total'), 'problems mapped'], [sum('solved'), 'problems solved'], [list.reduce((a, g) => a + (g.papers_count || 0), 0), 'papers read']]
     .map(([n, t]) => `<div><b>${fmt(n)}</b><span>${t}</span></div>`).join('');
-  moversStrip($('#hmStats').nextElementSibling);
+  moversStrip($('#hmMv') || $('#hmStats').nextElementSibling);
   // Three goal cards: well-known goals with a bottleneck post, so each card says what's in the way.
   const pref = ['fusion', 'end-alzheimers', 'moon-base', 'mars', 'end-malaria', 'cure-hiv'];
   const pick = [...list].filter((g) => by[g.id]?.total && bottleneck.has(g.id)).sort((a, b) => ((pref.indexOf(a.slug) + 1 || 99) - (pref.indexOf(b.slug) + 1 || 99))).slice(0, 3);
@@ -3899,6 +3941,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
         <div class="ro-c"><span class="ro-l">Problems solved</span><b class="mono"><span data-count="${solved}">${solved}</span><em> of ${leaves.length}</em></b>${statusBar({ solved, moving: going, blocked, open: openN }, 'ro-stbar')}<small>${going} moving · ${blocked} blocked · ${openN} barely started</small>${snBtn(g, `${solved} of ${leaves.length}`, 'problems solved', `Parallax’s map of this goal${g.papers_count ? `, built on ${g.papers_count.toLocaleString()} papers` : ''}`)}</div>
         <div class="ro-c"><span class="ro-l">Time to go</span><b class="mono">${horizon ? esc(horizon) : '—'}<em> yrs</em></b><small>at today’s pace</small>${horizon ? snBtn(g, `${horizon} yrs`, 'to go at today’s pace', `Parallax’s map of this goal${g.papers_count ? `, built on ${g.papers_count.toLocaleString()} papers` : ''}`) : ''}</div>
       </div>
+      ${monthAgo(g, posts, solved, leaves.length)}
       ${g.papers_count ? `<div class="gx-built mono">Built on ${g.papers_count.toLocaleString()} papers · updated ${esc(whenAgo(g.pulsed_at || g.mapped_at))} · <a href="#/how" style="color:inherit">how these numbers work</a></div>` : ''}
     </div></section>`;
 
@@ -3921,7 +3964,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
       ${bn.plain_blocker || bn.blocker ? `<dl class="rn-qa"><div><dt>Why it’s stuck</dt><dd>${esc(bn.plain_blocker || bn.blocker)}</dd></div></dl>` : ''}
       ${!bnListing && costs[bn.key]?.next_high ? `<div class="rn-cost"><span class="wt-l">What would unblock it</span><b>${esc(costs[bn.key].next_step)}</b><span class="mono">${esc(usdRange(costs[bn.key].next_low, costs[bn.key].next_high))}${costs[bn.key].next_time ? ` · ${esc(costs[bn.key].next_time)}` : ''}</span></div>` : ''}
       ${fundingPanel(g, bn)}
-      <div class="rn-act" style="margin-top:14px"><button class="btn" type="button" data-leaf="${esc(bn.key)}">The research</button></div></section>` : '';
+      <div class="rn-act" style="margin-top:14px"><button class="btn" type="button" data-leaf="${esc(bn.key)}">The research</button>${watchBtn(`n:${g.id}/${bn.key}`, 'Watch this bottleneck', 'Watching ✓')}</div></section>` : '';
 
   // 2. The problem field: every problem, sized by recent research, linked by shared papers.
   // The legend sits right under the map (and under the list in list view), not below the taller panel.
@@ -3934,7 +3977,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
     <div class="fx-list hide" id="fxList">${branches.map((b, i) => {
       const kids = leaves.filter((l) => l.parent_key === b.key);
       return `<section class="chap"><div class="chap-h"><span class="mono">${String(i + 1).padStart(2, '0')}</span><div><h3>${esc(b.title)}</h3>${b.why ? `<p>${esc(firstSentence(b.why))}</p>` : ''}</div></div>
-        <div class="tiles">${kids.map((l) => { const f = fundState.perNode[l.key]; return `<a class="tile" href="${base}/tree/${encodeURIComponent(l.key)}" data-leaf="${esc(l.key)}"><i class="dot st-${esc(l.status || 'open')}"></i><b>${esc(l.title)}</b><span>${esc(leafStatusLabel(l.status))}${l.key === g.bottleneck_key ? ' · bottleneck' : ''}${costs[l.key]?.next_high ? ` · next step ${esc(usdRange(costs[l.key].next_low, costs[l.key].next_high))}` : ''}${f ? ` · ${money(f.raised_cents)} raised` : ''}</span></a>`; }).join('')}</div></section>`;
+        <div class="tiles">${kids.map((l) => { const f = fundState.perNode[l.key]; return `<div class="tile-w">${watchBtn(`n:${g.id}/${l.key}`, 'Watch', 'Watching ✓')}<a class="tile" href="${base}/tree/${encodeURIComponent(l.key)}" data-leaf="${esc(l.key)}"><i class="dot st-${esc(l.status || 'open')}"></i><b>${esc(l.title)}</b><span>${esc(leafStatusLabel(l.status))}${l.key === g.bottleneck_key ? ' · bottleneck' : ''}${costs[l.key]?.next_high ? ` · next step ${esc(usdRange(costs[l.key].next_low, costs[l.key].next_high))}` : ''}${f ? ` · ${money(f.raised_cents)} raised` : ''}</span></a></div>`; }).join('')}</div></section>`;
     }).join('')}</div>
     <div class="fx-list-legend hide">${legend}</div></section>`;
 
@@ -3997,7 +4040,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
 
   document.body.classList.add('goalpage');
   storySeen.mark(g.slug);
-  view.innerHTML = hero + tabs + `<div class="gbody${tab === 'overview' ? '' : ' narrow'}">${tab === 'overview' ? monthAgo(g, posts, solved, leaves.length) : ''}${body}${isHealthGoal(g, evidence) ? medNote('gp') : ''}</div>`;
+  view.innerHTML = hero + tabs + `<div class="gbody${tab === 'overview' ? '' : ' narrow'}">${tab === 'overview' ? nextPromise(g, promises) : ''}${body}${isHealthGoal(g, evidence) ? medNote('gp') : ''}</div>`;
   refreshFollowers();
   if (tab === 'overview') { drawField(focusKey); fieldW = $('#fxMap')?.clientWidth || 0; if (scrollField) $('#field')?.scrollIntoView(); }
   if (focusKey) openLeaf(focusKey, false);
@@ -7318,12 +7361,28 @@ function promiseCountdown(p) {
   return `<div class="pr-due"><b class="mono">${days > 0 ? `${days} day${days === 1 ? '' : 's'}` : 'Due now'}</b><span>${days > 0 ? `left until the end of ${p.due_year}, when this is checked` : `the deadline was the end of ${p.due_year}; the check is coming`}</span>${watchBtn(`pr:${p.id}`, 'Remind me', 'Reminder on ✓')}</div>`;
 }
 
+// The goal overview names the next promise to be checked, so the countdown isn't only on the Promises tab.
+function nextPromise(g, list) {
+  const now = Date.now(), endOf = (y) => Date.UTC(y, 11, 31, 23) - 3600e3;
+  const p = (list || []).filter((x) => x.status === 'pending' && x.due_year && endOf(x.due_year) > now && endOf(x.due_year) - now < 400 * 864e5).sort((a, b) => a.due_year - b.due_year)[0];
+  if (!p) return '';
+  const days = Math.ceil((endOf(p.due_year) - now) / 864e5);
+  return `<div class="nxp"><a href="#/g/${encodeURIComponent(g.slug)}/promises"><span class="lbl">Next promise check · ${days} day${days === 1 ? '' : 's'}</span><b>${esc(p.claim)}</b></a>${watchBtn(`pr:${p.id}`, 'Remind me', 'Reminder on ✓')}</div>`;
+}
+
 // 3. Since you were last here: what moved on followed goals and watched problems since the last visit
 // to the feed, and any watched promise that was judged. Kept on this device; silent if storage is blocked.
 async function sinceStrip(before) {
   let last = null;
-  try { last = localStorage.getItem('px_last_feed'); localStorage.setItem('px_last_feed', new Date().toISOString()); } catch { return; }
-  if (!last || !before || !before.parentNode) return;
+  // The previous visit is read once per browser session, so the strip stays while you move around.
+  // No earlier visit on this device yet: show the last 7 days instead.
+  let week = false;
+  try {
+    last = sessionStorage.getItem('px.lastFeed');
+    if (!last) { last = localStorage.getItem('px_last_feed') || ''; sessionStorage.setItem('px.lastFeed', last || '-'); localStorage.setItem('px_last_feed', new Date().toISOString()); }
+    if (!last || last === '-' || Date.now() - new Date(last) > 30 * 864e5) { last = new Date(Date.now() - 7 * 864e5).toISOString(); week = true; }
+  } catch { return; }
+  if (!before || !before.parentNode) return;
   const list = await goals().catch(() => []);
   const fol = list.filter((g) => follows.has(g.slug)), watched = localWatches.get();
   const probs = watched.filter((k) => k.startsWith('n:')).map((k) => k.slice(2).split('/')), proms = watched.filter((k) => k.startsWith('pr:')).map((k) => k.slice(3)).filter((x) => /^\d+$/.test(x));
@@ -7344,7 +7403,7 @@ async function sinceStrip(before) {
   const parts = [adv && `${adv} advance${adv === 1 ? '' : 's'}`, set && `${set} setback${set === 1 ? '' : 's'}`, judged.length && `${judged.length} promise${judged.length === 1 ? '' : 's'} you watch judged`].filter(Boolean);
   const chips = Object.entries(by).map(([id, m]) => { const g = G.get(String(id)); if (!g) return ''; const net = m.adv - m.set;
     return `<a class="chip2" href="#/g/${encodeURIComponent(g.slug)}/posts">@${esc(g.handle)}${net ? ` <b class="${net > 0 ? 'up' : 'down'}">${net > 0 ? '+' : '−'}${Math.abs(net)}</b>` : ''}</a>`; }).join('');
-  before.insertAdjacentHTML('beforebegin', `<section class="since-all"><span class="lbl">Since ${esc(when)}</span><p>${esc(parts.join(', ') || `${mine.length} new post${mine.length === 1 ? '' : 's'}`)} on what you follow.</p>${chips ? `<div class="since-chips">${chips}</div>` : ''}</section>`);
+  (before.parentNode.querySelector('.movers') || before).insertAdjacentHTML('beforebegin', `<section class="since-all"><span class="lbl">${week ? 'This week' : `Since ${esc(when)}`}</span><p>${esc(parts.join(', ') || `${mine.length} new post${mine.length === 1 ? '' : 's'}`)} on what you follow.</p>${chips ? `<div class="since-chips">${chips}</div>` : ''}</section>`);
 }
 
 // 5. "New" rings: a followed goal's avatar gets a ring when it has a story you haven't seen.
@@ -7364,7 +7423,7 @@ function monthAgo(g, posts, solved, total) {
   const p = (posts || []).filter((x) => ['advance', 'setback', 'solved', 'bottleneck'].includes(x.kind)).find((x) => { const t = new Date(x.created_at).getTime(); return t >= from && t <= to; });
   if (!p) return '';
   const d = new Date(p.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: TZ });
-  return `<a class="ago" href="#/p/${p.id}"><span class="lbl">A month ago · ${esc(d)}</span><b>${esc(p.plain_headline || p.headline)}</b><span class="ago-now">Now: ${solved} of ${total} problems solved</span></a>`;
+  return `<a class="ago-l" href="#/p/${p.id}"><span class="mono">A month ago · ${esc(d)}</span><b>${esc(p.plain_headline || p.headline)}</b><span class="ago-now">Now ${solved} of ${total} solved →</span></a>`;
 }
 
 // ------------------------------------------------------------ interactive touches (Dec 2026)
@@ -7433,7 +7492,8 @@ async function moversStrip(before) {
   if (!top.length) return;
   const d = (x) => x.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: TZ1 });
   const html = `<details class="movers"><summary><span class="mv-k">Most movement this week</span><span class="mv-l">${top.map(([id, m]) => { const g = G.get(String(id));
-      return `<a href="#/g/${encodeURIComponent(g.slug)}" title="${m.adv} advance${m.adv === 1 ? '' : 's'}, ${m.set} setback${m.set === 1 ? '' : 's'}">${esc(g.handle)} <b class="${m.net > 0 ? 'up' : 'down'}">${m.net > 0 ? '+' : '−'}${Math.abs(m.net)}</b></a>`; }).join('<i aria-hidden="true">·</i>')}</span><span class="mv-i">How it’s counted</span></summary>
+      const pic = g.pics?.[0] && safeUrl(smallPic(g.pics[0], 'a'));
+      return `<a href="#/g/${encodeURIComponent(g.slug)}" title="${m.adv} advance${m.adv === 1 ? '' : 's'}, ${m.set} setback${m.set === 1 ? '' : 's'}">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : ''}${esc(g.handle)} <b class="${m.net > 0 ? 'up' : 'down'}">${m.net > 0 ? '+' : '−'}${Math.abs(m.net)}</b></a>`; }).join('')}</span><span class="mv-i">How it’s counted</span></summary>
     <p>From the last 7 days of posts (${d(since)}–${d(new Date())}): every advance counts +1 and every setback −1, added up per goal. Promise checks and bottleneck posts aren’t counted. It measures news, not progress on the map.</p></details>`;
   before.insertAdjacentHTML('beforebegin', html);
 }
