@@ -536,7 +536,7 @@ ${cited.map(recLine).join("\n")}
 }
 
 // ---- stage: kit (the new goal kit, docs/briefing/README.md: same method as the 26)
-// Two research calls in parallel (Claude with web search and web fetch): card 2 + the why line, and
+// Two research calls in parallel (Claude with web search): card 2 + the why line, and
 // card 5. Then this code fetches every link itself and keeps an item only if the page (or the copy
 // Claude fetched) really shows its number or name. Nothing unsourced survives.
 
@@ -556,9 +556,9 @@ type Check = { url: string; for: string; ok: boolean; how: string; status?: numb
 const KIT_RULES = `Rules (the same as for Parallax's 26 hand-checked goals):
 - Primary sources only: the agency, journal, trial registry, programme or organisation itself (WHO, NASA, a
   paper's journal page, a funder's announcement). No news aggregators, blogs or Wikipedia.
-- Fetch the pages you cite with web_fetch and read them. If a fetch fails, you may still cite a page from your
-  search results when its search snippet shows the fact; Parallax's own code then fetches every cited link and
-  drops any item whose number or name is not on the page. Give URLs exactly as they appear in the results.
+- Use web_search and cite pages from its results, with URLs exactly as they appear there. You cannot open pages
+  yourself: Parallax's code fetches every cited page and drops any item whose number or name is not on it, so
+  cite the page that states the fact (the agency's or journal's own page), not a page that only mentions it.
 - Every number must appear on the cited page. Keep its qualifiers: "estimate", the year, "up to", the place.
 - Never invent anything. If you cannot find a sourced fact, return null or an empty list and say why in note.
 - Plain words for a curious non-expert. No hype.
@@ -575,25 +575,28 @@ async function research<T extends z.ZodType>(schema: T, prompt: string, spend: {
   // deno-lint-ignore no-explicit-any
   const messages: any[] = [{ role: "user", content: prompt }];
   let text = "";
+  // One research call may run at most 120 s in all, so the edge function is never killed mid-run (a killed
+  // run saves nothing and is retried every 10 minutes, spending without a trace in ai_usage).
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 120_000);
   try {
-    for (let turn = 0; turn < 4; turn++) {
+    for (let turn = 0; turn < 3; turn++) {
       const m = await claude.beta.messages.stream({
         model: KIT_MODEL, max_tokens: 32000,
         betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
         output_config: { effort: "medium" },
-        // Each search or fetch step re-reads the whole conversation so far: cache it (reads cost 10%).
+        // Each search step re-reads the whole conversation so far: cache it (reads cost 10%).
         cache_control: { type: "ephemeral" },
         tools: [
-          // The basic tools (Dec 27): the dynamic-filtering versions read search results inside their own
-          // code, so the URLs never entered the conversation and web_fetch refused them
-          // (url_not_in_prior_context), leaving the asteroid kit with no sources at all.
-          { type: "web_search_20250305", name: "web_search", max_uses: 6 }, // $0.01 each
-          { type: "web_fetch_20250910", name: "web_fetch", max_uses: 5, max_content_tokens: 16000 }, // big agency pages put their figures after long menus
+          // Search only (Dec 27). The model's own web_fetch was refused (url_not_in_prior_context) with the
+          // dynamic-filtering tools and made runs too slow with the basic ones; this code fetches and
+          // checks every cited page itself instead (stageKit), which is faster and cheaper.
+          { type: "web_search_20250305", name: "web_search", max_uses: 5 }, // $0.01 each
         ],
         system: VOICE,
         messages,
       // deno-lint-ignore no-explicit-any
-      } as any).finalMessage().then(track("goal-kit", false, spend));
+      } as any, { signal: ctl.signal }).finalMessage().then(track("goal-kit", false, spend));
       if (spend.usd > KIT_CAP_USD) throw new OverCap(`kit stopped at $${spend.usd.toFixed(2)}, over its $${KIT_CAP_USD} cap`);
       // deno-lint-ignore no-explicit-any
       for (const c of m.content as any[]) {
@@ -609,6 +612,7 @@ async function research<T extends z.ZodType>(schema: T, prompt: string, spend: {
       if (m.stop_reason !== "pause_turn") break;
       messages.push({ role: "assistant", content: m.content });
     }
+    clearTimeout(timer);
     const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
     const p = schema.safeParse(j);
     const errs = toolErrors.length ? ` [tool errors: ${[...new Set(toolErrors)].join(", ")}]` : "";
@@ -617,6 +621,8 @@ async function research<T extends z.ZodType>(schema: T, prompt: string, spend: {
     return p.success ? { out: p.data, fetched } : { out: null, fetched, error: `unreadable reply${errs}` };
   } catch (e) {
     if (e instanceof OverCap) throw e;
+    clearTimeout(timer);
+    if (ctl.signal.aborted) return { out: null, fetched, error: "research took over 120 s and was stopped" };
     return { out: null, fetched, error: e instanceof Error ? e.message.slice(0, 200) : String(e) };
   }
 }
@@ -666,7 +672,7 @@ effort: {"name":"NASA NIAC CREW HaT magnetic shield","what":"Deployable supercon
     research(KitWhy, `Goal on Parallax: ${goal.name}. ${goal.summary}
 Today is ${today}.
 
-Write three things for this goal, from primary sources you search for and fetch:
+Write three things for this goal, from primary sources you find with web search:
 1. dream: one short sentence, the goal fully reached (no number needed).
 2. card: ONE big number showing why the goal matters today (people affected or killed, cost, scale), with
    value (short, e.g. "634,000", "1 in 8", "$1.2T"), label (what it counts, with year and qualifier, under 14 words),
@@ -704,6 +710,9 @@ JSON shape: {"items": [{"name": "...", "what": "...", "url": "...", "basis": "..
   const get = async (u: string) => { if (!page.has(u)) page.set(u, await pageText(u, fetched)); return page.get(u)!; };
   const okUrl = (u: string) => /^https:\/\/[^\s]+$/.test(u);
 
+  // Fetch every cited page at once (each fetch has its own 12 s timeout), then check them in order.
+  const cited = [A.out?.card?.url, A.out?.why?.url, ...(B.out?.items ?? []).slice(0, 3).map((x) => x.url)].filter((u): u is string => !!u && okUrl(u));
+  await Promise.all([...new Set(cited)].map((u) => get(u)));
   let card = A.out?.card ?? null;
   if (card) {
     const p: Page = okUrl(card.url) ? await get(card.url) : { ours: "", copy: "" };
