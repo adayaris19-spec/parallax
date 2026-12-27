@@ -1,0 +1,22 @@
+const { chromium } = require('playwright');
+const D = '/tmp/claude-0/s/976597693295/scratchpad/mal/vid';
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 780, height: 1688 }, deviceScaleFactor: 1, recordVideo: { dir: D, size: { width: 780, height: 1688 } } });
+  await ctx.addInitScript(() => { addEventListener('pointerdown', (e) => { const d = document.createElement('div'); d.style.cssText = `position:fixed;z-index:99;left:${e.clientX - 44}px;top:${e.clientY - 44}px;width:88px;height:88px;border-radius:50%;background:rgba(11,18,32,.14);border:3px solid rgba(11,18,32,.32);pointer-events:none;transition:transform .5s,opacity .5s`; document.documentElement.appendChild(d); const m = (ev) => { d.style.left = ev.clientX - 44 + 'px'; d.style.top = ev.clientY - 44 + 'px'; }; addEventListener('pointermove', m, true); addEventListener('pointerup', () => { removeEventListener('pointermove', m, true); d.style.opacity = 0; d.style.transform = 'scale(1.4)'; setTimeout(() => d.remove(), 600); }, { once: true, capture: true }); }, true); });
+  const t0 = Date.now(); const p = await ctx.newPage();
+  await p.goto('http://localhost:8773/index.html?rec', { waitUntil: 'networkidle' }); await p.waitForTimeout(800);
+  const W = (ms) => p.waitForTimeout(ms), at = () => p.evaluate(() => window.STORY.at);
+  const until = async (i) => { while ((await at()) !== i) await W(25); };
+  const tap = async (x, y) => { x *= 2; y *= 2; await p.mouse.move(x, y); await p.mouse.down(); await W(110); await p.mouse.up(); };
+  const t1 = Date.now(); await p.evaluate(() => window.STORY.go());
+  await until(1); await W(4300); await tap(130, 802); await W(2600); await tap(195, 160); await W(500); await tap(330, 690);
+  await until(2); await W(3300);
+  await p.mouse.move(500, 960); await p.mouse.down(); for (let k = 1; k <= 30; k++) { await p.mouse.move(500 - k * 9, 960 - k * 4.8); await W(28); } await W(200); await p.mouse.up();
+  await W(700); await p.mouse.move(240, 820); await p.mouse.down(); for (let k = 1; k <= 30; k++) { await p.mouse.move(240 + k * 9, 820 + k * 4.8); await W(28); } await p.mouse.up();
+  await W(1100); await tap(330, 740);
+  await until(4); await W(7700); await tap(82, 346); await W(1800); await tap(330, 760);
+  await until(6); await W(4000); await tap(195, 726); await W(1400); await tap(195, 788); await W(3000);
+  const ev = await p.evaluate(() => window.EV);
+  require('fs').writeFileSync('/tmp/claude-0/s/976597693295/scratchpad/mal/ev.json', JSON.stringify({ off: (t1 - t0) / 1000, end: (Date.now() - t1) / 1000, ev }));
+  await ctx.close(); await b.close();
+})();
