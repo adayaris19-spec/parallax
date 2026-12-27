@@ -31,10 +31,11 @@ const MODEL = Deno.env.get("PARALLAX_MODEL") ?? "claude-opus-5-5";
 const MAIL = Deno.env.get("CONTACT_EMAIL") ?? "";
 const OA_KEY = Deno.env.get("OPENALEX_API_KEY") ?? "";
 const PULSE_EVERY_HOURS = 20;
-// The owner's priority areas (Dec 27) are checked on this interval even without visitors; other goals
-// with no followers or visits stay weekly. Set PRIORITY_EVERY_HOURS higher (e.g. 72) to spend less.
+// The owner's priority areas (Dec 27) can be checked on their own interval even without visitors (other
+// goals with no followers or visits stay weekly). Daily by default (owner, Dec 27, once repeat papers
+// stopped being re-sent); set the PRIORITY_EVERY_HOURS secret to 0 to turn it off, or e.g. 72 to spend less.
 const PRIORITY = new Set((Deno.env.get("PRIORITY_AREAS") ?? "space,frontier_science,future_tech,energy_climate").split(",").map((x) => x.trim()));
-const PRIORITY_EVERY_HOURS = Number(Deno.env.get("PRIORITY_EVERY_HOURS") ?? "20");
+const PRIORITY_EVERY_HOURS = Number(Deno.env.get("PRIORITY_EVERY_HOURS") ?? "20"); // 0 = off
 
 const claude = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
 
@@ -96,7 +97,9 @@ async function openAlexSince(q: string, from: string): Promise<Rec[]> {
   const params = new URLSearchParams({
     search: q,
     "per-page": "5",
-    filter: `has_abstract:true,from_publication_date:${from}`,
+    // Research articles and preprints only, without Zenodo (Dec 27: Mars's results were mostly
+    // self-published concept papers there, which crowded out real work).
+    filter: `has_abstract:true,from_publication_date:${from},type:article|preprint,primary_location.source.id:!S4306400562`,
     select: "id,doi,title,publication_year,primary_location,authorships,abstract_inverted_index",
   });
   if (MAIL) params.set("mailto", MAIL);
@@ -160,12 +163,21 @@ async function pulseGoal(goal: Goal, live = false) {
   const leaves = nodes.filter((n) => n.parent_key);
   const since = (goal.pulsed_at ?? goal.mapped_at ?? new Date(Date.now() - 14 * 864e5).toISOString()).slice(0, 10);
   const known = new Set(leaves.flatMap((l) => (l.evidence ?? []).map((e: { id?: string }) => e.id)).filter(Boolean));
+  // Papers already sent to the model for this goal in earlier checks are not sent again (Finance, Dec 27:
+  // 83% of Fusion's daily papers were repeats, mostly next-year-dated papers that pass the date filter daily).
+  // Only the ids come back (setup/schema-pulse-seen.sql); without the function, nothing is skipped.
+  const seen: string[] = await db("rpc/parallax_pulse_seen", { method: "POST", body: { gid: goal.id } }).catch(() => []);
+  for (const id of seen ?? []) known.add(id);
   const found = await pool(leaves, 5, (l) => openAlexSince(l.query || l.title, since));
   const recs: Record<string, Rec> = {};
   const byLeaf: Record<string, string[]> = {};
+  // A paper that comes back for 3 or more of a goal's problems is almost always a general review of the
+  // whole goal ("Challenges in human exploration of Mars"): it says nothing new about any one problem.
+  const hits = new Map<string, number>();
+  for (const list of found) for (const r of list) hits.set(r.id, (hits.get(r.id) ?? 0) + 1);
   leaves.forEach((l, i) => {
     for (const r of found[i]) {
-      if (known.has(r.id)) continue;
+      if (known.has(r.id) || (hits.get(r.id) ?? 0) >= 3) continue;
       recs[r.id] = r;
       (byLeaf[l.key] ??= []).push(r.id);
     }
@@ -278,11 +290,14 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
   const authors = (ids: string[]) => new Set(ids.map((id) => recs[id]?.first_author?.toLowerCase().trim()).filter(Boolean)).size;
 
   const posts = [];
+  // What the model returned and why anything was not posted, so "nothing moved" can be told apart
+  // from a dropped change (kept in pulse_jobs.result and in the live response).
+  const dropped: { node_key: string; why: string; ids?: string[] }[] = [];
   for (const c of changes.slice(0, 3)) {
     const leaf = leafByKey.get(c.node_key);
-    if (!leaf) continue;
+    if (!leaf) { dropped.push({ node_key: c.node_key, why: "no such leaf" }); continue; }
     const ids = c.source_ids.filter((id) => (byLeaf[c.node_key] ?? []).includes(id));
-    if (ids.length === 0) continue; // every post must cite a real record
+    if (ids.length === 0) { dropped.push({ node_key: c.node_key, why: "no source id from that leaf's new records", ids: c.source_ids.slice(0, 5) }); continue; } // every post must cite a real record
     let kind: string = c.kind;
     let status = c.new_status === "unchanged" ? leaf.status : c.new_status;
     // Parallax rule: "solved" needs two independent sources, counting the leaf's existing evidence.
@@ -317,7 +332,7 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     method: "PATCH",
     body: { pulsed_at: now, updated_at: now, progress, bottleneck_key: bottleneck },
   });
-  return { slug: goal.slug, new_records: Object.keys(recs).length, posts: posts.length };
+  return { slug: goal.slug, new_records: Object.keys(recs).length, returned: changes.length, posts: posts.length, ...(dropped.length ? { dropped } : {}) };
 }
 
 async function restartStuck() {
@@ -355,7 +370,7 @@ Deno.serve(async (req) => {
       const att = new Map<number, number>((await db(`goal_attention?select=goal_id,score`).catch(() => [])).map((r: { goal_id: number; score: number }) => [r.goal_id, r.score]));
       const age = (g: { pulsed_at: string | null }) => Date.now() - new Date(g.pulsed_at ?? 0).getTime();
       goal = candidates.find((g: { id: number; pulsed_at: string | null; area?: string | null }) => !g.pulsed_at || (att.get(g.id) ?? 0) > 0 ||
-        (PRIORITY.has(g.area ?? "") && age(g) > PRIORITY_EVERY_HOURS * 3600_000) || age(g) > 7 * 86_400_000);
+        (PRIORITY_EVERY_HOURS > 0 && PRIORITY.has(g.area ?? "") && age(g) > PRIORITY_EVERY_HOURS * 3600_000) || age(g) > 7 * 86_400_000);
     }
     if (!goal) return json({ pulsed: null, collected, restarted });
     const result = await pulseGoal(goal, body.live === true);

@@ -21,3 +21,5 @@ Applied by `setup/retire-goals.sql`:
 To retire another goal later: `select parallax_retire_goal('<slug>');`, or `select parallax_retire_goal('<slug>', '<into-slug>', '<node-key>');` for a merge. Undo with `select parallax_unretire_goal('<slug>');`, newest first.
 
 Saving: about $0.7–0.9 a month per quiet goal (4 weekly checks at about $0.07, plus post-driven photos, stories and rewrites), so about $3.5–4.5 a month for these five.
+
+Priority checks (pulse `PRIORITY_EVERY_HOURS`): off by default. Daily checks for every priority-area goal were about $20 a month, which the owner turned down; a cheaper plan comes from the Finance chat.
