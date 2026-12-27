@@ -536,7 +536,7 @@ ${cited.map(recLine).join("\n")}
 }
 
 // ---- stage: kit (the new goal kit, docs/briefing/README.md: same method as the 26)
-// Two research calls in parallel (Claude with web search and web fetch): card 2 + the why line, and
+// Two research calls in parallel (Claude with web search): card 2 + the why line, and
 // card 5. Then this code fetches every link itself and keeps an item only if the page (or the copy
 // Claude fetched) really shows its number or name. Nothing unsourced survives.
 
@@ -556,7 +556,9 @@ type Check = { url: string; for: string; ok: boolean; how: string; status?: numb
 const KIT_RULES = `Rules (the same as for Parallax's 26 hand-checked goals):
 - Primary sources only: the agency, journal, trial registry, programme or organisation itself (WHO, NASA, a
   paper's journal page, a funder's announcement). No news aggregators, blogs or Wikipedia.
-- Fetch every page you cite with web_fetch and read it. Cite only URLs you fetched successfully, exactly as fetched.
+- Use web_search and cite pages from its results, with URLs exactly as they appear there. You cannot open pages
+  yourself: Parallax's code fetches every cited page and drops any item whose number or name is not on it, so
+  cite the page that states the fact (the agency's or journal's own page), not a page that only mentions it.
 - Every number must appear on the cited page. Keep its qualifiers: "estimate", the year, "up to", the place.
 - Never invent anything. If you cannot find a sourced fact, return null or an empty list and say why in note.
 - Plain words for a curious non-expert. No hype.
@@ -573,22 +575,33 @@ async function research<T extends z.ZodType>(schema: T, prompt: string, spend: {
   // deno-lint-ignore no-explicit-any
   const messages: any[] = [{ role: "user", content: prompt }];
   let text = "";
+  // One research call may run at most 120 s in all, so the edge function is never killed mid-run (a killed
+  // run saves nothing and is retried every 10 minutes, spending without a trace in ai_usage).
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 120_000);
+  // deno-lint-ignore no-explicit-any
+  let live: any = null; // the call in flight, so a failed or stopped call still logs what it used
   try {
-    for (let turn = 0; turn < 4; turn++) {
-      const m = await claude.beta.messages.stream({
+    for (let turn = 0; turn < 3; turn++) {
+      const st = claude.beta.messages.stream({
         model: KIT_MODEL, max_tokens: 32000,
         betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
         output_config: { effort: "medium" },
-        // Each search or fetch step re-reads the whole conversation so far: cache it (reads cost 10%).
+        // Each search step re-reads the whole conversation so far: cache it (reads cost 10%).
         cache_control: { type: "ephemeral" },
         tools: [
-          { type: "web_search_20260209", name: "web_search", max_uses: 8 }, // $0.01 each; dynamic filtering can use several per step
-          { type: "web_fetch_20260209", name: "web_fetch", max_uses: 5, max_content_tokens: 16000 }, // big agency pages put their figures after long menus
+          // Search only (Dec 27). The model's own web_fetch was refused (url_not_in_prior_context) with the
+          // dynamic-filtering tools and made runs too slow with the basic ones; this code fetches and
+          // checks every cited page itself instead (stageKit), which is faster and cheaper.
+          { type: "web_search_20250305", name: "web_search", max_uses: 5 }, // $0.01 each
         ],
         system: VOICE,
         messages,
       // deno-lint-ignore no-explicit-any
-      } as any).finalMessage().then(track("goal-kit", false, spend));
+      } as any, { signal: ctl.signal });
+      live = st;
+      const m = await st.finalMessage().then(track("goal-kit", false, spend));
+      live = null;
       if (spend.usd > KIT_CAP_USD) throw new OverCap(`kit stopped at $${spend.usd.toFixed(2)}, over its $${KIT_CAP_USD} cap`);
       // deno-lint-ignore no-explicit-any
       for (const c of m.content as any[]) {
@@ -604,6 +617,7 @@ async function research<T extends z.ZodType>(schema: T, prompt: string, spend: {
       if (m.stop_reason !== "pause_turn") break;
       messages.push({ role: "assistant", content: m.content });
     }
+    clearTimeout(timer);
     const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
     const p = schema.safeParse(j);
     const errs = toolErrors.length ? ` [tool errors: ${[...new Set(toolErrors)].join(", ")}]` : "";
@@ -612,6 +626,11 @@ async function research<T extends z.ZodType>(schema: T, prompt: string, spend: {
     return p.success ? { out: p.data, fetched } : { out: null, fetched, error: `unreadable reply${errs}` };
   } catch (e) {
     if (e instanceof OverCap) throw e;
+    clearTimeout(timer);
+    // Log what a failed or stopped call used so far (the partial message's usage), so no spend goes unseen.
+    // deno-lint-ignore no-explicit-any
+    try { const part = live?.currentMessage; if (part?.usage) track("goal-kit-partial", false, spend)(part as any); } catch { /* no snapshot */ }
+    if (ctl.signal.aborted) return { out: null, fetched, error: "research took over 120 s and was stopped" };
     return { out: null, fetched, error: e instanceof Error ? e.message.slice(0, 200) : String(e) };
   }
 }
@@ -648,7 +667,17 @@ function verify(p: Page, pass: (text: string) => boolean, what: string): { ok: b
   return { ok: false, how: !p.ours && !p.copy ? `page not reachable${p.status ? ` (HTTP ${p.status})` : ""}` : `${what} not found on the page` };
 }
 
-async function stageKit(slug: string, goal: { id: number; name: string; summary: string; bottleneck_key: string | null }, work: Work & { posts?: unknown[] }) {
+async function stageKit(slug: string, goal: { id: number; name: string; summary: string; bottleneck_key: string | null }, work: Work & { posts?: unknown[]; kit_attempts?: number }) {
+  // At most one restart: a run that was killed (edge time limit) never saved, and pulse restarts goals stuck at
+  // "mapping" every 10 minutes. The third start gives up and sends the goal to review with the kit marked failed.
+  const attempts = (work.kit_attempts ?? 0) + 1;
+  if (attempts > 2) {
+    await saveGoal(slug, { status: "review", stage: "done", error: "kit: stopped twice before finishing", kit: { error: "The kit could not finish (stopped twice). Re-run it after a fix.", checks: [] }, work: { ...work, kit_attempts: 0 } });
+    notifyOwner(slug);
+    return;
+  }
+  work = { ...work, kit_attempts: attempts };
+  await saveGoal(slug, { work });
   const [bn] = await db(`nodes?goal_id=eq.${goal.id}&key=eq.${encodeURIComponent(goal.bottleneck_key ?? "")}&select=key,title,why,blocker`);
   const examples = `Examples of finished, approved entries:
 dream: "No one anywhere catches or dies of malaria."
@@ -661,7 +690,7 @@ effort: {"name":"NASA NIAC CREW HaT magnetic shield","what":"Deployable supercon
     research(KitWhy, `Goal on Parallax: ${goal.name}. ${goal.summary}
 Today is ${today}.
 
-Write three things for this goal, from primary sources you search for and fetch:
+Write three things for this goal, from primary sources you find with web search:
 1. dream: one short sentence, the goal fully reached (no number needed).
 2. card: ONE big number showing why the goal matters today (people affected or killed, cost, scale), with
    value (short, e.g. "634,000", "1 in 8", "$1.2T"), label (what it counts, with year and qualifier, under 14 words),
@@ -699,6 +728,9 @@ JSON shape: {"items": [{"name": "...", "what": "...", "url": "...", "basis": "..
   const get = async (u: string) => { if (!page.has(u)) page.set(u, await pageText(u, fetched)); return page.get(u)!; };
   const okUrl = (u: string) => /^https:\/\/[^\s]+$/.test(u);
 
+  // Fetch every cited page at once (each fetch has its own 12 s timeout), then check them in order.
+  const cited = [A.out?.card?.url, A.out?.why?.url, ...(B.out?.items ?? []).slice(0, 3).map((x) => x.url)].filter((u): u is string => !!u && okUrl(u));
+  await Promise.all([...new Set(cited)].map((u) => get(u)));
   let card = A.out?.card ?? null;
   if (card) {
     const p: Page = okUrl(card.url) ? await get(card.url) : { ours: "", copy: "" };
@@ -737,7 +769,7 @@ JSON shape: {"items": [{"name": "...", "what": "...", "url": "...", "basis": "..
     cost_usd: Number(spend.usd.toFixed(3)),
     notes: { card_why: A.out?.note ?? A.error ?? null, efforts: B.out?.note ?? (B as { error?: string }).error ?? null },
   };
-  await saveGoal(slug, { status: "review", stage: "done", error: null, kit, work });
+  await saveGoal(slug, { status: "review", stage: "done", error: null, kit, work: { ...work, kit_attempts: 0 } });
   notifyOwner(slug);
 }
 
@@ -763,7 +795,7 @@ async function runStage(slug: string) {
   } catch (e) {
     const error = `${g.stage}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 500);
     // The map is done; a kit that fails still goes to the owner, marked as failed, rather than stalling.
-    if (g.stage === "kit") await saveGoal(slug, { status: "review", stage: "done", error, kit: { error, checks: [] } }).then(() => notifyOwner(slug));
+    if (g.stage === "kit") await saveGoal(slug, { status: "review", stage: "done", error, kit: { error, checks: [] }, work: { ...(g.work ?? {}), kit_attempts: 0 } }).then(() => notifyOwner(slug));
     else await saveGoal(slug, { status: "failed", error });
     return;
   }
