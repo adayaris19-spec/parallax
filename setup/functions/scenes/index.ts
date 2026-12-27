@@ -226,6 +226,7 @@ async function makeFor(g: Any, force = false) {
     const items = [
       ...st.beats.flatMap((b, i) => [b.headline.replace(/\[\[|\]\]/g, "").length > 90 ? { k: `beat ${i} headline`, max: 80, v: b.headline } : null, b.line.replace(/\*\*/g, "").length > 175 ? { k: `beat ${i} line`, max: 160, v: b.line } : null]),
       ...st.watch.map((w, i) => (`${w.bold} ${w.text}`.length > 90 ? { k: `watch ${i}`, max: 65, v: w.text } : null)),
+      ...st.tracker.map((x, i) => (x.label.length > 12 ? { k: `tracker ${i}`, max: 10, v: x.label } : null)),
     ].filter(Boolean) as { k: string; max: number; v: string }[];
     if (items.length) {
       const Short = z.object({ items: z.array(z.object({ k: z.string(), v: z.string() })) });
@@ -233,9 +234,10 @@ async function makeFor(g: Any, force = false) {
         system: "Shorten each text to its character limit. Keep every fact and every number exactly; keep [[brackets]] and **stars** markup. Plain words. Return the same keys.",
         messages: [{ role: "user", content: items.map((x) => `${x.k} (max ${x.max} characters): ${x.v}`).join("\n") }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Short> | null;
       for (const x of fix?.items ?? []) {
-        const m = x.k.match(/^(beat|watch) (\d+)\s*(headline|line)?/); if (!m) continue;
+        const m = x.k.match(/^(beat|watch|tracker) (\d+)\s*(headline|line)?/); if (!m) continue;
         const i = Number(m[2]);
         if (m[1] === "watch" && st.watch[i]) st.watch[i].text = x.v;
+        if (m[1] === "tracker" && st.tracker[i]) st.tracker[i].label = x.v;
         if (m[1] === "beat" && st.beats[i] && (m[3] === "headline" || m[3] === "line")) st.beats[i][m[3]] = x.v;
       }
       checks = checkStory(st, chosen, evidence);
