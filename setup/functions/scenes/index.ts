@@ -72,7 +72,7 @@ const PLACES: Record<string, [number, number]> = {
 
 // ---- 1. trigger (code)
 const TZ = "Europe/Paris"; // UTC+1 in winter, the owner's time
-const dayLabel = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: TZ });
+export const dayLabel = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: TZ });
 function triggers(posts: Any[]) {
   const why: string[] = [];
   const text = (p: Any) => `${p.headline} ${p.body ?? ""}`;
@@ -87,7 +87,7 @@ function triggers(posts: Any[]) {
 }
 
 // ---- abstracts for the chosen posts' papers (OpenAlex, free)
-async function abstract(doiUrl: string) {
+export async function abstract(doiUrl: string) {
   const doi = String(doiUrl || "").replace(/^https?:\/\/(dx\.)?doi\.org\//i, "");
   if (!doi || !/^10\./.test(doi)) return "";
   try {
@@ -142,10 +142,32 @@ It plays as one continuous scene (a map, a race board, a promise timeline or a b
 Use ONLY the material given: posts and abstracts. Never invent numbers, names, places, dates or events; every number you write must appear in the material exactly. Prefer exact figures from the abstracts. Plain words; explain technical terms in a few words.
 Tell ONE storyline. Use the scene in most beats (a board story shows the board in at least 3 beats, always ranking the same measure; a map story names a place in most beats). Write numbers the way a newspaper would (0.016%, 1 in 6,000, about twice), never scientific notation (×10^, e-4) and never symbols like Λ. Plain words for everyone: name genes, codes or methods only with a few words saying what they are, and skip lab details that don't change the story. Short and spoken. No hype words (revolutionary, game-changer, unlock, journey, imagine). No questions as headlines.`;
 
+// The material the writer gets and the checks compare against: the chosen posts, then their abstracts.
+export function buildMaterial(chosen: Any[], srcs: Any[], abs: string[]) {
+  return chosen.map((p: Any) => `POST #${p.id} · ${dayLabel(p.created_at)} · ${p.kind}${p.meta?.made_year ? ` · promise made ${p.meta.made_year}, due ${p.meta.due_year}${p.meta.quote ? `, quote: "${p.meta.quote}"` : ""}` : ""}\n${p.headline}\n${p.body ?? ""}`).join("\n\n")
+    + "\n\nABSTRACTS:\n" + srcs.map((s: Any, i: number) => `[${i}] ${s.title} (${s.first_author ?? ""}, ${s.venue ?? ""}, ${s.year ?? ""}) for post #${s.post_id}:\n${abs[i] || "(no abstract)"}`).join("\n\n");
+}
+
 // ---- 4. checks (code)
 const JARGON_SRC = String.raw`\b(?!\d+-[a-z]+\b)(?=[A-Za-z-]*\d)(?=[\d-]*[A-Za-z])[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b|\b(infidelity|Clifford|Hadamard|OTOCs?|out-of-time-order|genotypes?|phenotyp\w*|isogenic|entanglement|T gates?)\b`;
+// Lab codes and terms in a text, skipping ordinals, years and terms explained in the same sentence
+// ("the pfhrp2 gene", "R561H (a mutation)", "HRP2-based tests").
+const EXPLAINS = /^\s*(\(|genes?\b|mutations?\b|proteins?\b|drugs?\b|tests?\b|codes?\b|chips?\b|virus\b|strains?\b|vaccines?\b|deletions?\b)/i;
+export function labTerms(text: string) {
+  const out: string[] = [];
+  for (const sent of String(text).split(/(?<=[.!?])\s+/)) {
+    const re = new RegExp(JARGON_SRC, "g"); let m: RegExpExecArray | null;
+    while ((m = re.exec(sent))) {
+      const w = m[0];
+      if (/^\d+(st|nd|rd|th|s)(-\w+)?$/i.test(w) || /^(19|20)\d\ds?$/.test(w)) continue;
+      if (EXPLAINS.test(sent.slice(m.index + w.length))) continue;
+      out.push(w);
+    }
+  }
+  return out;
+}
 const nums = (s: string) => (String(s).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => x.replace(/,/g, "")).filter((x) => x !== "");
-function checkStory(st: Any, posts: Any[], evidence: string) {
+export function checkStory(st: Any, posts: Any[], evidence: string, scene: string) {
   const out: { check: string; ok: boolean; note: string }[] = [];
   const add = (check: string, ok: boolean, note = "") => out.push({ check, ok, note });
   // compare numbers by value, so 8.20 in an abstract matches 8.2 in the story (and 1,176 matches 1176)
@@ -171,20 +193,28 @@ function checkStory(st: Any, posts: Any[], evidence: string) {
   const notation = texts.filter((x) => /×\s*10|10\^|\^-?\d|\de-\d|Λ|λ/.test(String(x)));
   add("plain numbers (no scientific notation or symbols)", notation.length === 0, notation.slice(0, 2).join(" | ").slice(0, 120));
   // the scene carries the story: used in at least 3 beats (counter: 2)
-  const used = st.beats.filter((b: Any) => st.scene === "map" ? !!b.place : st.scene === "board" ? b.board_mode !== "none" && b.rows.length >= 2 : st.scene === "timeline" ? b.focus_year > 0 : !!b.card_value).length;
-  const need = st.scene === "counter" ? 2 : 3;
-  add("the scene carries the story", used >= need, `${st.scene} used in ${used} of ${st.beats.length} beats (needs ${need})`);
+  const used = st.beats.filter((b: Any) => scene === "map" ? !!b.place : scene === "board" ? b.board_mode !== "none" && b.rows.length >= 2 : scene === "timeline" ? b.focus_year > 0 : !!b.card_value).length;
+  const need = scene === "counter" ? 2 : 3;
+  add("the scene carries the story", used >= need, `${scene} used in ${used} of ${st.beats.length} beats (needs ${need})`);
   // a card shows what its own sentence says: at least one of its numbers appears in the beat's text
   const mismatch = st.beats.filter((b: Any) => { const cn = [...nums(b.card_value), ...b.bars.flatMap((x: Any) => [String(x.value), ...nums(x.note)])].map((x) => String(parseFloat(x))); if (!cn.length || b.card === "none") return false; const tn = new Set(nums(`${b.headline} ${b.line}`).map((x) => String(parseFloat(x)))); return !cn.some((x) => tn.has(x)); });
   add("each card matches its beat", mismatch.length === 0, mismatch.map((b: Any) => b.date).join(", "));
   // plain words: lab codes (kelch13, R561H-K189T, pfhrp2, distance-5) and lab terms, at most 3 in the whole story
-  const JARGON = new RegExp(JARGON_SRC, "g");
-  const jargon = [...new Set(texts.flatMap((x) => String(x).match(JARGON) || []).filter((x) => !/^\d+(st|nd|rd|th|s)$/i.test(x) && !/^(19|20)\d\ds?$/.test(x)))];
+  const jargon = [...new Set(texts.flatMap((x) => labTerms(String(x))))];
   add("plain words (at most 3 lab terms)", jargon.length <= 3, jargon.slice(0, 6).join(", "));
   const long = st.beats.filter((b: Any) => b.headline.replace(/\[\[|\]\]/g, "").length > 90 || b.line.replace(/\*\*/g, "").length > 175);
   const longWatch = [...st.watch.filter((w: Any) => `${w.bold} ${w.text}`.length > 90), ...st.tracker.filter((x: Any) => x.label.length > 12)];
   add("text fits", long.length === 0 && longWatch.length === 0 && st.beats.length >= 4 && st.beats.length <= 6 && st.watch.length >= 2 && st.watch.length <= 4, long.length || longWatch.length ? `${long.length} beat(s), ${longWatch.length} watch item(s) too long` : `${st.beats.length} beats, ${st.watch.length} watch items`);
   return out;
+}
+
+// The lines the one-time retry rewrites: too long, or with lab terms that aren't explained.
+export function retryItems(st: Any) {
+  return [
+      ...st.beats.flatMap((b: Any, i: number) => [b.headline.replace(/\[\[|\]\]/g, "").length > 90 || labTerms(b.headline).length > 0 ? { k: `beat ${i} headline`, max: 80, v: b.headline } : null, b.line.replace(/\*\*/g, "").length > 175 || labTerms(b.line).length > 0 ? { k: `beat ${i} line`, max: 160, v: b.line } : null]),
+      ...st.watch.map((w: Any, i: number) => (`${w.bold} ${w.text}`.length > 90 || labTerms(w.text).length > 0 ? { k: `watch ${i}`, max: 65, v: w.text } : null)),
+      ...st.tracker.map((x: Any, i: number) => (x.label.length > 12 ? { k: `tracker ${i}`, max: 10, v: x.label } : null)),
+  ].filter(Boolean) as { k: string; max: number; v: string }[];
 }
 
 async function sign(id: number) {
@@ -224,24 +254,28 @@ async function makeFor(g: Any, force = false) {
   if (!chosen.length) return mark("judge picked no known posts");
   const srcs = chosen.flatMap((p: Any) => (p.sources || []).slice(0, 2).map((s: Any) => ({ ...s, post_id: p.id }))).slice(0, 6);
   const abs = await Promise.all(srcs.map((s: Any) => abstract(s.url)));
-  const material = chosen.map((p: Any) => `POST #${p.id} · ${dayLabel(p.created_at)} · ${p.kind}${p.meta?.made_year ? ` · promise made ${p.meta.made_year}, due ${p.meta.due_year}${p.meta.quote ? `, quote: "${p.meta.quote}"` : ""}` : ""}\n${p.headline}\n${p.body ?? ""}`).join("\n\n")
-    + "\n\nABSTRACTS:\n" + srcs.map((s: Any, i: number) => `[${i}] ${s.title} (${s.first_author ?? ""}, ${s.venue ?? ""}, ${s.year ?? ""}) for post #${s.post_id}:\n${abs[i] || "(no abstract)"}`).join("\n\n");
+  const material = buildMaterial(chosen, srcs, abs);
   const photos = chosen.filter((p: Any) => p.media?.url && !p.media.none && (p.media.score ?? 0) >= 7).map((p: Any) => `#${p.id}: ${p.media.shot ?? "photo"}, ${p.media.credit ?? ""}`);
-  const st = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 6000, output_config: { effort: "medium", format: betaZodOutputFormat(Story) }, system: SYSTEM,
-    messages: [{ role: "user", content: `GOAL: ${g.name} (@${g.handle})\nTRIGGER: ${j.trigger}\nSCENE: ${j.scene}\nWHY NOW: ${j.reason}\nPHOTOS: ${photos.join("; ") || "none"}\nPLACES (map scene, use only these names): ${Object.keys(PLACES).join(", ")}\n\nMATERIAL:\n${material}` }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Story> | null;
+  const prompt = `GOAL: ${g.name} (@${g.handle})\nTRIGGER: ${j.trigger}\nSCENE: ${j.scene}\nWHY NOW: ${j.reason}\nPHOTOS: ${photos.join("; ") || "none"}\nPLACES (map scene, use only these names): ${Object.keys(PLACES).join(", ")}\n\nMATERIAL:\n${material}`;
+  const write = (extra = "") => claude.beta.messages.stream({ model: MODEL, max_tokens: 6000, output_config: { effort: "medium", format: betaZodOutputFormat(Story) }, system: SYSTEM,
+    messages: [{ role: "user", content: prompt + extra }] }).finalMessage().then(track).then((m: Any) => m.parsed_output as z.infer<typeof Story> | null);
+  let st = await write();
   if (!st?.beats?.length) return mark("writer returned nothing");
   const evidence = `${material} ${chosen.map((p: Any) => dayLabel(p.created_at)).join(" ")}`;
-  let checks = checkStory(st, chosen, evidence);
+  let checks = checkStory(st, chosen, evidence, j.scene);
+  // one structural retry: when the scene doesn't carry the story or a card doesn't match its beat,
+  // the writer gets the failed checks and rewrites the whole story once
+  const STRUCT = new Set(["the scene carries the story", "each card matches its beat"]);
+  if (checks.some((c) => !c.ok && STRUCT.has(c.check))) {
+    const failed = checks.filter((c) => !c.ok).map((c) => `- ${c.check}${c.note ? ` (${c.note})` : ""}`).join("\n");
+    const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThe ${j.scene} must carry at least ${j.scene === "counter" ? 2 : 3} beats${j.scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : j.scene === "map" ? " (a place each time)" : j.scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence.`);
+    if (again?.beats?.length) { st = again; checks = checkStory(st, chosen, evidence, j.scene); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
+  }
   const bad = checks.filter((c) => !c.ok);
   const fixable = new Set(["text fits", "plain words (at most 3 lab terms)"]);
   if (bad.length && bad.every((c) => fixable.has(c.check))) {
     // one cheap retry: rewrite only the lines that are too long or use lab terms, keeping every fact and number
-    const J = new RegExp(JARGON_SRC, "");
-    const items = [
-      ...st.beats.flatMap((b, i) => [b.headline.replace(/\[\[|\]\]/g, "").length > 90 || J.test(b.headline) ? { k: `beat ${i} headline`, max: 80, v: b.headline } : null, b.line.replace(/\*\*/g, "").length > 175 || J.test(b.line) ? { k: `beat ${i} line`, max: 160, v: b.line } : null]),
-      ...st.watch.map((w, i) => (`${w.bold} ${w.text}`.length > 90 || J.test(w.text) ? { k: `watch ${i}`, max: 65, v: w.text } : null)),
-      ...st.tracker.map((x, i) => (x.label.length > 12 ? { k: `tracker ${i}`, max: 10, v: x.label } : null)),
-    ].filter(Boolean) as { k: string; max: number; v: string }[];
+    const items = retryItems(st);
     if (items.length) {
       const Short = z.object({ items: z.array(z.object({ k: z.string(), v: z.string() })) });
       const fix = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 1200, output_config: { effort: "low", format: betaZodOutputFormat(Short) },
@@ -254,7 +288,7 @@ async function makeFor(g: Any, force = false) {
         if (m[1] === "tracker" && st.tracker[i]) st.tracker[i].label = x.v;
         if (m[1] === "beat" && st.beats[i] && (m[3] === "headline" || m[3] === "line")) st.beats[i][m[3]] = x.v;
       }
-      checks = checkStory(st, chosen, evidence);
+      checks = checkStory(st, chosen, evidence, j.scene);
       checks.push({ check: "rewritten once", ok: true, note: `${items.length} line(s)` });
     }
   }
@@ -270,7 +304,7 @@ async function makeFor(g: Any, force = false) {
   return { slug: g.slug, handle: g.handle, id: saved.id, status: row.status, title: st.title, trigger: j.trigger, scene: j.scene, cost: row.cost_usd, failed: checks.filter((c) => !c.ok) };
 }
 
-Deno.serve(async (req) => {
+if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   try {
