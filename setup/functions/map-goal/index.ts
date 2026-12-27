@@ -579,9 +579,11 @@ async function research<T extends z.ZodType>(schema: T, prompt: string, spend: {
   // run saves nothing and is retried every 10 minutes, spending without a trace in ai_usage).
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 120_000);
+  // deno-lint-ignore no-explicit-any
+  let live: any = null; // the call in flight, so a failed or stopped call still logs what it used
   try {
     for (let turn = 0; turn < 3; turn++) {
-      const m = await claude.beta.messages.stream({
+      const st = claude.beta.messages.stream({
         model: KIT_MODEL, max_tokens: 32000,
         betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
         output_config: { effort: "medium" },
@@ -596,7 +598,10 @@ async function research<T extends z.ZodType>(schema: T, prompt: string, spend: {
         system: VOICE,
         messages,
       // deno-lint-ignore no-explicit-any
-      } as any, { signal: ctl.signal }).finalMessage().then(track("goal-kit", false, spend));
+      } as any, { signal: ctl.signal });
+      live = st;
+      const m = await st.finalMessage().then(track("goal-kit", false, spend));
+      live = null;
       if (spend.usd > KIT_CAP_USD) throw new OverCap(`kit stopped at $${spend.usd.toFixed(2)}, over its $${KIT_CAP_USD} cap`);
       // deno-lint-ignore no-explicit-any
       for (const c of m.content as any[]) {
@@ -622,6 +627,9 @@ async function research<T extends z.ZodType>(schema: T, prompt: string, spend: {
   } catch (e) {
     if (e instanceof OverCap) throw e;
     clearTimeout(timer);
+    // Log what a failed or stopped call used so far (the partial message's usage), so no spend goes unseen.
+    // deno-lint-ignore no-explicit-any
+    try { const part = live?.currentMessage; if (part?.usage) track("goal-kit-partial", false, spend)(part as any); } catch { /* no snapshot */ }
     if (ctl.signal.aborted) return { out: null, fetched, error: "research took over 120 s and was stopped" };
     return { out: null, fetched, error: e instanceof Error ? e.message.slice(0, 200) : String(e) };
   }
@@ -659,7 +667,17 @@ function verify(p: Page, pass: (text: string) => boolean, what: string): { ok: b
   return { ok: false, how: !p.ours && !p.copy ? `page not reachable${p.status ? ` (HTTP ${p.status})` : ""}` : `${what} not found on the page` };
 }
 
-async function stageKit(slug: string, goal: { id: number; name: string; summary: string; bottleneck_key: string | null }, work: Work & { posts?: unknown[] }) {
+async function stageKit(slug: string, goal: { id: number; name: string; summary: string; bottleneck_key: string | null }, work: Work & { posts?: unknown[]; kit_attempts?: number }) {
+  // At most one restart: a run that was killed (edge time limit) never saved, and pulse restarts goals stuck at
+  // "mapping" every 10 minutes. The third start gives up and sends the goal to review with the kit marked failed.
+  const attempts = (work.kit_attempts ?? 0) + 1;
+  if (attempts > 2) {
+    await saveGoal(slug, { status: "review", stage: "done", error: "kit: stopped twice before finishing", kit: { error: "The kit could not finish (stopped twice). Re-run it after a fix.", checks: [] }, work: { ...work, kit_attempts: 0 } });
+    notifyOwner(slug);
+    return;
+  }
+  work = { ...work, kit_attempts: attempts };
+  await saveGoal(slug, { work });
   const [bn] = await db(`nodes?goal_id=eq.${goal.id}&key=eq.${encodeURIComponent(goal.bottleneck_key ?? "")}&select=key,title,why,blocker`);
   const examples = `Examples of finished, approved entries:
 dream: "No one anywhere catches or dies of malaria."
@@ -751,7 +769,7 @@ JSON shape: {"items": [{"name": "...", "what": "...", "url": "...", "basis": "..
     cost_usd: Number(spend.usd.toFixed(3)),
     notes: { card_why: A.out?.note ?? A.error ?? null, efforts: B.out?.note ?? (B as { error?: string }).error ?? null },
   };
-  await saveGoal(slug, { status: "review", stage: "done", error: null, kit, work });
+  await saveGoal(slug, { status: "review", stage: "done", error: null, kit, work: { ...work, kit_attempts: 0 } });
   notifyOwner(slug);
 }
 
@@ -777,7 +795,7 @@ async function runStage(slug: string) {
   } catch (e) {
     const error = `${g.stage}: ${e instanceof Error ? e.message : String(e)}`.slice(0, 500);
     // The map is done; a kit that fails still goes to the owner, marked as failed, rather than stalling.
-    if (g.stage === "kit") await saveGoal(slug, { status: "review", stage: "done", error, kit: { error, checks: [] } }).then(() => notifyOwner(slug));
+    if (g.stage === "kit") await saveGoal(slug, { status: "review", stage: "done", error, kit: { error, checks: [] }, work: { ...(g.work ?? {}), kit_attempts: 0 } }).then(() => notifyOwner(slug));
     else await saveGoal(slug, { status: "failed", error });
     return;
   }
