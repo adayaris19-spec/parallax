@@ -2718,6 +2718,7 @@ body.bfx-on{overflow:hidden}
 .sx-x{right:12px}.sx-mute{right:48px}
 .sx-mute .x{display:none}.sx-mute.off .w{display:none}.sx-mute.off .x{display:inline}.sx-mute.off{color:var(--mut)}
 .sx-dbg{position:absolute;left:8px;right:8px;top:58px;z-index:35;padding:5px 8px;border-radius:8px;background:rgba(11,18,32,.82);color:#fff;font:500 10.5px/1.35 ui-monospace,Menlo,monospace}
+.sx-dbg.gone{display:none}.sx-tap svg{width:13px;height:13px;margin-right:5px;vertical-align:-2px}
 .sx-tap{position:absolute;bottom:6px;left:24px;z-index:30;height:28px;padding:0 12px;border-radius:15px;border:0;background:var(--ink);color:var(--bg);font:600 12px/1 var(--f);opacity:0;pointer-events:none;transition:opacity .4s}.sx-tap.on{opacity:1;pointer-events:auto}
 .sx-trk{position:absolute;top:66px;left:12px;right:12px;z-index:25;display:grid;gap:6px;transition:opacity .6s,transform .6s}
 .sx-trk.off{opacity:0;transform:translateY(-6px)}
@@ -7121,7 +7122,7 @@ function sxPlay(S, root, o = {}) {
     <div class="sx-prog"><b id="sxpg"></b></div>
     <a class="sx-who" href="#/g/${encodeURIComponent(g.slug)}">${avatar(g).replace('<a ', '<span ').replace('</a>', '</span>').replace(/ href="[^"]*"/, '')}@${esc(g.handle)}<span>Update</span></a>
     <button class="sx-btn sx-mute" id="sxmu" aria-label="Sound"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 6h2.2L8 3.3v9.4L4.7 10H2.5z"/><path class="w" d="M10.6 5.6a3.3 3.3 0 0 1 0 4.8"/><path class="w" d="M12.4 3.9a5.8 5.8 0 0 1 0 8.2"/><path class="x" d="M10.5 5.5l4 5M14.5 5.5l-4 5"/></svg></button>
-    <button class="sx-tap" id="sxtap" type="button">Tap for sound</button>
+    <button class="sx-tap" id="sxtap" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 6h2.2L8 3.3v9.4L4.7 10H2.5z"/><path d="M10.6 5.6a3.3 3.3 0 0 1 0 4.8"/></svg>Sound on</button>
     ${o.review ? '' : '<a class="sx-btn sx-x" href="#/" id="sxx" aria-label="Close">✕</a>'}
     ${T.length ? `<div class="sx-trk off" id="sxtrk" style="grid-template-columns:repeat(${T.length},1fr)">${T.map((t) => `<div style="--c:${sxCol(t.color)}"><i></i>${esc(t.label)}</div>`).join('')}</div>` : ''}
     <div class="sx-pnl">${beats.map((b, i) => `<div class="sx-tx" data-b="${i}" style="--c:${sxCol(b.color)}"><div class="sx-dt"><i></i>${esc(b.date)}${b.kicker ? ` · ${esc(b.kicker)}` : ''}</div><div class="sx-h">${sxHead(b.headline)}</div><div class="sx-p">${sxLine(b.line)}</div>${srcBtn(b.post_id)}</div>`).join('')}
@@ -7146,10 +7147,12 @@ function sxPlay(S, root, o = {}) {
   const FILES = ['fly', 'tick', 'hit', 'low', 'mark', 'tog', 'rise'], pool = {};
   const webOk = () => !!ac && ac.state === 'running';
   const report = () => { window.SXSOUND = { webaudio: ac ? ac.state : 'none', fallback: !webOk() && htmlOk, wanted: music.wanted, tried }; console.info('[story sound]', JSON.stringify(window.SXSOUND)); soundUi();
-    const dbg = $x('#sxdbg'); if (dbg) dbg.textContent = `sound · wanted ${music.wanted ? 'yes' : 'no'} · tapped ${tried ? 'yes' : 'no'} · web audio ${ac ? ac.state : 'none'} · file fallback ${htmlOk ? 'ready' : 'no'} · last played ${lastSnd || '-'}`; };
-  let lastSnd = '';
+    const dbg = $x('#sxdbg'); if (dbg) { dbg.textContent = `sound · wanted ${music.wanted ? 'yes' : 'no'} · tapped ${tried ? 'yes' : 'no'} · web audio ${ac ? ac.state : 'none'} · file fallback ${htmlOk ? 'ready' : 'no'} · played ${nPlay} · last ${lastSnd || '-'}${lastErr ? ` · error ${lastErr}` : ''}`;
+      dbg.classList.remove('gone'); clearTimeout(dbg._h); dbg._h = setTimeout(() => dbg.classList.add('gone'), 8000); } };
+  let lastSnd = '', lastErr = '', nPlay = 0;
   const unlock = () => {
     if (!music.wanted) return;
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch { /* older Safari */ }
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
       ac.onstatechange = report;
@@ -7164,15 +7167,19 @@ function sxPlay(S, root, o = {}) {
     }
     report();
   };
+  let webBad = false; // set when Web Audio throws once: from then on the files play instead
   const playFile = (k) => { const el = pool[k] || pool.tick; if (!el) return; try { el.currentTime = 0; el.play().catch(() => {}); } catch { /* busy */ } };
   const audio = () => (music.wanted && webOk() ? ac : null);
   const tone = (f, dur, gn, type = 'sine', at = 0, f2) => { const a = ac, t = a.currentTime + at, os = a.createOscillator(), v = a.createGain(); os.type = type; os.frequency.setValueAtTime(f, t); if (f2) os.frequency.exponentialRampToValueAtTime(f2, t + dur); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(gn, t + .006); v.gain.exponentialRampToValueAtTime(.0001, t + dur); os.connect(v).connect(a.destination); os.start(t); os.stop(t + dur + .05); };
   const noise = (dur, gn, f, q, f2) => { const a = ac, n = a.createBufferSource(), bf = a.createBuffer(1, a.sampleRate * dur, a.sampleRate), d = bf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / d.length); n.buffer = bf; const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(f, a.currentTime); if (f2) bp.frequency.exponentialRampToValueAtTime(f2, a.currentTime + dur); bp.Q.value = q; const v = a.createGain(); v.gain.value = gn; n.connect(bp).connect(v).connect(a.destination); n.start(); };
   const SND = { fly: () => noise(1.5, .16, 350, .9, 1800), tick: () => tone(2600, .03, .045), hit: () => { tone(587.3, 1.1, .1); tone(880, .9, .055); tone(1174.7, .5, .022); tone(70, .28, .2, 'sine', 0, 42); }, low: () => { tone(110, 2.6, .085); tone(164.8, 2.4, .05); }, mark: () => { tone(1318.5, .35, .045); tone(1975.5, .25, .018); }, tog: () => { tone(1800, .025, .045); tone(2400, .025, .035, 'sine', .05); }, rise: () => tone(330, .7, .05, 'triangle', 0, 990) };
-  const snd = (k) => { window.SXEV?.push([performance.now(), k]); if (!music.wanted) return; if (audio()) { try { SND[k](); lastSnd = `${k} (web audio)`; } catch { /* no audio */ } } else if (tried) { playFile(k); lastSnd = `${k} (file)`; } if ($x('#sxdbg')) report(); }; // SXEV: a recording's event log
+  const snd = (k) => { window.SXEV?.push([performance.now(), k]); if (!music.wanted) return; let done = false;
+    if (audio() && !webBad) { try { SND[k](); done = true; nPlay++; lastSnd = `${k} (web audio)`; } catch (e) { webBad = true; lastErr = String(e && e.message || e).slice(0, 60); } }
+    if (!done && tried) { playFile(k); nPlay++; lastSnd = `${k} (file)`; } if ($x('#sxdbg')) report(); }; // SXEV: a recording's event log
   const soundUi = () => { const b = $x('#sxmu'); b.classList.toggle('off', !music.wanted); b.setAttribute('aria-pressed', String(music.wanted)); b.setAttribute('aria-label', music.wanted ? 'Sound on' : 'Sound off');
-    const t = $x('#sxtap'); if (t) { const show = music.wanted && !webOk() && !htmlOk; clearTimeout(t._h); if (show) t.classList.add('on'); else t._h = setTimeout(() => t.classList.remove('on'), 450); t.textContent = tried ? 'Tap again for sound' : 'Tap for sound'; } };
+    const t = $x('#sxtap'); if (t) { const show = music.wanted && !webOk() && !htmlOk; clearTimeout(t._h); if (show) t.classList.add('on'); else t._h = setTimeout(() => t.classList.remove('on'), 450); } };
   soundUi();
+  if ($x('#sxdbg')) $x('#sxdbg').onclick = (e) => { e.stopPropagation(); e.currentTarget.classList.add('gone'); };
   $x('#sxtap').onclick = (e) => { e.stopPropagation(); unlock(); snd('tog'); }; // takes its own tap (it hides a moment later), so the tap never lands on what's under it
   $x('#sxmu').onclick = (e) => { e.stopPropagation(); music.wanted = !music.wanted; if (music.wanted) { unlock(); snd('tog'); } report(); };
   // WebKit only counts some events as a gesture that may start audio: unlock on all of them, every time until it runs.
