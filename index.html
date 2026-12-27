@@ -2830,6 +2830,16 @@ body.sxon{overflow:hidden}
 /* Share one number: the first big number says "Share", so people learn the icon */
 .ro-c:first-child .sn-btn{width:auto;padding:0 10px 0 8px;border-radius:99px;display:flex;gap:5px;opacity:.8}
 .ro-c:first-child .sn-btn::before{content:"Share";font:600 12px var(--f);order:2}
+/* Two ways to help (Dec 28) */
+.ways{margin:0;padding:18px 26px;border-top:1px solid var(--line)}.sh .ways,.sheet .ways{padding:16px 0 0;margin-top:16px}
+.ways-k{font:500 11px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.ways-g{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.way{display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:14px;background:var(--glass,var(--card));border:1px solid var(--glass-edge,var(--line))}
+.way>b{font-size:15px;font-weight:600}.way p{margin:0;font-size:13.5px;color:var(--ink2);line-height:1.45}
+.way ul{margin:2px 0 6px;padding:0;list-style:none;display:grid;gap:3px;font-size:12.5px;color:var(--muted);line-height:1.4}.way li::before{content:"· ";color:var(--faint)}
+.way .btn{align-self:flex-start;margin-top:auto}.way-none{margin-top:auto;font-size:12.5px;color:var(--muted)}
+.ways-f{margin:10px 0 0;font-size:12px;color:var(--muted)}
+@media (max-width:640px){.ways{padding:16px 18px}.ways-g{grid-template-columns:1fr}}
 /* Promises timeline and posts strip (Dec 28) */
 .ptl{margin:14px 0 6px;padding:14px 16px 12px;border-radius:16px;background:var(--glass,var(--card));border:1px solid var(--glass-edge,var(--line))}
 .ptl-rows{position:relative;display:grid;gap:3px}
@@ -4271,7 +4281,7 @@ function openLeaf(key, push = true) {
         : `<p>No ideas for this problem yet. Parallax can research it and propose some, each checked against earlier work.</p><button class="btn" type="button" data-askideas="${esc(l.key)}">Ask for ideas</button>`}</div>`; })()}
     ${challengeBlock((goalCtx.challenges || []).filter((c) => c.node_key === l.key), g)}
     ${isHealthGoal(g, goalCtx.evidence) ? medNote() : ''}
-    ${fundingPanel(g, l, { sheet: true })}
+    ${l.status === 'solved' ? '' : fundingPanel(g, l, { sheet: true }) + twoWays(g, l, { sheet: true })}
   </aside>`;
   document.body.appendChild(back);
   document.body.classList.add('noscroll');
@@ -5307,7 +5317,7 @@ function fixBlock(slug, key, title) {
   return `<div class="fix"><span class="lbl">What would solve it</span>
     ${fx.cost ? `<div class="fix-cost"><div><small>Next step</small><b>${esc(fx.cost.next_step || '')}</b><span class="mono">${span(fx.cost.next_low, fx.cost.next_high)}</span></div><div><small>To solve it</small><span class="mono big">${span(fx.cost.solve_low, fx.cost.solve_high)}</span><small>${esc(fx.cost.confidence || '')} confidence estimate</small></div></div>` : ''}
     ${fx.ideas.length ? `<div class="fix-ideas"><small>Ideas to try, cheapest first test first</small>${fx.ideas.map((i) => `<div class="fix-idea"><b>${esc(i.title)}</b><p>${esc(i.pitch || '')}</p><span>${i.test_low || i.test_high ? `First test <b class="mono">${span(i.test_low, i.test_high)}</b> · ` : ''}<a href="#/lab/${encodeURIComponent(slug)}">Judge it in the Ideas Lab</a></span></div>`).join('')}</div>` : `<p class="gnote">No ideas yet. <a href="#/lab/${encodeURIComponent(slug)}">Ask the Ideas Lab</a></p>`}
-    <a class="btn primary sm fix-fund" href="${page}">Fund this problem →</a><small class="fix-note">Back a team working on it, or give to verified charities on its goal. Through Stripe or Every.org; Parallax never holds the money.</small></div>`;
+    <a class="btn primary sm fix-fund" href="${page}">Fund this problem →</a><small class="fix-note">Two ways: back a team on it, or give to a charity on its goal.</small></div>`;
 }
 function problemSide(c) {
   const id = termSel.wnode;
@@ -6637,7 +6647,7 @@ function giveBox(g, gv) {
       <div class="gv-k">Support this goal</div>
       <div class="gv-num gv-lead"><span>Give to the people working on it</span></div>
       <div class="gv-meta">Parallax is checking registered charities that work on this goal. Donations open here once they’re verified, usually within a day.</div>
-    </div></section>`;
+    </div>${twoWays(g, null)}</section>`;
   const raised = gv.total.raised_cents || 0, target = stepGoal(raised), pctDone = Math.min(100, raised / target * 100);
   // The community total shows once it means something (a few gifts or $250), not as "$0 raised".
   const showTotal = raised >= 25000 || (gv.total.gifts || 0) >= 3;
@@ -6651,15 +6661,14 @@ function giveBox(g, gv) {
       <div class="gv-k">Support this goal</div>
       ${showTotal ? `<div class="gv-num"><b class="mono">${money(raised)}</b><span>raised of a <b class="mono">${money(target)}</b> community goal</span></div>
       <div class="gv-bar"><i style="width:${Math.max(pctDone, 1.5).toFixed(1)}%"></i></div>` : `<div class="gv-num gv-lead"><span>Give to the people working on it</span></div>`}
-      <div class="gv-meta">${showTotal ? `${gv.total.gifts} supporter${gv.total.gifts === 1 ? '' : 's'}${gv.total.last_at ? ` · last gift ${esc(whenAgo(gv.total.last_at))}` : ''}` : `${gv.orgs.length} verified US charit${gv.orgs.length === 1 ? 'y' : 'ies'} · your whole gift reaches them · tax receipt by email`}${showTotal ? ` · when it’s reached, the next goal is ${money(stepGoal(target))}` : ''}</div>
+      <div class="gv-meta">${showTotal ? `${gv.total.gifts} supporter${gv.total.gifts === 1 ? '' : 's'}${gv.total.last_at ? ` · last gift ${esc(whenAgo(gv.total.last_at))}` : ''}` : `${gv.orgs.length} verified US charit${gv.orgs.length === 1 ? 'y' : 'ies'} · tax receipt by email`}${showTotal ? ` · when it’s reached, the next goal is ${money(stepGoal(target))}` : ''}</div>
       ${gv.recent.length ? `<ul class="gv-recent">${gv.recent.slice(0, 3).map((x) => `<li><b>${esc(x.who)}</b> gave <span class="mono">${money(x.amount_cents)}</span> to ${esc(x.org_name || 'an organisation')} <time>${esc(whenAgo(x.created_at))}</time></li>`).join('')}</ul>`
-        : `<ol class="gv-how"><li><b>Pick an organisation</b> working on this goal.</li><li><b>Give through Every.org</b>, any amount, once or monthly.</li><li><b>It reaches them</b> with your tax receipt, and counts toward this goal’s total here.</li></ol>`}
-    </div>
-    <div class="gv-list"><div class="gv-k">Give to an organisation working on it</div>
+        : ''}
+    </div>${twoWays(g, null)}
+    <div class="gv-list" id="give-list"><div class="gv-k">Verified charities working on it</div>
       ${gv.orgs.map((o, i) => orgRow(o, i >= 3)).join('')}
       ${gv.orgs.length > 3 ? `<button type="button" class="linkish gv-more" data-gvmore>Show all ${gv.orgs.length} organisations</button>` : ''}
     </div>
-    <p class="gv-fine">Donations go through <a href="https://www.every.org" target="_blank" rel="noopener">Every.org</a>, a nonprofit donation platform: it takes your gift, pays the organisation and emails your tax receipt. Parallax never holds your money and takes no cut. Every organisation listed is a registered US charity, checked against IRS records.</p>
   </section>`;
 }
 document.addEventListener('click', (e) => { const t = e.target.closest('[data-togive]'); if (t) { e.preventDefault(); document.querySelector('.sheet-back')?.remove(); document.body.classList.remove('noscroll'); document.getElementById('give')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; } const b = e.target.closest('[data-gvmore]'); if (b) { b.closest('.gv-list').querySelectorAll('.gv-org.hide').forEach((x) => x.classList.remove('hide')); b.remove(); } });
@@ -6667,7 +6676,21 @@ document.addEventListener('click', (e) => { const t = e.target.closest('[data-to
 // ------------------------------------------------------------ funding
 // One clear block wherever money comes up: who gets it, what it is for, how much and how far along,
 // and where it goes. When nobody is raising yet, say so plainly and show what the work would cost.
-const FEE_NOTE = '95% goes straight to the team through Stripe. 5% keeps Parallax running. Parallax checks every team before it can raise.';
+const FEE_NOTE = `${100 - FEE_PCT}% to the team, ${FEE_PCT}% keeps Parallax running · through Stripe · Parallax checks every team before it can raise.`;
+// Two ways to help (Dec 28): the two money routes side by side, each with its own button. Replaces the
+// scattered lines that used to explain Every.org and Stripe separately. A problem sheet puts the team first.
+function twoWays(g, l, { sheet = false } = {}) {
+  const teams = l ? fundState.listings.filter((x) => x.node_key === l.key) : fundState.listings;
+  const orgs = goalCtx?.giving?.orgs?.length || 0;
+  const team = `<div class="way"><b>Back a team</b><p>Goes to a research team on ${l ? 'this exact problem' : 'one of this goal’s problems'}.</p>
+    <ul><li>${100 - FEE_PCT}% to the team, ${FEE_PCT}% keeps Parallax running</li><li>Through Stripe</li><li>Not tax-deductible unless the team is a registered nonprofit</li></ul>
+    ${l && teams.length ? `<button class="btn primary sm" type="button" data-back="${teams[0].id}">Back this team</button>` : `<small class="way-none">${l ? 'No team is raising for this problem yet.' : teams.length ? 'Open a problem to back the team working on it.' : 'No team is raising on this goal yet.'}</small>`}</div>`;
+  const charity = `<div class="way"><b>Give to a charity</b><p>Goes to a verified charity working on this goal.</p>
+    <ul><li>No cut for Parallax or Every.org (card fees may apply)</li><li>Through Every.org</li><li>Usually tax-deductible in the US</li></ul>
+    ${orgs ? (sheet ? '<a class="btn sm" href="#give" data-togive>Give to a charity</a>' : '<a class="btn sm" href="#give-list" data-gvlist>Choose a charity ↓</a>') : '<small class="way-none">Charities for this goal are being checked.</small>'}</div>`;
+  return `<section class="ways"><div class="ways-k">Two ways to help</div><div class="ways-g">${sheet ? team + charity : charity + team}</div><p class="ways-f">Parallax never holds the money.</p></section>`;
+}
+document.addEventListener('click', (e) => { const a = e.target.closest('[data-gvlist]'); if (!a) return; e.preventDefault(); document.querySelector('.gv-list')?.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }); });
 function fundingPanel(g, l, { compact = false, sheet = false } = {}) {
   if (!l || l.status === 'solved') return '';
   const list = fundState.listings.filter((x) => x.node_key === l.key);
@@ -6685,13 +6708,13 @@ function fundingPanel(g, l, { compact = false, sheet = false } = {}) {
         ${x.target_cents ? `<div class="fp-bar"><i style="width:${pctDone.toFixed(1)}%"></i></div>` : ''}
         <div class="fp-act"><button class="btn primary" type="button" data-back="${x.id}">Back ${esc(x.teams.name)}</button></div>
       </div>`;
-    }).join('')}<p class="fp-fee">${FEE_NOTE}</p></div>`;
+    }).join('')}${sheet ? '' : `<p class="fp-fee">${FEE_NOTE}</p>`}</div>`;
   }
   // Nobody raising yet: the "Support this goal" box covers giving, so stay quiet. The research sheet keeps
   // one small line, because that is how teams working on the problem join.
   if (!sheet) return '';
   // Team fundraising is hidden for now (the #/team pages still work for teams already listed).
-  return goalCtx?.giving?.orgs?.length ? `<p class="fp-join"><a href="#give" data-togive>Support organisations working on this goal</a></p>` : '';
+  return '';
 }
 
 
