@@ -32,10 +32,10 @@ const MAIL = Deno.env.get("CONTACT_EMAIL") ?? "";
 const OA_KEY = Deno.env.get("OPENALEX_API_KEY") ?? "";
 const PULSE_EVERY_HOURS = 20;
 // The owner's priority areas (Dec 27) can be checked on their own interval even without visitors (other
-// goals with no followers or visits stay weekly). Off unless the PRIORITY_EVERY_HOURS secret is set
-// (e.g. 72): daily for every priority goal was about $20 a month, which the owner turned down.
+// goals with no followers or visits stay weekly). Daily by default (owner, Dec 27, once repeat papers
+// stopped being re-sent); set the PRIORITY_EVERY_HOURS secret to 0 to turn it off, or e.g. 72 to spend less.
 const PRIORITY = new Set((Deno.env.get("PRIORITY_AREAS") ?? "space,frontier_science,future_tech,energy_climate").split(",").map((x) => x.trim()));
-const PRIORITY_EVERY_HOURS = Number(Deno.env.get("PRIORITY_EVERY_HOURS") ?? "0"); // 0 = off
+const PRIORITY_EVERY_HOURS = Number(Deno.env.get("PRIORITY_EVERY_HOURS") ?? "20"); // 0 = off
 
 const claude = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
 
@@ -163,6 +163,11 @@ async function pulseGoal(goal: Goal, live = false) {
   const leaves = nodes.filter((n) => n.parent_key);
   const since = (goal.pulsed_at ?? goal.mapped_at ?? new Date(Date.now() - 14 * 864e5).toISOString()).slice(0, 10);
   const known = new Set(leaves.flatMap((l) => (l.evidence ?? []).map((e: { id?: string }) => e.id)).filter(Boolean));
+  // Papers already sent to the model for this goal in earlier checks are not sent again (Finance, Dec 27:
+  // 83% of Fusion's daily papers were repeats, mostly next-year-dated papers that pass the date filter daily).
+  // Only the ids come back (setup/schema-pulse-seen.sql); without the function, nothing is skipped.
+  const seen: string[] = await db("rpc/parallax_pulse_seen", { method: "POST", body: { gid: goal.id } }).catch(() => []);
+  for (const id of seen ?? []) known.add(id);
   const found = await pool(leaves, 5, (l) => openAlexSince(l.query || l.title, since));
   const recs: Record<string, Rec> = {};
   const byLeaf: Record<string, string[]> = {};
