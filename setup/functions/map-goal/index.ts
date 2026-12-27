@@ -556,7 +556,9 @@ type Check = { url: string; for: string; ok: boolean; how: string; status?: numb
 const KIT_RULES = `Rules (the same as for Parallax's 26 hand-checked goals):
 - Primary sources only: the agency, journal, trial registry, programme or organisation itself (WHO, NASA, a
   paper's journal page, a funder's announcement). No news aggregators, blogs or Wikipedia.
-- Fetch every page you cite with web_fetch and read it. Cite only URLs you fetched successfully, exactly as fetched.
+- Fetch the pages you cite with web_fetch and read them. If a fetch fails, you may still cite a page from your
+  search results when its search snippet shows the fact; Parallax's own code then fetches every cited link and
+  drops any item whose number or name is not on the page. Give URLs exactly as they appear in the results.
 - Every number must appear on the cited page. Keep its qualifiers: "estimate", the year, "up to", the place.
 - Never invent anything. If you cannot find a sourced fact, return null or an empty list and say why in note.
 - Plain words for a curious non-expert. No hype.
