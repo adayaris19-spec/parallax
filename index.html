@@ -2767,6 +2767,30 @@ body.bfx-on{overflow:hidden}
 .tz-lock{width:10px;height:12px;border:1.5px solid currentColor;border-radius:2px;position:relative;margin-top:3px}
 .tz-lock::before{content:"";position:absolute;left:1px;right:1px;top:-6px;height:6px;border:1.5px solid currentColor;border-bottom:0;border-radius:4px 4px 0 0}
 .locked{color:var(--muted);font-style:italic}
+
+/* ---------- reasons to come back (Dec 2026) ---------- */
+.gx-live{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px}
+.gx-live .since{margin-top:0}
+.pulse{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:rgba(255,255,255,.82)}
+.pulse i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.45)}
+.pulse.on i{background:#4fd08f;box-shadow:0 0 0 3px rgba(79,208,143,.22)}
+@media (prefers-reduced-motion:no-preference){.pulse.on i{animation:pl 2.4s ease-in-out infinite}@keyframes pl{50%{box-shadow:0 0 0 6px rgba(79,208,143,0)}}}
+.pr-due{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:var(--sunk)}
+.pr-due b{font-size:18px;letter-spacing:-.02em}
+.pr-due span{font-size:13px;color:var(--muted);flex:1 1 180px}
+.pr-src{font-size:13px;color:var(--muted);margin-top:6px}
+.btn.watch.on{background:var(--accent-soft,rgba(61,75,242,.1));color:var(--accent);border-color:transparent}
+.sh-watch{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:4px 0 16px}
+.sh-watch span{font-size:13px;color:var(--muted)}
+.since-all{margin:14px 0 4px;padding:12px 14px;border-radius:16px;background:var(--glass,rgba(255,255,255,.62));border:1px solid var(--glass-edge,rgba(16,17,40,.06));box-shadow:inset 0 1px 0 var(--glass-line,#fff)}
+.since-all p{margin:4px 0 0;font-size:14.5px;font-weight:500}
+.since-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.since-chips a{text-decoration:none}.since-chips b.up{color:var(--solved)}.since-chips b.down{color:var(--blocked)}
+@media not (prefers-color-scheme: dark){.since-chips b.up{color:#0E7A4E}}
+.av.ring-new{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)!important}
+.ago{display:block;margin:18px 0 4px;padding:14px 16px;border-radius:16px;text-decoration:none;color:inherit;background:var(--glass,rgba(255,255,255,.62));border:1px solid var(--glass-edge,rgba(16,17,40,.06))}
+.ago b{display:block;margin:4px 0 6px;font-weight:600;line-height:1.35}
+.ago-now{font-size:13px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -3052,8 +3076,8 @@ function smallPic(u, size) {
 function avatar(g, big = false) {
   const initials = String(g.handle || '?').replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '?';
   const pic = smallPic(g.pics?.[0] || (goalsCache || []).find((x) => x.id === g.id)?.pics?.[0], 'a');
-  if (pic) return `<a class="av pic${big ? ' lg' : ''}" href="#/g/${encodeURIComponent(g.slug)}" style="background-image:url('${esc(pic).replace(/'/g, '%27')}')" aria-label="@${esc(g.handle)}"></a>`;
-  return `<a class="av${big ? ' lg' : ''}" href="#/g/${encodeURIComponent(g.slug)}" style="${orb(g.slug)}" aria-label="@${esc(g.handle)}">${esc(initials)}</a>`;
+  if (pic) return `<a class="av pic${big ? ' lg' : ''}" data-slug="${esc(g.slug)}" href="#/g/${encodeURIComponent(g.slug)}" style="background-image:url('${esc(pic).replace(/'/g, '%27')}')" aria-label="@${esc(g.handle)}"></a>`;
+  return `<a class="av${big ? ' lg' : ''}" data-slug="${esc(g.slug)}" href="#/g/${encodeURIComponent(g.slug)}" style="${orb(g.slug)}" aria-label="@${esc(g.handle)}">${esc(initials)}</a>`;
 }
 
 let toastTimer;
@@ -3541,7 +3565,7 @@ async function feedView(tab) {
       <div class="intro-a"><a class="btn primary" href="#/stories">See today’s stories</a><a class="intro-x" href="#/how">How it works</a><button class="intro-x" type="button" data-intro-x style="margin-left:0">Got it</button></div>
     </section>` : ''}<div class="fsort" role="group" aria-label="Show"><button type="button" data-fsort="new" aria-pressed="${tab === 'all' && feedSort() === 'new'}">Newest</button><button type="button" data-fsort="popular" aria-pressed="${tab === 'all' && feedSort() === 'popular'}">Popular</button><a href="#/following" role="button" aria-pressed="${tab === 'following'}">Following</a></div><div id="posts"><div class="note"><span class="spin" style="display:inline-block"></span></div></div>`;
   const box = $('#posts');
-  if (tab === 'all') moversStrip(box);
+  if (tab === 'all') { moversStrip(box); sinceStrip(box); }
   const popular = feedSort() === 'popular';
   // The first page of the main feed doesn't need the goal list to start loading: fetch both at once.
   const early = tab === 'all' && !popular ? rest(`posts?select=${POST_COLS}&order=created_at.desc&limit=${PAGE}`).catch(() => null) : null;
@@ -3846,7 +3870,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   const hero = `<section class="gx space"><canvas class="stars" aria-hidden="true"></canvas>${(heroMedia || g.media)?.url ? `<div class="gx-bg">${bgMedia(heroMedia || g.media, g.slug)}</div>` : ''}
     <div class="gx-in">
       <div class="gx-who">${avatar(g, true)}<div><div class="handle">@${esc(g.handle)}</div><div class="followers" id="followers" data-goal="${g.id}" data-alt="${esc(g.name)}">${esc(g.name)}</div></div></div>
-      ${sinceBadge(g.slug, posts, base)}
+      <div class="gx-live">${livePulse(g, posts)}${sinceBadge(g.slug, posts, base)}</div>
       <h1>${esc(g.name)}</h1>
       ${g.tagline || g.summary ? `<p class="sum">${esc(g.tagline || firstSentence(g.summary))}</p>` : ''}
       <div class="gx-act">${g.briefing?.why || g.briefing?.dream ? `<button class="btn bfx-open" type="button" data-brief><span class="bfx-ico" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Briefing · 30 s</button>` : ''}${followBtn(g.slug)}<button class="btn" data-share="/g/${esc(g.slug)}" data-title="${esc(g.name)} on Parallax">Share</button></div>
@@ -3925,8 +3949,8 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
       return `<article class="pr pr-${esc(p.status)}">
         <div class="pr-top"><span class="pr-yrs mono">${esc(p.made_year)}<i>→</i>${esc(p.due_year)}</span><span class="pr-st">${esc(PSTATUS[p.status] || p.status)}</span></div>
         <h3 class="pr-c">${esc(p.claim)}</h3>
-        ${p.status === 'pending' ? `<div class="pr-cd"><div class="pr-bar"><i style="width:${(gone * 100).toFixed(0)}%"></i></div><span>${left > 0 ? `${left} year${left === 1 ? '' : 's'} left` : 'Due this year'}</span></div>` : ''}
-        ${p.verdict ? `<div class="pr-v"><b>What happened</b><p>${esc(p.verdict)}</p></div>` : ''}
+        ${promiseCountdown(p)}${p.status === 'pending' ? `<div class="pr-cd"><div class="pr-bar"><i style="width:${(gone * 100).toFixed(0)}%"></i></div><span>${left > 0 ? `${left} year${left === 1 ? '' : 's'} left` : 'Due this year'}</span></div>` : ''}
+        ${p.verdict ? `<div class="pr-v"><b>What happened</b><p>${esc(p.verdict)}</p>${(() => { const s0 = (p.verdict_sources || [])[0], u = s0 && safeUrl(s0.url); return s0 ? `<p class="pr-src">Source: ${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(s0.title)}</a>` : esc(s0.title)}${s0.year ? ` (${esc(s0.year)})` : ''}</p>` : ''; })()}</div>` : ''}
         <details class="pr-more"><summary>The original promise${vs ? ' and sources' : ''}</summary>${quoteBlock(p.quote, p.source, `Written in ${p.made_year}`)}${vs ? `<ul class="srcs">${vs}</ul>` : ''}</details>
         ${leaf ? `<a class="pr-on" href="${base}/tree/${encodeURIComponent(leaf.key)}">About: <b>${esc(leaf.plain_title || leaf.title)}</b> →</a>` : ''}</article>`;
     };
@@ -3951,7 +3975,8 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   }
 
   document.body.classList.add('goalpage');
-  view.innerHTML = hero + tabs + `<div class="gbody${tab === 'overview' ? '' : ' narrow'}">${body}${isHealthGoal(g, evidence) ? medNote('gp') : ''}</div>`;
+  storySeen.mark(g.slug);
+  view.innerHTML = hero + tabs + `<div class="gbody${tab === 'overview' ? '' : ' narrow'}">${tab === 'overview' ? monthAgo(g, posts, solved, leaves.length) : ''}${body}${isHealthGoal(g, evidence) ? medNote('gp') : ''}</div>`;
   refreshFollowers();
   if (tab === 'overview') { drawField(focusKey); fieldW = $('#fxMap')?.clientWidth || 0; if (scrollField) $('#field')?.scrollIntoView(); }
   if (focusKey) openLeaf(focusKey, false);
@@ -4083,6 +4108,7 @@ function openLeaf(key, push = true) {
     <div class="sheet-top"><span class="chip2"><i class="dot st-${esc(l.status || 'open')}"></i>${esc(leafStatusLabel(l.status))}</span>${l.key === g.bottleneck_key ? '<span class="chip2 red">Biggest bottleneck</span>' : ''}<button class="btn icon" type="button" data-close aria-label="Close">✕</button></div>
     ${b ? `<div class="kick">${esc(b.title)}</div>` : ''}
     <h2 id="shT">${esc(l.title)}</h2>
+    <div class="sh-watch">${watchBtn(`n:${g.id}/${l.key}`, 'Watch this problem', 'Watching ✓')}<span>An alert only when this problem moves.</span></div>
     ${l.why ? `<div class="blk"><div class="kick">Why it matters</div><p>${esc(l.why)}</p></div>` : ''}
     ${l.blocker ? `<div class="blk"><div class="kick">${l.status === 'solved' ? 'What was done' : 'What stands in the way'}${why ? ` · ${esc(why)}` : ''}</div><p>${esc(l.blocker)}</p></div>` : ''}
     <div class="facts"><span>${l.independent_sources >= 2 ? `✓ ${l.independent_sources} independent sources` : 'Fewer than two independent sources so far'}</span>${h ? `<span>${h.people} ${h.people === 1 ? 'person' : 'people'} took a step here</span>` : ''}</div>
@@ -7231,6 +7257,92 @@ async function watchView(slug, storiesMode = false) {
 // ------------------------------------------------------------ motion
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// ------------------------------------------------------------ reasons to come back (Dec 2026)
+// Real data only. Watches live on this device (localStorage) and travel with its alerts subscription.
+const localWatches = {
+  get() { try { return JSON.parse(localStorage.getItem('px_watch') || '[]').filter((x) => typeof x === 'string'); } catch { return []; } },
+  has(k) { return this.get().includes(k); },
+  toggle(k) { const s = new Set(this.get()); const on = !s.has(k); if (on) s.add(k); else s.delete(k); try { localStorage.setItem('px_watch', JSON.stringify([...s].slice(-200))); } catch {} return on; },
+};
+const watchBtn = (k, off, on) => `<button class="btn sm watch${localWatches.has(k) ? ' on' : ''}" type="button" data-watch="${esc(k)}" data-off="${esc(off)}" data-on="${esc(on)}" aria-pressed="${localWatches.has(k)}">${esc(localWatches.has(k) ? on : off)}</button>`;
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-watch]'); if (!b) return;
+  const on = localWatches.toggle(b.dataset.watch);
+  document.querySelectorAll(`[data-watch="${CSS.escape(b.dataset.watch)}"]`).forEach((x) => { x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.textContent = on ? x.dataset.on : x.dataset.off; });
+  if (!on) { alerts.sync(); toast('Stopped watching'); return; }
+  let pushed = false;
+  try { if (alerts.supported() && Notification.permission === 'granted') { await alerts.sync(); pushed = true; } else if (alerts.supported() && Notification.permission === 'default') pushed = await alerts.enable(); } catch {}
+  toast(pushed ? 'Watching. You’ll get an alert when it moves.' : 'Watching on this device. It shows under “Since you were last here”.');
+});
+
+// 1. Live pulse: when Parallax last updated this goal, and what it posted today. The dot glows only
+// if the update was in the last hour.
+const TZ = 'Etc/GMT-1';
+const dayUtc1 = (d) => new Date(new Date(d).getTime() + 3600e3).toISOString().slice(0, 10);
+function livePulse(g, posts) {
+  const at = g.pulsed_at || g.mapped_at; if (!at) return '';
+  const fresh = Date.now() - new Date(at).getTime() < 3600e3;
+  const today = dayUtc1(Date.now()), n = (posts || []).filter((p) => dayUtc1(p.created_at) === today).length;
+  return `<span class="pulse${fresh ? ' on' : ''}"><i aria-hidden="true"></i>Updated ${esc(whenAgo(at) === 'now' ? 'just now' : whenAgo(at))}${n ? ` · ${n} new post${n === 1 ? '' : 's'} today` : ''}</span>`;
+}
+
+// 2. Promise countdowns: promises are dated by year, so "due" means by the end of that year (UTC+1).
+function promiseCountdown(p) {
+  if (p.status !== 'pending') return '';
+  const end = Date.UTC(p.due_year, 11, 31, 23) - 3600e3, days = Math.ceil((end - Date.now()) / 864e5);
+  if (days > 400) return ''; // dated by year: show from about a year out
+  return `<div class="pr-due"><b class="mono">${days > 0 ? `${days} day${days === 1 ? '' : 's'}` : 'Due now'}</b><span>${days > 0 ? `left until the end of ${p.due_year}, when this is checked` : `the deadline was the end of ${p.due_year}; the check is coming`}</span>${watchBtn(`pr:${p.id}`, 'Remind me', 'Reminder on ✓')}</div>`;
+}
+
+// 3. Since you were last here: what moved on followed goals and watched problems since the last visit
+// to the feed, and any watched promise that was judged. Kept on this device; silent if storage is blocked.
+async function sinceStrip(before) {
+  let last = null;
+  try { last = localStorage.getItem('px_last_feed'); localStorage.setItem('px_last_feed', new Date().toISOString()); } catch { return; }
+  if (!last || !before || !before.parentNode) return;
+  const list = await goals().catch(() => []);
+  const fol = list.filter((g) => follows.has(g.slug)), watched = localWatches.get();
+  const probs = watched.filter((k) => k.startsWith('n:')).map((k) => k.slice(2).split('/')), proms = watched.filter((k) => k.startsWith('pr:')).map((k) => k.slice(3)).filter((x) => /^\d+$/.test(x));
+  if (!fol.length && !probs.length && !proms.length) return;
+  const ids = [...new Set([...fol.map((g) => g.id), ...probs.map(([gid]) => gid)])].filter((x) => /^\d+$/.test(String(x)));
+  const [posts, judged] = await Promise.all([
+    ids.length ? rest(`posts?goal_id=in.(${ids.join(',')})&created_at=gt.${encodeURIComponent(last)}&kind=in.(advance,setback,solved,promise)&select=id,goal_id,node_key,kind&limit=300`).catch(() => []) : [],
+    proms.length ? rest(`promises?id=in.(${proms.join(',')})&status=neq.pending&checked_at=gt.${encodeURIComponent(last)}&select=id,goal_id,status`).catch(() => []) : [],
+  ]);
+  if (!before.isConnected || before.parentNode.querySelector('.since-all')) return;
+  const G = new Map(list.map((g) => [String(g.id), g])), folIds = new Set(fol.map((g) => String(g.id)));
+  const mine = posts.filter((p) => folIds.has(String(p.goal_id)) || watched.includes(`n:${p.goal_id}/${p.node_key}`));
+  if (!mine.length && !judged.length) return;
+  const by = {}; for (const p of mine) { const m = (by[p.goal_id] ||= { adv: 0, set: 0, other: 0 }); if (p.kind === 'advance' || p.kind === 'solved') m.adv++; else if (p.kind === 'setback') m.set++; else m.other++; }
+  const adv = mine.filter((p) => p.kind === 'advance' || p.kind === 'solved').length, set = mine.filter((p) => p.kind === 'setback').length;
+  const d = new Date(last), days = (Date.now() - d) / 864e5;
+  const when = days < 1 ? 'your last visit' : days < 6 ? d.toLocaleDateString('en-GB', { weekday: 'long', timeZone: TZ }) : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: TZ });
+  const parts = [adv && `${adv} advance${adv === 1 ? '' : 's'}`, set && `${set} setback${set === 1 ? '' : 's'}`, judged.length && `${judged.length} promise${judged.length === 1 ? '' : 's'} you watch judged`].filter(Boolean);
+  const chips = Object.entries(by).map(([id, m]) => { const g = G.get(String(id)); if (!g) return ''; const net = m.adv - m.set;
+    return `<a class="chip2" href="#/g/${encodeURIComponent(g.slug)}/posts">@${esc(g.handle)}${net ? ` <b class="${net > 0 ? 'up' : 'down'}">${net > 0 ? '+' : '−'}${Math.abs(net)}</b>` : ''}</a>`; }).join('');
+  before.insertAdjacentHTML('beforebegin', `<section class="since-all"><span class="lbl">Since ${esc(when)}</span><p>${esc(parts.join(', ') || `${mine.length} new post${mine.length === 1 ? '' : 's'}`)} on what you follow.</p>${chips ? `<div class="since-chips">${chips}</div>` : ''}</section>`);
+}
+
+// 5. "New" rings: a followed goal's avatar gets a ring when it has a story you haven't seen.
+// The stories code fills pxStoryIndex[slug] = ISO time of that goal's newest story; until stories
+// are live it stays empty and no ring shows.
+window.pxStoryIndex = window.pxStoryIndex || {};
+const storySeen = { get(s) { try { return JSON.parse(localStorage.getItem('px_story_seen') || '{}')[s] || ''; } catch { return ''; } },
+  mark(s) { try { const m = JSON.parse(localStorage.getItem('px_story_seen') || '{}'); m[s] = new Date().toISOString(); localStorage.setItem('px_story_seen', JSON.stringify(m)); } catch {} } };
+function ringAvatars(root) {
+  root.querySelectorAll('.av[data-slug]').forEach((a) => { const s = a.dataset.slug, at = window.pxStoryIndex[s];
+    a.classList.toggle('ring-new', !!at && follows.has(s) && at > storySeen.get(s)); });
+}
+
+// 7. A month ago: the post from about a month back on this goal, beside where it stands now.
+function monthAgo(g, posts, solved, total) {
+  const from = Date.now() - 35 * 864e5, to = Date.now() - 26 * 864e5;
+  const p = (posts || []).filter((x) => ['advance', 'setback', 'solved', 'bottleneck'].includes(x.kind)).find((x) => { const t = new Date(x.created_at).getTime(); return t >= from && t <= to; });
+  if (!p) return '';
+  const d = new Date(p.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: TZ });
+  return `<a class="ago" href="#/p/${p.id}"><span class="lbl">A month ago · ${esc(d)}</span><b>${esc(p.plain_headline || p.headline)}</b><span class="ago-now">Now: ${solved} of ${total} problems solved</span></a>`;
+}
+
 // ------------------------------------------------------------ interactive touches (Dec 2026)
 // Small, calm interactions. All motion is off for reduced motion and on low-end devices.
 const LITE = (() => { try { const n = navigator; return !!((n.deviceMemory && n.deviceMemory <= 3) || (n.hardwareConcurrency && n.hardwareConcurrency <= 2)); } catch { return false; } })();
@@ -7417,7 +7529,7 @@ var enhance = function (root) {
   });
 }
 const _enhance = enhance;
-enhance = function (root) { _enhance(root); cuWatch(root); };
+enhance = function (root) { _enhance(root); cuWatch(root); ringAvatars(root); };
 new MutationObserver(() => enhance(view)).observe(view, { childList: true, subtree: true });
 
 // ------------------------------------------------------------ router
@@ -7505,11 +7617,11 @@ const alerts = {
     const { key } = await this.call({ action: 'key' });
     const raw = atob(key.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - key.length % 4) % 4));
     const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, (c) => c.charCodeAt(0)) });
-    await this.call({ action: 'subscribe', sub: sub.toJSON(), goals: localFollows.get() });
+    await this.call({ action: 'subscribe', sub: sub.toJSON(), goals: localFollows.get(), watches: localWatches.get() });
     return true;
   },
   async sync() {
-    try { if (!this.supported() || Notification.permission !== 'granted') return; const sub = await this.subscription(); if (sub) await this.call({ action: 'subscribe', sub: sub.toJSON(), goals: localFollows.get() }); } catch { /* next time */ }
+    try { if (!this.supported() || Notification.permission !== 'granted') return; const sub = await this.subscription(); if (sub) await this.call({ action: 'subscribe', sub: sub.toJSON(), goals: localFollows.get(), watches: localWatches.get() }); } catch { /* next time */ }
   },
   offer(slug) {
     document.querySelector('.alert-offer')?.remove();
