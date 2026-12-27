@@ -115,8 +115,10 @@ language sql stable security invoker set search_path = public as $$
 $$;
 grant execute on function parallax_goal_open(text) to anon, authenticated;
 
--- The owner's decision (Dec 27).
+-- The owner's decision (Dec 27): 5 goals. restore-sight and spinal-cord-repair stay.
 select parallax_retire_goal('cheap-desalination', 'clean-water', 'b1.1');
 select parallax_retire_goal('cure-hiv');
 select parallax_retire_goal('lab-grown-organs');
+select parallax_retire_goal('cure-type-1-diabetes');
+select parallax_retire_goal('end-depression');
 notify pgrst, 'reload schema';

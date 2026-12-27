@@ -14,7 +14,10 @@ Applied by `setup/retire-goals.sql`:
 - `cheap-desalination` merged into `clean-water` (problem b1.1, "Make seawater desalination cheap and low-energy enough for poor coastal regions")
 - `cure-hiv` retired
 - `lab-grown-organs` retired
+- `cure-type-1-diabetes` retired
+- `end-depression` retired
+- `restore-sight` and `spinal-cord-repair` stay (frontier tech: bionic eyes, gene therapy, neural bypass)
 
 To retire another goal later: `select parallax_retire_goal('<slug>');`, or `select parallax_retire_goal('<slug>', '<into-slug>', '<node-key>');` for a merge. Undo with `select parallax_unretire_goal('<slug>');`, newest first.
 
-Saving: about $0.7–0.9 a month per quiet goal (4 weekly checks at about $0.07, plus post-driven photos, stories and rewrites), so about $2–3 a month for these three.
+Saving: about $0.7–0.9 a month per quiet goal (4 weekly checks at about $0.07, plus post-driven photos, stories and rewrites), so about $3.5–4.5 a month for these five.
