@@ -34,3 +34,16 @@ The briefing code reads `setup/goal-briefing.json` for the 26 and `goals.kit.bri
 - Each run sent a review email through Resend, so the owner got four notices for this one draft.
 
 Screenshots: `1-suggester-message.jpg`, `2-review-notice.jpg` (the email template rendered with the draft's data; the signed link is left out), `3a-review-page.jpg`, `4-card-1..5.jpg` (the draft briefing). The review page and briefing screenshots use the real draft data, loaded into the branch build; the signed link itself is only in the owner's email.
+
+## Priority: frontier science, space and future tech first (owner, Dec 27)
+Health is 16 of 27 goals today. Nothing is removed, but new goals lean away from medicine.
+- **Tagging:** `map-goal` tags each suggestion with an area: space, frontier_science, future_tech, energy_climate, health or other.
+- **Non-health suggestions:** they map straight away and go to review as before.
+- **Health suggestions:** they wait as status `queued`, unmapped, so nothing is spent on them. Each later suggestion matching the draft adds a row to `goal_requests`. At `HEALTH_DEMAND` requests (default 5) mapping starts automatically.
+- **The breakthrough exception is the owner's call:** the "Health goal queued" notice links to the review page, which has Map it and Reject.
+- **The sourcing bar is unchanged:** a queued goal that gets mapped goes through the same kit and the same approval.
+- **Files:**
+  - `setup/schema-goal-priority.sql`: `goals.area` and `goal_requests`
+  - `setup/functions/map-goal`
+  - `setup/functions/goal-review`: the queued notice, `map` action, and reject while queued
+  - `index.html`: the queued review page

@@ -4217,6 +4217,18 @@ async function reviewView(slug, sig) {
   let d;
   try { d = await reviewCall({ action: 'get', slug, sig }); } catch (e) { view.innerHTML = note('Review link not valid', esc(e.message)); return; }
   if (!d.open?.goal) { view.innerHTML = note('No draft here', 'This goal could not be found.'); return; }
+  // A health suggestion waiting in the queue (frontier science, space and tech come first): map it now or reject it.
+  if (d.status === 'queued' && d.review === 'pending') {
+    view.innerHTML = note(`Health goal queued: ${esc(d.open.goal.name)}`, 'New goals give priority to frontier science, space and future tech. This one is mapped once enough people ask for it, or now if there is a real breakthrough or very large news. It still comes back to you for approval.',
+      '<p style="display:flex;gap:8px;justify-content:center"><button class="btn" type="button" data-q="reject">Reject</button><button class="btn primary" type="button" data-q="map">Map it</button></p>');
+    view.querySelectorAll('[data-q]').forEach((btn) => btn.addEventListener('click', async () => {
+      if (btn.dataset.q === 'reject' && !confirm(`Reject “${d.open.goal.name}”? It stays hidden for good.`)) return;
+      view.querySelectorAll('[data-q]').forEach((x) => { x.disabled = true; });
+      try { const r = await reviewCall({ action: btn.dataset.q, slug, sig }); toast(r.status === 'mapping' ? 'Mapping started. The review email comes when it is done.' : r.review === 'rejected' ? 'Rejected.' : (r.note || 'Done.')); }
+      catch (e) { toast(e.message); view.querySelectorAll('[data-q]').forEach((x) => { x.disabled = false; }); }
+    }));
+    return;
+  }
   if (d.status !== 'review' && d.review === 'pending') { view.innerHTML = note('Still mapping', 'Parallax is still mapping this goal. The review email comes when it is done.'); return; }
   const open = d.open;
   open.goal.status = 'ready'; // preview the page as it would go public

@@ -24,6 +24,7 @@ const ADMIN = Deno.env.get("ADMIN_TOKEN") ?? "";
 const RESEND = Deno.env.get("RESEND_API_KEY") ?? "";
 const TO = Deno.env.get("REVIEW_EMAIL") ?? Deno.env.get("CONTACT_EMAIL") ?? "";
 const FROM = Deno.env.get("DIGEST_FROM") ?? "Parallax <onboarding@resend.dev>";
+const HEALTH_DEMAND = Number(Deno.env.get("HEALTH_DEMAND") ?? "5");
 const SITE = (Deno.env.get("SITE_URL") ?? "https://adayaris19-spec.github.io/parallax/").replace(/\/?$/, "/");
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
@@ -63,7 +64,7 @@ const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./,
 
 // deno-lint-ignore no-explicit-any
 type Any = any;
-const COLS = "id,slug,handle,name,summary,requested_as,status,stage,review,kit,work,bottleneck_key,horizon_low,horizon_high,error,created_at,review_sent_at";
+const COLS = "id,slug,handle,name,summary,requested_as,status,stage,review,kit,work,bottleneck_key,horizon_low,horizon_high,error,created_at,review_sent_at,area";
 
 async function goalBySlug(slug: string): Promise<Any> {
   return (await db(`goals?slug=eq.${encodeURIComponent(slug)}&select=${COLS}`))?.[0] ?? null;
@@ -92,9 +93,33 @@ ${p(`<span style="font-size:12px">It stays hidden until you approve it. Anyone w
 </td></tr></table></td></tr></table></body></html>`;
 }
 
+// A health suggestion waiting in the queue (owner, Dec 27: frontier science, space and tech first).
+function queuedHtml(g: Any, asks: number, link: string) {
+  const p = (t: string) => `<p style="margin:0 0 12px;line-height:1.5;color:#3C3F45">${t}</p>`;
+  return `<!doctype html><html><body style="margin:0;background:#FAFAF9;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#111214">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" style="max-width:560px;background:#fff;border:1px solid #E6E6E3;border-radius:14px"><tr><td style="padding:24px">
+<div style="font-size:13px;color:#8A8D93">Parallax · health goal queued</div>
+<h1 style="font-size:22px;margin:6px 0 10px">Health goal suggested: ${esc(g.name)}</h1>
+${p(`Someone searched for “${esc(g.requested_as ?? "")}”. ${asks} request${asks === 1 ? "" : "s"} so far.`)}
+${p(`New goals give priority to frontier science, space and future tech, so this one waits unmapped and costs nothing. It is mapped automatically once ${HEALTH_DEMAND} people ask for it, or now if you tap Map it (for a real breakthrough or very large news). It still comes back to you for approval before anything is public.`)}
+<p style="margin:18px 0 8px"><a href="${esc(link)}" style="display:inline-block;background:#3D4BF2;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600">Map it or reject it</a></p>
+</td></tr></table></td></tr></table></body></html>`;
+}
+
 async function notify(g: Any) {
   if (!RESEND) throw new Error("RESEND_API_KEY is not set");
   if (!TO) throw new Error("no REVIEW_EMAIL or CONTACT_EMAIL secret");
+  if (g.status === "queued") {
+    const asks = (await db(`goal_requests?goal_id=eq.${g.id}&select=goal_id`))?.length ?? 1;
+    const link = `${SITE}#/review/${encodeURIComponent(g.slug)}/${await sign(g.slug)}`;
+    const r = await fetch("https://api.resend.com/emails", {
+      method: "POST", headers: { Authorization: `Bearer ${RESEND}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: FROM, to: [TO], subject: `Health goal queued: ${g.name}`, html: queuedHtml(g, asks, link) }),
+    });
+    if (!r.ok) throw new Error(`resend ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    return;
+  }
   const leaves = await db(`nodes?goal_id=eq.${g.id}&parent_key=not.is.null&select=key,title`);
   const bn = leaves.find((l: Any) => l.key === g.bottleneck_key);
   const link = `${SITE}#/review/${encodeURIComponent(g.slug)}/${await sign(g.slug)}`;
@@ -147,15 +172,23 @@ Deno.serve(async (req) => {
 
     if (body.action === "notify") {
       if (!admin) return json({ error: "not allowed" }, 403);
-      if (g.status !== "review") return json({ error: `not ready for review (${g.status}/${g.stage})` }, 409);
+      if (g.status !== "review" && g.status !== "queued") return json({ error: `not ready for review (${g.status}/${g.stage})` }, 409);
       await notify(g);
       return json({ sent: true });
     }
     if (!admin && !same(String(body.sig ?? ""), await sign(g.slug))) return json({ error: "This review link is not valid." }, 403);
     if (body.action === "get") return json(await draft(g));
+    // A queued health goal: the owner maps it now (a real breakthrough or very large news).
+    if (body.action === "map") {
+      if (g.review !== "pending" || g.status !== "queued") return json({ note: `Not queued (${g.status}).` });
+      await db(`goals?id=eq.${g.id}&status=eq.queued`, { method: "PATCH", prefer: "return=minimal", body: { status: "mapping", stage: "evidence", updated_at: new Date().toISOString() } });
+      const call = fetch(`${SB}/functions/v1/map-goal`, { method: "POST", headers: { Authorization: `Bearer ${SRK}`, "Content-Type": "application/json", "x-parallax-admin": ADMIN }, body: JSON.stringify({ continue: g.slug }) }).catch(() => {});
+      if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(call); else await call;
+      return json({ status: "mapping", slug: g.slug });
+    }
     if (body.action === "approve" || body.action === "reject") {
       if (g.review !== "pending") return json({ review: g.review, note: `Already ${g.review}.` });
-      if (g.status !== "review") return json({ error: "This goal is still being mapped." }, 409);
+      if (g.status !== "review" && !(body.action === "reject" && g.status === "queued")) return json({ error: "This goal is still being mapped." }, 409);
       if (body.action === "approve") await approve(g);
       else await db(`goals?id=eq.${g.id}&review=eq.pending`, { method: "PATCH", prefer: "return=minimal", body: { review: "rejected", status: "rejected", reviewed_at: new Date().toISOString() } });
       return json({ review: body.action === "approve" ? "approved" : "rejected", slug: g.slug });

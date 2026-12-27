@@ -57,6 +57,9 @@ const PER_HOUR = Number(Deno.env.get("NEW_GOALS_PER_HOUR") ?? "10");
 const SEARCHES_PER_HOUR = Number(Deno.env.get("SEARCHES_PER_HOUR") ?? "60");
 const MAIL = Deno.env.get("CONTACT_EMAIL") ?? "";
 const OA_KEY = Deno.env.get("OPENALEX_API_KEY") ?? "";
+// New-goal priority (owner, Dec 27): frontier science, space and future tech first. A health suggestion waits,
+// unmapped, until HEALTH_DEMAND requests ask for it, or the owner taps "Map it" for a real breakthrough or big news.
+const HEALTH_DEMAND = Number(Deno.env.get("HEALTH_DEMAND") ?? "5");
 let oaLastError = "";
 
 const claude = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
@@ -248,6 +251,7 @@ const TreeSchema = z.object({
   handle: z.string(),
   slug: z.string(),
   summary: z.string(),
+  area: z.enum(["space", "frontier_science", "future_tech", "energy_climate", "health", "other"]),
   branches: z.array(z.object({
     title: z.string(),
     why: z.string(),
@@ -282,6 +286,9 @@ ${list}
    - handle: CamelCase, no @, at most 20 characters, e.g. "Mars", "EndAlzheimers"
    - slug: lowercase-with-dashes, e.g. "mars", "end-alzheimers"
    - summary: one sentence on what reaching it would mean.
+   - area: "space" (spaceflight, astronomy, life beyond Earth), "frontier_science" (physics, materials,
+     computing, fundamental discoveries), "future_tech" (robots, AI hardware, new engineering), "energy_climate",
+     "health" (any disease, medicine, aging or the human body), or "other".
 3. For accept, break the goal into the tree of what has to be true for it to happen:
    4 to 6 branches, each with 3 to 5 leaves. A leaf is one concrete problem that can be
    judged solved or not (e.g. "Shield crews from deep-space radiation on a 9-month transit"),
@@ -780,6 +787,19 @@ function chain(slug: string) {
   if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(call);
 }
 
+// One more person asked for a draft. A queued (health) draft starts mapping once enough people have.
+async function demand(slug: string) {
+  const g = await getGoal(slug);
+  if (!g || g.review !== "pending") return;
+  await db("goal_requests", { method: "POST", prefer: "return=minimal", body: { goal_id: g.id } }).catch(() => {});
+  if (g.status !== "queued") return;
+  const rows = await db(`goal_requests?goal_id=eq.${g.id}&select=goal_id`).catch(() => []);
+  if ((rows?.length ?? 0) >= HEALTH_DEMAND) {
+    await saveGoal(slug, { status: "mapping", stage: "evidence" });
+    chain(slug);
+  }
+}
+
 // ---------------------------------------------------------------- handler
 
 const cleanSlug = (s: string) =>
@@ -840,7 +860,10 @@ async function handle(req: Request): Promise<Response> {
 
   if (tree.verdict === "reject") return json({ rejected: tree.reject_reason || "That isn't a goal Parallax can map." });
   const dup = tree.verdict === "duplicate" && tree.duplicate_slug ? existing.find((g) => g.slug === tree.duplicate_slug) : null;
-  if (dup) return json(dup.review === "approved" ? { slug: dup.slug, duplicate: true } : { pending: true, duplicate: true, error: "Thanks, your goal is being mapped and reviewed." });
+  if (dup) {
+    if (dup.review !== "approved") await demand(dup.slug);
+    return json(dup.review === "approved" ? { slug: dup.slug, duplicate: true } : { pending: true, duplicate: true, error: "Thanks, your goal is being mapped and reviewed." });
+  }
 
   let slug = cleanSlug(tree.slug || tree.name);
   let handleName = cleanHandle(tree.handle || tree.name);
@@ -848,6 +871,7 @@ async function handle(req: Request): Promise<Response> {
   const taken = await getGoal(slug);
   if (taken) {
     if (taken.review === "rejected") return json({ rejected: "Parallax isn't adding this goal right now." });
+    if (taken.review !== "approved") await demand(slug);
     return json(taken.review === "approved" ? { slug, duplicate: true } : { pending: true, duplicate: true });
   }
   const handleTaken = await db(`goals?handle=eq.${encodeURIComponent(handleName)}&select=id`);
@@ -857,6 +881,8 @@ async function handle(req: Request): Promise<Response> {
     slug = `${slug}-${n}`;
   }
 
+  // Health goals wait unless the admin path (seed script) asks for them.
+  const queued = tree.area === "health" && !admin;
   const work: Work = { branches: [], leaves: [] };
   tree.branches.forEach((b, i) => {
     const bk = `b${i + 1}`;
@@ -868,13 +894,16 @@ async function handle(req: Request): Promise<Response> {
     await db("goals", {
       method: "POST",
       prefer: "return=minimal",
-      body: { slug, handle: handleName, name: tree.name, summary: tree.summary, requested_as: query, status: "mapping", stage: "evidence", work, review: "pending" },
+      body: { slug, handle: handleName, name: tree.name, summary: tree.summary, requested_as: query, status: queued ? "queued" : "mapping", stage: "evidence", work, review: "pending", area: tree.area },
     });
   } catch {
     // Two people searched for the same goal at the same moment.
     return json({ pending: true, duplicate: true });
   }
-  chain(slug);
+  if (queued) {
+    await demand(slug); // the first request
+    notifyOwner(slug); // a short "health goal queued" notice with Map it / Reject
+  } else chain(slug);
   // A draft: the suggester gets a thank-you, not the goal's address (it isn't public yet).
   // `error` carries the same words for the older site, which shows it as text.
   return json({ pending: true, status: "mapping", error: "Thanks, your goal is being mapped and reviewed." });
