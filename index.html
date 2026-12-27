@@ -3842,6 +3842,17 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
       <div class="act">${followBtn(g.slug)}<button class="btn" data-share="/g/${esc(g.slug)}" data-title="${esc(g.name)} on Parallax"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Share</button></div>
     </div>`;
 
+  // Retired goals (setup/retire-goals.sql): a merged one sends you to the goal it went into; the rest
+  // keep their page, with a short note, and their old posts stay in the feed's history.
+  if (g.status === 'retired') {
+    if (g.retired_into) {
+      toast(`${g.name} is now part of another goal`);
+      location.replace(`#/g/${encodeURIComponent(g.retired_into)}${g.retired_node ? `/tree/${encodeURIComponent(g.retired_node)}` : ''}`);
+      return;
+    }
+    view.innerHTML = head + note('This goal is retired', `Parallax stopped following ${esc(g.name)}${g.retired_at ? ` on ${esc(new Date(g.retired_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }))}` : ''} to focus on fewer goals. Its past posts stay in the feed.`, '<p><a class="btn primary" href="#/">See the goals Parallax follows</a></p>');
+    return;
+  }
   if (g.status !== 'ready') {
     if (g.status === 'failed') {
       view.innerHTML = head + note('Mapping paused', 'Parallax could not finish mapping this goal yet. It will try again automatically.');
@@ -4298,7 +4309,7 @@ const STOP = new Set(['a', 'an', 'the', 'of', 'for', 'to', 'in', 'on', 'and', 'o
 function match(list, q) {
   const words = q.toLowerCase().split(/[^a-z0-9']+/).filter((w) => w.length > 1 && !STOP.has(w));
   if (!words.length) return [];
-  return list.map((g) => {
+  return list.filter((g) => g.status !== 'retired').map((g) => {
     const hay = `${g.handle} ${g.name} ${g.summary || ''}`.toLowerCase();
     const score = words.reduce((a, w) => a + (hay.includes(w) ? (g.handle.toLowerCase().includes(w) || g.name.toLowerCase().includes(w) ? 2 : 1) : 0), 0);
     return { g, score };
