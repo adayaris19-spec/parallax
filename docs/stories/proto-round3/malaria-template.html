@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Malaria: the fourth warning sign in two weeks</title>
+<style>
+@font-face{font-family:IDs;src:url(InterDisplay-SemiBold.woff2) format('woff2');font-weight:600}
+@font-face{font-family:IT;src:url(Inter-Regular.woff2) format('woff2');font-weight:400}
+@font-face{font-family:IT;src:url(Inter-Medium.woff2) format('woff2');font-weight:500}
+@font-face{font-family:IT;src:url(Inter-SemiBold.woff2) format('woff2');font-weight:600}
+:root{--a1:#2F6FDB;--a2:#C27A12;--a3:#7357D1;--a4:#12897A;--next:#1E9A57;--bg:#F5F6F8;--ink:#0B1220;--mut:#687084;--faint:#A3AAB8;--hair:rgba(11,18,32,.13);--red:#D3382A;--link:#2B55E6;--e:cubic-bezier(.16,1,.3,1);--d:'IDs','IT',-apple-system,system-ui,sans-serif;--t:'IT',-apple-system,system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#E9EBEF}
+body{display:flex;align-items:center;justify-content:center;font-family:var(--t);color:var(--ink);font-feature-settings:'cv11','ss01';-webkit-font-smoothing:antialiased}
+.st{position:relative;width:min(100vw,calc(100vh*390/844));aspect-ratio:390/844;max-height:100vh;overflow:hidden;background:var(--bg);user-select:none}
+.sc{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0}
+#map{position:absolute;inset:0;transition:opacity 1s var(--e)}
+#map path{stroke:#BCC3CE;stroke-linecap:round;vector-effect:non-scaling-stroke}
+#map.dim{opacity:.45}
+.prog{position:absolute;top:12px;left:12px;right:12px;height:2px;background:rgba(11,18,32,.1);border-radius:2px;z-index:30;overflow:hidden}
+.prog b{display:block;height:100%;width:0;background:var(--ink)}
+.who{position:absolute;top:24px;left:12px;z-index:30;display:flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 4px;border-radius:15px;background:rgba(255,255,255,.92);font:600 13px/1 var(--t);box-shadow:0 1px 0 rgba(11,18,32,.06)}
+.who i{width:22px;height:22px;border-radius:50%;background:var(--red);display:grid;place-items:center}
+.who i:after{content:"";width:9px;height:9px;border-radius:50%;background:#fff}
+.who span{font-weight:500;color:var(--mut)}
+.mute{position:absolute;top:24px;right:12px;z-index:30;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;border:0}
+.mute svg{width:15px;height:15px}
+/* tracker: carries through the whole story */
+.trk{position:absolute;top:66px;left:12px;right:12px;z-index:25;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.trk div{height:40px;border-radius:10px;background:rgba(255,255,255,.92);border:1px solid var(--hair);display:flex;align-items:center;gap:7px;padding:0 9px;font:500 12px/1.1 var(--t);color:var(--faint);transition:all .6s var(--e)}
+.trk div i{width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor;flex:0 0 auto;transition:all .6s var(--e)}
+.trk div.seen{color:var(--ink)}.trk div.seen i{background:var(--c);border-color:var(--c)}
+.trk div.now{border-color:var(--c);color:var(--ink)}
+.trk.off{opacity:0;transform:translateY(-6px)}.trk{transition:opacity .6s,transform .6s}
+/* pins in screen space */
+.pin{position:absolute;z-index:10;width:0;height:0;opacity:0;transition:opacity .6s}
+.pin.on{opacity:1}
+.pin i{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2.5px #fff}
+.pin.now i:after{content:"";position:absolute;inset:-4px;border-radius:50%;border:1px solid var(--c);animation:rg 2.2s var(--e) infinite}
+@keyframes rg{0%{transform:scale(.6);opacity:1}100%{transform:scale(3.4);opacity:0}}
+.pin span{position:absolute;left:12px;top:-9px;white-space:nowrap;font:600 12.5px/1 var(--t);background:rgba(255,255,255,.94);padding:4px 7px;border-radius:6px}
+.pin span em{font-style:normal;font-weight:500;color:var(--mut);margin-left:5px;font-feature-settings:'tnum'}
+.pin.l span{left:auto;right:12px}
+/* cards that grow out of a pin */
+.card{position:absolute;z-index:12;background:#fff;border:1px solid var(--hair);border-radius:16px;box-shadow:0 14px 40px rgba(11,18,32,.1);opacity:0;transform:scale(.2);pointer-events:none;transition:opacity .5s var(--e),transform .8s var(--e)}
+.card.on{opacity:1;transform:none;pointer-events:auto}
+.lead{position:absolute;z-index:11;width:1px;background:var(--ink);transform-origin:top;transform:scaleY(0);transition:transform .6s var(--e)}
+.lead.on{transform:scaleY(1)}
+.card img{display:block;width:100%;border-radius:15px 15px 0 0}
+.card .cr{font:400 10px/1.3 var(--t);color:var(--faint);padding:7px 12px 10px}
+.card .pad{padding:16px 16px 14px}
+.cap{font:500 12px/1.35 var(--t);color:var(--mut);font-feature-settings:'tnum'}
+.num{font:600 54px/1 var(--d);letter-spacing:-.04em;font-feature-settings:'tnum'}
+.bar{margin-top:12px}.bar .t{display:flex;justify-content:space-between;align-items:baseline;font:500 13px/1.2 var(--t);margin-bottom:6px}
+.bar .t b{font:600 22px/1 var(--d);letter-spacing:-.02em;font-feature-settings:'tnum'}.bar .t span{font-size:11px;color:var(--mut);margin-left:5px;font-weight:400}
+.bar .tr{height:9px;border-radius:5px;background:rgba(11,18,32,.06);overflow:hidden}.bar .tr i{display:block;height:100%;width:0;border-radius:5px;background:var(--faint);transition:width 1.1s var(--e)}
+.bar.hi .tr i{background:var(--a3)}
+.seg{display:inline-flex;border:1px solid var(--hair);border-radius:9px;padding:2px;margin-top:12px}
+.seg button{border:0;background:none;font:500 12px/1 var(--t);color:var(--mut);padding:7px 10px;border-radius:7px;cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+.node{border:1px solid var(--hair);border-radius:12px;padding:12px 14px}.node b{display:block;font:600 16px/1.2 var(--d)}.node span{font:400 12.5px/1.3 var(--t);color:var(--mut)}
+.node.r{border-color:var(--a4)}
+.vl{height:46px;margin-left:26px;border-left:1.5px dashed var(--a4);position:relative}.vl span{position:absolute;left:12px;top:14px;font:600 12.5px/1 var(--t);color:var(--a4)}
+/* narration panel */
+.pnl{position:absolute;left:0;right:0;bottom:0;height:318px;z-index:20;background:linear-gradient(rgba(245,246,248,0),var(--bg) 46px)}
+.tx{position:absolute;left:24px;right:24px;top:56px;opacity:0;transform:translateY(16px);transition:opacity .6s var(--e),transform .9s var(--e);pointer-events:none}
+.tx.on{opacity:1;transform:none;pointer-events:auto}
+.tx.out{opacity:0;transform:translateY(-12px)}
+.dt{font:600 12.5px/1 var(--t);color:var(--c,var(--red));font-feature-settings:'tnum';margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.dt i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.h{font:600 29px/1.1 var(--d);letter-spacing:-.022em}
+.h .r{color:var(--red)}
+.p{font:400 16.5px/1.42 var(--t);color:#3C4458;margin-top:12px}.p b{font-weight:600;color:var(--ink)}
+.src{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:14px;border:1px solid var(--hair);background:#fff;font:500 12px/1 var(--t);margin-top:14px;cursor:pointer}
+.src span{color:var(--mut)}.src svg{width:10px;height:10px;color:var(--link)}
+.watch{margin-top:12px;border-top:1px solid var(--hair)}
+.watch div{display:grid;grid-template-columns:100px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--hair);font:400 13.5px/1.35 var(--t);color:#3C4458}
+.watch div b{font:600 12.5px/1.35 var(--t);color:var(--ink);display:flex;align-items:center;gap:7px}.watch div b:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.wh{display:flex;align-items:center;gap:8px;font:600 12.5px/1 var(--t);color:var(--next);margin-bottom:8px}.wh i{width:6px;height:6px;border-radius:50%;background:var(--next)}
+.btn{display:flex;align-items:center;justify-content:center;height:46px;border-radius:13px;font:600 15px/1 var(--t);border:0;cursor:pointer;flex:1}
+.btn.pr{background:var(--ink);color:#fff}.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--hair)}.btn.pr.done{background:#fff;color:var(--ink);border:1px solid var(--ink)}
+.hint{position:absolute;right:16px;bottom:16px;z-index:22;font:500 11.5px/1 var(--t);color:var(--mut);display:flex;gap:6px;align-items:center;transition:opacity .5s}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:40;background:#fff;border-radius:20px 20px 0 0;padding:10px 22px 28px;transform:translateY(105%);transition:transform .5s var(--e);box-shadow:0 -12px 40px rgba(11,18,32,.12)}
+.sheet.open{transform:none}.sheet .gb{width:36px;height:4px;border-radius:2px;background:rgba(11,18,32,.15);margin:0 auto 14px}
+.sheet h4{font:600 13px/1 var(--t);color:var(--mut);margin-bottom:10px}.sheet .it{padding:11px 0;border-top:1px solid var(--hair)}
+.sheet .it b{display:block;font:600 14.5px/1.3 var(--t)}.sheet .it span{display:block;font:400 12.5px/1.4 var(--t);color:var(--mut);margin-top:3px}
+.sheet .it a{display:inline-block;font:500 12.5px/1 var(--t);color:var(--link);margin-top:7px;text-decoration:none}
+.scrim{position:absolute;inset:0;z-index:39;background:rgba(11,18,32,.22);opacity:0;pointer-events:none;transition:opacity .4s}.scrim.open{opacity:1;pointer-events:auto}
+</style></head><body>
+<div class="st" id="st"><div class="sc" id="sc">
+<svg id="map" width="390" height="844"><g id="cam"><path id="dots" d="%%D%%"/></g></svg>
+<div class="prog"><b id="pg"></b></div>
+<div class="who"><i></i>@EndMalaria<span>Update</span></div>
+<button class="mute" id="mute" aria-label="Sound"><svg viewBox="0 0 16 16" fill="none" stroke="#0B1220" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 6h2.2L8 3.3v9.4L4.7 10H2.5z"/><path id="w1" d="M10.6 5.6a3.3 3.3 0 0 1 0 4.8"/><path id="w2" d="M12.4 3.9a5.8 5.8 0 0 1 0 8.2"/></svg></button>
+<div class="trk off" id="trk"><div data-k="test" style="--c:var(--a1)"><i></i>Test</div><div data-k="drug" style="--c:var(--a2)"><i></i>Drug</div><div data-k="vax" style="--c:var(--a3)"><i></i>Vaccine</div><div data-k="rep" style="--c:var(--a4)"><i></i>Repellents</div></div>
+
+<div class="pin" id="p-bd" data-ll="22.2,92.2" style="--c:var(--a1)"><i></i><span>Bandarban, Bangladesh<em>Dec 23</em></span></div>
+<div class="pin" id="p-rw" data-ll="-1.95,29.9" style="--c:var(--a2)"><i></i><span>Rwanda<em>Dec 23</em></span></div>
+<div class="pin" id="p-kh" data-ll="12.6,104.9" style="--c:var(--a3)"><i></i><span>Cambodia<em>Dec 16</em></span></div>
+
+<div class="lead" id="ld"></div>
+<div class="card" id="c-rdt" style="width:290px"><img src="rdt.jpg" alt="A malaria rapid test showing only the control line"><div class="cr">A negative rapid test. Photo: President’s Malaria Initiative · Public domain</div></div>
+<div class="card" id="c-rw" style="width:250px"><div class="pad"><div class="num" data-count="1176">0</div><div class="cap" style="margin-top:6px">parasite samples, 2021–2025</div><div class="cap" style="margin-top:10px;color:var(--a2)">Resistance genotype: <b>kelch13 R561H-K189T</b></div></div></div>
+<div class="card" id="c-kh" style="width:300px"><div class="pad"><div class="cap">Vivax parasites with extra copies of the vaccine-target gene</div>
+  <div class="bar" id="b0"><div class="t"><span class="l" style="margin:0;font-size:13px;color:var(--ink)"></span><div><b class="v">0%</b><span class="f"></span></div></div><div class="tr"><i></i></div></div>
+  <div class="bar hi" id="b1"><div class="t"><span class="l" style="margin:0;font-size:13px;color:var(--ink)"></span><div><b class="v">0%</b><span class="f"></span></div></div><div class="tr"><i></i></div></div>
+  <div class="seg" id="seg"><button class="on" data-v="0">By antibodies</button><button data-v="1">By village</button></div></div></div>
+<div class="card" id="c-rep" style="width:300px"><img src="mosquito.jpg" alt="An Anopheles mosquito feeding" style="height:120px;object-fit:cover;object-position:30% 30%"><div class="pad">
+  <div class="node"><b>Bed nets</b><span>pyrethroid insecticides</span></div>
+  <div class="vl"><span>Resistance carries over</span></div>
+  <div class="node r"><b>Spatial repellents</b><span>transfluthrin devices, WHO-recommended</span></div></div>
+  <div class="cr" style="padding-top:0">Photo: Jim Gathany, CDC PHIL #5814 · Public domain</div></div>
+
+<div class="pnl" id="pnl">
+  <div class="tx" data-b="0" style="--c:var(--a1)"><div class="dt"><i></i>Dec 23, 2026 · new study</div><div class="h">Malaria tests are <span class="r">missing parasites</span> in Bangladesh.</div><div class="p">In Bandarban, the worst-hit district, <b>22 people tested negative but had malaria.</b> All 22 parasites lacked the gene the test detects.</div><button class="src" data-s="0"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h6v6M10 2L3 9"/></svg>Alam et al.<span>Malaria Journal</span></button></div>
+  <div class="tx" data-b="1"><div class="dt"><i></i>Dec 16–23</div><div class="h">It’s the <span class="r">fourth warning sign</span> in two weeks.</div><div class="p">Four studies, each hitting a different tool we use against malaria: <b>the test, the drug, the vaccine target and the repellents.</b></div></div>
+  <div class="tx" data-b="2" style="--c:var(--a2)"><div class="dt"><i></i>Dec 23 · Rwanda</div><div class="h">A mutation that resists <span class="r">the main drug</span> surged as malaria came back.</div><div class="p">It showed up in <b>many parasite families, not one,</b> which may make it harder to contain.</div><button class="src" data-s="1"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h6v6M10 2L3 9"/></svg>Diallo et al.<span>Nature Communications</span></button></div>
+  <div class="tx" data-b="3" style="--c:var(--a3)"><div class="dt"><i></i>Dec 16 · Cambodia</div><div class="h">Parasites are <span class="r">copying the gene</span> the leading vivax vaccine targets.</div><div class="p">Where antibodies were strongest, <b>87% carried extra copies.</b> That could weaken vaccines built on it.</div><button class="src" data-s="3"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h6v6M10 2L3 9"/></svg>Baldor et al.<span>Communications Medicine</span></button></div>
+  <div class="tx" data-b="4" style="--c:var(--a4)"><div class="dt"><i></i>Dec 16 · lab tests</div><div class="h">Mosquitoes that resist bed nets <span class="r">also resist the new repellents.</span></div><div class="p">The stronger the resistance, <b>the weaker the repellent’s effect.</b></div><button class="src" data-s="2"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h6v6M10 2L3 9"/></svg>Kokkas et al.<span>Emerging Infectious Diseases</span></button></div>
+  <div class="tx" data-b="5" style="top:-40px"><div class="wh"><i></i>What to watch next</div><div class="h" style="font-size:25px">Four fronts to follow</div>
+    <div class="watch"><div style="--c:var(--a1)"><b>Bangladesh</b>A wider survey of how far the gene deletions have spread</div><div style="--c:var(--a2)"><b>Rwanda</b>Lab proof that the mutation causes resistance</div><div style="--c:var(--a3)"><b>Cambodia</b>Whether a vaccine would favour the copying parasites</div><div style="--c:var(--a4)"><b>Repellents</b>New devices that work a different way</div></div>
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn pr" id="fol">Follow</button><button class="btn sec" data-s="all">4 sources</button></div></div>
+</div>
+<div class="hint" id="hint">Tap to continue <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#687084" stroke-width="1.5" stroke-linecap="round"><path d="M4 2l4 4-4 4"/></svg></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"><div class="gb"></div><h4 id="shh">Source</h4><div id="shb"></div></div>
+</div></div>
+<script>
+(() => {
+const L0 = -20, A1 = 45, K = 2.4, FX = 195;
+const SRC = [
+  ['Emergence of pfhrp2 and pfhrp3 gene deletions in Plasmodium falciparum and diagnostic challenges in Bangladesh', 'Alam et al. · Malaria Journal · 2026', 'https://doi.org/10.1186/s12936-026-06267-3'],
+  ['Adaptive restructuring of Plasmodium falciparum populations associated with malaria resurgence in Rwanda', 'Diallo et al. · Nature Communications · 2026', 'https://doi.org/10.1038/s41467-026-80698-z'],
+  ['Transfluthrin Resistance as Risk for Mosquitoborne Disease Control using Spatial Emanators', 'Kokkas et al. · Emerging Infectious Diseases · 2026', 'https://doi.org/10.3201/eid3301.260783'],
+  ['PvDBP gene amplification is associated with in vivo phenotypes indicative of immune evasion in Plasmodium vivax', 'Baldor et al. · Communications Medicine · 2026', 'https://doi.org/10.1038/s43856-026-02035-1'],
+];
+const CH = [[['No blocking antibodies', 38, '193/514'], ['High blocking antibodies', 87, '40/46']], [['Low-malaria villages', 18, '11/61'], ['High-malaria villages', 47, '83/177']]];
+// beats: camera [lat, lon, zoom, focusY], tracker state, pins, card
+const B = [
+  { cam: [22.2, 92.2, 9, 430], trk: null, pins: ['bd'], now: 'bd', card: ['c-rdt', 'bd', -220], d: 7600 },
+  { cam: [9, 67, 1.75, 300], trk: { seen: ['test', 'drug', 'vax', 'rep'] }, pins: ['bd', 'rw', 'kh'], d: 6000 },
+  { cam: [-1.95, 29.9, 9, 420], trk: { seen: ['test', 'drug'], now: 'drug' }, pins: ['bd', 'rw', 'kh'], now: 'rw', card: ['c-rw', 'rw', -200], d: 7400 },
+  { cam: [12.6, 104.9, 9, 440], trk: { seen: ['test', 'drug', 'vax'], now: 'vax' }, pins: ['bd', 'rw', 'kh'], now: 'kh', card: ['c-kh', 'kh', -210], d: 9600 },
+  { cam: [8, 66, 1.3, 260], trk: { seen: ['test', 'drug', 'vax', 'rep'], now: 'rep' }, pins: ['bd', 'rw', 'kh'], dim: 1, card: ['c-rep', null, 0], d: 7600 },
+  { cam: [10, 67, 1.5, 230], trk: { seen: ['test', 'drug', 'vax', 'rep'] }, pins: ['bd', 'rw', 'kh'], d: 9000, end: 1 },
+];
+const $ = (q, e = document) => e.querySelector(q), $$ = (q, e = document) => [...e.querySelectorAll(q)];
+const st = $('#st'), sc = $('#sc'), cam = $('#cam'), dots = $('#dots');
+const fit = () => { sc.style.transform = `scale(${st.clientWidth / 390})`; }; fit(); addEventListener('resize', fit);
+// ---------- sound ----------
+const EV = window.EV = []; let T0 = performance.now(), ac = null, on = true;
+function ctx() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (ac && ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f, dur, g, type = 'sine', at = 0, f2) { const a = ac, t = a.currentTime + at, o = a.createOscillator(), v = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + .006); v.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(v).connect(a.destination); o.start(t); o.stop(t + dur + .05); }
+function noise(dur, g, f, q = 1.2, f2) { const a = ac, n = a.createBufferSource(), b = a.createBuffer(1, a.sampleRate * dur, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) { const k = i / d.length; d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * k); } n.buffer = b; const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(f, a.currentTime); if (f2) bp.frequency.exponentialRampToValueAtTime(f2, a.currentTime + dur); bp.Q.value = q; const v = a.createGain(); v.gain.value = g; n.connect(bp).connect(v).connect(a.destination); n.start(); }
+const S = {
+  fly: () => noise(1.5, .16, 350, .9, 1800),
+  tick: () => tone(2600, .03, .045),
+  hit: () => { tone(587.3, 1.1, .1); tone(880, .9, .055); tone(1174.7, .5, .022); tone(70, .28, .2, 'sine', 0, 42); },
+  low: () => { tone(110, 2.6, .085); tone(164.8, 2.4, .05); },
+  mark: () => { tone(1318.5, .35, .045); tone(1975.5, .25, .018); },
+  tog: () => { tone(1800, .025, .045); tone(2400, .025, .035, 'sine', .05); },
+};
+function snd(k) { EV.push([+(performance.now() - T0).toFixed(1), k]); if (on && ctx()) try { S[k](); } catch (e) {} }
+$('#mute').onclick = (e) => { e.stopPropagation(); on = !on; $('#w1').style.opacity = $('#w2').style.opacity = on ? 1 : .15; ctx(); };
+// ---------- camera ----------
+let C = { x: 0, y: 0, z: 1, fy: 300 }, raf = 0;
+const wxy = (la, lo) => [(lo - L0) * K, (A1 - la) * K];
+function apply() {
+  cam.setAttribute('transform', `translate(${FX - C.x * C.z} ${C.fy - C.y * C.z}) scale(${C.z})`);
+  dots.style.strokeWidth = Math.max(1.05, Math.min(3.4, .5 * K * C.z * .55)) + 'px';
+  $$('.pin').forEach((p) => { const [la, lo] = p.dataset.ll.split(',').map(Number), [x, y] = wxy(la, lo); p.style.left = FX + (x - C.x) * C.z + 'px'; p.style.top = C.fy + (y - C.y) * C.z + 'px'; p.classList.toggle('l', FX + (x - C.x) * C.z + p.querySelector('span').offsetWidth + 16 > 384); });
+  placeCard();
+}
+function fly([la, lo, z, fy], dur = 1700) {
+  const [x1, y1] = wxy(la, lo), s = { ...C }, t0 = performance.now(), dist = Math.hypot(x1 - s.x, y1 - s.y), dip = Math.min(1.4, dist / 90) * (Math.min(s.z, z) > 3 ? 1 : .3);
+  cancelAnimationFrame(raf);
+  const f = (t) => { const k = Math.min(1, (t - t0) / dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    C.x = s.x + (x1 - s.x) * e; C.y = s.y + (y1 - s.y) * e; C.fy = s.fy + (fy - s.fy) * e;
+    C.z = Math.exp(Math.log(s.z) + (Math.log(z) - Math.log(s.z)) * e - dip * Math.sin(Math.PI * e)); apply(); if (k < 1) raf = requestAnimationFrame(f); };
+  raf = requestAnimationFrame(f);
+}
+let cardNow = null;
+function placeCard() {
+  const ld = $('#ld'); if (!cardNow) return; const [id, pin, dy] = cardNow, c = $('#' + id), w = c.offsetWidth, h = c.offsetHeight;
+  if (!pin) { c.style.left = (390 - w) / 2 + 'px'; c.style.top = '128px'; c.style.transformOrigin = '50% 100%'; return; }
+  const p = $('#p-' + pin), px = parseFloat(p.style.left), py = parseFloat(p.style.top), top = Math.max($('#trk').classList.contains('off') ? 70 : 122, Math.min(py - 30 - h, py + dy - h / 2));
+  c.style.left = Math.max(16, Math.min(390 - w - 16, px - w / 2)) + 'px'; c.style.top = top + 'px'; c.style.transformOrigin = `${px - parseFloat(c.style.left)}px ${py - top}px`;
+  ld.style.left = px + 'px'; ld.style.top = top + h + 'px'; ld.style.height = Math.max(0, py - 10 - (top + h)) + 'px';
+}
+// ---------- story ----------
+let at = -1, tms = [], adv = 0, held = false, pt0 = 0, ptot = B.reduce((a, b) => a + b.d, 0);
+const later = (ms, f) => tms.push(setTimeout(f, ms));
+function count(el) { const to = +el.dataset.count, t0 = performance.now(); let last = 0; const f = (t) => { const k = Math.min(1, (t - t0) / 1100), v = Math.round(to * (1 - Math.pow(1 - k, 4))); el.textContent = v.toLocaleString('en-US'); if (t - last > 70 && k < 1) { last = t; snd('tick'); } if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+function chart(v, quiet) { $$('#seg button').forEach((b) => b.classList.toggle('on', +b.dataset.v === v)); CH[v].forEach(([l, p, fr], i) => { const b = $('#b' + i); $('.l', b).textContent = l; $('.f', b).textContent = fr; $('.tr i', b).style.width = p + '%'; const vv = $('.v', b), from = parseInt(vv.textContent) || 0, t0 = performance.now(); const g = (t) => { const k = Math.min(1, (t - t0) / 900); vv.textContent = Math.round(from + (p - from) * (1 - Math.pow(1 - k, 3))) + '%'; if (k < 1) requestAnimationFrame(g); }; requestAnimationFrame(g); }); if (!quiet) snd('mark'); }
+function beat(i) {
+  if (i < 0 || i >= B.length) return; const b = B[i], first = at < 0; tms.forEach(clearTimeout); tms = []; held = false;
+  const prev = at; at = i;
+  // narration: old text lifts away, new text rises in; the map never cuts
+  $$('.tx').forEach((t) => { const k = +t.dataset.b; t.classList.toggle('out', k === prev && k !== i); t.classList.remove('on'); });
+  later(prev < 0 ? 900 : 520, () => { $$('.tx').forEach((t) => t.classList.remove('out')); $(`.tx[data-b="${i}"]`).classList.add('on'); });
+  // camera
+  if (first) { const [x, y] = wxy(b.cam[0], b.cam[1]); C = { x, y, z: 1.6, fy: b.cam[3] }; apply(); snd('low'); later(150, () => fly(b.cam, 2600)); later(600, () => snd('fly')); }
+  else { fly(b.cam, 1750); snd('fly'); }
+  const arrive = first ? 2700 : 1750;
+  $('#map').classList.toggle('dim', !!b.dim);
+  // pins
+  $$('.pin').forEach((p) => { const k = p.id.slice(2); p.classList.toggle('on', b.pins.includes(k)); p.classList.remove('now'); });
+  if (b.now) later(arrive - 300, () => { $('#p-' + b.now).classList.add('now'); snd('mark'); });
+  // tracker carries over and fills
+  const tk = $('#trk'); if (!b.trk) tk.classList.add('off'); else { tk.classList.remove('off'); $$('#trk div').forEach((d, j) => { const s = b.trk.seen.includes(d.dataset.k); d.classList.remove('now'); if (i === 1) { d.classList.remove('seen'); later(arrive - 200 + j * 260, () => { d.classList.add('seen'); snd('mark'); }); } else { d.classList.toggle('seen', s); d.classList.toggle('now', d.dataset.k === b.trk.now); } }); }
+  // cards grow out of the pin, and shrink back into it
+  $$('.card').forEach((c) => c.classList.remove('on')); $('#ld').classList.remove('on'); cardNow = null;
+  if (b.card) later(arrive, () => { cardNow = b.card; placeCard(); $('#' + b.card[0]).classList.add('on'); if (b.card[1]) $('#ld').classList.add('on'); snd('hit');
+    $$('[data-count]', $('#' + b.card[0])).forEach(count);
+    if (b.card[0] === 'c-kh') { $$('#c-kh .tr i').forEach((e) => e.style.width = 0); $$('#c-kh .v').forEach((e) => e.textContent = '0%'); later(500, () => chart(0, true)); later(4300, () => { if (!held) chart(1); }); } });
+  if (i === 1 || i === 5) later(arrive + 200, () => snd('hit'));
+  $('#hint').style.opacity = i === 0 ? 1 : 0;
+  if (adv && !b.end) later(b.d, () => { if (!held) beat(i + 1); });
+}
+function hold() { held = true; tms.forEach(clearTimeout); tms = []; }
+// progress: one continuous line, not segments
+(function pg() { const done = B.slice(0, Math.max(0, at)).reduce((a, b) => a + b.d, 0); $('#pg').style.width = Math.min(100, (done + (at >= 0 ? Math.min(B[at].d, performance.now() - pt0) : 0)) / ptot * 100) + '%'; requestAnimationFrame(pg); })();
+const go = (i) => { pt0 = performance.now(); beat(i); };
+st.addEventListener('click', (e) => { ctx(); if (e.target.closest('button,.sheet,.scrim,.card')) return; const r = st.getBoundingClientRect(); (e.clientX - r.left < r.width / 4) ? go(at - 1) : go(at + 1); });
+addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') go(at + 1); if (e.key === 'ArrowLeft') go(at - 1); });
+$$('#seg button').forEach((b) => b.onclick = (e) => { e.stopPropagation(); hold(); chart(+b.dataset.v); snd('tog'); });
+$('#fol').onclick = (e) => { e.stopPropagation(); const b = e.currentTarget, f = b.classList.toggle('done'); b.textContent = f ? '✓ Following' : 'Follow'; snd(f ? 'hit' : 'tog'); };
+function sheet(k) { hold(); const list = k === 'all' ? SRC : [SRC[+k]]; $('#shh').textContent = k === 'all' ? 'Sources' : 'Source'; $('#shb').innerHTML = list.map(([t, m, u]) => `<div class="it"><b>${t}</b><span>${m}</span><a href="${u}" target="_blank" rel="noopener">${u.replace('https://', '')} ↗</a></div>`).join(''); $('#sheet').classList.add('open'); $('#scrim').classList.add('open'); snd('tog'); }
+$$('[data-s]').forEach((e) => e.addEventListener('click', (ev) => { ev.stopPropagation(); sheet(e.dataset.s); }));
+$('#scrim').onclick = (e) => { e.stopPropagation(); $('#sheet').classList.remove('open'); $('#scrim').classList.remove('open'); };
+window.STORY = { go: () => { adv = 1; T0 = performance.now(); EV.length = 0; go(0); }, beat: go, hold, get at() { return at; } };
+const q = new URLSearchParams(location.search);
+if (q.has('b')) { const n = +q.get('b'); for (let k = 0; k <= n; k++) go(k); } else if (!q.has('rec')) { adv = 1; go(0); }
+})();
+</script>
+</body></html>

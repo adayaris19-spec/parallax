@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Quantum: Google's lead, challenged twice</title>
+<link rel="stylesheet" href="common.css">
+<style>
+/* the race board: one living leaderboard that re-titles, re-sorts and grows bars between beats */
+.bd{position:absolute;left:16px;right:16px;top:74px;height:440px;z-index:5}
+.bt{position:absolute;left:4px;right:4px;top:0;font:600 13px/1.3 var(--t);color:var(--mut);transition:opacity .4s}
+.bt b{display:block;font:600 21px/1.15 var(--d);color:var(--ink);letter-spacing:-.015em;margin-top:4px}
+.bt.sw{opacity:0}
+.rows{position:absolute;left:0;right:0;top:78px;bottom:0}
+.row{position:absolute;left:0;right:0;height:74px;border-radius:14px;background:#fff;border:1px solid var(--hair);padding:12px 14px;transition:top .9s var(--e),opacity .6s var(--e),transform .9s var(--e),height .8s var(--e),border-color .5s;opacity:0;transform:translateX(30px)}
+.row.on{opacity:1;transform:none}
+.row.lead{border-color:var(--c)}
+.row .n{display:flex;align-items:center;gap:8px;font:600 15px/1.2 var(--t)}
+.row .n i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:0 0 auto}
+.row .n em{font-style:normal;font-weight:400;color:var(--mut);font-size:12.5px;margin-left:2px}
+.row .v{position:absolute;right:14px;top:12px;font:600 15px/1.2 var(--d);font-feature-settings:'tnum';color:var(--ink)}
+.row .ok{position:absolute;right:14px;top:13px;display:flex;align-items:center;gap:6px;font:600 12.5px/1 var(--t);color:var(--c);opacity:0;transition:opacity .5s}
+.row .ok svg{width:16px;height:16px}
+.bd.club .row .ok{opacity:1}.bd.club .row .v,.bd.club .row .tr{opacity:0}
+.row .tr{position:absolute;left:14px;right:14px;bottom:13px;height:8px;border-radius:4px;background:rgba(11,18,32,.06);overflow:hidden;transition:opacity .5s}
+.row .tr i{display:block;height:100%;width:0;border-radius:4px;background:var(--c);transition:width 1.3s var(--e)}
+.row .sub{position:absolute;left:32px;bottom:13px;font:400 12.5px/1.2 var(--t);color:var(--mut);opacity:0;transition:opacity .5s}
+.bd.club .row .sub{opacity:1}
+.chips{position:absolute;left:14px;right:14px;top:46px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;opacity:0;transition:opacity .5s .3s}
+.row.big .chips{opacity:1}.row.big .sub,.row.big .tr{opacity:0!important}
+.chip{border-radius:11px;background:color-mix(in srgb,var(--c) 9%,#fff);padding:10px 10px 9px}
+.chip b{display:block;font:600 21px/1 var(--d);letter-spacing:-.02em;font-feature-settings:'tnum'}
+.chip span{display:block;font:500 11.5px/1.25 var(--t);color:var(--mut);margin-top:5px}
+.axis{position:absolute;left:14px;right:14px;bottom:-26px;height:16px;font:500 10.5px/1 var(--t);color:var(--faint);transition:opacity .5s}
+.bd.club .axis{opacity:0}
+.axis span{position:absolute;top:4px;transform:translateX(-50%)}.axis span:first-child{transform:none}
+.pv{display:inline-flex;align-items:center;gap:5px;font:500 11.5px/1 var(--t);color:var(--mut);margin-left:8px}
+.dim{opacity:.35;transition:opacity .8s}
+</style></head><body>
+<div class="st" id="st"><div class="sc" id="sc">
+<div class="prog"><b id="pg"></b></div>
+<div class="who"><i></i>@UsefulQuantum<span>Update</span></div>
+<button class="mute" id="mute" aria-label="Sound"><svg viewBox="0 0 16 16" fill="none" stroke="#0B1220" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 6h2.2L8 3.3v9.4L4.7 10H2.5z"/><path class="w" d="M10.6 5.6a3.3 3.3 0 0 1 0 4.8"/><path class="w" d="M12.4 3.9a5.8 5.8 0 0 1 0 8.2"/></svg></button>
+
+<div class="bd club" id="bd">
+  <div class="bt" id="bt"></div>
+  <div class="rows" id="rows">
+    <div class="row" id="r-g" style="--c:var(--a1)"><div class="n"><i></i>Google · Willow<em>superconducting</em></div><div class="ok"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M5 8.2l2 2 4-4.2"/></svg>Below</div><div class="v">0</div><div class="sub">surface code</div><div class="tr"><i></i></div></div>
+    <div class="row" id="r-q" style="--c:var(--a3)"><div class="n"><i></i>Quantinuum · Helios<em>trapped ions</em></div><div class="ok"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M5 8.2l2 2 4-4.2"/></svg>New</div><div class="v">0</div><div class="sub">colour code · Dec 23</div><div class="tr"><i></i></div>
+      <div class="chips"><div class="chip"><b>1,000</b><span>magic gates in a row</span></div><div class="chip"><b>6 min</b><span>of stable running</span></div><div class="chip"><b>1.6</b><span>errors per 10,000 cycles</span></div></div></div>
+    <div class="row" id="r-c0" style="--c:#A3AAB8"><div class="n"><i></i>Earlier classical simulations</div><div class="v">0</div><div class="tr"><i></i></div></div>
+    <div class="row" id="r-c1" style="--c:var(--a2)"><div class="n"><i></i>New classical method<em>Dec 16</em></div><div class="v">0</div><div class="tr"><i></i></div>
+      <div class="chips"><div class="chip"><b>3,000×</b><span>less run time than before</span></div><div class="chip"><b>4</b><span>CPU threads</span></div><div class="chip"><b>1.33 GB</b><span>of memory</span></div></div></div>
+  </div>
+  <div class="axis" id="ax"><span style="left:0">0</span><span style="left:25%">2.5</span><span style="left:50%">5</span><span style="left:75%">7.5</span><span style="left:100%;transform:translateX(-100%)">10</span></div>
+</div>
+
+<div class="pnl">
+  <div class="tx" data-b="0" style="--c:var(--a3)"><div class="dt"><i></i>Dec 23, 2026 · new preprint</div><div class="h">Google is <span class="r">no longer alone</span> below the error threshold.</div><div class="p">Quantinuum’s trapped-ion machine now cuts errors as its code grows. <b>Until now, only Google’s surface code had done that.</b></div><button class="src" data-s="0"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h6v6M10 2L3 9"/></svg>Omanakuttan et al.<span>arXiv preprint</span></button></div>
+  <div class="tx" data-b="1" style="--c:var(--a2)"><div class="dt"><i></i>Dec 16 · new preprint</div><div class="h">A week earlier, an ordinary computer <span class="r">beat Willow at its own test.</span></div><div class="p">On the harder version of Google’s “quantum echoes” experiment, a classical method scored <b>8.2 against Willow’s 3.9.</b></div><button class="src" data-s="1"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h6v6M10 2L3 9"/></svg>Bermejo et al.<span>arXiv preprint</span></button></div>
+  <div class="tx" data-b="2" style="--c:var(--a2)"><div class="dt"><i></i>Dec 16 · how</div><div class="h">Not a supercomputer: <span class="r">four CPU threads.</span></div><div class="p">It also reproduced the 65-qubit run <b>where a practical quantum advantage was claimed.</b></div></div>
+  <div class="tx" data-b="3" style="--c:var(--a3)"><div class="dt"><i></i>Dec 23 · what else</div><div class="h">Quantinuum also ran <span class="r">1,000 “magic” gates</span> in a row.</div><div class="p">Real algorithms need these gates. The machine ran stably for <b>up to six minutes and 200,000 two-qubit gates.</b></div></div>
+  <div class="tx" data-b="4" style="top:18px"><div class="wh"><i></i>What to watch next</div><div class="h" style="font-size:25px">The lead is shared now.</div>
+    <div class="watch"><div><i></i><span><b>Peer review.</b> All three results are preprints so far.</span></div><div><i style="--c:var(--a2)"></i><span><b>Advantage claims re-checked.</b> The classical team calls for a reassessment.</span></div><div><i style="--c:var(--a1)"></i><span><b>Machines that compute, not just store.</b> First logical gates on a qubit-saving code (Dec 16).</span></div></div>
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn pr" id="fol">Follow</button><button class="btn sec" data-s="all">3 sources</button></div></div>
+</div>
+<div class="hint" id="hint">Tap to continue <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#687084" stroke-width="1.5" stroke-linecap="round"><path d="M4 2l4 4-4 4"/></svg></div>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"><div class="gb"></div><h4 id="shh">Source</h4><div id="shb"></div></div>
+</div></div>
+<script src="common.js"></script>
+<script>
+(() => {
+  let A;
+  const $ = (q) => document.querySelector(q);
+  const R = { g: $('#r-g'), q: $('#r-q'), c0: $('#r-c0'), c1: $('#r-c1') };
+  // place: row id -> slot (0..3) or null to hide; big: row expanded
+  function layout(slots, big) { let y = 0; Object.entries(R).forEach(([k, el]) => el.classList.toggle('big', k === big));
+    const order = Object.keys(slots).sort((a, b) => slots[a] - slots[b]);
+    Object.entries(R).forEach(([k, el]) => { if (!(k in slots)) { el.classList.remove('on'); } });
+    for (const k of order) { const el = R[k], h = k === big ? 124 : 74; el.style.top = y + 'px'; el.style.height = h + 'px'; el.classList.add('on'); y += h + 10; } }
+  function title(t, sub) { const bt = $('#bt'); bt.classList.add('sw'); setTimeout(() => { bt.innerHTML = `${t}<b>${sub}</b>`; bt.classList.remove('sw'); }, 260); }
+  function bars(vals) { for (const [k, v] of Object.entries(vals)) { R[k].querySelector('.tr i').style.width = v * 10 + '%'; A.count(R[k].querySelector('.v'), v, 1200, (x) => x.toFixed(1)); } }
+  const club = (on) => $('#bd').classList.toggle('club', on);
+  const lead = (k) => Object.entries(R).forEach(([j, el]) => el.classList.toggle('lead', j === k));
+  const undim = () => $('#bd').classList.remove('dim');
+  const beats = [
+    { d: 7600, enter: (i, prev) => { undim(); club(true); lead('q'); title('The error-correction race', 'Below the error threshold'); if (prev < 0) A.snd('low');
+        layout({ g: 0 }); A.later(1300, () => { layout({ g: 0, q: 1 }); A.snd('rise'); }); A.later(2100, () => A.snd('hit')); } },
+    { d: 9200, enter: () => { undim(); title('The quantum-advantage race', 'Signal-to-noise on Willow’s own test'); A.snd('fly');
+        A.later(500, () => { club(false); lead(null); layout({ c0: 0, g: 1, c1: 2 }); R.c1.querySelector('.tr i').style.width = 0; bars({ c0: 1.1, g: 3.9 }); });
+        A.later(2600, () => { bars({ c1: 8.2 }); A.snd('rise'); });
+        A.later(3900, () => { layout({ c1: 0, g: 1, c0: 2 }); lead('c1'); A.snd('hit'); }); } },
+    { d: 7400, enter: () => { undim(); club(false); lead('c1'); layout({ c1: 0, g: 1, c0: 2 }, 'c1'); bars({ c1: 8.2, g: 3.9, c0: 1.1 }); A.later(400, () => A.snd('mark')); A.later(1100, () => A.snd('hit')); } },
+    { d: 7600, enter: () => { undim(); title('The error-correction race', 'Below the error threshold'); A.snd('fly'); A.later(450, () => { club(true); lead('q'); layout({ g: 0, q: 1 }, 'q'); }); A.later(1300, () => A.snd('hit')); } },
+    { d: 9000, end: 1, enter: () => { $('#bd').classList.add('dim'); A.later(300, () => A.snd('hit')); } },
+  ];
+  SCENE({ init: (api) => { A = api; }, beats, sources: [
+    ['Magic gates below the color code threshold', 'Omanakuttan et al. · arXiv preprint · Dec 2026', 'https://doi.org/10.48550/arxiv.2612.27134'],
+    ['Coherent-core simulation of out-of-time-order correlators', 'Bermejo et al. · arXiv preprint · Dec 2026', 'https://doi.org/10.48550/arxiv.2612.17283'],
+    ['Demonstration of low-overhead logical operations on a bivariate bicycle code', 'Liu et al. · arXiv preprint · Dec 2026', 'https://doi.org/10.48550/arxiv.2612.22522'],
+  ] });
+})();
+</script>
+</body></html>
