@@ -106,6 +106,23 @@ for (const g of goals) {
   keep.add(g.slug);
   console.log(`${g.slug}: ${d.pct}%, picture ${d.pic ? "yes" : "no"}`);
 }
+// Retired goals keep a small page, so old shared links still land somewhere: the goal a merged one
+// went into, or the goals list (setup/retire-goals.sql). Older databases without the columns skip this.
+const retired = await rest("goals?status=eq.retired&select=slug,name,retired_into,retired_node").catch(() => []);
+const escH = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+for (const r of retired) {
+  const into = goals.find((g) => g.slug === r.retired_into);
+  const to = into ? `../../#/g/${encodeURIComponent(into.slug)}${r.retired_node ? `/tree/${encodeURIComponent(r.retired_node)}` : ""}` : "../../#/";
+  const label = into ? `${escH(r.name)} is now part of ${escH(into.name)} on Parallax →` : `${escH(r.name)} is no longer followed on Parallax. See all goals →`;
+  await mkdir(`g/${r.slug}`, { recursive: true });
+  await writeFile(`g/${r.slug}/index.html`, `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escH(r.name)} · Parallax</title><meta name="robots" content="noindex">
+<meta property="og:title" content="${escH(into ? into.name : "Parallax")}"><meta property="og:image" content="https://adayaris19-spec.github.io/parallax/share/${into ? escH(into.slug) : "parallax"}.png">
+<meta http-equiv="refresh" content="0; url=${to}"><script>location.replace(${JSON.stringify(to)});</script>
+</head><body style="font-family:system-ui;background:#0B0B0D;color:#fff;display:grid;place-items:center;height:100vh;margin:0"><a href="${to}" style="color:#fff">${label}</a></body></html>`);
+  keep.add(r.slug);
+}
 // The site's own card, for links to the home page.
 await tab.setContent(card({ name: "The feed of human progress", horizon_low: 0 }, { pct: Math.round(goals.reduce((a, g) => a + (g.progress || 0), 0) / Math.max(1, goals.length) * 100), solved: nodes.filter((n) => n.status === "solved").length, total: nodes.length, bottleneck: "", pic: null }).replace(/<div class="row">[\s\S]*?<\/div>\n<\/div>/, `<div class="row"><span>${goals.length} goals · ${nodes.length} problems mapped · what's blocking each, and what moved today</span></div>\n</div>`), { waitUntil: "networkidle" }).catch(() => {});
 await tab.waitForTimeout(300);
