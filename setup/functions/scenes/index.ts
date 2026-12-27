@@ -113,7 +113,7 @@ const Bar = z.object({ label: z.string(), value: z.number(), note: z.string().de
 const Row = z.object({ name: z.string(), sub: z.string(), value: z.number().nullable(), badge: z.string().describe("Short, e.g. 'Below threshold'. Empty if none."), color: z.enum(["a1", "a2", "a3", "a4", "ink"]) });
 const Beat = z.object({
   post_id: z.number().describe("The post this beat comes from"),
-  date: z.string().describe("The post's date as given (e.g. Dec 23), or a year that appears in the material (e.g. 2019)"),
+  date: z.string().describe("The date of THIS beat's post_id as given (e.g. Dec 23), or a year that appears in the material (e.g. 2019). A beat that sums up several posts cites the one it mostly rests on."),
   kicker: z.string().describe("At most 3 words after the date, e.g. 'new study', 'the promise', 'what to watch'"),
   headline: z.string().describe("HARD LIMIT 80 characters (longer is rejected). The update itself, plain and concrete. Put the key phrase in [[double brackets]]."),
   line: z.string().describe("HARD LIMIT 160 characters (longer is rejected). Put 3-7 key words in **double stars**."),
@@ -188,6 +188,14 @@ const planText = (scene: string, p: PlanT) => scene === "board" ? `Board ranks "
   : scene === "map" ? `Places (one per beat in at least 3 beats): ${p.map.places.map((x) => x.name).join(", ")}`
   : scene === "timeline" ? `Promise ${p.timeline.promise_year}, deadline ${p.timeline.deadline}`
   : `Headline number: ${p.counter.value} (${p.counter.label})`;
+
+// A beat's date is its post's date (UTC+1), set in code rather than written by the AI; a year
+// (e.g. 2019, for a promise) is kept and still checked against the material.
+export function fixDates(st: Any, posts: Any[]) {
+  let n = 0;
+  for (const b of st?.beats ?? []) { if (/^\d{4}$/.test(String(b.date).trim())) continue; const p = posts.find((x) => x.id === b.post_id); if (p) { const d = dayLabel(p.created_at); if (b.date !== d) { b.date = d; n++; } } }
+  return n;
+}
 
 // ---- 4. checks (code)
 const JARGON_SRC = String.raw`\b(?!\d+-[a-z]+\b)(?=[A-Za-z-]*\d)(?=[\d-]*[A-Za-z])[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b|\b(infidelity|Clifford|Hadamard|OTOCs?|out-of-time-order|genotypes?|phenotyp\w*|isogenic|entanglement|T gates?)\b`;
@@ -309,6 +317,7 @@ async function makeFor(g: Any, force = false) {
     messages: [{ role: "user", content: prompt + extra }] }).finalMessage().then(track).then((m: Any) => m.parsed_output as z.infer<typeof Story> | null);
   let st = await write();
   if (!st?.beats?.length) return mark("writer returned nothing");
+  let redated = fixDates(st, chosen);
   const evidence = `${material} ${chosen.map((p: Any) => dayLabel(p.created_at)).join(" ")}`;
   let checks = checkStory(st, chosen, evidence, scene);
   // one structural retry: when the scene doesn't carry the story or a card doesn't match its beat,
@@ -317,7 +326,7 @@ async function makeFor(g: Any, force = false) {
   if (checks.some((c) => !c.ok && STRUCT.has(c.check))) {
     const failed = checks.filter((c) => !c.ok).map((c) => `- ${c.check}${c.note ? ` (${c.note})` : ""}`).join("\n");
     const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThe ${scene} must carry at least ${scene === "counter" ? 2 : 3} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence.`);
-    if (again?.beats?.length) { st = again; checks = checkStory(st, chosen, evidence, scene); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
+    if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); checks = checkStory(st, chosen, evidence, scene); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
   }
   const bad = checks.filter((c) => !c.ok);
   const fixable = new Set(["text fits", "plain words (at most 3 lab terms)"]);
@@ -340,6 +349,7 @@ async function makeFor(g: Any, force = false) {
       checks.push({ check: "rewritten once", ok: true, note: `${items.length} line(s)` });
     }
   }
+  if (redated) checks.push({ check: "dates set from the posts", ok: true, note: `${redated} beat(s) re-dated` });
   checks.unshift({ check: "the scene plan holds", ok: true, note: picked.tried.length ? `${scene} (fallback: ${picked.tried.join('; ')})`.slice(0, 200) : scene });
   const ok = checks.every((c) => c.ok);
   const spec = { ...st, goal: { slug: g.slug, handle: g.handle, name: g.name }, trigger: j.trigger, scene,
