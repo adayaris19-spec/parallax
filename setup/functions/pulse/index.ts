@@ -97,7 +97,9 @@ async function openAlexSince(q: string, from: string): Promise<Rec[]> {
   const params = new URLSearchParams({
     search: q,
     "per-page": "5",
-    filter: `has_abstract:true,from_publication_date:${from}`,
+    // Research articles and preprints only, without Zenodo (Dec 27: Mars's results were mostly
+    // self-published concept papers there, which crowded out real work).
+    filter: `has_abstract:true,from_publication_date:${from},type:article|preprint,primary_location.source.id:!S4306400562`,
     select: "id,doi,title,publication_year,primary_location,authorships,abstract_inverted_index",
   });
   if (MAIL) params.set("mailto", MAIL);
@@ -164,9 +166,13 @@ async function pulseGoal(goal: Goal, live = false) {
   const found = await pool(leaves, 5, (l) => openAlexSince(l.query || l.title, since));
   const recs: Record<string, Rec> = {};
   const byLeaf: Record<string, string[]> = {};
+  // A paper that comes back for 3 or more of a goal's problems is almost always a general review of the
+  // whole goal ("Challenges in human exploration of Mars"): it says nothing new about any one problem.
+  const hits = new Map<string, number>();
+  for (const list of found) for (const r of list) hits.set(r.id, (hits.get(r.id) ?? 0) + 1);
   leaves.forEach((l, i) => {
     for (const r of found[i]) {
-      if (known.has(r.id)) continue;
+      if (known.has(r.id) || (hits.get(r.id) ?? 0) >= 3) continue;
       recs[r.id] = r;
       (byLeaf[l.key] ??= []).push(r.id);
     }
