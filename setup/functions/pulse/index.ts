@@ -256,10 +256,12 @@ async function collect() {
         const parsed = fmt.parse(text);
         const goal = (await db(`goals?id=eq.${j.goal_id}&select=id,slug,name,handle,pulsed_at,mapped_at,bottleneck_key`))[0];
         const nodes: Node[] = await db(`nodes?goal_id=eq.${j.goal_id}&select=*&order=position.asc`);
-        if (goal) result = await applyChanges(goal, nodes.filter((n) => n.parent_key), j.recs, j.by_leaf, parsed.changes);
+        // `returned` vs `posts` shows whether the model found nothing or a change was dropped (bad leaf or source ids).
+        if (goal) result = { ...(await applyChanges(goal, nodes.filter((n) => n.parent_key), j.recs, j.by_leaf, parsed.changes)), returned: parsed.changes.length, stop: m.stop_reason };
       } catch (e) { result = { note: `could not read the answer: ${String(e).slice(0, 100)}` }; }
     }
-    await db(`pulse_jobs?batch_id=eq.${j.batch_id}`, { method: "PATCH", prefer: "return=minimal", body: { status: "done" } });
+    // Keep what happened, so "nothing moved" can be told apart from an answer that was lost or dropped.
+    await db(`pulse_jobs?batch_id=eq.${j.batch_id}`, { method: "PATCH", prefer: "return=minimal", body: { status: "done", result } });
     out.push(result);
   }
   return out;
