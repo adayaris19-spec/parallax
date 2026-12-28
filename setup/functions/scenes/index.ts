@@ -51,8 +51,10 @@ const AUTO = Deno.env.get("SCENES_AUTO") === "1";
 const RENDER = Deno.env.get("RENDER_TOKEN") ?? "";
 const claude = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
 const DAY = 86400_000, LIFE_DAYS = 7, WINDOW_DAYS = 14, PER_RUN = 4;
-// archive stories (Dec 28): when fewer than ARCHIVE_BELOW stories are live, one past promise a run, at most ARCHIVE_PER_DAY a day
-const ARCHIVE_BELOW = 4, ARCHIVE_PER_DAY = 2, ARCHIVE_REPEAT_DAYS = 60;
+// archive stories (Dec 28): when fewer than ARCHIVE_BELOW stories are live, one past promise a run, at most ARCHIVE_PER_DAY a day.
+const ARCHIVE_BELOW = 6, ARCHIVE_PER_DAY = 3, ARCHIVE_REPEAT_DAYS = 60;
+// spotlight quick hits (Dec 28): when the judge says "not now", its single strongest post can still be a quick hit
+const SPOTLIGHT_PER_DAY = 4, RECHECK_HOURS = 24, RECHECK_DAYS = 7;
 const PRIORITY_AREAS = ["space", "frontier_science", "future_tech", "energy_climate"]; // the owner's priorities (Dec 27); health goals still come, later
 const PSTATUS: Record<string, string> = { kept: "kept", partly: "partly kept", broken: "still not met" };
 
@@ -177,6 +179,7 @@ const Judge = z.object({
   length: z.enum(["quick", "full"]).describe("quick: ONE striking event from ONE post (a record, a first, a big number, a sharp setback) told in 2 or 3 beats, about 10 to 15 seconds: what happened, why it matters, what's next. Never a bundle of unrelated findings; if there is no single strong event and no real cluster, race or promise, the goal is not worthy now. full: a cluster, a race or a promise that needs 4 to 6 beats. Let the material decide."),
   post_ids: z.array(z.number()).describe("1 to 5 post ids that tell ONE storyline (one race, one promise, one place story or one setback), the lead post first. Leave out posts that are a different thread, even if interesting."),
   reason: z.string().describe("One sentence: why this is (or is not) a story now."),
+  spotlight_post_id: z.number().describe("Only when worthy is false: the ONE post that could still stand alone as a short, striking quick hit (a record, a first, a big number, a sharp setback, from a real study), or 0 if none does. Never a background piece, a review or an old retrospective."),
 });
 
 // ---- 3. writer: the story as data. Highlights in headlines go in [[double brackets]]; bold in **stars**.
@@ -463,7 +466,14 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const j = arc ? { worthy: true, trigger: "promise", scene: "timeline", length: "quick", post_ids: [arc.post.id], reason: `From the archive: promised in ${arc.promise.made_year}, due ${arc.promise.due_year}, now ${PSTATUS[arc.promise.status] ?? arc.promise.status}` } as z.infer<typeof Judge> : (await claude.beta.messages.stream({ model: MODEL, max_tokens: 1500, output_config: { effort: "low", format: betaZodOutputFormat(Judge) },
     system: "You decide whether a goal on Parallax has an update story right now. Be strict: most weeks don't. A story needs an event worth telling now, tension, and something to watch next.",
     messages: [{ role: "user", content: `GOAL: ${g.name} (@${g.handle})\nTRIGGERS FOUND: ${why.join("; ")}${mix}\n\nLAST ${WINDOW_DAYS} DAYS OF POSTS:\n${list}` }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Judge> | null;
-  if (dry && j) dbg.judge = { worthy: j.worthy, trigger: j.trigger, scene: j.scene, length: j.length, post_ids: j.post_ids, reason: j.reason };
+  if (dry && j) dbg.judge = { worthy: j.worthy, trigger: j.trigger, scene: j.scene, length: j.length, post_ids: j.post_ids, reason: j.reason, spotlight_post_id: j.spotlight_post_id };
+  // a spotlight: the judge's strongest single post becomes a quick hit (at most SPOTLIGHT_PER_DAY a day, all checks apply)
+  let spot = false;
+  if (j && !j.worthy && j.spotlight_post_id && posts.some((p: Any) => Number(p.id) === Number(j.spotlight_post_id))) {
+    const dayStart = new Date(Date.now() + 3600e3); dayStart.setUTCHours(0, 0, 0, 0); dayStart.setTime(dayStart.getTime() - 3600e3);
+    const today = (await db(`goal_stories?created_at=gte.${dayStart.toISOString()}&spec->spotlight=not.is.null&status=neq.failed&select=id`).catch(() => [])) as Any[];
+    if (today.length < SPOTLIGHT_PER_DAY) { spot = true; Object.assign(j, { worthy: true, length: "quick", trigger: "milestone", post_ids: [Number(j.spotlight_post_id)], reason: `Spotlight: ${j.reason}` }); }
+  }
   if (!j || !j.worthy) return mark(`judge: not now${j?.reason ? ` (${j.reason.slice(0, 120)})` : ""}`);
   let chosen = arc ? [arc.post] : j.post_ids.map((id) => posts.find((p: Any) => p.id === id)).filter(Boolean).slice(0, 5);
   if (!chosen.length) return mark("judge picked no known posts");
@@ -471,6 +481,8 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   if (arc) srcs = [...srcs, ...(arc.promise.verdict_sources || []).slice(0, 4).map((s: Any) => ({ ...s, post_id: arc.post.id }))].filter((x, i, a) => a.findIndex((y) => y.url === x.url) === i).slice(0, 6);
   let abs = await Promise.all(srcs.map((s: Any) => abstract(s.url)));
   let material = buildMaterial(chosen, srcs, abs);
+  // a spotlight must be well sourced: its paper's abstract is found, so every number is checked against the paper itself
+  if (spot && !abs.some(Boolean)) return mark("spotlight: not now (no abstract found for its source)");
   const plan = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 2000, output_config: { effort: "low", format: betaZodOutputFormat(Plan) },
     system: "You plan how a short update story could be shown. Use ONLY the material; snippets must be copied exactly. A board compares rivals on ONE measure; if the material has no such comparison, leave its rows empty.",
     messages: [{ role: "user", content: `PLACES list: ${Object.keys(PLACES).join(", ")}\n\nMATERIAL:\n${material}` }] }).finalMessage().then(track)).parsed_output as PlanT | null;
@@ -583,7 +595,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const used = new Set(st.beats.map((b: Any) => b.card)), keep: Any = {};
   if (used.has("problems")) keep.problems = visuals.problems; if (used.has("weeks")) keep.weeks = visuals.weeks;
   if (used.has("ripple")) keep.ripples = Object.fromEntries(st.beats.filter((b: Any) => b.card === "ripple").map((b: Any) => [b.post_id, visuals.ripples?.[b.post_id]]));
-  const spec = { ...st, visuals: keep, ...(arc ? { archive: { promise_id: arc.promise.id, made_year: arc.promise.made_year, due_year: arc.promise.due_year, status: arc.promise.status, checked_at: arc.promise.checked_at } } : {}), goal: { slug: g.slug, handle: g.handle, name: g.name }, trigger: j.trigger, scene, length: j.length,
+  const spec = { ...st, visuals: keep, ...(spot ? { spotlight: { post_id: chosen[0]?.id } } : {}), ...(arc ? { archive: { promise_id: arc.promise.id, made_year: arc.promise.made_year, due_year: arc.promise.due_year, status: arc.promise.status, checked_at: arc.promise.checked_at } } : {}), goal: { slug: g.slug, handle: g.handle, name: g.name }, trigger: j.trigger, scene, length: j.length,
     posts: chosen.map((p: Any) => ({ id: p.id, date: dayLabel(p.created_at), kind: p.kind, media: p.media?.url && !p.media.none && (p.media.score ?? 0) >= 7 ? { url: p.media.url, credit: p.media.credit, license: p.media.license, focal_y: p.media.focal_y } : null })),
     sources: srcs.map((s: Any) => ({ title: s.title, meta: [s.first_author ? `${String(s.first_author).trim().split(/\s+/).pop()} et al.` : "", s.venue, s.year].filter(Boolean).join(" · "), url: s.url, post_id: s.post_id })) };
   const now = new Date();
@@ -688,7 +700,9 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
       const [checks, newest] = await Promise.all([db("goal_story_checks?select=goal_id,checked_at"), db(`posts?kind=neq.mapped&created_at=gte.${new Date(Date.now() - WINDOW_DAYS * DAY).toISOString()}&select=goal_id,created_at&order=created_at.desc`)]);
       const last = new Map((checks as Any[]).map((c) => [c.goal_id, c.checked_at]));
       const fresh = new Map<number, string>(); for (const p of newest as Any[]) if (!fresh.has(p.goal_id)) fresh.set(p.goal_id, p.created_at);
-      todo = todo.filter((g) => fresh.has(g.id) && (!last.has(g.id) || fresh.get(g.id)! > last.get(g.id)!)).sort((a, b) => fresh.get(b.id)!.localeCompare(fresh.get(a.id)!));
+      // new posts since the last check, or (daily) a goal with posts in the last 7 days checked over 24 hours ago
+      const stale = (id: number) => fresh.get(id)! > new Date(Date.now() - RECHECK_DAYS * DAY).toISOString() && last.get(id)! < new Date(Date.now() - RECHECK_HOURS * 3600e3).toISOString();
+      todo = todo.filter((g) => fresh.has(g.id) && (!last.has(g.id) || fresh.get(g.id)! > last.get(g.id)! || stale(g.id))).sort((a, b) => fresh.get(b.id)!.localeCompare(fresh.get(a.id)!));
     }
     const out: Any[] = [];
     for (const g of todo.slice(0, PER_RUN)) { spent = 0; try { out.push(await makeFor(g, body.force === true, body.retry === true, body.hold === true, body.dry === true)); } catch (e) { out.push({ slug: g.slug, error: e instanceof Error ? e.message.slice(0, 160) : String(e) }); } }
