@@ -587,7 +587,15 @@ export function trimLong(st: Any) {
 }
 // The lines the one-time retry rewrites: too long, or with lab terms that aren't explained.
 export function retryItems(st: Any, quals: Any[] = []) {
-  return [
+  // Dec 28: a beat over 30 words (the card counts) gets its card title and line shortened, each by its share of the excess
+  const wordsOf = (b: Any) => `${b.headline} ${b.line} ${b.card_title} ${b.card_value} ${b.card_label} ${b.card_quote}`.replace(/\[\[|\]\]|\*\*/g, "").split(/\s+/).filter(Boolean).length;
+  const wordy = st.beats.flatMap((b: Any, i: number) => { const over = wordsOf(b) - 30; if (over <= 0) return [];
+    const out: Any[] = [], tw = String(b.card_title || "").split(/\s+/).filter(Boolean).length;
+    if (tw > 5) out.push({ k: `beat ${i} card_title`, max: Math.max(18, b.card_title.length - 6 * Math.min(over, tw - 3) - 2), v: b.card_title });
+    const rest = tw > 5 ? Math.max(0, over - (tw - 3)) : over, ln = String(b.line).replace(/\*\*/g, "").length;
+    if (rest > 0 || tw <= 5) out.push({ k: `beat ${i} line`, max: Math.max(30, ln - 6 * Math.max(rest, 1) - 4), v: b.line });
+    return out; });
+  const all = [
       ...st.beats.flatMap((b: Any, i: number) => [b.headline.replace(/\[\[|\]\]/g, "").length > 60 || labTerms(b.headline).length > 0 ? { k: `beat ${i} headline`, max: 55, v: b.headline } : null, b.line.replace(/\*\*/g, "").length > 90 || labTerms(b.line).length > 0 || NOTATION.test(b.line) ? { k: `beat ${i} line`, max: 85, v: b.line } : null]),
       ...st.watch.map((w: Any, i: number) => (`${w.bold} ${w.text}`.length > 90 || labTerms(w.text).length > 0 ? { k: `watch ${i}`, max: 65, v: w.text } : null)),
       ...st.tracker.map((x: Any, i: number) => (x.label.length > 12 ? { k: `tracker ${i}`, max: 10, v: x.label } : null)),
@@ -595,7 +603,11 @@ export function retryItems(st: Any, quals: Any[] = []) {
       // a card whose number its sentence doesn't say: the line gets the number (the card shows what the sentence says)
       ...st.beats.map((b: Any, i: number) => { const cn = [...nums(b.card_value), ...(b.bars || []).map((x: Any) => String(x.value))].map((x) => String(parseFloat(x))); if (!cn.length || b.card === "none") return null; const tn = new Set(nums(`${b.headline} ${b.line}`).map((x) => String(parseFloat(x)))); return cn.some((x) => tn.has(x)) ? null : { k: `beat ${i} line`, max: 85, v: `${b.line} [also say ${b.card_value || b.bars.map((x: Any) => x.value).join(" and ")}, exactly as written]` }; }),
       ...labels(st).filter((x) => !x.k.startsWith("tracker") && (strictTerms(x.v).length || (x.v.toLowerCase().match(CLAIMS) || []).length || NOTATION.test(x.v)) && !(x.k.endsWith("headline") && labTerms(x.v).length)).map((x) => ({ k: x.k, max: x.max, v: x.v })),
+    ...wordy,
   ].filter(Boolean) as { k: string; max: number; v: string }[];
+  // one item per text, with the tightest limit
+  const by = new Map<string, { k: string; max: number; v: string }>(); for (const x of all) { const o = by.get(x.k); if (!o || x.max < o.max) by.set(x.k, o ? { ...x, v: o.v.length > x.v.length ? o.v : x.v } : x); }
+  return [...by.values()];
 }
 
 async function sign(id: number) {
