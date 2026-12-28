@@ -26,6 +26,7 @@
 //                                            itself when fewer than 4 stories are live (at most 2 a day).
 //   POST {"refresh":id}                      admin header: a new version of story id from the same posts
 //                                            and facts, under today's rules ("dry"/"hold" to look first)
+//   POST {"action":"save_edit","refresh":id,"spec"}  admin: a reviewer's edited story, all hard checks, no AI
 //   POST {"action":"notify","id"}            admin header: (re)send the review email, fresh link (returned)
 //   POST {"action":"gate_list"|"gate_result"} render header: the render gate
 //   POST {"action":"get","id","sig"}         a story, for the review page
@@ -242,7 +243,7 @@ export function buildMaterial(chosen: Any[], srcs: Any[], abs: string[]) {
 const Brief = z.object({ posts: z.array(z.object({
   post_id: z.number(),
   happened: z.string().describe("What happened, in 1 or 2 everyday sentences a 14-year-old understands. No lab terms, codes or unexplained names."),
-  matters: z.string().describe("Why it matters for the goal, in 1 sentence"),
+  matters: z.string().describe("Why it matters for the goal, in 1 sentence, saying only what the material itself says (never a stronger claim, e.g. 'could not be built' when it says 'took longer')"),
   numbers: z.array(z.object({ value: z.string().describe("Exactly as written in the material"), unit: z.string().describe("The unit, with the number's qualifier from the material: up to, at most, on average, median, about"), scale: z.string().describe("A sense of scale in words, using only numbers from the material (more than half, about a third), or empty") })),
   names: z.array(z.object({ name: z.string(), plain: z.string().describe("3 to 5 plain words saying what it is, e.g. 'the US nuclear safety regulator'") })).describe("Names a reader can't know that the story may need (a trial, device, agency, mission), each explained"),
   drop: z.array(z.string()).describe("Technical terms to leave out of the story entirely: gene and mutation codes, lab methods, code names that add nothing for a lay reader"),
@@ -388,7 +389,7 @@ export function labTerms(text: string) {
   return out;
 }
 const nums = (s: string) => (String(s).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => x.replace(/,/g, "")).filter((x) => x !== "");
-export function checkStory(st: Any, posts: Any[], evidence: string, scene: string, length = "full", visuals: Any = {}, archive: string | false = false) {
+export function checkStory(st: Any, posts: Any[], evidence: string, scene: string, length = "full", visuals: Any = {}, archive: string | false = false, quals: { value: string; q: string }[] = []) {
   const out: { check: string; ok: boolean; note: string }[] = [];
   const add = (check: string, ok: boolean, note = "") => out.push({ check, ok, note });
   // compare numbers by value, so 8.20 in an abstract matches 8.2 in the story (and 1,176 matches 1176)
@@ -443,7 +444,12 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   const blank = st.beats.filter((b: Any) => !shows(b));
   add("every beat shows something", blank.length === 0, blank.map((b: Any) => `${b.date} ${b.kicker}`).join(", ").slice(0, 120));
   // a card shows what its own sentence says: at least one of its numbers appears in the beat's text
-  const mismatch = st.beats.filter((b: Any) => { if (["problems", "weeks", "ripple"].includes(b.card)) return false; const cn = [...nums(b.card_value), ...b.bars.flatMap((x: Any) => [String(x.value), ...nums(x.note)])].map((x) => String(parseFloat(x))); if (!cn.length || b.card === "none") return false; const tn = new Set(nums(`${b.headline} ${b.line}`).map((x) => String(parseFloat(x)))); return !cn.some((x) => tn.has(x)); });
+  const mismatch = st.beats.filter((b: Any) => { if (["problems", "weeks", "ripple"].includes(b.card)) return false;
+    // a bars card shows only what its sentence says: every bar's value is in the headline or line
+    if (b.card === "bars" && b.bars?.length) { const tn = new Set(nums(`${b.headline} ${b.line}`).map((x) => String(parseFloat(x)))); return !b.bars.every((x: Any) => tn.has(String(parseFloat(String(x.value))))); } const cn = [...nums(b.card_value), ...b.bars.flatMap((x: Any) => [String(x.value), ...nums(x.note)])].map((x) => String(parseFloat(x))); if (!cn.length || b.card === "none") return false; const tn = new Set(nums(`${b.headline} ${b.line}`).map((x) => String(parseFloat(x)))); return !cn.some((x) => tn.has(x)); });
+  // a number keeps its qualifier from the brief (up to, on average, median...) wherever it appears, headlines included
+  const lost = quals.flatMap((qn) => st.beats.flatMap((b: Any, i: number) => [["headline", b.headline], ["line", b.line], ["card", `${b.card_value} ${b.card_label}`]].filter(([, t]) => hasNum(String(t), qn.value) && !qualNear(String(t), qn.value, qn.q)).map(([k]) => `beat ${i + 1} ${k}: "${qn.q} ${qn.value}"`)));
+  add("numbers keep their qualifier", lost.length === 0, lost.slice(0, 3).join(", "));
   add("each card matches its beat", mismatch.length === 0, mismatch.map((b: Any) => b.date).join(", "));
   // plain words: lab codes (kelch13, R561H-K189T, pfhrp2, distance-5) and lab terms, at most 3 in the whole story
   const jargon = [...new Set([...st.beats.map((b: Any) => b.line), ...(st.watch || []).map((w: Any) => w.text)].flatMap((x) => labTerms(String(x))))];
@@ -475,6 +481,22 @@ export function guardRewrite(st: Any, before: string, recheck: () => Any[]) {
   if (c.every((x: Any) => x.ok)) return c;
   st.beats = JSON.parse(before); return null;
 }
+// qualifiers: the brief's word, or one meaning the same, must come just before the number
+const QGROUPS = [["up to", "at the earliest", "as much as", "as many as", "at most"], ["on average", "average", "typical", "typically"], ["median"], ["about", "around", "roughly", "nearly", "almost", "some"], ["more than", "over", "at least"], ["less than", "under", "fewer than"]];
+export function qualOf(unit: string) { const u = String(unit).toLowerCase(); return QGROUPS.flat().find((w) => new RegExp(`\\b${w}\\b`).test(u)) ?? ""; }
+export function qualNear(text: string, value: string, q: string) {
+  const g = QGROUPS.find((x) => x.includes(q)) ?? [q], t = String(text).toLowerCase().replace(/\[\[|\]\]|\*\*/g, ""), v = String(parseFloat(String(value).replace(/,/g, "")));
+  for (const m of t.matchAll(/\d[\d,]*(?:\.\d+)?/g)) if (String(parseFloat(m[0].replace(/,/g, ""))) === v) { const pre = t.slice(Math.max(0, m.index! - 22), m.index!); if (!g.some((w) => pre.includes(w))) return false; }
+  return true;
+}
+// A preprint is said to be one, in code: the first beat that uses a post whose source is a preprint gets
+// "not yet peer-reviewed" in its kicker (shown on screen above the headline).
+const PREPRINT = /medrxiv|biorxiv|arxiv|ssrn|research ?square|preprints\.org|chemrxiv|\bpreprint/i;
+export function labelPreprints(st: Any, srcs: Any[]) {
+  const pre = new Set(srcs.filter((x) => PREPRINT.test(`${x.venue ?? ""} ${x.url ?? ""} ${x.title ?? ""}`)).map((x) => Number(x.post_id))), seen = new Set<number>();
+  for (const b of st.beats ?? []) { const id = Number(b.post_id); if (pre.has(id) && !seen.has(id)) { seen.add(id); if (!/peer-review/i.test(b.kicker)) b.kicker = b.kicker ? `${b.kicker} · not yet peer-reviewed` : "not yet peer-reviewed"; } }
+  return seen.size;
+}
 const plainLen = (t: string) => String(t).replace(/\[\[|\]\]|\*\*/g, "").length;
 // The last resort for a line still too long: drop its last sentence(s) while another sentence remains, so
 // nothing is reworded; the caller keeps it only if every check still passes.
@@ -486,11 +508,12 @@ export function trimLong(st: Any) {
   return n;
 }
 // The lines the one-time retry rewrites: too long, or with lab terms that aren't explained.
-export function retryItems(st: Any) {
+export function retryItems(st: Any, quals: Any[] = []) {
   return [
       ...st.beats.flatMap((b: Any, i: number) => [b.headline.replace(/\[\[|\]\]/g, "").length > 75 || labTerms(b.headline).length > 0 ? { k: `beat ${i} headline`, max: 70, v: b.headline } : null, b.line.replace(/\*\*/g, "").length > 150 || labTerms(b.line).length > 0 || NOTATION.test(b.line) ? { k: `beat ${i} line`, max: 140, v: b.line } : null]),
       ...st.watch.map((w: Any, i: number) => (`${w.bold} ${w.text}`.length > 90 || labTerms(w.text).length > 0 ? { k: `watch ${i}`, max: 65, v: w.text } : null)),
       ...st.tracker.map((x: Any, i: number) => (x.label.length > 12 ? { k: `tracker ${i}`, max: 10, v: x.label } : null)),
+      ...st.beats.flatMap((b: Any, i: number) => (quals || []).filter((qn: Any) => hasNum(b.headline, qn.value) && !qualNear(b.headline, qn.value, qn.q)).map((qn: Any) => ({ k: `beat ${i} headline`, max: 70, v: `${b.headline} [also say ${qn.q} before ${qn.value}]` }))),
       // a card whose number its sentence doesn't say: the line gets the number (the card shows what the sentence says)
       ...st.beats.map((b: Any, i: number) => { const cn = [...nums(b.card_value), ...(b.bars || []).map((x: Any) => String(x.value))].map((x) => String(parseFloat(x))); if (!cn.length || b.card === "none") return null; const tn = new Set(nums(`${b.headline} ${b.line}`).map((x) => String(parseFloat(x)))); return cn.some((x) => tn.has(x)) ? null : { k: `beat ${i} line`, max: 140, v: `${b.line} [also say ${b.card_value || b.bars.map((x: Any) => x.value).join(" and ")}, exactly as written]` }; }),
       ...labels(st).filter((x) => !x.k.startsWith("tracker") && (strictTerms(x.v).length || (x.v.toLowerCase().match(CLAIMS) || []).length || NOTATION.test(x.v)) && !(x.k.endsWith("headline") && labTerms(x.v).length)).map((x) => ({ k: x.k, max: x.max, v: x.v })),
@@ -592,6 +615,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
     messages: [{ role: "user", content: `GOAL: ${g.name}\nTHE POSTS TO BRIEF: ${chosen.map((p: Any) => `#${p.id}`).join(", ")}\n\nMATERIAL:\n${material}` }] }).finalMessage().then(track)).parsed_output as Any;
   if (!brief?.posts?.length) return mark("brief returned nothing");
   const briefDropped = checkBrief(brief, material), plain = briefText(brief, chosen);
+  const quals = (brief.posts || []).flatMap((p: Any) => (p.numbers || []).map((n: Any) => ({ value: n.value, q: qualOf(n.unit) })).filter((x: Any) => x.q && nums(x.value).length === 1));
   if (dry) Object.assign(dbg, { brief: plain, brief_dropped: briefDropped });
   const visuals = await loadVisuals(g, chosen).catch(() => ({} as Any));
   const photos = chosen.filter((p: Any) => p.media?.url && !p.media.none && (p.media.score ?? 0) >= 7).map((p: Any) => `#${p.id}: ${p.media.shot ?? "photo"}, ${p.media.credit ?? ""}`);
@@ -611,7 +635,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   // visual cards: the problem map rings the beat's own problem; a card without its data fails the check
   const fitVisuals = (s: Any) => { for (const b of s.beats || []) if (["problems", "weeks", "ripple"].includes(b.card)) { b.card_value = ""; b.bars = []; } for (const b of s.beats || []) if (b.card === "problems") { const p = chosen.find((x: Any) => Number(x.id) === Number(b.post_id)); b.visual = p?.node_key && visuals.problems?.items?.[p.node_key] ? p.node_key : ""; } };
   fitVisuals(st);
-  let checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false);
+  let checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals);
   // one structural retry: when the scene doesn't carry the story or a card doesn't match its beat,
   // the writer gets the failed checks and rewrites the whole story once
   // a full story opens differently from the latest story; a quick hit (often a number) only when the last two both opened that way
@@ -622,13 +646,13 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   if (checks.some((c) => !c.ok && STRUCT.has(c.check))) {
     const failed = checks.filter((c) => !c.ok).map((c) => `- ${c.check}${c.note ? ` (${c.note})` : ""}`).join("\n");
     const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThis is a ${j.length === "quick" ? "QUICK HIT: 2 or 3 beats" : "FULL story: 4 to 6 beats"}. The ${scene} must carry at least ${j.length === "quick" ? (scene === "counter" ? 1 : 2) : scene === "counter" ? 2 : 3} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence. Every beat shows something: its scene change or a card with content (a text card needs card_label as its body). Every beat must change what you see: a new place, board, year or number, or a different kind of card than the beat before. No lab terms at all in headlines, card titles, card labels, chart labels or board rows. Remove or replace every number the checks did not find: copy numbers exactly from the material, and never compute new ones (no ratios, differences, sums or rounding).`);
-    if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); fitVisuals(st); checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
+    if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); fitVisuals(st); checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
   }
   const bad = checks.filter((c) => !c.ok);
-  const fixable = new Set(["each card matches its beat", "text fits", "plain words (at most 2 lab terms in the lines)", "no lab terms in headlines or labels", "labels add no claims", "plain numbers (no scientific notation or symbols)"]);
+  const fixable = new Set(["numbers keep their qualifier", "each card matches its beat", "text fits", "plain words (at most 2 lab terms in the lines)", "no lab terms in headlines or labels", "labels add no claims", "plain numbers (no scientific notation or symbols)"]);
   if (bad.length && bad.every((c) => fixable.has(c.check))) {
     // one cheap retry: rewrite only the lines that are too long or use lab terms, keeping every fact and number
-    const items = retryItems(st);
+    const items = retryItems(st, quals);
     if (items.length) {
       const Short = z.object({ items: z.array(z.object({ k: z.string(), v: z.string() })) });
       const fix = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 1200, output_config: { effort: "low", format: betaZodOutputFormat(Short) },
@@ -643,12 +667,12 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
         if (m[1] === "tracker" && st.tracker[i]) st.tracker[i].label = x.v;
         if (m[1] === "beat" && st.beats[i] && (m[3] === "headline" || m[3] === "line")) st.beats[i][m[3]] = x.v.replace(/\s*\[also say[^\]]*\]/g, "");
       }
-      checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false); openCheck();
+      checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals); openCheck();
       checks.push({ check: "rewritten once", ok: true, note: `${items.length} line(s)` });
       if (checks.some((c) => !c.ok && c.check === "text fits")) {
         const before = JSON.stringify(st.beats);
         const trimmed = trimLong(st);
-        if (trimmed) { const again = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false);
+        if (trimmed) { const again = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals);
           // kept only if it adds no failing check (a cut sentence never loses a card's number, a date or the verdict's words)
           if (!again.some((c) => !c.ok && !checks.some((d) => !d.ok && d.check === c.check))) { checks = again; openCheck(); checks.push({ check: "trimmed to fit", ok: true, note: `${trimmed} line(s) cut at a sentence end` }); }
           else st.beats = JSON.parse(before); }
@@ -674,7 +698,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
       if (!fix?.items?.length) break;
       // the rewrite comes last, after the card and length fixes: keep it only if every hard check still passes
       // (a reworded line that drops a card's number or grows too long is trimmed, else the rewrite is undone)
-      const keep = guardRewrite(st, before, () => { const c = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false); return c; });
+      const keep = guardRewrite(st, before, () => { const c = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals); return c; });
       if (keep) { checks = keep; openCheck(); r = await read(); rewroteNote = "rewritten for clarity"; } else { rewroteNote = "clarity rewrite undone: it broke a hard check"; }
     }
     const still = unclear(r);
@@ -685,6 +709,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   if (redated) checks.push({ check: "dates set from the posts", ok: true, note: `${redated} beat(s) re-dated` });
   checks.unshift({ check: "the scene plan holds", ok: true, note: picked.tried.length ? `${scene} (fallback: ${picked.tried.join('; ')})`.slice(0, 200) : scene });
   const ok = checks.every((c) => c.ok);
+  labelPreprints(st, srcs);
   if (arc) { // labelled in code so it is never mistaken for news: the original years, and "From the archive"
     const P = arc.promise, n = st.beats.length;
     st.beats.forEach((b: Any, i: number) => { b.date = i === 0 ? "From the archive" : i === n - 1 ? "Now" : `Due ${P.due_year}`; });
@@ -791,6 +816,26 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
     const st = (await db("rpc/parallax_budget_status", { method: "POST", body: {} }).catch(() => null)) as Any;
     if (st && Number(st.left) < 4) return json({ skipped: "AI budget is low", left: st.left });
     // {"archive":true}: one archive story now (a past promise and where it stands), any goal or {"slug"}
+    // {"action":"save_edit","refresh":id,"spec":{…}}: the reviewer's hand-edited version of story id, checked
+    // against that story's posts and sources with every hard check, saved as pending only if all pass. No AI.
+    if (body.action === "save_edit") {
+      if (!admin) return json({ error: "not allowed" }, 403);
+      const old = (await db(`goal_stories?id=eq.${Number(body.refresh)}&select=id,goal_id,trigger,scene,post_ids,spec`))?.[0];
+      if (!old || !body.spec?.beats?.length) return json({ error: "Needs refresh (a story id) and spec." }, 400);
+      const ids = [...new Set(body.spec.beats.map((b: Any) => Number(b.post_id)))] as number[];
+      const ps = await db(`posts?id=in.(${ids.join(",")})&select=id,kind,node_key,headline,body,sources,media,meta,created_at`) as Any[];
+      const srcs = ps.flatMap((p: Any) => (p.sources || []).slice(0, 2).map((x: Any) => ({ ...x, post_id: p.id }))).slice(0, 6);
+      const abs = await Promise.all(srcs.map((x: Any) => abstract(x.url)));
+      const material = buildMaterial(ps, srcs, abs), evidence = `${material} ${ps.map((p: Any) => dayLabel(p.created_at)).join(" ")}`;
+      const st = structuredClone(body.spec), scene = st.scene || old.scene, length = st.length || old.spec?.length || "full";
+      labelPreprints(st, srcs);
+      const checks = checkStory(st, ps, evidence, scene, length, st.visuals || {}, st.archive ? String((await db(`promises?id=eq.${Number(st.archive.promise_id)}&select=verdict`))?.[0]?.verdict ?? "") : false);
+      checks.push({ check: "edited by the reviewer", ok: true, note: `from story ${old.id}` });
+      const bad = checks.filter((c) => !c.ok);
+      if (bad.length || body.dry) return json({ saved: false, would_be: bad.length ? "failed" : "pending", checks, spec: st });
+      const [saved] = await db("goal_stories", { method: "POST", prefer: "return=representation", body: { goal_id: old.goal_id, trigger: old.trigger, scene, spec: st, post_ids: ids, checks, cost_usd: 0, status: "pending" } });
+      return json({ saved: true, id: saved.id, status: "pending", checks });
+    }
     // {"refresh": id}: a new version of a story from the same posts and facts (dry or hold to look first)
     if (body.refresh) {
       const old = (await db(`goal_stories?id=eq.${Number(body.refresh)}&select=id,goal_id,trigger,scene,post_ids,spec`))?.[0];
