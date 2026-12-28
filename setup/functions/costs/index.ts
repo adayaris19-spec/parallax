@@ -61,6 +61,19 @@ async function db(path: string, init: { method?: string; body?: unknown; prefer?
 
 type Node = { key: string; parent_key: string | null; title: string; plain_title: string | null; why: string | null; blocker: string | null; status: string };
 
+// The total split by kind of spending (QA audit, Dec 28): research and first working versions versus
+// building it out worldwide, with running costs per year kept apart and overlaps named, so a goal's
+// total neither mixes them nor counts the same money twice.
+const SCOPE_FIELDS = {
+  research_low_usd: z.number().describe("Part of the total for research, pilots and the first working version, low end, US dollars. 0 if none."),
+  research_high_usd: z.number().describe("High end of that research part."),
+  deploy_low_usd: z.number().describe("Part of the total for building it out at scale (plants, networks, rollout), low end, US dollars. 0 if none."),
+  deploy_high_usd: z.number().describe("High end of that deployment part."),
+  yearly_low_usd: z.number().describe("A running cost per year once it works (purchases, operation, subsidies), low end; 0 if none. Never also counted in the parts above."),
+  yearly_high_usd: z.number().describe("High end of that yearly cost."),
+  overlaps: z.array(z.string()).describe("Keys of other problems whose cost this one already includes, or that include this one. Empty if none."),
+  sourced: z.boolean().describe("true only if the total rests mainly on a figure from a cited source about this kind of work; false if it is mostly our own judgement or an analogy from another field."),
+};
 const Estimate = z.object({
   key: z.string().describe("The problem's key, exactly as given."),
   next_step: z.string().describe("The next concrete step that would move this problem forward, at most 14 words. A real milestone: a prototype, a test, a mission, a trial."),
@@ -73,6 +86,7 @@ const Estimate = z.object({
   basis: z.string().describe("What the numbers rest on, at most 45 words: comparable programs, budgets or contracts, with their figures. Plain words."),
   confidence: z.enum(["low", "medium", "high"]).describe("high: close comparables with public budgets. medium: rough comparables. low: little to go on."),
   sources: z.array(z.number()).describe("Numbers of the sources (from the list) that support the figures. Up to 3."),
+  ...SCOPE_FIELDS,
 });
 const Fact = z.object({
   fact: z.string().describe("One concrete cost figure as a standalone sentence: who paid or will pay how much, for what, and when. E.g. 'NASA awarded SpaceX $2.89B for the Starship lunar lander (2021).'"),
@@ -155,6 +169,7 @@ async function saveChapter(g: { id: number }, probs: Node[], text: string, found
       goal_id: g.id, node_key: e.key, next_step: e.next_step.trim().slice(0, 160), next_low: nl, next_high: nh, next_time: e.next_time.trim().slice(0, 40) || null,
       solve_low: sl, solve_high: sh, funders: e.funders.trim().slice(0, 160) || null, basis: e.basis.trim().slice(0, 400) || null, confidence: e.confidence,
       sources: [...new Set(e.sources)].map((i) => pages[i]).filter(Boolean).slice(0, 3),
+      ...scopeRow(e, probs.find((p) => p.key === e.key)?.status ?? null, sl, sh),
       estimated_at: new Date().toISOString(),
     };
   });
@@ -162,8 +177,24 @@ async function saveChapter(g: { id: number }, probs: Node[], text: string, found
   return rows.length;
 }
 
-// A problem's estimate is redone after 6 months, or sooner when the problem itself changed.
+// A problem's estimate is redone after 6 months, or sooner when the problem's status changed (and the
+// estimate is at least a week old). It used to be redone whenever the problem's row was touched, which
+// every new paper does: $1.57 a day by Dec 27 for estimates that barely moved (Finance, Dec 28).
 const STALE_DAYS = 180;
+const MIN_REDO_DAYS = 7;
+// deno-lint-ignore no-explicit-any
+function scopeRow(e: any, status: string | null, solveLow: number | null, solveHigh: number | null) {
+  const n = (x: unknown) => usd(x as number) ?? null;
+  const pair = (lo: unknown, hi: unknown) => { let [a, b] = [n(lo), n(hi)]; if (a && b && a > b) [a, b] = [b, a]; return [a, b]; };
+  const [rl, rh] = pair(e.research_low_usd, e.research_high_usd), [dl, dh] = pair(e.deploy_low_usd, e.deploy_high_usd), [yl, yh] = pair(e.yearly_low_usd, e.yearly_high_usd);
+  return {
+    research_low: rl, research_high: rh, deploy_low: dl, deploy_high: dh, yearly_low: yl, yearly_high: yh,
+    overlap_keys: Array.isArray(e.overlaps) ? e.overlaps.filter((k: unknown) => typeof k === "string").slice(0, 6) : [],
+    sourced: e.sourced === true, scoped_at: new Date().toISOString(), ...(status ? { est_status: status } : {}),
+    // Owner, Dec 28: no cited figure and a range of 10x or more is not a number worth showing.
+    not_costed: e.sourced !== true && (!solveHigh || !solveLow || solveHigh / solveLow >= 10),
+  };
+}
 
 // Attention: followers and recent visits (goal_attention). Goals nobody follows or visited in the
 // last 30 days get no expensive extras until someone does; the most-watched go first.
@@ -240,12 +271,16 @@ async function submit(slug?: string, fresh = false) {
     if (pending.some((p: { goal_id: number }) => p.goal_id === g.id) || (!slug && declined.has(g.id))) continue;
     const [nodes, have] = await Promise.all([
       db(`nodes?goal_id=eq.${g.id}&select=key,parent_key,title,plain_title,why,blocker,status,updated_at&order=position.asc`),
-      db(`node_costs?goal_id=eq.${g.id}&select=node_key,estimated_at`),
+      db(`node_costs?goal_id=eq.${g.id}&select=node_key,estimated_at,est_status`),
     ]);
     const est = new Map(have.map((h: { node_key: string; estimated_at: string }) => [h.node_key, new Date(h.estimated_at).getTime()]));
-    const ok = (n: Node & { updated_at?: string }) => {
+    const was = new Map(have.map((h: { node_key: string; est_status: string | null }) => [h.node_key, h.est_status]));
+    const ok = (n: Node) => {
       const t = est.get(n.key) as number | undefined;
-      return !fresh && t !== undefined && (!refresh || Date.now() - t < STALE_DAYS * DAY) && (!n.updated_at || new Date(n.updated_at).getTime() <= t);
+      if (fresh || t === undefined) return false;
+      const age = Date.now() - t, before = was.get(n.key);
+      if (refresh && age > STALE_DAYS * DAY) return false;
+      return !(before && before !== n.status && age > MIN_REDO_DAYS * DAY); // status changed: redo
     };
     const chapters = (nodes as Node[]).filter((n) => !n.parent_key).map((c) => ({ c, probs: (nodes as Node[]).filter((n) => n.parent_key === c.key && !ok(n)) })).filter((x) => x.probs.length);
     if (!chapters.length) continue;
@@ -313,6 +348,42 @@ async function run(slug?: string, fresh = false) {
   return { collected: await collect(), submitted: await submit(slug, fresh) };
 }
 
+// One-off (QA audit, Dec 28): split the estimates already saved into research, deployment and yearly
+// parts, name overlaps and mark which rest on a cited figure. No web search and no new numbers: the
+// model only divides each saved range using its own basis text. One goal per call, unscoped goals first.
+// POST {"action":"scope"} or {"action":"scope","slug":"carbon-removal"}.
+const ScopeSchema = z.object({ items: z.array(z.object({ key: z.string(), ...SCOPE_FIELDS })) });
+async function scopeExisting(slug?: string) {
+  const st = await db("rpc/parallax_budget_status", { method: "POST", body: {} }).catch(() => null);
+  if (st && Number(st.left) < 4) return { skipped: "AI budget is low", left: st.left };
+  const todo = await db(`node_costs?scoped_at=is.null&select=goal_id&limit=2000`);
+  const goalId = slug ? (await db(`goals?slug=eq.${encodeURIComponent(slug)}&select=id`))?.[0]?.id : todo[0]?.goal_id;
+  if (!goalId) return { note: "every estimate is scoped" };
+  const [rows, nodes] = await Promise.all([
+    db(`node_costs?goal_id=eq.${goalId}&select=node_key,solve_low,solve_high,basis,confidence,sources`),
+    db(`nodes?goal_id=eq.${goalId}&parent_key=not.is.null&select=key,title,plain_title,status`),
+  ]);
+  const byKey = new Map((nodes as Node[]).map((n) => [n.key, n]));
+  const b = (x: number | null) => (x == null ? "unknown" : `$${(x / 1e9).toFixed(2)}B`);
+  const msg = await claude.beta.messages.stream({
+    model: RESEARCH_MODEL, max_tokens: 16000, output_config: { effort: "low", format: betaZodOutputFormat(ScopeSchema) },
+    messages: [{ role: "user", content: `Each line is a saved cost estimate for one problem of a goal: key, problem, status, total range, and the basis it was built on, with the titles of its cited sources.
+Split each total into its parts without inventing numbers: research (studies, pilots, the first working version), deploy (building it out at scale) and yearly (a running cost per year; never also inside research or deploy). Use only the figures and reasoning in the basis. If the basis does not say, put the whole range where the work clearly belongs. research plus deploy should come close to the total, unless part of it is yearly or overlaps. overlaps: keys of other problems in this list whose cost this one includes, or that include this one, as the basis says. sourced: true only if the total rests mainly on a cited figure about this same kind of work, not on "our estimate" or an analogy from another field (a battery survey for air capture, say). If the total is unknown, give 0 for every part.
+
+${(rows as { node_key: string; solve_low: number | null; solve_high: number | null; basis: string | null; sources: { title: string }[] | null }[]).map((r) => { const n = byKey.get(r.node_key); return `[${r.node_key}] ${n?.plain_title || n?.title || ""} (status: ${n?.status ?? "?"}) total ${b(r.solve_low)} to ${b(r.solve_high)}. Basis: ${r.basis ?? "none"} Sources: ${(r.sources ?? []).map((s) => s.title).join("; ") || "none"}`; }).join("\n")}` }],
+  // deno-lint-ignore no-explicit-any
+  } as any).finalMessage().then(track("costs-scope"));
+  // deno-lint-ignore no-explicit-any
+  const items = ((msg as any).parsed_output?.items ?? []) as any[];
+  let n = 0;
+  for (const e of items) {
+    if (!(rows as { node_key: string }[]).some((r) => r.node_key === e.key)) continue;
+    await db(`node_costs?goal_id=eq.${goalId}&node_key=eq.${encodeURIComponent(e.key)}`, { method: "PATCH", prefer: "return=minimal", body: (() => { const r = (rows as { node_key: string; solve_low: number | null; solve_high: number | null }[]).find((x) => x.node_key === e.key)!; return scopeRow(e, byKey.get(e.key)?.status ?? null, r.solve_low, r.solve_high); })() });
+    n++;
+  }
+  return { goal_id: goalId, scoped: n, of: rows.length, left_goals: new Set(todo.map((t: { goal_id: number }) => t.goal_id)).size - (slug ? 0 : 1) };
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (!ADMIN || req.headers.get("x-parallax-admin") !== ADMIN) return json({ error: "not allowed" }, 403);
@@ -323,6 +394,7 @@ Deno.serve(async (req) => {
       return json(await Promise.all(jobs.map(async (j: { batch_id: string; goal_id: number; created_at: string }) => { const b = await claude.messages.batches.retrieve(j.batch_id); return { goal_id: j.goal_id, created_at: j.created_at, status: b.processing_status, counts: b.request_counts }; })));
     }
     if (body.action === "backfill") return json(await backfill());
+    if (body.action === "scope") return json(await scopeExisting(typeof body.slug === "string" ? body.slug : undefined));
     // Start a goal's estimates now: drop its queued batch and run again (a new goal runs direct).
     if (typeof body.rush === "string") {
       const [g] = await db(`goals?slug=eq.${encodeURIComponent(body.rush)}&select=id`);
