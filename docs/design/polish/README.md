@@ -16,6 +16,11 @@ The brief: keep today's layout, colours, fonts and structure, and only refine. S
 - **Label spacing:** "Why it's stuck" now has air above it.
 - **Support options:** the two options are soft tinted panels without a border, so there's no box inside a box.
 
+**Feed-row treatment on the goal page** (the owner's Dec 28 clarification: use the Ron Design Lab learnings inside today's look):
+- **Dot kickers:** section labels such as Why it matters, What it would take, Support this goal, Two ways to help and Latest get a 6 px dot. It's accent blue, or red on "Right now".
+- **Light numerals:** the readout figures (0 of 26, 15–35 yrs), the cost figures and the giving total use the light display weight (Geist 300, which is now loaded).
+- **Hairlines:** the "What it would take" rows are on thin dividing lines instead of three boxed cards.
+
 Screenshots (before and after, light and dark): `feed-phone.png`, `feed-ipad.png`, `feed-desk.png`, `goal-phone.png`, `goal-ipad.png`, `goal-desk.png`.
 
 Next: Plus, then Ideas and Challenges, then Your Parallax.

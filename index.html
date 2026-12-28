@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://zfmjjazkmolvywvayjzj.supabase.co" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
 <style>
 /* ============================================================
    Parallax — clean and premium. One accent, precise hairlines,
@@ -2986,6 +2986,19 @@ p,.rn-lede,.pc-l,.gv-meta{text-wrap:pretty}
 .rn-qa{margin-top:14px}.rn-qa dt{margin-bottom:3px}
 .gv .way{background:var(--sunk);border-color:transparent;box-shadow:none}
 .gv .ways-g{gap:10px}
+/* Goal page lift (Dec 28), inside today's look: dot kickers, light display numerals, hairlines
+   instead of boxed rows. */
+.gbody .kick,.gv-k,.ways-k,.prom-h{display:flex;align-items:center;gap:7px}
+.gbody .kick::before,.gv-k::before,.ways-k::before,.prom-h::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+.gbody .kick.red::before{background:var(--blocked)}
+.ro-c b{font-weight:300;letter-spacing:-.05em}.ro-c b em{font-weight:400}
+.wt2{gap:0;border-top:1px solid var(--line)}
+.wt2 .row{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px 0}
+.wt2 .row b{font-family:var(--f);font-weight:300;font-size:clamp(24px,6vw,30px);letter-spacing:-.045em}
+.wt2 .row.yr b{font-size:clamp(20px,5vw,24px)}
+.wt2 .conf{margin-top:12px}
+.rn-h{letter-spacing:-.03em}
+.gv-num b{font-weight:300;letter-spacing:-.045em}
 /* Two ways to help (Dec 28) */
 .ways{margin:0;padding:18px 26px;border-top:1px solid var(--line)}.sh .ways,.sheet .ways{padding:16px 0 0;margin-top:16px}
 .ways-k{font:500 11px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
