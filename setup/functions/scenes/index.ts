@@ -6,7 +6,7 @@
 //      different problems, a "first"/record/milestone, a big counted number, or two rivals.
 //   2. Judge (one short call): story-worthy or not, which trigger, which posts, which scene.
 //   3. Writer (one call, fixed shape): the story as data, every beat tied to a post: a quick hit
-//      (2-3 beats, one striking event) or a full story (4-6 beats), as the judge chose.
+//      (2-3 beats, one striking event) or a full story (3-4 beats), as the judge chose.
 //   4. Checks (code): every number appears in a chosen post or a cited abstract; dates match posts;
 //      places come from the coordinate table; photos are the posts' own checked photos; lengths fit.
 //      No lab terms in headlines or labels; every beat changes the scene. Any failure: status
@@ -179,7 +179,7 @@ const Judge = z.object({
   worthy: z.boolean().describe("true only if these posts carry a real update story: an event people would want to hear about now, with tension and a next step. Separate lab findings are not a story together; but if ONE of them stands out on its own (a record, a first, a big number from a strong source), that one post is worthy as a quick hit: worthy true, length quick, post_ids just that post."),
   trigger: z.enum(["promise", "cluster", "race", "milestone", "setback", "beforeafter"]),
   scene: z.enum(["map", "board", "timeline", "counter"]).describe("map: events in several named places. board: rivals or methods compared on one measure, or a lead changing. timeline: a promise or deadline. counter: only for a QUICK hit about one big number; never for a race, a cluster or a promise."),
-  length: z.enum(["quick", "full"]).describe("quick: ONE striking event from ONE post (a record, a first, a big number, a sharp setback) told in 2 or 3 beats, about 10 to 15 seconds: what happened, why it matters, what's next. Never a bundle of unrelated findings; if there is no single strong event and no real cluster, race or promise, the goal is not worthy now. full: a cluster, a race or a promise that needs 4 to 6 beats. Let the material decide."),
+  length: z.enum(["quick", "full"]).describe("quick: ONE striking event from ONE post (a record, a first, a big number, a sharp setback) told in 2 or 3 beats, about 10 to 15 seconds: what happened, why it matters, what's next. Never a bundle of unrelated findings; if there is no single strong event and no real cluster, race or promise, the goal is not worthy now. full: a cluster, a race or a promise that needs 3 or 4 beats. Let the material decide."),
   post_ids: z.array(z.number()).describe("1 to 5 post ids that tell ONE storyline (one race, one promise, one place story or one setback), the lead post first. Leave out posts that are a different thread, even if interesting."),
   reason: z.string().describe("One sentence: why this is (or is not) a story now."),
   spotlight_post_id: z.number().describe("Only when worthy is false: the ONE post that could still stand alone as a short, striking quick hit (a record, a first, a big number, a sharp setback, from a real study), or 0 if none does. Prefer a post a non-expert grasps without lab terms (what it means for people, a clear number); never a background piece, a review, an old retrospective, or a finding that only makes sense in technical terms."),
@@ -192,8 +192,8 @@ const Beat = z.object({
   post_id: z.number().describe("The post this beat comes from"),
   date: z.string().describe("The date of THIS beat's post_id as given (e.g. Dec 23), or a year that appears in the material (e.g. 2019). A beat that sums up several posts cites the one it mostly rests on."),
   kicker: z.string().describe("At most 3 words after the date, e.g. 'new study', 'the promise', 'what to watch'"),
-  headline: z.string().describe("HARD LIMIT 70 characters, not counting [[ ]] (longer is rejected). The update itself, plain and concrete. Put the key phrase in [[double brackets]]."),
-  line: z.string().describe("HARD LIMIT 140 characters, not counting ** (longer is rejected). One or two short sentences. Put 3-7 key words in **double stars**."),
+  headline: z.string().describe("HARD LIMIT 55 characters, not counting [[ ]] (longer is rejected). It carries the point. The update itself, plain and concrete. Put the key phrase in [[double brackets]]."),
+  line: z.string().describe("Optional. HARD LIMIT 85 characters, not counting ** (about 14 words): ONE short sentence that adds the meaning; never repeat the card's number; empty when the visual says it. Put 3-7 key words in **double stars**."),
   color: z.enum(["a1", "a2", "a3", "a4", "ink", "red"]).describe("The accent of the player or place this beat is about; red for the opening"),
   tracker_on: z.array(z.number()).describe("Indexes of tracker items lit by now (cumulative); empty if no tracker"),
   place: z.string().describe("map scene: one name from the PLACES list for this beat, or empty for a wide view"),
@@ -210,7 +210,7 @@ const Story = z.object({
   tracker: z.array(z.object({ label: z.string().describe("HARD LIMIT 10 characters, e.g. 'Drug', 'Quantinuum', 'Classical'"), color: z.enum(["a1", "a2", "a3", "a4"]) })).describe("0 to 4 items: the tools, players or fronts this story counts off. Empty if none."),
   timeline: z.object({ start: z.number(), end: z.number(), promise_year: z.number(), deadline: z.number(), deadline_label: z.string() }).describe("timeline scene only; zeros otherwise"),
   photo_post_id: z.number().describe("A post id from PHOTOS for a striking opening photo, or 0"),
-  beats: z.array(Beat).describe("As many beats as the LENGTH says. Full (4 to 6): the event first, then the tension, then the details, then what it means. Quick (2 or 3): the striking fact first, then why it matters"),
+  beats: z.array(Beat).describe("As many beats as the LENGTH says. Full (3 or 4): one beat per point, the thread first. Quick (2 or 3): the striking fact first, then why it matters"),
   watch: z.array(z.object({ bold: z.string().describe("At most 3 words, e.g. 'Bangladesh.'"), text: z.string().describe("HARD LIMIT 65 characters, plain words. Only a next step the material itself names; never guess what someone will do."), color: z.enum(["a1", "a2", "a3", "a4", "next"]) })).describe("2 to 4 (quick: 1 or 2) 'what to watch next' items, each a plain-words version of the papers' own next steps"),
 });
 
@@ -219,7 +219,7 @@ It plays as one continuous scene (a map, a race board, a promise timeline or a b
 Use ONLY the material given: posts and abstracts. Never invent numbers, names, places, dates or events; every number you write must appear in the material exactly. Never compute a number (no ratios, differences, sums, "x times" or rounding of your own); on a board use exactly the plan's row values. Labels and titles say only what the material says: never add "and counting", "so far", "still", "record" or "first" unless the material says it. Prefer exact figures from the abstracts. Plain words; explain technical terms in a few words.
 Tell ONE storyline. Use the scene in most beats (a board story shows the board in at least 3 beats, always ranking the same measure; a map story names a place in most beats). Write numbers the way a newspaper would (0.016%, 1 in 6,000, about twice), never scientific notation (×10^, e-4) and never symbols like Λ. Plain words for everyone: name genes, codes or methods only with a few words saying what they are, and skip lab details that don't change the story. Short and spoken. No hype words (revolutionary, game-changer, unlock, journey, imagine). No questions as headlines.
 CLARITY COMES FIRST (Dec 28): write for a smart 14-year-old who has never seen Parallax. A reader will check every beat and reject the story if any beat fails these rules:
-- Beat 1 says in plain words what the goal is and why this news matters for it, before any number.
+- The goal is shown above beat 1 (code adds it to the kicker): never open with "The goal is…". Beat 1's headline states the thread and why it matters.
 - ONE idea per beat. If a beat needs "and" or a second sentence for a second fact, give that fact its own beat or leave it out.
 - Name a thing only with what it is: a device, study, chip, code, mission or place name the reader can't know (an implant's trial name, a chip's code, a spacecraft, an asteroid) comes with a few words saying what it is, or is left out. Prefer the plain description to the name.
 - Every number has its unit and a sense of scale in words, built only from the material's own numbers ("more than half of the patients", "about a thousand sentences, a short book's worth"), never a new number.
@@ -229,7 +229,7 @@ CLARITY COMES FIRST (Dec 28): write for a smart 14-year-old who has never seen P
 - Each beat adds something new: never retell an earlier beat's fact; two beats about the same thing become one. Keep dates in order and leave out side dates that blur the timeline.
 - Name an organisation at first mention with what it is ("the NRC, the US nuclear safety regulator").
 - Never the same kind of card twice in a row (a stat, then bars, then a quote, or a visual).
-- Short: headlines under 70 characters, lines under 140.
+- SHORT (Dec 28): a headline under 55 characters, plus at most ONE line under 85 characters (about 14 words) that adds the meaning; no line when the visual says it. About 25 words or fewer on screen per beat, the card included. The card carries the number: never repeat it in the line.
 EXAMPLES OF THE STYLE (made-up facts, never use them): unclear "Helios halved T-gate errors at distance 5" / clear "Quantum computers make constant mistakes. This one made about half as many." Unclear "DART shifted Dimorphos's orbit" / clear "NASA crashed a spacecraft into a small asteroid to see if it could be pushed. It could."`;
 
 // The material the writer gets and the checks compare against: the chosen posts, then their abstracts.
@@ -277,12 +277,12 @@ export function briefText(brief: Any, chosen: Any[]) {
 // ---- 3b. the reader: clarity as a check
 const Reader = z.object({
   beats: z.array(z.object({ beat: z.number(), clear: z.boolean(), why: z.string().describe("If not clear: the word, the missing unit or comparison, or the second idea. Empty if clear.") })),
-  goal_first: z.boolean().describe("Beat 1 says what the goal is and why this news matters for it"), why_goal: z.string(),
+  goal_first: z.boolean().describe("Beat 1 makes clear what this story is about and why it matters (the goal is named in its kicker)"), why_goal: z.string(),
 });
 const READER = `You are a smart 14-year-old who has never seen Parallax or its goal pages. Read each beat of a short story (a headline and one line) and say whether you understand it on its own.
 A beat is NOT clear if: it uses a code, abbreviation or name you would not know and does not explain it; it makes two separate points; a number has no unit, or no sense of scale in words (more than half, a third, about twice the size); or it assumes you already know the goal or earlier news.
 These PASS: everyday words even if a little technical (implant, vaccine, reactor, asteroid); a term explained in the same beat ("the NRC, the US nuclear safety regulator"); two closely linked facts that make one point (a result and its size, a cause and its effect).
-Also say whether beat 1 tells you what the goal is and why this news matters for it. Be fair: plain, concrete sentences pass.`;
+Also say whether beat 1 makes clear what the story is about and why it matters (its kicker names the goal). Short beats are good: a headline with a clear card needs no extra line. Be fair: plain, concrete sentences pass.`;
 
 // ---- 2b. scene plan: one cheap call proposes how each scene type could carry this material; code checks
 // the plans and picks the judge's scene if its plan holds, else a counter, else no story. Nothing is forced.
@@ -363,7 +363,7 @@ export function strictTerms(text: string) { return [...String(text).matchAll(new
 export function labels(st: Any) {
   const out: { k: string; max: number; v: string; set: (v: string) => void }[] = [];
   st.beats.forEach((b: Any, i: number) => {
-    out.push({ k: `beat ${i} headline`, max: 70, v: b.headline, set: (v) => { b.headline = v; } });
+    out.push({ k: `beat ${i} headline`, max: 55, v: b.headline, set: (v) => { b.headline = v; } });
     if (b.card_title) out.push({ k: `beat ${i} card_title`, max: 40, v: b.card_title, set: (v) => { b.card_title = v; } });
     if (b.card_label) out.push({ k: `beat ${i} card_label`, max: 60, v: b.card_label, set: (v) => { b.card_label = v; } });
     if (b.board_title) out.push({ k: `beat ${i} board_title`, max: 40, v: b.board_title, set: (v) => { b.board_title = v; } });
@@ -389,7 +389,7 @@ export function labTerms(text: string) {
   return out;
 }
 const nums = (s: string) => (String(s).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => x.replace(/,/g, "")).filter((x) => x !== "");
-export function checkStory(st: Any, posts: Any[], evidence: string, scene: string, length = "full", visuals: Any = {}, archive: string | false = false, quals: { value: string; q: string }[] = []) {
+export function checkStory(st: Any, posts: Any[], evidence: string, scene: string, length = "full", visuals: Any = {}, archive: string | false = false, quals: { value: string; q: string }[] = [], perPost: Record<string, string> = {}) {
   const out: { check: string; ok: boolean; note: string }[] = [];
   const add = (check: string, ok: boolean, note = "") => out.push({ check, ok, note });
   // compare numbers by value, so 8.20 in an abstract matches 8.2 in the story (and 1,176 matches 1176)
@@ -416,10 +416,10 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   add("plain numbers (no scientific notation or symbols)", notation.length === 0, notation.slice(0, 2).join(" | ").slice(0, 120));
   // the scene carries the story: used in at least 3 beats (counter: 2)
   const used = st.beats.filter((b: Any) => scene === "map" ? !!b.place : scene === "board" ? b.board_mode !== "none" && b.rows.length >= 2 : scene === "timeline" ? b.focus_year > 0 : !!b.card_value).length;
-  const quick = length === "quick", need = quick ? (scene === "counter" ? 1 : 2) : scene === "counter" ? 2 : 3;
+  const quick = length === "quick", need = scene === "counter" ? 1 : 2;
   add("the scene carries the story", used >= need, `${scene} used in ${used} of ${st.beats.length} beats (needs ${need})`);
-  // the length the judge chose: a quick hit is 2 or 3 beats, a full story 4 to 6
-  const [lo, hi] = quick ? [2, 3] : [4, 6];
+  // the length the judge chose: a quick hit is 2 or 3 beats, a full story 3 or 4 (Dec 28: shorter)
+  const [lo, hi] = quick ? [2, 3] : [3, 4];
   if (quick) { const ids = new Set(st.beats.map((b: Any) => Number(b.post_id))); add("a quick hit is one event from one post", ids.size === 1, ids.size === 1 ? "" : `beats use ${ids.size} posts`); }
   // Parallax's own visuals: each card has its data (a ripple only on a post with crossovers), at most 2, never two in a row
   const vis = st.beats.map((b: Any) => ["problems", "weeks", "ripple"].includes(b.card));
@@ -437,7 +437,7 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
     const words = (x: string) => (x.toLowerCase().match(/[a-z0-9]{4,}/g) || []), last = st.beats[st.beats.length - 1];
     const lw = words(`${last?.line ?? ""}`), best = Math.max(0, ...archive.split(/(?<=[.!?])\s+/).map((sent) => { const sw = new Set(words(sent)); return lw.length ? lw.filter((w) => sw.has(w)).length / lw.length : 0; }));
     add("the Now beat follows the verdict", best >= 0.6, `${Math.round(best * 100)}% of its words come from one verdict sentence (needs 60%)`); }
-  add("the length fits", st.beats.length >= lo && st.beats.length <= hi, `${st.beats.length} beats for a ${quick ? "quick hit (2-3)" : "full story (4-6)"}`);
+  add("the length fits", st.beats.length >= lo && st.beats.length <= hi, `${st.beats.length} beats for a ${quick ? "quick hit (2-3)" : "full story (3-4)"}`);
   // nothing blank on screen: a map, board or timeline stays on screen between beats, but a counter beat
   // needs its own number or a card with content (a text card needs its body)
   const shows = (b: Any) => scene !== "counter" || !!b.card_value || ["problems", "weeks", "ripple"].includes(b.card) || (b.card === "stat" && !!b.card_value) || (b.card === "bars" && b.bars.length > 0) || (b.card === "quote" && !!b.card_quote) || (b.card === "text" && !!b.card_label) || b.card === "photo";
@@ -445,6 +445,9 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   add("every beat shows something", blank.length === 0, blank.map((b: Any) => `${b.date} ${b.kicker}`).join(", ").slice(0, 120));
   // a card shows what its own sentence says: at least one of its numbers appears in the beat's text
   const mismatch = st.beats.filter((b: Any) => { if (["problems", "weeks", "ripple"].includes(b.card)) return false;
+    // Dec 28 (shorter stories): the card carries the number and the line need not repeat it; the card's numbers
+    // must then come from the beat's own post and its sources
+    const own = perPost[String(b.post_id)]; if (own !== undefined) { const have = new Set(nums(own).map((x) => String(parseFloat(x)))); const cn = [...nums(b.card_value), ...(b.bars || []).flatMap((x: Any) => [String(x.value), ...nums(x.note)])].map((x) => String(parseFloat(x))); return cn.length > 0 && !cn.every((x) => have.has(x) || (Number.isInteger(+x) && +x <= 12)); }
     // a bars card shows only what its sentence says: every bar's value is in the headline or line
     if (b.card === "bars" && b.bars?.length) { const tn = new Set(nums(`${b.headline} ${b.line}`).map((x) => String(parseFloat(x)))); return !b.bars.every((x: Any) => tn.has(String(parseFloat(String(x.value))))); } const cn = [...nums(b.card_value), ...b.bars.flatMap((x: Any) => [String(x.value), ...nums(x.note)])].map((x) => String(parseFloat(x))); if (!cn.length || b.card === "none") return false; const tn = new Set(nums(`${b.headline} ${b.line}`).map((x) => String(parseFloat(x)))); return !cn.some((x) => tn.has(x)); });
   // a number keeps its qualifier from the brief (up to, on average, median...) wherever it appears, headlines included
@@ -467,9 +470,10 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   const card = (b: Any) => `${b.card}|${b.card_value}|${b.card_quote}|${(b.bars || []).map((x: Any) => x.value).join(",")}`;
   const still = st.beats.slice(1).map((b: Any, i: number) => [st.beats[i], b, i + 2]).filter(([a, b]: Any) => (state(a) === state(b) && (a.card === b.card || card(a) === card(b))) || (scene === "counter" && a.card === "stat" && b.card === "stat"));
   add("every beat changes the scene", still.length === 0, still.map(([a, b, n]: Any) => `beat ${n} repeats beat ${n - 1} (${b.card})`).join(", ").slice(0, 160));
-  const long = st.beats.filter((b: Any) => b.headline.replace(/\[\[|\]\]/g, "").length > 75 || b.line.replace(/\*\*/g, "").length > 150);
+  const words = (b: Any) => `${b.headline} ${b.line} ${b.card_title} ${b.card_value} ${b.card_label} ${b.card_quote}`.replace(/\[\[|\]\]|\*\*/g, "").split(/\s+/).filter(Boolean).length;
+  const long = st.beats.filter((b: Any) => b.headline.replace(/\[\[|\]\]/g, "").length > 60 || b.line.replace(/\*\*/g, "").length > 90 || words(b) > 30);
   const longWatch = [...st.watch.filter((w: Any) => `${w.bold} ${w.text}`.length > 90), ...st.tracker.filter((x: Any) => x.label.length > 12)];
-  add("text fits", long.length === 0 && longWatch.length === 0 && st.watch.length >= (quick ? 1 : 2) && st.watch.length <= (quick ? 2 : 4), long.length || longWatch.length ? `${long.length} beat(s), ${longWatch.length} watch item(s) too long` : `${st.beats.length} beats, ${st.watch.length} watch items`);
+  add("text fits", long.length === 0 && longWatch.length === 0 && st.watch.length <= 2, long.length || longWatch.length ? `${long.length} beat(s), ${longWatch.length} watch item(s) too long` : `${st.beats.length} beats, ${st.watch.length} watch items`);
   return out;
 }
 
@@ -497,25 +501,29 @@ export function labelPreprints(st: Any, srcs: Any[]) {
   for (const b of st.beats ?? []) { const id = Number(b.post_id); if (pre.has(id) && !seen.has(id)) { seen.add(id); if (!/peer-review/i.test(b.kicker)) b.kicker = b.kicker ? `${b.kicker} · not yet peer-reviewed` : "not yet peer-reviewed"; } }
   return seen.size;
 }
+// each post's own text and the abstracts of its sources: a card's numbers must come from its beat's post
+export function postTexts(posts: Any[], srcs: Any[], abs: (string | null)[]) {
+  return Object.fromEntries(posts.map((p: Any) => [String(p.id), `${p.headline ?? ""} ${p.body ?? ""} ${srcs.map((x, i) => (Number(x.post_id) === Number(p.id) ? abs[i] ?? "" : "")).join(" ")}`]));
+}
 const plainLen = (t: string) => String(t).replace(/\[\[|\]\]|\*\*/g, "").length;
 // The last resort for a line still too long: drop its last sentence(s) while another sentence remains, so
 // nothing is reworded; the caller keeps it only if every check still passes.
 export function trimLong(st: Any) {
   let n = 0;
   for (const b of st.beats ?? []) {
-    if (plainLen(b.line) > 150) { const parts = String(b.line).split(/(?<=[.!?])\s+/); while (parts.length > 1 && plainLen(parts.join(" ")) > 150) parts.pop(); if (parts.join(" ") !== b.line) { b.line = parts.join(" "); n++; } }
+    if (plainLen(b.line) > 90) { const parts = String(b.line).split(/(?<=[.!?])\s+/); while (parts.length > 1 && plainLen(parts.join(" ")) > 90) parts.pop(); if (parts.join(" ") !== b.line) { b.line = parts.join(" "); n++; } }
   }
   return n;
 }
 // The lines the one-time retry rewrites: too long, or with lab terms that aren't explained.
 export function retryItems(st: Any, quals: Any[] = []) {
   return [
-      ...st.beats.flatMap((b: Any, i: number) => [b.headline.replace(/\[\[|\]\]/g, "").length > 75 || labTerms(b.headline).length > 0 ? { k: `beat ${i} headline`, max: 70, v: b.headline } : null, b.line.replace(/\*\*/g, "").length > 150 || labTerms(b.line).length > 0 || NOTATION.test(b.line) ? { k: `beat ${i} line`, max: 140, v: b.line } : null]),
+      ...st.beats.flatMap((b: Any, i: number) => [b.headline.replace(/\[\[|\]\]/g, "").length > 60 || labTerms(b.headline).length > 0 ? { k: `beat ${i} headline`, max: 55, v: b.headline } : null, b.line.replace(/\*\*/g, "").length > 90 || labTerms(b.line).length > 0 || NOTATION.test(b.line) ? { k: `beat ${i} line`, max: 85, v: b.line } : null]),
       ...st.watch.map((w: Any, i: number) => (`${w.bold} ${w.text}`.length > 90 || labTerms(w.text).length > 0 ? { k: `watch ${i}`, max: 65, v: w.text } : null)),
       ...st.tracker.map((x: Any, i: number) => (x.label.length > 12 ? { k: `tracker ${i}`, max: 10, v: x.label } : null)),
       ...st.beats.flatMap((b: Any, i: number) => (quals || []).filter((qn: Any) => hasNum(b.headline, qn.value) && !qualNear(b.headline, qn.value, qn.q)).map((qn: Any) => ({ k: `beat ${i} headline`, max: 70, v: `${b.headline} [also say ${qn.q} before ${qn.value}]` }))),
       // a card whose number its sentence doesn't say: the line gets the number (the card shows what the sentence says)
-      ...st.beats.map((b: Any, i: number) => { const cn = [...nums(b.card_value), ...(b.bars || []).map((x: Any) => String(x.value))].map((x) => String(parseFloat(x))); if (!cn.length || b.card === "none") return null; const tn = new Set(nums(`${b.headline} ${b.line}`).map((x) => String(parseFloat(x)))); return cn.some((x) => tn.has(x)) ? null : { k: `beat ${i} line`, max: 140, v: `${b.line} [also say ${b.card_value || b.bars.map((x: Any) => x.value).join(" and ")}, exactly as written]` }; }),
+      ...st.beats.map((b: Any, i: number) => { const cn = [...nums(b.card_value), ...(b.bars || []).map((x: Any) => String(x.value))].map((x) => String(parseFloat(x))); if (!cn.length || b.card === "none") return null; const tn = new Set(nums(`${b.headline} ${b.line}`).map((x) => String(parseFloat(x)))); return cn.some((x) => tn.has(x)) ? null : { k: `beat ${i} line`, max: 85, v: `${b.line} [also say ${b.card_value || b.bars.map((x: Any) => x.value).join(" and ")}, exactly as written]` }; }),
       ...labels(st).filter((x) => !x.k.startsWith("tracker") && (strictTerms(x.v).length || (x.v.toLowerCase().match(CLAIMS) || []).length || NOTATION.test(x.v)) && !(x.k.endsWith("headline") && labTerms(x.v).length)).map((x) => ({ k: x.k, max: x.max, v: x.v })),
   ].filter(Boolean) as { k: string; max: number; v: string }[];
 }
@@ -623,7 +631,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const lastOpen = others[0] ? opening(others[0].spec) : "", lastAccent = others[0]?.spec?.beats?.[0]?.color ?? "";
   const mustNot = others.length && (j.length !== "quick" || (others[1] && opening(others[1].spec) === opening(others[0].spec))) ? opening(others[0].spec) : "";
   const variety = (mustNot ? `\nOPENER: this story must NOT open with a ${mustNot} (the latest stories did); open with another kind of first card.` : "") + (others.length ? `\nRECENT STORIES ON OTHER GOALS (this one must feel like the same series but clearly different): ${others.map((x: Any) => `"${x.spec?.title}" (${x.scene}, opens with ${opening(x.spec)})`).join("; ")}. Open with a different first card than "${lastOpen}", and don't reuse their title pattern or story shape.` : "");
-  const prompt = `GOAL: ${g.name} (@${g.handle})\nTRIGGER: ${j.trigger}\nLENGTH: ${j.length === "quick" ? "QUICK HIT: exactly 2 or 3 beats, about 10 to 15 seconds, all about the ONE event in the material: what happened (with its striking number), why it matters, what's next. A concrete title naming the event. 1 or 2 watch items" : "FULL: 4 to 6 beats"}\nSCENE: ${scene}\nSCENE PLAN (checked against the material; follow it): ${planText(scene, plan)}\nWHY NOW: ${j.reason}\nPHOTOS: ${photos.join("; ") || "none"}${scene === "map" ? `\nPLACES (map scene, use only these names): ${Object.keys(PLACES).join(", ")}` : ""}${arc ? `\nARCHIVE STORY (not news): this promise was made in ${arc.promise.made_year} and due in ${arc.promise.due_year}. Write exactly 3 beats: 1) what was promised, by whom, for when; 2) the deadline and what happened; 3) where it stands now, from WHERE IT STANDS NOW and its sources (Parallax's verdict: ${PSTATUS[arc.promise.status] ?? arc.promise.status}). Never write it as fresh news: no 'just', 'today', 'this week' or 'latest'. Keep every time qualifier the verdict uses ('by 2020', 'as of 2025', 'no landing so far'): never turn a dated finding into a present-tense absolute ('yet', 'still', 'ever', 'never', 'no one has') unless the verdict itself says it that way. Beat 3's line is the verdict's own sentence about where things stand now, close to word for word.` : ""}\nVISUALS (Parallax's own data, optional cards; at most 2 in a story, never two in a row, and only where they add to the beat):\n${visualsText(visuals, chosen)}${variety}\n\nPLAIN BRIEF (write ONLY from this; every fact and number in it is checked against the sources; use no fact, name or number that is not in it):\n${plain}`;
+  const prompt = `GOAL: ${g.name} (@${g.handle})\nTRIGGER: ${j.trigger}\nLENGTH: ${j.length === "quick" ? "QUICK HIT: exactly 2 or 3 beats, about 10 to 15 seconds, all about the ONE event in the material: what happened (with its striking number), why it matters, what's next. A concrete title naming the event. 1 or 2 watch items" : "FULL: 3 or 4 beats, one per point"}\nSCENE: ${scene}\nSCENE PLAN (checked against the material; follow it): ${planText(scene, plan)}\nWHY NOW: ${j.reason}\nPHOTOS: ${photos.join("; ") || "none"}${scene === "map" ? `\nPLACES (map scene, use only these names): ${Object.keys(PLACES).join(", ")}` : ""}${arc ? `\nARCHIVE STORY (not news): this promise was made in ${arc.promise.made_year} and due in ${arc.promise.due_year}. Write exactly 3 beats: 1) what was promised, by whom, for when; 2) the deadline and what happened; 3) where it stands now, from WHERE IT STANDS NOW and its sources (Parallax's verdict: ${PSTATUS[arc.promise.status] ?? arc.promise.status}). Never write it as fresh news: no 'just', 'today', 'this week' or 'latest'. Keep every time qualifier the verdict uses ('by 2020', 'as of 2025', 'no landing so far'): never turn a dated finding into a present-tense absolute ('yet', 'still', 'ever', 'never', 'no one has') unless the verdict itself says it that way. Beat 3's line is the verdict's own sentence about where things stand now, close to word for word.` : ""}\nVISUALS (Parallax's own data, optional cards; at most 2 in a story, never two in a row, and only where they add to the beat):\n${visualsText(visuals, chosen)}${variety}\n\nPLAIN BRIEF (write ONLY from this; every fact and number in it is checked against the sources; use no fact, name or number that is not in it):\n${plain}`;
   const write = (extra = "") => claude.beta.messages.stream({ model: MODEL, max_tokens: 6000, output_config: { effort: j.length === "quick" ? "low" : "medium", format: betaZodOutputFormat(Story) }, system: SYSTEM,
     messages: [{ role: "user", content: prompt + extra }] }).finalMessage().then(track).then((m: Any) => m.parsed_output as z.infer<typeof Story> | null);
   let st = await write();
@@ -632,10 +640,11 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const vary = (s: Any) => { if (lastAccent && lastAccent !== "red" && lastAccent !== "ink") for (let k = 0; k < 3 && s.beats?.[0]?.color === lastAccent; k++) rotateAccents(s); };
   vary(st);
   const evidence = `${material} ${chosen.map((p: Any) => dayLabel(p.created_at)).join(" ")} ${visualsText(visuals, chosen)}`;
+  const perPost = postTexts(chosen, srcs, abs);
   // visual cards: the problem map rings the beat's own problem; a card without its data fails the check
   const fitVisuals = (s: Any) => { for (const b of s.beats || []) if (["problems", "weeks", "ripple"].includes(b.card)) { b.card_value = ""; b.bars = []; } for (const b of s.beats || []) if (b.card === "problems") { const p = chosen.find((x: Any) => Number(x.id) === Number(b.post_id)); b.visual = p?.node_key && visuals.problems?.items?.[p.node_key] ? p.node_key : ""; } };
   fitVisuals(st);
-  let checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals);
+  let checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals, perPost);
   // one structural retry: when the scene doesn't carry the story or a card doesn't match its beat,
   // the writer gets the failed checks and rewrites the whole story once
   // a full story opens differently from the latest story; a quick hit (often a number) only when the last two both opened that way
@@ -645,8 +654,8 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const STRUCT = new Set(["the scene carries the story", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post", "every number is in the material", "visual cards have their data", "an archive story doesn't read as news", "an archive story keeps the verdict's time qualifiers", "the Now beat follows the verdict"]);
   if (checks.some((c) => !c.ok && STRUCT.has(c.check))) {
     const failed = checks.filter((c) => !c.ok).map((c) => `- ${c.check}${c.note ? ` (${c.note})` : ""}`).join("\n");
-    const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThis is a ${j.length === "quick" ? "QUICK HIT: 2 or 3 beats" : "FULL story: 4 to 6 beats"}. The ${scene} must carry at least ${j.length === "quick" ? (scene === "counter" ? 1 : 2) : scene === "counter" ? 2 : 3} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence. Every beat shows something: its scene change or a card with content (a text card needs card_label as its body). Every beat must change what you see: a new place, board, year or number, or a different kind of card than the beat before. No lab terms at all in headlines, card titles, card labels, chart labels or board rows. Remove or replace every number the checks did not find: copy numbers exactly from the material, and never compute new ones (no ratios, differences, sums or rounding).`);
-    if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); fitVisuals(st); checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
+    const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThis is a ${j.length === "quick" ? "QUICK HIT: 2 or 3 beats" : "FULL story: 3 or 4 beats"}. The ${scene} must carry at least ${scene === "counter" ? 1 : 2} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence. Every beat shows something: its scene change or a card with content (a text card needs card_label as its body). Every beat must change what you see: a new place, board, year or number, or a different kind of card than the beat before. No lab terms at all in headlines, card titles, card labels, chart labels or board rows. Remove or replace every number the checks did not find: copy numbers exactly from the material, and never compute new ones (no ratios, differences, sums or rounding).`);
+    if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); fitVisuals(st); checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals, perPost); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
   }
   const bad = checks.filter((c) => !c.ok);
   const fixable = new Set(["numbers keep their qualifier", "each card matches its beat", "text fits", "plain words (at most 2 lab terms in the lines)", "no lab terms in headlines or labels", "labels add no claims", "plain numbers (no scientific notation or symbols)"]);
@@ -667,12 +676,12 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
         if (m[1] === "tracker" && st.tracker[i]) st.tracker[i].label = x.v;
         if (m[1] === "beat" && st.beats[i] && (m[3] === "headline" || m[3] === "line")) st.beats[i][m[3]] = x.v.replace(/\s*\[also say[^\]]*\]/g, "");
       }
-      checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals); openCheck();
+      checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals, perPost); openCheck();
       checks.push({ check: "rewritten once", ok: true, note: `${items.length} line(s)` });
       if (checks.some((c) => !c.ok && c.check === "text fits")) {
         const before = JSON.stringify(st.beats);
         const trimmed = trimLong(st);
-        if (trimmed) { const again = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals);
+        if (trimmed) { const again = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals, perPost);
           // kept only if it adds no failing check (a cut sentence never loses a card's number, a date or the verdict's words)
           if (!again.some((c) => !c.ok && !checks.some((d) => !d.ok && d.check === c.check))) { checks = again; openCheck(); checks.push({ check: "trimmed to fit", ok: true, note: `${trimmed} line(s) cut at a sentence end` }); }
           else st.beats = JSON.parse(before); }
@@ -692,13 +701,13 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
       const keepNow = arc ? st.beats.length - 1 : -1; // an archive story's Now line is the verdict's own words: the rewrite leaves it
       const Short = z.object({ items: z.array(z.object({ k: z.string(), v: z.string() })) });
       const fix = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 1500, output_config: { effort: "low", format: betaZodOutputFormat(Short) },
-        system: "Lines stay under 140 characters and must keep every number they have. Rewrite each beat so a smart 14-year-old who has never seen this site understands it. Keep every fact and every number exactly, and add no number. One idea per beat (move a second idea out or drop it); plain words; name anything unnamed using the material (which telescope, which drug, which country); each number with its unit and a comparison in words built only from the given numbers; never refer to earlier news the reader has not seen. Beat 1 says what the goal is and why the news matters. Headline under 70 characters, keeping its one [[highlight]]; line under 140, keeping **bold** around numbers. Return keys 'beat N headline' and 'beat N line'.",
+        system: "Headlines stay under 55 characters and lines under 85, and keep every number they have. Rewrite each beat so a smart 14-year-old who has never seen this site understands it. Keep every fact and every number exactly, and add no number. One idea per beat (move a second idea out or drop it); plain words; name anything unnamed using the material (which telescope, which drug, which country); each number with its unit and a comparison in words built only from the given numbers; never refer to earlier news the reader has not seen. Beat 1 makes clear what the story is about (never 'The goal is…'). Headline under 55 characters, keeping its one [[highlight]]; line under 85, keeping **bold** around numbers. Return keys 'beat N headline' and 'beat N line'.",
         messages: [{ role: "user", content: `GOAL: ${g.name}\nPLAIN BRIEF (the only facts you may use):\n${plain}\n\n${todo.map((i) => `beat ${i + 1} (unclear because: ${i === 0 && !r!.goal_first ? `${r!.why_goal} ` : ""}${r!.beats.find((b) => b.beat === i + 1)?.why ?? ""})\nbeat ${i + 1} headline: ${st.beats[i].headline}\nbeat ${i + 1} line: ${st.beats[i].line}`).join("\n\n")}` }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Short> | null;
       for (const x of fix?.items ?? []) { const m = x.k.match(/^beat (\d+) (headline|line)$/); if (m && st.beats[+m[1] - 1] && !(+m[1] - 1 === keepNow && m[2] === "line")) { (st.beats[+m[1] - 1] as Any)[m[2]] = x.v; rewrote++; } }
       if (!fix?.items?.length) break;
       // the rewrite comes last, after the card and length fixes: keep it only if every hard check still passes
       // (a reworded line that drops a card's number or grows too long is trimmed, else the rewrite is undone)
-      const keep = guardRewrite(st, before, () => { const c = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals); return c; });
+      const keep = guardRewrite(st, before, () => { const c = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals, perPost); return c; });
       if (keep) { checks = keep; openCheck(); r = await read(); rewroteNote = "rewritten for clarity"; } else { rewroteNote = "clarity rewrite undone: it broke a hard check"; }
     }
     const still = unclear(r);
@@ -710,6 +719,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   checks.unshift({ check: "the scene plan holds", ok: true, note: picked.tried.length ? `${scene} (fallback: ${picked.tried.join('; ')})`.slice(0, 200) : scene });
   const ok = checks.every((c) => c.ok);
   labelPreprints(st, srcs);
+  if (st.beats[0] && !String(st.beats[0].kicker).startsWith("@")) st.beats[0].kicker = `@${g.handle}${st.beats[0].kicker ? ` · ${st.beats[0].kicker}` : ""}`; // the goal, named where the story starts
   if (arc) { // labelled in code so it is never mistaken for news: the original years, and "From the archive"
     const P = arc.promise, n = st.beats.length;
     st.beats.forEach((b: Any, i: number) => { b.date = i === 0 ? "From the archive" : i === n - 1 ? "Now" : `Due ${P.due_year}`; });
@@ -831,7 +841,7 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
       const material = buildMaterial(ps, srcs, abs), evidence = `${material} ${ps.map((p: Any) => dayLabel(p.created_at)).join(" ")}`;
       const st = structuredClone(body.spec), scene = st.scene || old.scene, length = st.length || old.spec?.length || "full";
       labelPreprints(st, srcs);
-      const checks = checkStory(st, ps, evidence, scene, length, st.visuals || {}, st.archive ? String((await db(`promises?id=eq.${Number(st.archive.promise_id)}&select=verdict`))?.[0]?.verdict ?? "") : false);
+      const checks = checkStory(st, ps, evidence, scene, length, st.visuals || {}, st.archive ? String((await db(`promises?id=eq.${Number(st.archive.promise_id)}&select=verdict`))?.[0]?.verdict ?? "") : false, [], postTexts(ps, srcs, abs));
       checks.push({ check: "edited by the reviewer", ok: true, note: old.id ? `from story ${old.id}` : "a new story, edited from a dry run" });
       const bad = checks.filter((c) => !c.ok);
       if (bad.length || body.dry) return json({ saved: false, would_be: bad.length ? "failed" : "pending", checks, spec: st });
