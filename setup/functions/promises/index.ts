@@ -278,8 +278,8 @@ type Check = { result: "ok" | "fixed" | "wrong" | "unsure"; headline?: string; v
 async function factCheck(headline: string, verdict: string, ctx: string): Promise<Check> {
   const m = await claude.messages.stream({
     model: CHECK_MODEL, max_tokens: 4000,
-    tools: [{ type: "web_search_20260209" as const, name: "web_search" as const, max_uses: 4 }],
-    system: `You fact-check one short post for Parallax, a public feed about scientific progress. Search the web to confirm what actually happened (dates, outcomes, numbers). Check the main claim first. Do not "fix" wording that is fair; only fix factual errors. Be strict: a wrong year, a wrong outcome, or a claim you cannot confirm is not ok. Every specific fact (a country, a date, a number, a named programme) must be confirmed by a page your searches returned; if one cannot be confirmed, remove it and answer "fixed". Also search for what has happened since the deadline, up to today: if the post leaves out a major later event that changes the picture (a first flight or mission, a launch, a cancellation or revival, an approval), or says something has "not yet" happened that has, answer "fixed" and add that event in one short clause, citing the page that confirms it. Add nothing else. Mild wording is fine. Today is ${new Date().toISOString().slice(0, 10)}.
+    tools: [{ type: "web_search_20260209" as const, name: "web_search" as const, max_uses: 8 }],
+    system: `You fact-check one short post for Parallax, a public feed about scientific progress. Search the web to confirm what actually happened (dates, outcomes, numbers). Check the main claim first. Do not "fix" wording that is fair; only fix factual errors. Be strict: a wrong year, a wrong outcome, or a claim you cannot confirm is not ok. Every specific fact (a country, a date, a number, a named programme) must be confirmed by a page your searches returned; if your searches show one is wrong or find nothing for it, remove it and answer "fixed"; if you simply ran out of searches before checking it, leave it in and answer "unsure" (never cut a fact only for lack of searches). Also search for what has happened since the deadline, up to today: if the post leaves out a major later event that changes the picture (a first flight or mission, a launch, a cancellation or revival, an approval), or says something has "not yet" happened that has, answer "fixed" and add that event in one short clause, citing the page that confirms it. Add nothing else. Mild wording is fine. Today is ${new Date().toISOString().slice(0, 10)}.
 Reply with only a JSON object: {"result": "ok" | "fixed" | "wrong" | "unsure", "headline": "...", "verdict": "...", "note": "...", "sources": ["https://..."]}.
 ok: every factual claim is confirmed. fixed: a small factual error you can correct with confidence, or an unconfirmed detail removed; give the corrected headline and verdict (same length and style). wrong: the main claim is false. unsure: you could not confirm the main claim. note: one sentence on what you checked (kept private). sources: the URLs, from your search results, that confirm the facts in the final verdict.`,
     messages: [{ role: "user", content: `${ctx}\n\nHEADLINE: ${headline}\nPOST: ${verdict}` }],
@@ -410,6 +410,24 @@ Deno.serve(async (req) => {
     const body: any = await req.json().catch(() => ({}));
     // One-off: fact-check promise posts already in the feed (up to 6 per call, unchecked first).
     // ok: kept · fixed: text corrected · wrong/unsure: removed from the feed (the promise goes back to unclear).
+    // Review only (QA, Dec 28): fact-check every promise post with the current prompt and save the result to
+    // the private post_claim_checks table for a hand-reviewed SQL. Writes nothing to posts or promises.
+    // {"action":"recheck_review","limit":10}: posts not reviewed since 2026-12-28 first; resumable.
+    if (body.action === "recheck_review") {
+      const limit = Math.min(Math.max(Number(body.limit) || 10, 1), 10);
+      const done = new Set(((await db("post_claim_checks?checked_at=gte.2026-12-28T16:00:00Z&select=post_id&limit=5000")) as { post_id: number }[]).map((r) => r.post_id));
+      const all = await db(`posts?kind=eq.promise&select=id,headline,body,meta&order=id.asc`);
+      const todo = all.filter((x: { id: number }) => !done.has(x.id)).slice(0, limit);
+      const rows = await Promise.all(todo.map(async (x: { id: number; headline: string; body: string; meta: { made_year?: number; due_year?: number; quote?: string } }) => {
+        let fc: Check;
+        try { fc = await factCheck(x.headline, x.body, `In ${x.meta.made_year}, a paper promised: "${x.meta.quote ?? ""}" Due by ${x.meta.due_year}.`); }
+        catch (e) { return { post_id: x.id, result: "error", note: String(e).slice(0, 200), checked_at: new Date().toISOString() }; }
+        const src = (fc.sources ?? []).map((w) => w.url).join(" ");
+        return { post_id: x.id, result: fc.result, headline: fc.headline ?? null, body: fc.verdict ?? null, note: `${fc.note ?? ""}${src ? ` | sources: ${src}` : ""}`.slice(0, 1500), abstracts: (fc.sources ?? []).length, checked_at: new Date().toISOString() };
+      }));
+      if (rows.length) await db("post_claim_checks?on_conflict=post_id", { method: "POST", body: rows, prefer: "resolution=merge-duplicates,return=minimal" });
+      return json({ checked: rows.length, results: rows.map((r) => `${r.post_id}:${r.result}`), left: all.length - done.size - rows.length });
+    }
     if (body.action === "recheck_posts") {
       const posts = (await db(`posts?kind=eq.promise&select=id,headline,body,meta&order=id.asc`)).filter((x: { meta: { fact_check?: unknown } }) => !x.meta?.fact_check).slice(0, 6);
       const out = await Promise.all(posts.map(async (x: { id: number; headline: string; body: string; meta: Record<string, unknown> & { made_year?: number; due_year?: number; quote?: string; promise_id?: number } }) => {
