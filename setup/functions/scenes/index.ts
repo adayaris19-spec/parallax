@@ -246,6 +246,8 @@ CLARITY COMES FIRST (Dec 28): write for a smart 14-year-old who has never seen P
 - Never claim the state of things today ("still not met", "no one has yet", "not yet", "remains unsolved") unless a source from the last six months says so; say what the sources show instead.
 - Count the card in the word budget: at most 30 words per beat across the headline, line, card title, card value, card label and card quote (the check counts all of them).
 - A plan, an award with options, a target or a contract option is not a done deal: write "may", "plans to" or "is set to", never "will" or "is to", unless the source says it is confirmed (Dec 28: NASA's VIPER landing award is an option).
+- Don't write "never flew", "never happened" or "nothing since" unless a source dated after the deadline says so; say what the sources show instead ("ended in 2014", "replaced by a ground project", "cancelled in 2018").
+- A beat never repeats another beat's quote or line.
 - Never do arithmetic for the reader: no "N years late", "N times more" or differences you worked out from two dates or two numbers, unless the material states that number itself. Show the sourced facts instead ("due by 2015", "ran to July 2020").
 - A share from a small or hand-picked group says so in the card title, with its size: "Of 22 hand-picked samples, missing both genes", never just "Samples missing both genes" (that reads as a share of everyone).
 EXAMPLES OF THE STYLE (made-up facts, never use them): unclear "Helios halved T-gate errors at distance 5" / clear "Quantum computers make constant mistakes. This one made about half as many." Unclear "DART shifted Dimorphos's orbit" / clear "NASA crashed a spacecraft into a small asteroid to see if it could be pushed. It could."`;
@@ -486,6 +488,17 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   const recentYear = new Date(Date.now() - 183 * DAY).getUTCFullYear(), srcYears = [...evidence.matchAll(/, (\d{4})\) for post #\d+:/g)].map((m) => +m[1]);
   const nowClaims = srcYears.some((y) => y >= recentYear) ? [] : [st.title, ...st.beats.flatMap((b: Any) => [b.headline, b.line, b.card_title, b.card_label, b.card_quote]), ...st.watch.flatMap((w: Any) => [w.bold, w.text])].filter((t) => NOWABS.test(String(t || ""))).map((t) => `"${String(t).replace(/\[\[|\]\]|\*\*/g, "").slice(0, 60)}"`);
   add("claims about today have a recent source", nowClaims.length === 0, nowClaims.length ? `no source from ${recentYear} or later for ${nowClaims.slice(0, 2).join(", ")}: drop the claim` : "");
+  // Dec 28 (the Manager, story 35): "never flew", "never happened", "nothing since" needs a source dated after the
+  // deadline (the material says "due YYYY"); otherwise say what the sources show (ended, replaced, cancelled in YEAR)
+  const NEVER = /\b(never (?:flew|happened|launched|took place|got off the ground|came)|nothing (?:since|came of it|flew))\b/i;
+  const dues = [...evidence.matchAll(/\bdue (\d{4})\b/g)].map((m) => +m[1]), dueYear = dues.length ? Math.max(...dues) : recentYear - 1;
+  const neverClaims = srcYears.some((y) => y > dueYear) ? [] : [st.title, ...st.beats.flatMap((b: Any) => [b.headline, b.line, b.card_title, b.card_label, b.card_quote]), ...st.watch.flatMap((w: Any) => [w.bold, w.text])].filter((t) => NEVER.test(String(t || ""))).map((t) => `"${String(t).replace(/\[\[|\]\]|\*\*/g, "").slice(0, 60)}"`);
+  add("\"never\" claims have a source after the deadline", neverClaims.length === 0, neverClaims.length ? `no source dated after ${dueYear} for ${neverClaims.slice(0, 2).join(", ")}: say what the sources show (ended, replaced, cancelled in YEAR)` : "");
+  // a beat never repeats another beat's quote or line
+  const norm = (t: string) => String(t || "").toLowerCase().replace(/\[\[|\]\]|\*\*|[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+  const said = st.beats.map((b: Any) => [norm(b.line), norm(b.card_quote)]);
+  const repeats = st.beats.map((b: Any, i: number) => [i, [norm(b.line), norm(b.card_quote)].filter((x) => x.length > 12 && said.some((o: string[], k: number) => k !== i && o.includes(x)) )]).filter(([, r]: Any) => r.length).map(([i]: Any) => `beat ${i + 1}`);
+  add("no beat repeats another beat's quote or line", repeats.length === 0, repeats.join(", "));
   // Dec 28 (the Manager): a lone bar from a counted group (note "20/22") says how many in its title
   // ("Of 22 hand-picked samples, missing both genes"), or 91% reads as a share of everyone
   const noBase = st.beats.map((b: Any, i: number) => [b, i + 1]).filter(([b]: Any) => { if (b.card !== "bars" || (b.bars || []).length !== 1) return false; const m = String(b.bars[0].note || "").match(/(\d[\d,]*)\s*(?:\/|of)\s*(\d[\d,]*)/); return !!m && !nums(b.card_title).includes(m[2].replace(/,/g, "")); });
@@ -717,7 +730,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
     if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); fitVisuals(st); checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals, perPost); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
   }
   const bad = checks.filter((c) => !c.ok);
-  const fixable = new Set(["numbers keep their qualifier", "a lone bar names its sample", "claims about today have a recent source", "each card matches its beat", "text fits", "plain words (at most 2 lab terms in the lines)", "no lab terms in headlines or labels", "labels add no claims", "plain numbers (no scientific notation or symbols)"]);
+  const fixable = new Set(["numbers keep their qualifier", "a lone bar names its sample", "claims about today have a recent source", "\"never\" claims have a source after the deadline", "no beat repeats another beat's quote or line", "each card matches its beat", "text fits", "plain words (at most 2 lab terms in the lines)", "no lab terms in headlines or labels", "labels add no claims", "plain numbers (no scientific notation or symbols)"]);
   if (bad.length && bad.every((c) => fixable.has(c.check))) {
     // one cheap retry: rewrite only the lines that are too long or use lab terms, keeping every fact and number
     const items = retryItems(st, quals);
