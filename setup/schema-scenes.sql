@@ -46,3 +46,11 @@ select cron.unschedule('parallax-stories') where exists (select 1 from cron.job 
 select cron.unschedule('parallax-scenes') where exists (select 1 from cron.job where jobname = 'parallax-scenes');
 select cron.schedule('parallax-scenes', '53 * * * *',
   replace((select command from cron.job where jobname = 'parallax-reels'), '/functions/v1/reels', '/functions/v1/scenes'));
+
+-- ---------------------------------------------------------------------------------------------
+-- RENDER GATE (run once, before deploying scenes with the render gate): two more statuses.
+--   draft    -> made with {"hold":true}: kept for a look, no gate, no email ({"action":"notify"} sends it on)
+--   checking -> passed the code checks, waiting for the render gate (tools/story-gate)
+alter table goal_stories drop constraint if exists goal_stories_status_check;
+alter table goal_stories add constraint goal_stories_status_check
+  check (status in ('draft', 'checking', 'pending', 'live', 'rejected', 'failed'));

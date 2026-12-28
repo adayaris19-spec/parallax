@@ -2729,7 +2729,8 @@ body.bfx-on{overflow:hidden}
 .sx-mute .x{display:none}.sx-mute.off .w{display:none}.sx-mute.off .x{display:inline}.sx-mute.off{color:var(--mut)}
 .sx-dbg{position:absolute;left:8px;right:8px;top:112px;z-index:35;padding:5px 8px;border-radius:8px;background:rgba(11,18,32,.82);color:#fff;font:500 10.5px/1.35 ui-monospace,Menlo,monospace}
 .sx-dbg.gone{display:none}.sx-tap svg{width:13px;height:13px;margin-right:5px;vertical-align:-2px}
-.sx-tap{position:absolute;top:470px;left:50%;transform:translateX(-50%);z-index:31;height:28px;padding:0 12px;border-radius:15px;border:0;background:var(--ink);color:var(--bg);font:600 12px/1 var(--f);opacity:0;pointer-events:none;transition:opacity .4s}.sx-tap.on{opacity:1;pointer-events:auto}
+.sx-sc:has(.sx-tap.on) .sx-who{max-width:190px;overflow:hidden;white-space:nowrap}.sx-sc:has(.sx-tap.on) .sx-who>span{display:none}
+.sx-tap{position:absolute;top:25px;right:84px;z-index:31;height:28px;padding:0 12px;border-radius:15px;border:0;background:var(--ink);color:var(--bg);font:600 12px/1 var(--f);opacity:0;pointer-events:none;transition:opacity .4s}.sx-tap.on{opacity:1;pointer-events:auto}
 .sx-trk{position:absolute;top:66px;left:12px;right:12px;z-index:25;display:grid;gap:6px;transition:opacity .6s,transform .6s}
 .sx-trk.off{opacity:0;transform:translateY(-6px)}
 .sx-trk div{height:40px;border-radius:10px;background:var(--glass);border:1px solid var(--hair);display:flex;align-items:center;gap:7px;padding:0 9px;font:500 12px/1.1 var(--f);color:var(--faint);transition:all .6s var(--e);overflow:hidden;white-space:nowrap}
@@ -2746,7 +2747,7 @@ body.bfx-on{overflow:hidden}
 .sx-lead{position:absolute;z-index:11;width:1px;background:var(--ink);transform-origin:top;transform:scaleY(0);transition:transform .6s var(--e)}.sx-lead.on{transform:scaleY(1)}
 /* cards (grow out of a pin, a year or the centre) */
 .sx-card{position:absolute;z-index:12;background:var(--card);border:1px solid var(--hair);border-radius:16px;box-shadow:0 14px 40px rgba(11,18,32,.1);opacity:0;transform:scale(.3);pointer-events:none;transition:opacity .5s var(--e),transform .8s var(--e);overflow:hidden}
-.sx-card.on{opacity:1;transform:none;pointer-events:auto}
+.sx-card.on{opacity:1;transform:scale(var(--ck,1));pointer-events:auto}
 .sx-card .pad{padding:16px}
 .sx-card .k{font:600 12px/1.2 var(--f);color:var(--c,var(--mut));margin-bottom:8px;display:flex;gap:7px;align-items:center}.sx-card .k i{width:6px;height:6px;border-radius:50%;background:var(--c,var(--mut))}
 .sx-card img{display:block;width:100%;height:190px;object-fit:cover}
@@ -2772,6 +2773,7 @@ body.bfx-on{overflow:hidden}
 .sx-row .tr{position:absolute;left:14px;right:14px;bottom:13px;height:8px;border-radius:4px;background:rgba(11,18,32,.06);overflow:hidden;transition:opacity .5s}
 .sx-row .tr i{display:block;height:100%;width:0;border-radius:4px;background:var(--c);transition:width 1.3s var(--e)}
 .sx-row.list .tr{opacity:0}
+.sx-bd.compact .sx-row{height:50px;padding:9px 14px}.sx-bd.compact .sx-row .tr{opacity:0}.sx-bd.compact .sx-row .v,.sx-bd.compact .sx-row .bg{top:15px}.sx-bd.compact .sx-row .n{padding-top:6px}
 /* timeline */
 .sx-tl{position:absolute;left:0;top:0;height:520px;transform-origin:0 0;transition:transform 1.7s cubic-bezier(.65,0,.35,1),opacity .8s;z-index:5}
 .sx-tl .ax{position:absolute;left:0;right:0;top:440px;height:1px;background:var(--ink)}
@@ -7280,7 +7282,15 @@ function sxPlay(S, root, o = {}) {
   const placeCard = () => {
     const c = at >= 0 && at < beats.length ? $x(`#sxc${at}`) : null, ld = $x('#sxld'); if (!c) return;
     const b = beats[at], pin = scene === 'map' && b.place && SX_PLACES[b.place] ? $x(`.sx-pin[data-p="${CSS.escape(b.place)}"]`) : null, w = c.offsetWidth, h = c.offsetHeight, top0 = T.length ? 122 : 72;
-    if (!pin) { c.style.left = (390 - w) / 2 + 'px'; let y = top0; if (scene === 'counter') { const ct = $x('#sxct'), band = 844 - 318 - top0; y = ct.style.opacity === '1' ? ct.offsetTop + ct.offsetHeight + 22 : top0 + Math.max(0, (band - h) / 2); } c.style.top = y + 'px'; c.style.transformOrigin = '50% 100%'; ld?.classList.remove('on'); return; }
+    if (!pin) { c.style.left = (390 - w) / 2 + 'px'; let y = top0, k = 1; const bd = $x('#sxbd'), rowsOn = bd ? $$x('.sx-row.on') : [];
+      if (rowsOn.length) { // below the board's last row, scaled to fit above the text
+        const below = bd.offsetTop + $x('#sxrows').offsetTop + Math.max(...rowsOn.map((r) => r.offsetTop + r.offsetHeight)) + 12, floor = 844 - 318 - 6;
+        y = below; k = Math.max(.6, Math.min(1, (floor - below) / h, 358 / w)); }
+      else if (scene === 'counter') { const ct = $x('#sxct'), floor = 844 - 318 - 8;
+      // the card grows to fill the free space (up to 1.25x), below the number when one shows, else centred
+      if (ct.style.opacity === '1') { y = ct.offsetTop + ct.offsetHeight + 22; k = Math.max(.85, Math.min(1.25, (floor - y) / h, 358 / w)); }
+      else { k = Math.min(1.25, (floor - top0) / h, 358 / w); y = top0 + Math.max(0, (floor - top0 - h * k) / 2); } }
+    c.style.setProperty('--ck', k.toFixed(3)); c.style.top = y + 'px'; c.style.transformOrigin = k !== 1 ? '50% 0' : '50% 100%'; ld?.classList.remove('on'); return; }
     const px = parseFloat(pin.style.left), py = parseFloat(pin.style.top), top = Math.max(top0, Math.min(py - 30 - h, py - 210 - h / 2));
     c.style.left = Math.max(16, Math.min(390 - w - 16, px - w / 2)) + 'px'; c.style.top = top + 'px'; c.style.transformOrigin = `${px - parseFloat(c.style.left)}px ${py - top}px`;
     if (ld) { ld.style.left = px + 'px'; ld.style.top = top + h + 'px'; ld.style.height = Math.max(0, py - 10 - (top + h)) + 'px'; }
@@ -7311,14 +7321,18 @@ function sxPlay(S, root, o = {}) {
     return el; };
   const board = (b) => {
     const bd = $x('#sxbd'); if (!bd) return;
-    const show = b.board_mode && b.board_mode !== 'none' && b.rows?.length; bd.classList.toggle('dim', !show); if (!show) return;
+    const show = b.board_mode && b.board_mode !== 'none' && b.rows?.length; bd.classList.toggle('dim', !show);
+    // a beat without its own board keeps the last one dimmed; with a card it goes compact so the card sits below it
+    if (!show) { const cmp = !!$x(`#sxc${at}`)?.innerHTML.trim(); bd.classList.toggle('compact', cmp); $$x('.sx-row.on').sort((a, c) => a.offsetTop - c.offsetTop).forEach((el, k) => { el.style.top = k * (cmp ? 58 : 84) + 'px'; }); return; }
     const bt = $x('#sxbt'); if (bt.textContent !== b.board_title) { bt.classList.add('sw'); later(260, () => { bt.textContent = b.board_title; bt.classList.remove('sw'); }); }
+    // with a card on this beat the rows go compact, so the card sits below them instead of covering a row
+    const compact = !!$x(`#sxc${at}`)?.innerHTML.trim(); bd.classList.toggle('compact', compact);
     const keep = new Set(); let y = 0;
     b.rows.slice(0, 4).forEach((r, k) => { const el = rowEl(r); keep.add(el); el.style.setProperty('--c', sxCol(r.color)); el.querySelector('.nm').textContent = r.name; el.querySelector('em').textContent = r.sub || '';
       el.classList.toggle('list', b.board_mode === 'list'); el.classList.toggle('lead', k === 0);
       const bars = b.board_mode === 'bars' && r.value != null; el.querySelector('.bg').textContent = bars ? '' : (r.badge || ''); const v = el.querySelector('.v');
-      if (bars) { el.querySelector('.tr i').style.width = Math.min(100, r.value / (b.board_max || Math.max(...b.rows.map((x) => x.value || 0)) || 1) * 100) + '%'; if (v.dataset.v !== String(r.value)) { v.dataset.v = String(r.value); count(v, String(r.value), 1200); } } else v.textContent = '';
-      el.style.top = y + 'px'; el.classList.add('on'); y += 84; });
+      if (bars) { el.querySelector('.tr i').style.width = Math.min(100, r.value / (b.board_max || Math.max(...b.rows.map((x) => x.value || 0)) || 1) * 100) + '%'; if (v.dataset.v !== String(r.value)) { v.dataset.v = String(r.value); count(v, String(r.value), 1200); } } else if (r.value != null && !r.badge) { v.dataset.v = String(r.value); v.textContent = String(r.value); } else v.textContent = !r.badge && v.dataset.v ? v.dataset.v : ''; // a list keeps its values, and a row keeps the value it last showed
+      el.style.top = y + 'px'; el.classList.add('on'); y += compact ? 58 : 84; });
     $$x('.sx-row').forEach((el) => { if (!keep.has(el)) el.classList.remove('on'); });
   };
   // ---- timeline camera ----
