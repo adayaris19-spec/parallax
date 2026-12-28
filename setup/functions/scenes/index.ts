@@ -53,6 +53,7 @@ const claude = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" }
 const DAY = 86400_000, LIFE_DAYS = 7, WINDOW_DAYS = 14, PER_RUN = 4;
 // archive stories (Dec 28): when fewer than ARCHIVE_BELOW stories are live, one past promise a run, at most ARCHIVE_PER_DAY a day
 const ARCHIVE_BELOW = 4, ARCHIVE_PER_DAY = 2, ARCHIVE_REPEAT_DAYS = 60;
+const PRIORITY_AREAS = ["space", "frontier_science", "future_tech", "energy_climate"]; // the owner's priorities (Dec 27); health goals still come, later
 const PSTATUS: Record<string, string> = { kept: "kept", partly: "partly kept", broken: "still not met" };
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-parallax-admin", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -559,21 +560,22 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
 
 // Pick a past promise for an archive story: resolved (kept, partly kept or still not met) with sources for
 // its verdict, on a goal with no story showing or waiting, not used in the last 60 days. Goals whose last
-// story is oldest come first; within that, setbacks and partial promises before kept ones.
+// story is oldest come first, the owner's priority areas before the rest; within that, setbacks and partial
+// promises before kept ones.
 async function pickArchive(slug?: string) {
   const [proms, active, used, last, goals] = await Promise.all([
     db("promises?status=in.(broken,partly,kept)&select=id,goal_id,node_key,claim,quote,made_year,due_year,status,verdict,verdict_sources,source,checked_at"),
     db(`goal_stories?or=(status.in.(pending,checking,draft),and(status.eq.live,ends_at.gt.${new Date().toISOString()}))&select=goal_id`),
     db(`goal_stories?created_at=gte.${new Date(Date.now() - ARCHIVE_REPEAT_DAYS * DAY).toISOString()}&select=pid:spec->archive->>promise_id`),
     db("goal_stories?select=goal_id,created_at&order=created_at.desc&limit=500"),
-    db(`goals?status=eq.ready&select=id,slug,handle,name${slug ? `&slug=eq.${encodeURIComponent(slug)}` : ""}`),
+    db(`goals?status=eq.ready&select=id,slug,handle,name,area${slug ? `&slug=eq.${encodeURIComponent(slug)}` : ""}`),
   ]) as Any[][];
   const busy = new Set(active.map((x) => x.goal_id)), done = new Set(used.map((x) => Number(x.pid)).filter(Boolean));
   const lastAt = new Map<number, string>(); for (const x of last) if (!lastAt.has(x.goal_id)) lastAt.set(x.goal_id, x.created_at);
   const gById = new Map(goals.map((x) => [x.id, x]));
-  const rank = { broken: 0, partly: 1, kept: 2 } as Record<string, number>;
+  const rank = { broken: 0, partly: 1, kept: 2 } as Record<string, number>, prio = (p: Any) => (PRIORITY_AREAS.includes(gById.get(p.goal_id)?.area) ? 0 : 1);
   const cands = proms.filter((p) => gById.has(p.goal_id) && (slug || !busy.has(p.goal_id)) && !done.has(p.id) && (p.verdict_sources || []).length && p.verdict)
-    .sort((a, b) => String(lastAt.get(a.goal_id) ?? "").localeCompare(String(lastAt.get(b.goal_id) ?? "")) || rank[a.status] - rank[b.status] || Math.random() - .5);
+    .sort((a, b) => prio(a) - prio(b) || String(lastAt.get(a.goal_id) ?? "").localeCompare(String(lastAt.get(b.goal_id) ?? "")) || rank[a.status] - rank[b.status] || Math.random() - .5);
   for (const pr of cands) {
     const posts = await db(`posts?goal_id=eq.${pr.goal_id}&kind=eq.promise&select=id,kind,node_key,headline,body,sources,media,meta,created_at`) as Any[];
     const post = posts.find((x) => x.meta?.paper?.id && x.meta.paper.id === pr.source?.id);
