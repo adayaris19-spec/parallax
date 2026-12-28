@@ -2720,7 +2720,7 @@ body.bfx-on{overflow:hidden}
   position:relative;width:min(100%,calc((var(--sxvh,100dvh) - var(--sxrvh,0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom))*390/844));aspect-ratio:390/844;max-height:100%;overflow:hidden;background:var(--bg);color:var(--ink);user-select:none;font-family:var(--f);font-feature-settings:'cv11','ss01'}
 .sx *{box-sizing:border-box}
 .sx-sc{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0}
-.sx-prog{position:absolute;top:12px;left:12px;right:12px;height:2px;background:rgba(11,18,32,.1);border-radius:2px;z-index:30;overflow:hidden}.sx-prog b{display:block;height:100%;width:0;background:var(--ink)}
+.sx-prog{position:absolute;top:12px;left:12px;right:12px;height:2px;z-index:30;display:grid;gap:3px}.sx-prog i{display:block;height:100%;background:var(--hair);border-radius:2px;overflow:hidden}.sx-prog b{display:block;height:100%;width:0;background:var(--ink)}
 .sx-who{position:absolute;top:24px;left:12px;z-index:30;display:flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 4px;border-radius:15px;background:var(--glass);font:600 13px/1 var(--f);color:var(--ink);text-decoration:none;box-shadow:0 1px 0 rgba(11,18,32,.06)}
 .sx-who .av{width:22px;height:22px;font-size:9px;box-shadow:none}.sx-who span{font-weight:500;color:var(--mut)}
 .sx-btn{position:absolute;top:24px;z-index:30;width:30px;height:30px;border-radius:50%;background:var(--glass);display:grid;place-items:center;border:0;color:var(--ink);font-size:13px;text-decoration:none;cursor:pointer}
@@ -2729,7 +2729,7 @@ body.bfx-on{overflow:hidden}
 .sx-mute .x{display:none}.sx-mute.off .w{display:none}.sx-mute.off .x{display:inline}.sx-mute.off{color:var(--mut)}
 .sx-dbg{position:absolute;left:8px;right:8px;top:112px;z-index:35;padding:5px 8px;border-radius:8px;background:rgba(11,18,32,.82);color:#fff;font:500 10.5px/1.35 ui-monospace,Menlo,monospace}
 .sx-dbg.gone{display:none}.sx-tap svg{width:13px;height:13px;margin-right:5px;vertical-align:-2px}
-.sx-tap{position:absolute;bottom:6px;left:24px;z-index:30;height:28px;padding:0 12px;border-radius:15px;border:0;background:var(--ink);color:var(--bg);font:600 12px/1 var(--f);opacity:0;pointer-events:none;transition:opacity .4s}.sx-tap.on{opacity:1;pointer-events:auto}
+.sx-tap{position:absolute;top:470px;left:50%;transform:translateX(-50%);z-index:31;height:28px;padding:0 12px;border-radius:15px;border:0;background:var(--ink);color:var(--bg);font:600 12px/1 var(--f);opacity:0;pointer-events:none;transition:opacity .4s}.sx-tap.on{opacity:1;pointer-events:auto}
 .sx-trk{position:absolute;top:66px;left:12px;right:12px;z-index:25;display:grid;gap:6px;transition:opacity .6s,transform .6s}
 .sx-trk.off{opacity:0;transform:translateY(-6px)}
 .sx-trk div{height:40px;border-radius:10px;background:var(--glass);border:1px solid var(--hair);display:flex;align-items:center;gap:7px;padding:0 9px;font:500 12px/1.1 var(--f);color:var(--faint);transition:all .6s var(--e);overflow:hidden;white-space:nowrap}
@@ -2796,7 +2796,7 @@ body.bfx-on{overflow:hidden}
 .sx-watch div{display:grid;grid-template-columns:14px 1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--hair);font:400 14px/1.38 var(--f);color:var(--ink2)}
 .sx-watch div i{width:8px;height:8px;border-radius:50%;background:var(--c,var(--next));margin-top:6px}.sx-watch div b{color:var(--ink);font-weight:600}
 .sx-acts{display:flex;gap:8px;margin-top:14px}.sx-acts .btn{flex:1;height:46px;border-radius:13px;justify-content:center}
-.sx-hint{position:absolute;right:16px;bottom:6px;z-index:22;font:500 11.5px/1 var(--f);color:var(--mut);transition:opacity .5s}
+.sx-hint{position:absolute;left:0;right:0;top:508px;z-index:31;text-align:center;font:500 11.5px/1 var(--f);color:var(--mut);opacity:0;pointer-events:none;transition:opacity .5s}.sx-hint.on{opacity:1}
 .sx-sheet{position:absolute;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-radius:20px 20px 0 0;padding:10px 22px 28px;transform:translateY(105%);transition:transform .5s var(--e);box-shadow:0 -12px 40px rgba(11,18,32,.12);max-height:70%;overflow:auto}
 .sx-sheet.open{transform:none}.sx-sheet .gb{width:36px;height:4px;border-radius:2px;background:rgba(11,18,32,.15);margin:0 auto 14px}
 .sx-sheet h4{font:600 13px/1 var(--f);color:var(--mut);margin:0 0 10px}.sx-sheet .it{padding:11px 0;border-top:1px solid var(--hair)}
@@ -7187,7 +7187,7 @@ function sxPlay(S, root, o = {}) {
   }
   if (scene === 'counter') sceneHtml = `<div class="sx-ct" id="sxct"><div class="sx-num" id="sxn"></div><div class="lab" id="sxnl"></div></div>`;
   root.innerHTML = `<div class="sx-sc" id="sxsc">${sceneHtml}${cards}
-    <div class="sx-prog"><b id="sxpg"></b></div>
+    <div class="sx-prog" id="sxpg" style="grid-template-columns:repeat(${beats.length + 1},1fr)">${beats.map(() => '<i><b></b></i>').join('')}<i><b></b></i></div>
     <a class="sx-who" href="#/g/${encodeURIComponent(g.slug)}">${avatar(g).replace('<a ', '<span ').replace('</a>', '</span>').replace(/ href="[^"]*"/, '')}@${esc(g.handle)}<span>Update</span></a>
     <button class="sx-btn sx-mute" id="sxmu" aria-label="Sound"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 6h2.2L8 3.3v9.4L4.7 10H2.5z"/><path class="w" d="M10.6 5.6a3.3 3.3 0 0 1 0 4.8"/><path class="w" d="M12.4 3.9a5.8 5.8 0 0 1 0 8.2"/><path class="x" d="M10.5 5.5l4 5M14.5 5.5l-4 5"/></svg></button>
     <button class="sx-tap" id="sxtap" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 6h2.2L8 3.3v9.4L4.7 10H2.5z"/><path d="M10.6 5.6a3.3 3.3 0 0 1 0 4.8"/></svg>Sound on</button>
@@ -7196,7 +7196,7 @@ function sxPlay(S, root, o = {}) {
     <div class="sx-pnl">${beats.map((b, i) => `<div class="sx-tx" data-b="${i}" style="--c:${sxCol(b.color)}"><div class="sx-dt"><i></i>${esc(b.date)}${b.kicker ? ` · ${esc(b.kicker)}` : ''}</div><div class="sx-h">${sxHead(b.headline)}</div><div class="sx-p">${sxLine(b.line)}</div>${srcBtn(b.post_id)}</div>`).join('')}
       <div class="sx-tx" data-b="${beats.length}" style="top:${(S.watch || []).length > 3 ? -44 : 6}px"><div class="sx-wh"><i></i>What to watch next</div><div class="sx-h" style="font-size:23px">${esc(S.title)}</div><div class="sx-watch">${(S.watch || []).map((w) => `<div style="--c:${sxCol(w.color)}"><i></i><span><b>${esc(w.bold)}</b> ${esc(w.text)}</span></div>`).join('')}</div>
       <div class="sx-acts">${followBtn(g.slug)}<button class="btn" type="button" data-s="all">${srcs.length} source${srcs.length === 1 ? '' : 's'}</button></div></div></div>
-    <div class="sx-hint" id="sxhint">Tap to continue ›</div>${/debug=sound/.test(location.hash + location.search) ? '<div class="sx-dbg" id="sxdbg">sound · not tapped yet</div>' : ''}
+    <div class="sx-hint" id="sxhint">Tap for sound · tap to skip · hold to pause</div>${/debug=sound/.test(location.hash + location.search) ? '<div class="sx-dbg" id="sxdbg">sound · not tapped yet</div>' : ''}
     <div class="sx-scrim" id="sxscrim"></div><div class="sx-sheet" id="sxsheet"><div class="gb"></div><h4 id="sxshh">Sources</h4><div id="sxshb"></div></div></div>`;
   // Fit the visible viewport exactly (iPad and iPhone Safari bars included), and scale with CSS zoom
   // where supported, so text and vector re-render sharp instead of a scaled-up bitmap.
@@ -7216,7 +7216,7 @@ function sxPlay(S, root, o = {}) {
   const webOk = () => !!ac && ac.state === 'running';
   const report = () => { window.SXSOUND = { webaudio: ac ? ac.state : 'none', fallback: !webOk() && htmlOk, wanted: music.wanted, tried }; console.info('[story sound]', JSON.stringify(window.SXSOUND)); soundUi();
     const dbg = $x('#sxdbg'); if (dbg) { dbg.textContent = `sound · wanted ${music.wanted ? 'yes' : 'no'} · tapped ${tried ? 'yes' : 'no'} · web audio ${ac ? ac.state : 'none'} · file fallback ${htmlOk ? 'ready' : 'no'} · played ${nPlay} · last ${lastSnd || '-'}${lastErr ? ` · error ${lastErr}` : ''}`;
-      dbg.classList.remove('gone'); clearTimeout(dbg._h); dbg._h = setTimeout(() => dbg.classList.add('gone'), 8000); } };
+      if (!dbg._h) dbg._h = setTimeout(() => dbg.classList.add('gone'), 8000); } };
   let lastSnd = '', lastErr = '', nPlay = 0;
   const unlock = () => {
     if (!music.wanted) return;
@@ -7254,12 +7254,21 @@ function sxPlay(S, root, o = {}) {
   const gest = () => { if (!webOk()) unlock(); };
   for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) root.addEventListener(ev, gest, { capture: true });
   // ---- player state ----
-  let at = -1, tms = [], held = false, pt0 = 0, raf = 0, alive = true;
-  const D = beats.map((b) => 6400 + Math.min(2600, (b.line.length + b.headline.length) * 12) + (b.card === 'bars' ? 1200 : 0)), total = D.reduce((a, b) => a + b, 0) + 6000;
+  let at = -1, tms = [], raf = 0, alive = true;
+  // Plays on its own like phone stories: each beat runs for its time while its segment fills, then the next one.
+  // Tap right to skip, tap the left quarter to go back, hold to pause. A quick hit runs at a faster pace.
+  const quick = S.length === 'quick';
+  const D = [...beats.map((b) => (quick ? 3200 : 6400) + Math.min(quick ? 1800 : 2600, (b.line.length + b.headline.length) * (quick ? 8 : 12)) + (b.card === 'bars' ? (quick ? 900 : 1200) : 0)), quick ? 4500 : 6000];
+  let adv = 0, rem = 0, run0 = 0, paused = false, sheet = false;
+  const goOn = () => { run0 = performance.now(); clearTimeout(adv); if (at < beats.length) adv = setTimeout(() => alive && beat(at + 1), rem); };
+  const pause = () => { if (paused) return; paused = true; clearTimeout(adv); rem -= performance.now() - run0; };
+  const resume = () => { if (!paused || sheet) return; paused = false; goOn(); };
+  const elapsed = () => (at < 0 ? 0 : D[at] - rem + (paused ? 0 : performance.now() - run0));
   const later = (ms, f) => tms.push(setTimeout(() => alive && f(), ms));
   const count = (el, txt, dur = 1100) => { const m = String(txt).match(/^(\D*)([\d,]*\.?\d+)(.*)$/); if (!m) { el.textContent = txt; return; } const to = parseFloat(m[2].replace(/,/g, '')), dec = (m[2].split('.')[1] || '').length, comma = m[2].includes(','), t0 = performance.now(); let last = 0;
     const f = (t) => { if (!alive) return; const k = Math.min(1, (t - t0) / dur), v = to * (1 - Math.pow(1 - k, 4)); el.textContent = m[1] + (comma ? v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : v.toFixed(dec)) + m[3]; if (t - last > 70 && k < 1) { last = t; snd('tick'); } if (k < 1) requestAnimationFrame(f); else el.textContent = txt; }; requestAnimationFrame(f); };
-  (function pg() { if (!alive) return; const done = D.slice(0, Math.max(0, at)).reduce((a, b) => a + b, 0); const cur = at < 0 ? 0 : at < beats.length ? Math.min(D[at], performance.now() - pt0) : 6000; $x('#sxpg').style.width = Math.min(100, (done + cur) / total * 100) + '%'; requestAnimationFrame(pg); })();
+  const segs = [...$x('#sxpg').children].map((x) => x.firstChild);
+  (function pg() { if (!alive) return; segs.forEach((b, k) => { b.style.width = k < at ? '100%' : k > at ? '0' : Math.min(100, elapsed() / D[at] * 100) + '%'; }); raf = requestAnimationFrame(pg); })();
   // ---- map camera ----
   const K = 2.4, wxy = (la, lo) => [(lo + 180) * K, (72 - la) * K];
   let C = { x: 0, y: 0, z: 1.6, fy: 360 };
@@ -7313,11 +7322,10 @@ function sxPlay(S, root, o = {}) {
   // ---- beats ----
   function beat(i) {
     if (i < 0 || i > beats.length || !alive) return;
-    tms.forEach(clearTimeout); tms = []; held = false; const prev = at; at = i; pt0 = performance.now();
+    tms.forEach(clearTimeout); tms = []; const prev = at; at = i; paused = false; sheet = false; rem = D[i]; goOn();
     $$x('.sx-tx').forEach((t) => { const k = +t.dataset.b; t.classList.toggle('out', k === prev && k !== i); t.classList.remove('on'); });
     later(prev < 0 ? 650 : 480, () => { $$x('.sx-tx').forEach((t) => t.classList.remove('out')); $x(`.sx-tx[data-b="${i}"]`)?.classList.add('on'); });
     $$x('.sx-card').forEach((c) => c.classList.remove('on')); $x('#sxld')?.classList.remove('on');
-    $x('#sxhint').style.opacity = i === 0 ? 1 : 0;
     const end = i === beats.length, b = beats[i];
     if (prev < 0) snd('low');
     const trk = $x('#sxtrk');
@@ -7343,23 +7351,32 @@ function sxPlay(S, root, o = {}) {
     if (c && !(scene === 'counter' && b.card === 'stat')) later(arrive, () => { placeCard(); c.classList.add('on'); if (scene === 'map' && b.place) $x('#sxld')?.classList.add('on'); c.querySelectorAll('.tr i[data-w]').forEach((x, k) => later(300 + k * 250, () => { x.style.width = x.dataset.w + '%'; })); c.querySelectorAll('.sx-num[data-n]').forEach((x) => count(x, x.dataset.n)); snd('hit'); });
     else if (!end) later(arrive + 200, () => snd('hit'));
     if (end) later(400, () => snd('hit'));
-    if (!end) later(D[i], () => { if (!held) beat(i + 1); });
   }
-  const hold = () => { held = true; tms.forEach(clearTimeout); tms = []; };
+
   // ---- input ----
   root.addEventListener('click', (e) => {
     const s = e.target.closest('[data-s]');
-    if (s) { e.stopPropagation(); hold(); const list = s.dataset.s === 'all' ? srcs : [srcs[+s.dataset.s]]; $x('#sxshh').textContent = list.length > 1 ? 'Sources' : 'Source';
+    if (s) { e.stopPropagation(); pause(); sheet = true; const list = s.dataset.s === 'all' ? srcs : [srcs[+s.dataset.s]]; $x('#sxshh').textContent = list.length > 1 ? 'Sources' : 'Source';
       $x('#sxshb').innerHTML = list.map((x) => { const u = safeUrl(x.url); return `<div class="it"><b>${esc(x.title)}</b><span>${esc(x.meta)}</span>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, ''))} ↗</a>` : ''}</div>`; }).join('');
       $x('#sxsheet').classList.add('open'); $x('#sxscrim').classList.add('open'); snd('tog'); return; }
-    if (e.target.closest('#sxscrim')) { $x('#sxsheet').classList.remove('open'); $x('#sxscrim').classList.remove('open'); return; }
+    if (e.target.closest('#sxscrim')) { $x('#sxsheet').classList.remove('open'); $x('#sxscrim').classList.remove('open'); sheet = false; resume(); return; }
     if (e.target.closest('button,a,.sx-sheet')) return;
+    if (wasHold) { wasHold = false; return; }
     const r = root.getBoundingClientRect(); (e.clientX - r.left < r.width / 4) ? beat(at - 1) : beat(at + 1);
   });
+  // hold to pause: a press longer than a quarter second pauses until release, and is not a tap
+  let holdT = 0, wasHold = false;
+  root.addEventListener('pointerdown', (e) => { if (e.target.closest('button,a,.sx-sheet,#sxscrim')) return; wasHold = false; clearTimeout(holdT); holdT = setTimeout(() => { wasHold = true; pause(); }, 250); });
+  const release = () => { clearTimeout(holdT); if (wasHold) resume(); };
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(ev, release);
+  root.addEventListener('contextmenu', (e) => e.preventDefault());
   const key = (e) => { if (e.key === 'ArrowRight') beat(at + 1); if (e.key === 'ArrowLeft') beat(at - 1); if (e.key === 'Escape' && !o.review) location.hash = '#/'; };
   addEventListener('keydown', key);
-  sxRun = { stop() { alive = false; tms.forEach(clearTimeout); Object.values(pool).forEach((el) => { try { el.pause(); } catch { /* gone */ } }); cancelAnimationFrame(raf); removeEventListener('keydown', key); removeEventListener('resize', fit); window.visualViewport?.removeEventListener('resize', fit); try { ac?.close(); } catch { /* closed */ } document.getElementById('sxrv')?.remove(); }, beat, get at() { return at; } };
+  sxRun = { stop() { alive = false; tms.forEach(clearTimeout); clearTimeout(adv); Object.values(pool).forEach((el) => { try { el.pause(); } catch { /* gone */ } }); cancelAnimationFrame(raf); removeEventListener('keydown', key); removeEventListener('resize', fit); window.visualViewport?.removeEventListener('resize', fit); try { ac?.close(); } catch { /* closed */ } document.getElementById('sxrv')?.remove(); }, beat, get at() { return at; } };
   window.SXSTORY = sxRun;
+  // first story ever: say how it works, once
+  let seenHelp = false; try { seenHelp = localStorage.getItem('px.sxhelp') === '1'; localStorage.setItem('px.sxhelp', '1'); } catch { /* private mode */ }
+  if (!seenHelp) { const h = $x('#sxhint'); h.classList.add('on'); setTimeout(() => h.classList.remove('on'), 4500); }
   beat(0);
 }
 

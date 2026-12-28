@@ -249,6 +249,11 @@ ${pool60.map((r) => `[${r.id}] (${r.year}) ${r.title}\n${r.abstract}`).join("\n\
       source: pub(r),
     });
   }
+  // The same promise from the same paper, in this goal or another, is one promise: skip it. (QA audit,
+  // Dec 28: a goal-level quote check let a reworded copy through, so the feed showed the same verdict twice.)
+  const have = rows.length ? await db(`promises?select=goal_id,due_year,source&source->>id=in.(${[...new Set(rows.map((r) => r.source.id))].map((id) => `"${id}"`).join(",")})`).catch(() => []) as { due_year: number; source: { id: string } }[] : [];
+  const seen = new Set(have.map((h) => `${h.source?.id}|${h.due_year}`));
+  rows.splice(0, rows.length, ...rows.filter((r) => { const k = `${r.source.id}|${r.due_year}`; if (seen.has(k)) return false; seen.add(k); return true; }));
   if (rows.length) {
     await db("promises?on_conflict=goal_id,quote", { method: "POST", body: rows, prefer: "resolution=ignore-duplicates,return=minimal" });
   }
