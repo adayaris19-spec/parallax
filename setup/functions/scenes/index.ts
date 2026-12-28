@@ -194,9 +194,11 @@ export function planProblem(scene: string, p: PlanT, material: string): string {
 export function pickScene(judged: string, p: PlanT, material: string, length = "full") {
   const tried: string[] = [];
   // map, board and timeline carry a story best; a counter only for a quick hit about one number
+  // (when no other scene holds for a full story but one striking number does, it becomes a quick hit)
   const order = length === "quick" ? [judged, "board", "map", "timeline", "counter"] : [judged, "board", "map", "timeline"].filter((s) => s !== "counter");
-  for (const s of [...new Set(order)]) { const why = planProblem(s, p, material); if (!why) return { scene: s, tried }; tried.push(`${s}: ${why}`); }
-  return { scene: null, tried };
+  for (const s of [...new Set(order)]) { const why = planProblem(s, p, material); if (!why) return { scene: s, tried, length }; tried.push(`${s}: ${why}`); }
+  if (length !== "quick") { const why = planProblem("counter", p, material); if (!why) return { scene: "counter", tried, length: "quick" }; tried.push(`counter: ${why}`); }
+  return { scene: null, tried, length };
 }
 const planText = (scene: string, p: PlanT) => scene === "board" ? `Board ranks "${p.board.measure}". Rows (use exactly these, in at least 3 beats): ${p.board.rows.map((x) => `${x.name} = ${x.value}`).join("; ")}`
   : scene === "map" ? `Places (one per beat in at least 3 beats): ${p.map.places.map((x) => x.name).join(", ")}`
@@ -353,7 +355,8 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
     db(`goal_stories?goal_id=eq.${g.id}&status=eq.failed&created_at=gte.${new Date(Date.now() - DAY).toISOString()}&select=id`),
   ]);
   // a dry run ({"dry":true}) writes nothing: no check time, no story; it returns the story it would save
-  const mark = (result: string) => dry ? Promise.resolve({ slug: g.slug, result }) : db("goal_story_checks?on_conflict=goal_id", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: { goal_id: g.id, checked_at: new Date().toISOString(), result } }).then(() => ({ slug: g.slug, result }));
+  const dbg: Any = {}; // dry runs also return what the judge and the planner decided
+  const mark = (result: string) => dry ? Promise.resolve({ slug: g.slug, result, ...dbg }) : db("goal_story_checks?on_conflict=goal_id", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: { goal_id: g.id, checked_at: new Date().toISOString(), result } }).then(() => ({ slug: g.slug, result }));
   if (!force && recent.length) return mark("has a story this week");
   // Two failed tries in a day are enough: stop and report instead of paying for more ({"retry": true} overrides).
   if (!retry && fails.length >= 2) return mark(`stopped after ${fails.length} failed tries today`);
@@ -367,6 +370,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const j = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 1500, output_config: { effort: "low", format: betaZodOutputFormat(Judge) },
     system: "You decide whether a goal on Parallax has an update story right now. Be strict: most weeks don't. A story needs an event worth telling now, tension, and something to watch next.",
     messages: [{ role: "user", content: `GOAL: ${g.name} (@${g.handle})\nTRIGGERS FOUND: ${why.join("; ")}${mix}\n\nLAST ${WINDOW_DAYS} DAYS OF POSTS:\n${list}` }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Judge> | null;
+  if (dry && j) dbg.judge = { worthy: j.worthy, trigger: j.trigger, scene: j.scene, length: j.length, post_ids: j.post_ids, reason: j.reason };
   if (!j || !j.worthy) return mark(`judge: not now${j?.reason ? ` (${j.reason.slice(0, 120)})` : ""}`);
   const chosen = j.post_ids.map((id) => posts.find((p: Any) => p.id === id)).filter(Boolean).slice(0, 5);
   if (!chosen.length) return mark("judge picked no known posts");
@@ -378,7 +382,9 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
     messages: [{ role: "user", content: `PLACES list: ${Object.keys(PLACES).join(", ")}\n\nMATERIAL:\n${material}` }] }).finalMessage().then(track)).parsed_output as PlanT | null;
   if (!plan) return mark("planner returned nothing");
   const picked = pickScene(j.scene, plan, material, j.length);
+  if (dry) Object.assign(dbg, { plan, tried: picked.tried });
   if (!picked.scene) return mark(`not now: no scene fits (${picked.tried.join("; ").slice(0, 160)})`);
+  if (picked.length !== j.length) { picked.tried.push(`full story became a quick hit`); j.length = picked.length as "quick" | "full"; }
   const scene = picked.scene;
   const photos = chosen.filter((p: Any) => p.media?.url && !p.media.none && (p.media.score ?? 0) >= 7).map((p: Any) => `#${p.id}: ${p.media.shot ?? "photo"}, ${p.media.credit ?? ""}`);
   const others = (await db(`goal_stories?status=in.(pending,live)&goal_id=neq.${g.id}&created_at=gte.${new Date(Date.now() - WINDOW_DAYS * DAY).toISOString()}&select=scene,created_at,spec&order=created_at.desc&limit=3`).catch(() => [])) as Any[];
