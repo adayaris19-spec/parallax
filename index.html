@@ -5822,7 +5822,17 @@ function initGlobe() {
   const sphere = svg.querySelector('.gl-sphere'), layer = svg.querySelector('.gl-nodes'), gap = inward ? 24 : 18; // phones: labels point into the globe so the edges don't cut them
   const E = edges.map((el) => { const [a, b] = el.dataset.ends.split(' '); el.querySelector('.wn text').setAttribute('y', '3.8'); return { el, a, b, paths: [...el.querySelectorAll('path')], wn: el.querySelector('.wn') }; });
   const N = nodes.map((el) => { const t = el.querySelector('text'), img = el.querySelector('image'); if (t) t.setAttribute('y', 4.5); if (img) { img.setAttribute('x', -10); img.setAttribute('y', -10); } return { el, s: el.dataset.node, t, z: 0 }; });
-  let gridOn = true;
+  let gridOn = true, tidy = false;
+  // The flat map: a label that would overlap one already shown is hidden (the selected pair first); names stay on hover and tap.
+  const declutter = (on) => {
+    N.forEach((n) => { if (n.t) n.t.style.visibility = ''; });
+    if (!on) return;
+    const shown = [];
+    for (const n of [...N].sort((a, b) => b.el.classList.contains('sel') - a.el.classList.contains('sel'))) {
+      const r = n.t?.getBoundingClientRect(); if (!r?.width) continue;
+      if (shown.some((q) => r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom)) n.t.style.visibility = 'hidden'; else shown.push(r);
+    }
+  };
   const draw = () => {
     const k = globeRot.k;
     cls(svg, 'flat', k > 0.5);
@@ -5843,6 +5853,7 @@ function initGlobe() {
       cls(n.el, 'back', !front);
       if (n.t && (front || k > 0.5)) { const right = inward ? x < cx : x >= cx; set(n.t, 'x', right ? gap : -gap); set(n.t, 'text-anchor', right ? 'start' : 'end'); }
     }
+    if ((k >= 1) !== tidy) { tidy = k >= 1; declutter(tidy); }
     // Front nodes on top: move them in the DOM only when the depth order actually changes.
     const sorted = [...N].sort((a, b) => a.z - b.z);
     if (sorted.some((n, i) => layer.children[i] !== n.el)) sorted.forEach((n) => layer.appendChild(n.el));
