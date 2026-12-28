@@ -2868,6 +2868,24 @@ body.sxon{overflow:hidden}
 .ro-c:first-child .sn-btn::before{content:"Share";font:600 12px var(--f);order:2}
 /* Narrow cells: the word would sit on the "Problems solved" label, so the pill is an icon like its neighbour */
 @media(max-width:560px){.ro-c:first-child .sn-btn{width:30px;padding:0;border-radius:50%;display:grid}.ro-c:first-child .sn-btn::before{content:none}}
+/* Your Parallax (Dec 28) */
+.since-more{display:inline-block;margin-top:8px;font-size:13px;font-weight:600;color:var(--accent);text-decoration:none;min-height:32px;line-height:32px}
+.yp{max-width:680px;margin:0 auto}.yp-sub{color:var(--muted);margin:2px 0 8px}
+.yp-lock{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);background:var(--sunk);border-radius:99px;padding:3px 10px}.yp-lock::before{content:"";width:8px;height:9px;border-radius:2px;border:1.5px solid currentColor;border-top-width:3px}
+.yp-sec{margin-top:24px}.yp-sec>.lbl{display:block;margin-bottom:8px}
+.yp-mile,.yp-row,.yp-give{display:block;margin-bottom:8px;padding:12px 14px;border-radius:16px;background:var(--glass,var(--card));border:1px solid var(--glass-edge,var(--line));text-decoration:none;color:inherit}
+.yp-mile{border-left:3px solid var(--accent)}.yp-mile b{display:block;font-size:14.5px}.yp-mile span{font-size:13px;color:var(--muted)}
+.yp-row{display:flex;align-items:center;gap:12px;min-height:44px}.yp-av{flex:none;width:36px;height:36px;border-radius:50%;overflow:hidden;background:var(--sunk);display:grid;place-items:center}.yp-av img{width:100%;height:100%;object-fit:cover}
+.yp-t{flex:1;min-width:0;display:flex;flex-direction:column}.yp-t b{font-size:14.5px;font-weight:600;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.yp-t small{font-size:12.5px;color:var(--muted)}
+.yp-n{display:flex;flex-direction:column;align-items:flex-end;font-size:12.5px;font-weight:600;white-space:nowrap}.yp-n .up{color:var(--solved)}.yp-n .down{color:var(--blocked)}
+.yp-tag{flex:none;font-size:12px;padding:3px 9px;border-radius:99px;background:var(--sunk);color:var(--ink2)}.yp-tag.on{background:var(--accent-soft);color:var(--accent)}
+.yp-empty{font-size:14px;color:var(--muted);margin:0 0 8px}
+.yp-gl{font-size:12.5px;color:var(--muted)}.yp-total{display:block;font-size:32px;font-weight:600;letter-spacing:-.02em;line-height:1.15}.yp-give>small{font-size:12.5px;color:var(--muted)}
+.yp-gifts{margin-top:10px}.yp-gift{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.yp-gift .mono{font-size:14px;font-weight:600}
+.yp-src{font-size:11.5px;padding:2px 8px;border-radius:99px;background:var(--sunk);color:var(--ink2);white-space:nowrap}.yp-src.ok{background:var(--accent-soft);color:var(--accent)}
+.yp-del{appearance:none;border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer;min-width:32px;min-height:32px}
+.yp-fine{font-size:12px;color:var(--muted);margin:10px 0}.yp-add summary{list-style:none;display:inline-flex}.yp-add summary::-webkit-details-marker{display:none}
+.yp-form{display:grid;gap:4px;margin-top:10px}.yp-form select{height:40px;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--ink);padding:0 10px;font:inherit}
 /* Support section (Dec 28): one column everywhere: header, Two ways to help, then the charities
    (two columns of charity rows on wide screens). No tinted side box. */
 .gv{grid-template-columns:minmax(0,1fr)}
@@ -3269,6 +3287,7 @@ const follows = {
     const before = localFollows.get();
     const on = !before.includes(slug);
     localFollows.set(on ? [...before, slug] : before.filter((x) => x !== slug));
+    try { const at = JSON.parse(localStorage.getItem('px.followAt') || '{}'); if (on) at[slug] = new Date().toISOString(); else delete at[slug]; localStorage.setItem('px.followAt', JSON.stringify(at)); } catch { /* storage blocked */ }
     if (me && sb) {
       const g = (await goals()).find((x) => x.slug === slug);
       if (g) {
@@ -3304,6 +3323,7 @@ async function setSession(session) {
   // Signed-in people go straight to the feed, never the first-visit homepage.
   if (document.body.classList.contains('home') && !/welcome/.test(location.hash)) { markIntroSeen(); route(); }
   await syncFollows().catch(() => {});
+  sb.rpc('my_giving_ref').then(({ data }) => { givingRef = typeof data === 'string' ? data : null; }, () => {});
 }
 
 function personAvatar(p, big = false) {
@@ -3340,6 +3360,7 @@ function toggleMenu(force) {
   const h = me.profile ? me.profile.handle : '';
   m.innerHTML = `<div class="who2">Signed in as <b>@${esc(h)}</b></div>
     ${h ? `<a href="#/u/${encodeURIComponent(h)}" role="menuitem">Your profile</a>` : ''}
+    <a href="#/you" role="menuitem">Your Parallax</a>
     <a href="#/following" role="menuitem">Goals you follow</a>
     <a href="#/plus" role="menuitem">Parallax Plus</a>
     <a href="#/settings" role="menuitem">Settings</a>
@@ -4689,6 +4710,80 @@ function wireWork(root) {
       route();
     };
   });
+}
+
+// ------------------------------------------------------------ Your Parallax (Dec 28)
+// A private page for coming back: what you follow and since when, what you watch, real milestones,
+// and what you've given. No levels, points or ranks. Giving is visible only to you.
+let givingRef = null;
+async function youView() {
+  view.innerHTML = `<div class="note"><span class="spin" style="display:inline-block"></span></div>`;
+  await authReady;
+  const list = await goals().catch(() => []), G = new Map(list.map((g) => [String(g.id), g])), S = new Map(list.map((g) => [g.slug, g]));
+  const fol = localFollows.get().map((x) => S.get(x)).filter(Boolean);
+  let at = {}; try { at = JSON.parse(localStorage.getItem('px.followAt') || '{}'); } catch { /* storage blocked */ }
+  if (me && sb) { const { data } = await sb.from('follows').select('goal_id,created_at').eq('user_id', me.id); for (const r of data || []) { const g = G.get(String(r.goal_id)); if (g) at[g.slug] = r.created_at; } }
+  const d30 = new Date(Date.now() - 30 * 864e5).toISOString();
+  const from = (g) => at[g.slug] || null, since = fol.map((g) => from(g) || d30).sort()[0] || d30;
+  const clean = (k) => k.replace(/[^A-Za-z0-9._-]/g, '');
+  const watches = localWatches.get(), wn = watches.filter((k) => k.startsWith('n:')).map((k) => k.slice(2).split('/')).filter(([gid, key]) => /^\d+$/.test(gid) && key), wp = watches.filter((k) => k.startsWith('pr:')).map((k) => k.slice(3)).filter((x) => /^\d+$/.test(x));
+  const nodeQ = wn.map(([gid, key]) => `and(goal_id.eq.${gid},key.eq.${clean(key)})`), postQ = wn.map(([gid, key]) => `and(goal_id.eq.${gid},node_key.eq.${clean(key)})`);
+  const [posts, nodes, proms, wPosts, gifts] = await Promise.all([
+    fol.length ? rest(`posts?goal_id=in.(${fol.map((g) => g.id).join(',')})&kind=in.(advance,setback,solved)&created_at=gt.${encodeURIComponent(since)}&select=id,goal_id,node_key,kind,headline,plain_headline,created_at&order=created_at.desc&limit=2000`).catch(() => []) : [],
+    nodeQ.length ? rest(`nodes?or=(${nodeQ.join(',')})&select=goal_id,key,title,plain_title,status`).catch(() => []) : [],
+    wp.length ? rest(`promises?id=in.(${wp.join(',')})&select=id,goal_id,claim,status,due_year,checked_at`).catch(() => []) : [],
+    postQ.length ? rest(`posts?or=(${postQ.join(',')})&created_at=gt.${encodeURIComponent(d30)}&select=goal_id,node_key,kind,created_at&limit=500`).catch(() => []) : [],
+    me && sb ? sb.rpc('my_giving').then(({ data, error }) => (error ? null : data || []), () => null) : Promise.resolve(undefined),
+  ]);
+  const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: TZ });
+  const gOf = (id) => G.get(String(id));
+  // Milestones: real events only. A watched problem solved, a watched promise judged, a problem solved on a followed goal.
+  const miles = [];
+  for (const n of nodes) if (n.status === 'solved') { const g = gOf(n.goal_id), p = wPosts.find((x) => String(x.goal_id) === String(n.goal_id) && x.node_key === n.key && x.kind === 'solved'); miles.push({ at: p?.created_at || '', h: 'A problem you watch was marked solved', m: `${g ? `@${g.handle} · ` : ''}${n.plain_title || n.title}`, href: g ? `#/g/${encodeURIComponent(g.slug)}/tree/${encodeURIComponent(n.key)}` : '#/you' }); }
+  for (const p of proms) if (p.status !== 'pending' && p.checked_at) { const g = gOf(p.goal_id); miles.push({ at: p.checked_at, h: `A promise you watch was checked: ${PSTATUS[p.status] || p.status}`, m: `${g ? `@${g.handle} · ` : ''}“${p.claim}”`, href: g ? `#/g/${encodeURIComponent(g.slug)}/promises` : '#/you' }); }
+  for (const p of posts) if (p.kind === 'solved') { const g = gOf(p.goal_id); if (g && (!from(g) || p.created_at > from(g))) miles.push({ at: p.created_at, h: `A problem on @${g.handle} was marked solved`, m: p.plain_headline || p.headline, href: `#/p/${p.id}` }); }
+  miles.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const mileHtml = miles.length ? miles.slice(0, 5).map((x) => `<a class="yp-mile" href="${x.href}"><b>${esc(x.h)}</b><span>${esc(x.m)}${x.at ? ` · ${esc(day(x.at))}` : ''}</span></a>`).join('') : '<p class="yp-empty">No milestones yet. When a problem you watch is solved or a promise you watch is checked, it shows here.</p>';
+  const goalRows = fol.length ? fol.map((g) => { const f = from(g), ps = posts.filter((p) => String(p.goal_id) === String(g.id) && p.created_at > (f || d30)); const a = ps.filter((p) => p.kind !== 'setback').length, st = ps.length - a;
+    return `<a class="yp-row" href="#/g/${encodeURIComponent(g.slug)}"><span class="yp-av">${gpic(g.slug)}</span><span class="yp-t"><b>@${esc(g.handle)}</b><small>${f ? `Following since ${esc(day(f))}` : 'Following · last 30 days shown'}</small></span><span class="yp-n mono"><span class="up">${a} advance${a === 1 ? '' : 's'}</span><span class="down">${st} setback${st === 1 ? '' : 's'}</span></span></a>`; }).join('')
+    : '<p class="yp-empty">You don’t follow any goals yet. <a href="#/">Find one in the feed</a>.</p>';
+  const watchRows = [...nodes.map((n) => { const g = gOf(n.goal_id), moved = wPosts.some((x) => String(x.goal_id) === String(n.goal_id) && x.node_key === n.key);
+      return `<a class="yp-row" href="${g ? `#/g/${encodeURIComponent(g.slug)}/tree/${encodeURIComponent(n.key)}` : '#/you'}"><span class="yp-t"><b>${esc(n.plain_title || n.title)}</b><small>Problem${g ? ` · @${esc(g.handle)}` : ''}</small></span><span class="yp-tag${n.status === 'solved' ? ' on' : ''}">${n.status === 'solved' ? 'Solved' : moved ? 'Moved' : 'Quiet for 30 days'}</span></a>`; }),
+    ...proms.map((p) => { const g = gOf(p.goal_id), left = p.status === 'pending' ? Math.ceil((Date.UTC(p.due_year, 11, 31, 23) - 3600e3 - Date.now()) / 864e5) : null;
+      return `<a class="yp-row" href="${g ? `#/g/${encodeURIComponent(g.slug)}/promises` : '#/you'}"><span class="yp-t"><b>“${esc(p.claim)}”</b><small>Promise${g ? ` · @${esc(g.handle)}` : ''}${left != null && left > 0 ? ` · ${left} days left` : ''}</small></span><span class="yp-tag${p.status !== 'pending' ? ' on' : ''}">${esc(p.status === 'pending' ? 'Not due yet' : `Checked: ${PSTATUS[p.status] || p.status}`)}</span></a>`; })].join('')
+    || '<p class="yp-empty">Nothing watched yet. Tap “Watch” on a problem or “Remind me” on a promise.</p>';
+  view.innerHTML = `<div class="yp"><h1 class="page-h">Your Parallax</h1><p class="yp-sub">${me ? 'What moved on what you care about.' : 'Kept on this device. Sign in to keep it everywhere.'}</p><span class="yp-lock">Only you can see this page</span>
+    <section class="yp-sec"><span class="lbl">Milestones</span>${mileHtml}</section>
+    <section class="yp-sec"><span class="lbl">Your goals</span>${goalRows}</section>
+    <section class="yp-sec"><span class="lbl">Watching</span>${watchRows}</section>
+    <section class="yp-sec" id="ypGive"><span class="lbl">Your giving</span>${givingHtml(gifts, G, list)}</section></div>`;
+  wireGiving();
+}
+function givingHtml(gifts, G, list) {
+  if (gifts === undefined) return '<div class="yp-give"><p class="yp-empty">Sign in to keep a private record of what you give. Only you can see it. It is never shown on your profile and never ranked.</p><button class="btn primary sm" type="button" data-signin-yp>Sign in</button></div>';
+  if (gifts === null) return '<div class="yp-give"><p class="yp-empty">Your private giving record is being set up. Check back soon.</p></div>';
+  const tot = gifts.reduce((a, x) => a + Number(x.amount_cents || 0), 0), orgs = new Set(gifts.map((x) => x.org_name)).size, first = gifts.map((x) => x.given_at).sort()[0];
+  const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ });
+  return `<div class="yp-give">${gifts.length ? `<span class="yp-gl">Total you’ve given</span><b class="yp-total mono">${money(tot)}</b><small>${gifts.length} gift${gifts.length === 1 ? '' : 's'} to ${orgs} organisation${orgs === 1 ? '' : 's'} · since ${esc(day(first))}</small>
+    <div class="yp-gifts">${gifts.map((x) => { const g = G.get(String(x.goal_id)); return `<div class="yp-gift"><span class="yp-t"><b>${esc(x.org_name || 'An organisation')}</b><small>${g ? `@${esc(g.handle)} · ` : ''}${esc(day(x.given_at))}${x.frequency && x.frequency !== 'ONCE' ? ` · ${esc(String(x.frequency).toLowerCase())}` : ''}</small></span><span class="mono">${money(Number(x.amount_cents))}</span><span class="yp-src${x.source === 'everyorg' ? ' ok' : ''}">${x.source === 'everyorg' ? 'Every.org ✓' : 'You added'}</span>${x.source === 'self' ? `<button type="button" class="yp-del" data-delgift="${esc(x.id)}" aria-label="Remove this gift">×</button>` : ''}</div>`; }).join('')}</div>`
+    : '<p class="yp-empty">No gifts yet. Gifts you make through the Donate buttons on Parallax appear here once Every.org confirms them.</p>'}
+    <p class="yp-fine">Private: never shown on your profile, never ranked, never counted in public totals. “Every.org ✓” is confirmed by Every.org; “You added” is what you entered.</p>
+    <details class="yp-add"><summary class="btn sm">+ Add a gift</summary><form id="ypAdd" class="yp-form">
+      <label class="field"><span>Amount (USD)</span><input id="ypAmt" inputmode="decimal" required placeholder="25"></label>
+      <label class="field"><span>Organisation</span><input id="ypOrg" maxlength="120" required placeholder="The charity's name"></label>
+      <label class="field"><span>Goal <small style="display:inline;font-weight:400">(optional)</small></span><select id="ypGoal"><option value="">None</option>${list.map((g) => `<option value="${g.id}">@${esc(g.handle)}</option>`).join('')}</select></label>
+      <label class="field"><span>Date</span><input id="ypDate" type="date" value="${new Date(Date.now() + 3600e3).toISOString().slice(0, 10)}"></label>
+      <button class="btn primary sm" type="submit">Save privately</button><span class="err" id="ypErr"></span></form></details></div>`;
+}
+function wireGiving() {
+  document.querySelector('[data-signin-yp]')?.addEventListener('click', () => openSignIn());
+  const f = $('#ypAdd'); if (f) f.onsubmit = async (e) => { e.preventDefault();
+    const cents = Math.round(parseFloat(String($('#ypAmt').value).replace(/[^0-9.]/g, '')) * 100), org = $('#ypOrg').value.trim();
+    if (!(cents >= 100) || !org) { $('#ypErr').textContent = 'Add an amount of at least $1 and the organisation.'; return; }
+    const { error } = await sb.from('my_gifts').insert({ amount_cents: cents, org_name: org, goal_id: $('#ypGoal').value ? Number($('#ypGoal').value) : null, given_on: $('#ypDate').value || undefined });
+    if (error) { $('#ypErr').textContent = 'Could not save that. Try again.'; return; }
+    toast('Saved. Only you can see it.'); youView(); };
+  document.querySelectorAll('[data-delgift]').forEach((b) => { b.onclick = async () => { const { error } = await sb.from('my_gifts').delete().eq('id', Number(b.dataset.delgift)); if (!error) youView(); }; });
 }
 
 async function settingsView(welcome) {
@@ -6609,7 +6704,7 @@ async function siteConfig() {
 const STEPS = [1e6, 2.5e6, 5e6, 1e7, 2.5e7, 5e7, 1e8, 2.5e8, 5e8, 1e9]; // cents: $10K … $10M
 const stepGoal = (raised) => STEPS.find((x) => x > raised) || raised * 2;
 function donateUrl(o, g, token) {
-  const meta = btoa(JSON.stringify({ goal: g.slug }));
+  const meta = btoa(JSON.stringify(givingRef ? { goal: g.slug, u: givingRef } : { goal: g.slug }));
   const id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
   const back = `${location.origin}${location.pathname}#/g/${encodeURIComponent(g.slug)}`;
   return `${o.donate_url}#/donate?partner_donation_id=${id}&partner_metadata=${encodeURIComponent(meta)}${token ? `&webhook_token=${encodeURIComponent(token)}` : ''}&success_url=${encodeURIComponent(back)}`;
@@ -7815,7 +7910,7 @@ async function sinceStrip(before) {
   const parts = [adv && `${adv} advance${adv === 1 ? '' : 's'}`, set && `${set} setback${set === 1 ? '' : 's'}`, judged.length && `${judged.length} promise${judged.length === 1 ? '' : 's'} you watch judged`].filter(Boolean);
   const chips = Object.entries(by).map(([id, m]) => { const g = G.get(String(id)); if (!g) return ''; const net = m.adv - m.set;
     return `<a class="chip2" href="#/g/${encodeURIComponent(g.slug)}/posts">@${esc(g.handle)}${net ? ` <b class="${net > 0 ? 'up' : 'down'}">${net > 0 ? '+' : '−'}${Math.abs(net)}</b>` : ''}</a>`; }).join('');
-  (before.parentNode.querySelector('.movers') || before).insertAdjacentHTML('beforebegin', `<section class="since-all"><span class="lbl">${week ? 'This week' : `Since ${esc(when)}`}</span><p>${esc(parts.join(', ') || `${mine.length} new post${mine.length === 1 ? '' : 's'}`)} on what you follow.</p>${chips ? `<div class="since-chips">${chips}</div>` : ''}</section>`);
+  (before.parentNode.querySelector('.movers') || before).insertAdjacentHTML('beforebegin', `<section class="since-all"><span class="lbl">${week ? 'This week' : `Since ${esc(when)}`}</span><p>${esc(parts.join(', ') || `${mine.length} new post${mine.length === 1 ? '' : 's'}`)} on what you follow.</p>${chips ? `<div class="since-chips">${chips}</div>` : ''}<a class="since-more" href="#/you">Your Parallax →</a></section>`);
 }
 
 // 5. "New" rings: a followed goal's avatar gets a ring when it has a story you haven't seen.
@@ -8029,7 +8124,7 @@ new MutationObserver(() => enhance(view)).observe(view, { childList: true, subtr
 
 // ------------------------------------------------------------ router
 function setNav(parts) {
-  const key = { '': 'home', following: 'home', watch: 'watch', branch: 'challenges', challenges: 'challenges', c: 'challenges', lab: 'lab', idea: 'lab', u: 'me', settings: 'me', team: 'me' }[parts[0]] ?? '';
+  const key = { '': 'home', following: 'home', watch: 'watch', branch: 'challenges', challenges: 'challenges', c: 'challenges', lab: 'lab', idea: 'lab', u: 'me', settings: 'me', team: 'me', you: 'me' }[parts[0]] ?? '';
   document.querySelectorAll('#bnav [data-nav]').forEach((el) => {
     const on = el.dataset.nav === key;
     el.classList.toggle('on', on);
@@ -8072,6 +8167,7 @@ function route() {
   if (parts[0] === 'plus') return terminalView(parts[1] || 'overview');
   if (parts[0] === 'branch') { location.replace('#/challenges'); return; } // Your branch became Challenges
   if (parts[0] === 'settings') return settingsView(parts[1] === 'welcome');
+  if (parts[0] === 'you') return youView();
   if (parts[0] === 'search' && parts[1]) return searchView(parts.slice(1).join('/'));
   if (parts[0] === 'review' && parts[1] && parts[2]) return reviewView(parts[1], parts[2], parts[3] === 'approve');
   if (parts[0] === 'watch') return watchView(parts[1]);
