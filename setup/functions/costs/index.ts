@@ -169,7 +169,7 @@ async function saveChapter(g: { id: number }, probs: Node[], text: string, found
       goal_id: g.id, node_key: e.key, next_step: e.next_step.trim().slice(0, 160), next_low: nl, next_high: nh, next_time: e.next_time.trim().slice(0, 40) || null,
       solve_low: sl, solve_high: sh, funders: e.funders.trim().slice(0, 160) || null, basis: e.basis.trim().slice(0, 400) || null, confidence: e.confidence,
       sources: [...new Set(e.sources)].map((i) => pages[i]).filter(Boolean).slice(0, 3),
-      ...scopeRow(e, probs.find((p) => p.key === e.key)?.status ?? null),
+      ...scopeRow(e, probs.find((p) => p.key === e.key)?.status ?? null, sl, sh),
       estimated_at: new Date().toISOString(),
     };
   });
@@ -183,7 +183,7 @@ async function saveChapter(g: { id: number }, probs: Node[], text: string, found
 const STALE_DAYS = 180;
 const MIN_REDO_DAYS = 7;
 // deno-lint-ignore no-explicit-any
-function scopeRow(e: any, status: string | null) {
+function scopeRow(e: any, status: string | null, solveLow: number | null, solveHigh: number | null) {
   const n = (x: unknown) => usd(x as number) ?? null;
   const pair = (lo: unknown, hi: unknown) => { let [a, b] = [n(lo), n(hi)]; if (a && b && a > b) [a, b] = [b, a]; return [a, b]; };
   const [rl, rh] = pair(e.research_low_usd, e.research_high_usd), [dl, dh] = pair(e.deploy_low_usd, e.deploy_high_usd), [yl, yh] = pair(e.yearly_low_usd, e.yearly_high_usd);
@@ -191,6 +191,8 @@ function scopeRow(e: any, status: string | null) {
     research_low: rl, research_high: rh, deploy_low: dl, deploy_high: dh, yearly_low: yl, yearly_high: yh,
     overlap_keys: Array.isArray(e.overlaps) ? e.overlaps.filter((k: unknown) => typeof k === "string").slice(0, 6) : [],
     sourced: e.sourced === true, scoped_at: new Date().toISOString(), ...(status ? { est_status: status } : {}),
+    // Owner, Dec 28: no cited figure and a range of 10x or more is not a number worth showing.
+    not_costed: e.sourced !== true && (!solveHigh || !solveLow || solveHigh / solveLow >= 10),
   };
 }
 
@@ -376,7 +378,7 @@ ${(rows as { node_key: string; solve_low: number | null; solve_high: number | nu
   let n = 0;
   for (const e of items) {
     if (!(rows as { node_key: string }[]).some((r) => r.node_key === e.key)) continue;
-    await db(`node_costs?goal_id=eq.${goalId}&node_key=eq.${encodeURIComponent(e.key)}`, { method: "PATCH", prefer: "return=minimal", body: scopeRow(e, byKey.get(e.key)?.status ?? null) });
+    await db(`node_costs?goal_id=eq.${goalId}&node_key=eq.${encodeURIComponent(e.key)}`, { method: "PATCH", prefer: "return=minimal", body: (() => { const r = (rows as { node_key: string; solve_low: number | null; solve_high: number | null }[]).find((x) => x.node_key === e.key)!; return scopeRow(e, byKey.get(e.key)?.status ?? null, r.solve_low, r.solve_high); })() });
     n++;
   }
   return { goal_id: goalId, scoped: n, of: rows.length, left_goals: new Set(todo.map((t: { goal_id: number }) => t.goal_id)).size - (slug ? 0 : 1) };
