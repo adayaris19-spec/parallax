@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://zfmjjazkmolvywvayjzj.supabase.co" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
 <style>
 /* ============================================================
    Parallax — clean and premium. One accent, precise hairlines,
@@ -2792,6 +2792,14 @@ body.bfx-on{overflow:hidden}
 .sx-card{position:absolute;z-index:12;background:var(--card);border:1px solid var(--hair);border-radius:16px;box-shadow:0 14px 40px rgba(11,18,32,.1);opacity:0;transform:scale(.3);pointer-events:none;transition:opacity .5s var(--e),transform .8s var(--e);overflow:hidden}
 .sx-card.on{opacity:1;transform:scale(var(--ck,1));pointer-events:auto}
 .sx-card .pad{padding:16px}
+/* The story look (Dec 28): Geist 300 hero numbers, frosted cards lit by the beat's accent, dot-matrix fills from real fractions */
+.sx.v2 .sx-num{font-weight:300;letter-spacing:-.055em;font-size:64px}.sx.v2 .sx-ct .sx-num{font-size:112px;font-weight:300}
+.sx.v2 .sx-card{background:color-mix(in srgb,var(--card) 74%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);border-radius:22px;box-shadow:0 24px 70px -18px color-mix(in srgb,var(--c,#2F6FDB) 55%,transparent),0 2px 0 rgba(255,255,255,.4) inset}
+.sx.v2 .sx-card .k{font-weight:500;letter-spacing:.01em}
+.sx.v2 .sx-pin.now i,.sx.v2 .sx-pin.on i{box-shadow:0 0 0 5px color-mix(in srgb,var(--c) 22%,transparent),0 0 34px 10px color-mix(in srgb,var(--c) 45%,transparent)}
+.sx.v2 .sx-glow{position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(60% 40% at var(--gx,50%) var(--gy,32%),color-mix(in srgb,var(--gc,#2F6FDB) 26%,transparent),transparent 70%);transition:background .9s}
+.sx-dm{display:grid;gap:4px;margin:10px 0 2px}.sx-dm i{width:7px;height:7px;border-radius:50%;background:color-mix(in srgb,var(--ink) 13%,transparent);transition:background .3s;transition-delay:calc(var(--d) * 14ms)}
+.sx-card.on .sx-dm i.l{background:var(--c)}
 /* Site visuals as story cards (Dec 28): the goal's problem map, its last 12 weeks, and crossovers. All from Parallax's own data. */
 .sx-pm{display:grid;gap:6px;margin:4px 0 12px}.sx-pm .br{display:flex;gap:6px;align-items:center}.sx-pm .br b{flex:0 0 118px;font:500 10.5px/1.15 var(--f);color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sx-pm i{width:17px;height:17px;flex:0 0 auto;border-radius:50%;background:var(--faint);opacity:0;transform:scale(.4);transition:opacity .4s,transform .5s var(--e);transition-delay:calc(var(--d) * 22ms)}
@@ -7691,6 +7699,9 @@ function sxPlay(S, root, o = {}) {
   const beats = S.beats || [], T = (S.tracker || []).slice(0, 4), srcs = S.sources || [], scene = S.scene;
   const postOf = (id) => (S.posts || []).find((p) => p.id === id) || null;
   const photoPost = S.photo_post_id ? postOf(S.photo_post_id) : null;
+  // the story look (Dec 28, the owner's OK): thin hero numbers, frosted cards lit by the accent, dot-matrix
+  // fills from real fractions; ?look=1 shows the earlier look for comparison
+  const LOOK2 = !/look=1/.test(location.search + location.hash);
   const ICON = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h6v6M10 2L3 9"/></svg>';
   const srcBtn = (pid) => { const i = srcs.findIndex((s) => s.post_id === pid); if (i < 0) return ''; const m = String(srcs[i].meta || '').split(' · '); m[0] = m[0].replace(/^.*\s(\S+ et al\.)$/, '$1'); return `<button class="sx-src" data-s="${i}">${ICON}${esc(m[0] || 'Source')}<span>${esc(m.slice(1).join(' · '))}</span></button>`; };
   // ---- cards (one per beat) ----
@@ -7698,7 +7709,10 @@ function sxPlay(S, root, o = {}) {
     let kind = b.card; if (i === 0 && photoPost && (kind === 'none' || !kind)) kind = 'photo';
     const k = b.card_title ? `<div class="k"><i></i>${esc(b.card_title)}</div>` : '';
     if (kind === 'photo') { const p = (kind === b.card && postOf(b.post_id)?.media) ? postOf(b.post_id) : photoPost; if (!p?.media) return ''; return `<img src="${esc(p.media.url)}" alt="" style="object-position:50% ${Number.isFinite(+p.media.focal_y) ? +p.media.focal_y : 40}%"><div class="cr">Photo: ${esc(p.media.credit || '')}${p.media.license ? ` · ${esc(p.media.license)}` : ''}</div>`; }
-    if (kind === 'stat' && b.card_value) return `<div class="pad">${k}<div class="sx-num" data-n="${esc(b.card_value)}">${esc(b.card_value)}</div>${b.card_label ? `<div class="sx-cap" style="margin-top:6px">${esc(b.card_label)}</div>` : ''}</div>`;
+    if (kind === 'stat' && b.card_value) { const fr = String(b.card_value).match(/^(\d+)\s*(?:of|\/)\s*(\d+)$/), pc = String(b.card_value).match(/^(\d+(?:\.\d+)?)%$/);
+      const [lit, all] = fr && +fr[2] <= 120 && +fr[1] <= +fr[2] ? [+fr[1], +fr[2]] : pc && +pc[1] <= 100 ? [Math.round(+pc[1]), 100] : [0, 0];
+      const dm = LOOK2 && all ? `<div class="sx-dm" style="grid-template-columns:repeat(${all === 100 ? 20 : Math.min(all, 22)},7px)" role="img" aria-label="${esc(b.card_value)}">${Array.from({ length: all }, (_, j) => `<i class="${j < lit ? 'l' : ''}" style="--d:${j}"></i>`).join('')}</div>` : '';
+      return `<div class="pad">${k}<div class="sx-num" data-n="${esc(b.card_value)}">${esc(b.card_value)}</div>${dm}${b.card_label ? `<div class="sx-cap" style="margin-top:6px">${esc(b.card_label)}</div>` : ''}</div>`; }
     if (kind === 'bars' && b.bars?.length) { const mx = Math.max(...b.bars.map((x) => +x.value || 0)) || 1; return `<div class="pad">${k}${b.card_label ? `<div class="sx-cap">${esc(b.card_label)}</div>` : ''}${b.bars.slice(0, 4).map((x) => `<div class="sx-bar${+x.value === mx ? ' hi' : ''}"><div class="t"><span>${esc(x.label)}</span><b>${esc(x.note || String(x.value))}</b></div><div class="tr"><i data-w="${Math.max(2, (+x.value || 0) / mx * 100)}"></i></div></div>`).join('')}</div>`; }
     if (kind === 'quote' && b.card_quote) return `<div class="pad">${k}<q>${esc(b.card_quote.replace(/^["“]|["”]$/g, ''))}</q>${b.card_by ? `<div class="by">${esc(b.card_by)}</div>` : ''}</div>`;
     if (kind === 'text' && b.card_label) return `<div class="pad">${k}<div class="sx-p" style="margin:0">${esc(b.card_label)}</div></div>`;
@@ -7734,7 +7748,8 @@ function sxPlay(S, root, o = {}) {
       ${beats.filter((b) => b.focus_year).map((b) => `<div class="dot" style="left:${X(b.focus_year)}px;--c:${sxCol(b.color)}"></div>`).join('')}</div>`;
   }
   if (scene === 'counter') sceneHtml = `<div class="sx-ct" id="sxct"><div class="sx-num" id="sxn"></div><div class="lab" id="sxnl"></div></div>`;
-  root.innerHTML = `<div class="sx-sc" id="sxsc">${sceneHtml}${cards}
+  root.classList.toggle('v2', LOOK2);
+  root.innerHTML = `<div class="sx-sc" id="sxsc">${LOOK2 ? '<div class="sx-glow" id="sxglow"></div>' : ''}${sceneHtml}${cards}
     <div class="sx-prog" id="sxpg" style="grid-template-columns:repeat(${beats.length + 1},1fr)">${beats.map(() => '<i><b></b></i>').join('')}<i><b></b></i></div>
     <a class="sx-who" href="#/g/${encodeURIComponent(g.slug)}">${avatar(g).replace('<a ', '<span ').replace('</a>', '</span>').replace(/ href="[^"]*"/, '')}@${esc(g.handle)}<span>${S.archive ? 'From the archive' : 'Update'}</span></a>
     <button class="sx-btn sx-mute" id="sxmu" aria-label="Sound"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 6h2.2L8 3.3v9.4L4.7 10H2.5z"/><path class="w" d="M10.6 5.6a3.3 3.3 0 0 1 0 4.8"/><path class="w" d="M12.4 3.9a5.8 5.8 0 0 1 0 8.2"/><path class="x" d="M10.5 5.5l4 5M14.5 5.5l-4 5"/></svg></button>
@@ -7820,7 +7835,9 @@ function sxPlay(S, root, o = {}) {
   // ---- map camera ----
   const K = 2.4, wxy = (la, lo) => [(lo + 180) * K, (72 - la) * K];
   let C = { x: 0, y: 0, z: 1.6, fy: 360 };
-  const placeCard = () => {
+  const glowAt = (c) => { const gl = $x('#sxglow'); if (!gl || !c) return; const b = beats[at]; gl.style.setProperty('--gx', `${(parseFloat(c.style.left) + c.offsetWidth / 2) / 3.9}%`); gl.style.setProperty('--gy', `${(parseFloat(c.style.top) + c.offsetHeight / 2) / 8.44}%`); gl.style.setProperty('--gc', sxCol(b.color === 'red' ? 'a1' : b.color)); };
+  const placeCard = () => { placeCard0(); glowAt(at >= 0 && at < beats.length ? $x(`#sxc${at}`) : null); };
+  const placeCard0 = () => {
     const c = at >= 0 && at < beats.length ? $x(`#sxc${at}`) : null, ld = $x('#sxld'); if (!c) return;
     const b = beats[at], pin = scene === 'map' && b.place && SX_PLACES[b.place] ? $x(`.sx-pin[data-p="${CSS.escape(b.place)}"]`) : null, w = c.offsetWidth, h = c.offsetHeight, top0 = T.length ? 122 : 72;
     if (!pin) { c.style.left = (390 - w) / 2 + 'px'; let y = top0, k = 1; const bd = $x('#sxbd'), rowsOn = bd ? $$x('.sx-row.on') : [];
