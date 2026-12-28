@@ -44,3 +44,13 @@ The owner: visitors should see what Plus holds, not the real content.
   The full data therefore can't be read from the network either. Like the calendar fix, this needs a deploy (Management API) after the owner's OK.
 - **Page:** the visitor overview is now "What's inside Plus": the public key figures, then four locked cards (the weekly brief, Crossovers, Calendar and the goal index). Each card has its real count and one line, with blurred placeholder rows and "Included with Plus", followed by the existing $15/month offer. The Calendar tab shows "A Phase 2–3 trial readout · details with Plus" in place of titles. Subscribers see the calm overview described above.
 - **Screenshots:** `teaser-phone.png` and `teaser-desktop.png` compare the visitor view before, the visitor view after, and the Plus view. The visitor view is rendered from the real response, trimmed exactly as the new server code trims it.
+
+## Cost cards say how they were built (Dec 28 2026)
+
+Branch `claude/plus-sourced-costs`, cache px-v153. Not merged or deployed.
+
+QA found that Plus showed cost cards ("What would solve it" in Crossovers, and the "Next step" on Where money would go furthest) without saying whether a range builds on a published figure. The terminal's `node_costs` select had no `sourced` column. The free goal page already says it, so Plus now matches it:
+
+- **`setup/functions/terminal/index.ts`:** selects `sourced`, `scoped_at` and `not_costed`, and passes `sourced`, `scoped` and `not_costed` on each `fixes[...].cost`. **Needs a deploy** (Management API) after the owner's OK.
+- **`index.html`:** a shared `costBasis()` gives the goal page's own words, "Built on a published budget or contract." or "Mostly Parallax's own judgement: no published figure for this exact work was found." The goal page and both Plus cards use it. A problem marked `not_costed` shows "Not costed…" instead of a solve range, as on the goal page. Until the terminal is deployed, the Plus cards look as they do today.
+- **Before and after:** `cost-basis-before-after.png` (real cards: Mars b5.2, not sourced; Moon base b3.2, sourced).

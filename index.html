@@ -1971,7 +1971,9 @@ svg.gl .wedge.back{display:none}
 .fix small{display:block;font-size:11.5px;color:var(--muted)}
 .fix-cost{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;margin:8px 0 10px}
 .fix-cost b{display:block;font-size:13px;font-weight:500;line-height:1.4;margin:2px 0}
-.fix-cost .mono{font-size:13px}.fix-cost .mono.big{display:block;font-size:20px;font-weight:600;margin:2px 0}
+.fix-cost .mono{font-size:13px}
+.fix-basis{display:block;font-size:12px;line-height:1.4;color:var(--muted);margin:-4px 0 10px}
+.pk-way .fix-basis{margin:4px 0 0}.fix-cost .mono.big{display:block;font-size:20px;font-weight:600;margin:2px 0}
 .fix-ideas{display:grid;gap:8px;margin:4px 0 12px}
 .fix-idea{padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
 .fix-idea b{font-size:13.5px;line-height:1.35}.fix-idea p{margin:4px 0;font-size:12.5px;line-height:1.45;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -5679,7 +5681,7 @@ function fixBlock(slug, key, title) {
   const page = `#/g/${encodeURIComponent(slug)}/tree/${encodeURIComponent(key)}`;
   if (!fx) return `<div class="fix"><span class="lbl">What would solve it</span><p class="gnote">No estimate or ideas yet. <a href="#/lab/${encodeURIComponent(slug)}">Ask the Ideas Lab</a></p></div>`;
   return `<div class="fix"><span class="lbl">What would solve it</span>
-    ${fx.cost ? `<div class="fix-cost"><div><small>Next step</small><b>${esc(fx.cost.next_step || '')}</b><span class="mono">${span(fx.cost.next_low, fx.cost.next_high)}</span></div><div><small>To solve it</small><span class="mono big">${span(fx.cost.solve_low, fx.cost.solve_high)}</span><small>${esc(fx.cost.confidence || '')} confidence estimate</small></div></div>` : ''}
+    ${fx.cost ? `<div class="fix-cost"><div><small>Next step</small><b>${esc(fx.cost.next_step || '')}</b><span class="mono">${span(fx.cost.next_low, fx.cost.next_high)}</span></div><div><small>To solve it</small>${fx.cost.not_costed ? '<small>Not costed: no published figure fits, and our own range is too wide to show</small>' : `<span class="mono big">${span(fx.cost.solve_low, fx.cost.solve_high)}</span><small>${esc(fx.cost.confidence || '')} confidence estimate</small>`}</div></div>${costBasis(fx.cost) ? `<small class="fix-basis">${costBasis(fx.cost)}</small>` : ''}` : ''}
     ${fx.ideas.length ? `<div class="fix-ideas"><small>Ideas to try, cheapest first test first</small>${fx.ideas.map((i) => `<div class="fix-idea"><b>${esc(i.title)}</b><p>${esc(i.pitch || '')}</p><span>${i.test_low || i.test_high ? `First test <b class="mono">${span(i.test_low, i.test_high)}</b> · ` : ''}<a href="#/lab/${encodeURIComponent(slug)}">Judge it in the Ideas Lab</a></span></div>`).join('')}</div>` : `<p class="gnote">No ideas yet. <a href="#/lab/${encodeURIComponent(slug)}">Ask the Ideas Lab</a></p>`}
     <a class="btn primary sm fix-fund" href="${page}">Fund this problem →</a><small class="fix-note">Two ways: back a team on it, or give to a charity on its goal.</small></div>`;
 }
@@ -6460,7 +6462,7 @@ function radarPanel(t) {
       <div class="pk-nums"><div><b class="mono">${growth}</b><small>research, last 3 yrs vs 3 before</small></div><div><b class="mono">${usdShort(p.x)}</b><small>US federal grants since ${new Date().getFullYear() - 3}</small></div></div>
       <p class="pk-say">Research is growing <b>${faster(p.y, my)}</b> a typical problem’s, with <b>${usdShort(p.x)}</b> in grants where a typical problem has <b>${usdShort(mx)}</b>.</p>
       ${idea ? `<div class="pk-way"><small>Cheapest way in</small><b>${esc(idea.title)}</b>${idea.test_low || idea.test_high ? `<span>First test <b class="mono">${span(idea.test_low, idea.test_high)}</b></span>` : ''}</div>`
-        : fx?.cost?.next_step ? `<div class="pk-way"><small>Next step</small><b>${esc(fx.cost.next_step)}</b><span><b class="mono">${span(fx.cost.next_low, fx.cost.next_high)}</b></span></div>` : ''}
+        : fx?.cost?.next_step ? `<div class="pk-way"><small>Next step</small><b>${esc(fx.cost.next_step)}</b><span><b class="mono">${span(fx.cost.next_low, fx.cost.next_high)}</b></span>${costBasis(fx.cost) ? `<span class="fix-basis">${costBasis(fx.cost)}</span>` : ''}</div>` : ''}
       <div class="pk-act"><a class="btn primary sm" href="${page}">Fund it</a><a class="linkish" href="#/lab/${encodeURIComponent(p.slug)}">Ideas</a></div></article>`;
   };
   return `<section class="panel">${head}${answerBox([`${picks.length} problems are growing faster than typical on less money than typical.`, full && shown[0] ? `Top pick: ${shown[0].title} (@${shown[0].goal}).` : null].filter(Boolean))}
@@ -6991,6 +6993,8 @@ function statusBar(c, cls = '') {
   return `<span class="stbar ${cls}" aria-hidden="true">${[['solved', c.solved], ['in_progress', c.moving], ['blocked', c.blocked], ['open', c.open]].map(([k, n]) => (n ? `<i class="st-${k}" style="flex:${n}"></i>` : '')).join('')}</span>`;
 }
 const CONF = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' };
+// How a cost range was built, in the goal page's words. Used by the goal page and the Plus cards.
+const costBasis = (c) => (c?.scoped_at || c?.scoped ? (c.sourced ? 'Built on a published budget or contract.' : 'Mostly Parallax’s own judgement: no published figure for this exact work was found.') : '');
 function costBlock(c, l) {
   if (!c && l?.ideas_declined) return ''; // virus and pathogen problems: the grants and trials below show what's being spent
   if (!c) return l?.status === 'solved' ? '' : `<div class="wt"><div class="kick">What it would take</div><p class="muted">Parallax is researching what the next step and a full solution would cost. Estimates appear here within a few hours.</p></div>`;
@@ -7001,7 +7005,7 @@ function costBlock(c, l) {
     ${c.funders ? `<p class="wt-who"><span class="wt-l">Paid for today by</span>${esc(c.funders)}</p>` : ''}
     <details class="wt-how"><summary>How we estimated this · <span class="conf ${esc(c.confidence || 'low')}">${esc(CONF[c.confidence] || 'Low confidence')}</span></summary>
       ${c.basis ? `<p>${esc(c.basis)}</p>` : ''}${src ? `<ul class="srcs">${src}</ul>` : ''}
-      <p class="wt-note">${c.scoped_at ? (c.sourced ? 'Built on a published budget or contract. ' : 'Mostly Parallax’s own judgement: no published figure for this exact work was found. ') : ''}Parallax estimate, redone when the problem’s status changes. Treat it as a rough range, not a quote.</p></details></div>`;
+      <p class="wt-note">${costBasis(c) ? `${costBasis(c)} ` : ''}Parallax estimate, redone when the problem’s status changes. Treat it as a rough range, not a quote.</p></details></div>`;
 }
 
 // ------------------------------------------------------------ giving
