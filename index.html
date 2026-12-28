@@ -2721,9 +2721,6 @@ body.bfx-on{overflow:hidden}
 
 /* Plus teaser for visitors: real section names and counts, contents locked */
 .tz-lede{margin:8px 0 0;font-size:15px;line-height:1.5;color:var(--ink2)}
-.tz-rows{display:grid;gap:8px;margin:14px 0 4px}
-.tz-rows i{display:block;height:10px;border-radius:6px;background:linear-gradient(90deg,var(--sunk),color-mix(in srgb,var(--sunk) 40%,transparent));filter:blur(1.5px)}
-.tz-rows i:nth-child(2){width:84%}.tz-rows i:nth-child(3){width:66%}.tz-rows i:nth-child(4){width:74%}
 .tz-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px;font-size:12.5px;color:var(--muted)}
 .tz-f .oc-see{margin:0 0 0 auto}
 .tz-lock{width:10px;height:12px;border:1.5px solid currentColor;border-radius:2px;position:relative;margin-top:3px}
@@ -6036,10 +6033,9 @@ const catLocked = (c) => `<span class="locked">${c.kind === 'trial' ? 'A Phase 2
 function teaserOverview(t, kstrip) {
   const pv = t.preview || {}, b = pv.brief || {}, tot = t.crossover_totals || {}, nx = (pv.catalysts || [])[0];
   const items = (b.moved_total || 0) + (b.watch_total || 0) + (b.money_total || 0);
-  const rows = (n) => `<div class="tz-rows" aria-hidden="true">${'<i></i>'.repeat(n)}</div>`;
   const card = (title, fig, figLab, line, n, more = '') => `<section class="oc tz"><span class="lbl">${title}</span>
     ${fig ? `<div class="oc-n"><b class="mono oc-fig">${esc(String(fig))}</b><span>${esc(figLab)}</span></div>` : ''}${line ? `<p>${esc(line)}</p>` : ''}
-    ${rows(n)}<div class="tz-f"><span class="tz-lock" aria-hidden="true"></span><span>Included with Plus</span>${more}</div></section>`;
+    <div class="tz-f"><span class="tz-lock" aria-hidden="true"></span><span>Included with Plus</span>${more}</div></section>`;
   const wk = b.week ? new Date(b.week).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Etc/GMT-1' }) : '';
   return `<section class="o30"><span class="lbl">What’s inside Plus${wk ? ` · week of ${esc(wk)}` : ''}</span>
       <p class="tz-lede">Every goal at once, in a few minutes a week. Below is what each part holds, with this week’s real counts. The contents open with Plus.</p></section>
