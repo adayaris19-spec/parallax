@@ -83,7 +83,7 @@ The 2-second test asks: would a normal person get it in 2 seconds? The verdicts 
 | Humans living on Mars | NASA Mars raw images (Perseverance and Curiosity), filtered to the main cameras (Mastcam-Z, Navcam) | **Photo:** "Mars today, sol 2081, Perseverance" | Most days | Pass |
 | Finding life beyond Earth | The same Perseverance feed (it's collecting samples that could hold signs of past life) | **Photo**, with that line | Most days | Pass |
 | Healthy coral reefs | NOAA Coral Reef Watch, global bleaching alert map, 7-day maximum (PNG) | **Map:** "Red: reefs under bleaching alert this week" | Daily | Pass (with the one-line legend) |
-| Removing CO2 from the air | NOAA Mauna Loa daily CO2 | **Number:** "431.3 ppm yesterday, up from about 428 a year ago" (the exact year-ago value read from the file) | Daily | Pass |
+| Removing CO2 from the air | NOAA Mauna Loa daily CO2 | **Number:** "431.31 ppm on Dec 27, up from 428.68 a year earlier" | Daily | Pass |
 | Clean air in every city | OpenAQ v3 (free key) | **Number:** "PM2.5 in your city: 9 µg/m³, the WHO guideline is 5" | Hourly | Pass (where your city has a station) |
 | Earthquake early warning | USGS real-time feed | **List or map:** "3 quakes of M2.5+ near you today; largest M4.2" | Minutes | Pass |
 | Fully reusable rockets | Launch Library 2, previous launches (booster landings) | **Number:** "Booster B1095 landed on its 10th flight, Dec 26" | Every few days | Pass. Note: launches were rejected as "today in space"; this is only for members who follow this goal |
