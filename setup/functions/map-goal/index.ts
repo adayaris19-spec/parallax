@@ -136,22 +136,49 @@ type Rec = {
 // A second reader compares each opening post with the abstracts it cites; anything they don't state
 // is removed ("fixed") or the post is dropped. Same rule as pulse (added Dec 28 after the QA audit).
 const CLAIM_MODEL = Deno.env.get("CLAIMCHECK_MODEL") ?? "claude-sonnet-5-5";
-type Claim = { result: "ok" | "fixed" | "drop"; headline?: string; body?: string; note?: string };
-async function claimCheck(headline: string, body: string, abstracts: string[]): Promise<Claim> {
-  const m = await claude.messages.create({
-    model: CLAIM_MODEL, max_tokens: 800,
-    system: `You check one short post for Parallax, a public feed about scientific progress, against the abstracts it cites. Strict rule: every fact, number, place, date, scale and comparison in the post must be stated in the abstracts. The second sentence may say why the result matters for the goal, but it must not add facts (no history, no prices, no other programmes, nothing about "no one has ever"). Check scope: animals vs people, one site vs national, a model or design vs a demonstration, a preprint vs peer reviewed, association vs cause, and a "times stronger" needs what it is compared with.
-Reply with only a JSON object: {"result": "ok" | "fixed" | "drop", "headline": "...", "body": "...", "note": "..."}.
-ok: everything is in the abstracts. fixed: remove or narrow the unsupported parts (same style, headline at most 12 words, body at most 2 short sentences); never add anything. drop: the main claim is not in the abstracts. note: one short sentence on what you changed.`,
-    messages: [{ role: "user", content: `ABSTRACTS:\n${abstracts.map((a, i) => `[${i + 1}] ${a.slice(0, 2500)}`).join("\n\n")}\n\nHEADLINE: ${headline}\nPOST: ${body}` }],
-  }).then(track("map-goal-check"));
+type Claim = { result: "ok" | "fixed" | "drop" | "unsure" | "error"; headline?: string | null; body?: string | null; note?: string | null };
+type ClaimSource = { title: string; year?: number | null; venue?: string | null; first_author?: string | null; abstract: string };
+const ClaimSchema = z.object({ result: z.enum(["ok", "fixed", "drop", "unsure"]), headline: z.string().nullable(), body: z.string().nullable(), note: z.string() });
+// The checker reads each cited paper's whole abstract. Records keep only the first 700 characters for
+// the writer, and a cut-off abstract made a third of the Dec 28 audit "unsure".
+async function fullAbstracts(ids: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const w = [...new Set(ids.filter((id) => /^W\d+$/.test(id)))];
+  for (let i = 0; i < w.length; i += 50) {
+    const params = new URLSearchParams({ filter: `openalex_id:${w.slice(i, i + 50).join("|")}`, "per-page": "50", select: "id,abstract_inverted_index" });
+    if (MAIL) params.set("mailto", MAIL);
+    if (OA_KEY) params.set("api_key", OA_KEY);
+    const r = await fetch(`https://api.openalex.org/works?${params}`).catch(() => null);
+    if (!r?.ok) continue;
+    // deno-lint-ignore no-explicit-any
+    for (const x of (await r.json()).results ?? []) {
+      const inv = x.abstract_inverted_index as Record<string, number[]> | null;
+      if (!inv) continue;
+      const words: string[] = [];
+      for (const [t, idx] of Object.entries(inv)) for (const j of idx) words[j] = t;
+      const a = words.filter(Boolean).join(" ").slice(0, 4000);
+      if (a) out.set(String(x.id).split("/").pop()!, a);
+    }
+  }
+  return out;
+}
+
+async function claimCheck(headline: string, body: string, sources: ClaimSource[]): Promise<Claim> {
+  const list = sources.map((x, i) => `[${i + 1}] (${x.year ?? "n.d."}; ${x.venue || "unknown venue"}; ${x.first_author || "unknown author"}) ${x.title}\n${x.abstract.slice(0, 3000)}`).join("\n\n");
+  // Structured output and room to answer: an 800-token cap cut a third of the first audit's replies short.
+  const m = await claude.beta.messages.stream({
+    model: CLAIM_MODEL, max_tokens: 4000, output_config: { effort: "low", format: betaZodOutputFormat(ClaimSchema) },
+    system: `You check one short post for Parallax, a public feed about scientific progress, against the sources it cites (each with its year, venue, first author, title and abstract). Rule: every specific fact in the post (a number, place, date, scale, comparison or named thing) must be stated in, or follow directly from, those sources; the year, venue, authors and title in each source's header count as stated.
+Allow: fair paraphrase, rounding (2.59 as "about 2.6"), plain-language glosses of technical terms, and a second sentence that says in general terms why the result matters for the goal.
+Flag only facts that are absent or contradicted, and scope errors: animals vs people, one site vs national, a model, design or calculation presented as a demonstration, association presented as cause, a comparison with no baseline, an overstated result.
+result: "ok" if nothing needs changing; "fixed" if removing or narrowing parts makes it right (give the corrected headline, at most 12 words, and body, at most 2 short sentences; never add anything); "drop" if the main claim is absent or contradicted; "unsure" if an abstract stops mid-sentence and the claim could be in the missing part. note: one short sentence naming exactly what was wrong.`,
+    messages: [{ role: "user", content: `SOURCES:\n${list}\n\nHEADLINE: ${headline}\nPOST: ${body}` }],
   // deno-lint-ignore no-explicit-any
-  const text = (m.content as any[]).filter((c) => c.type === "text").map((c) => c.text).join("");
-  try {
-    const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
-    if (["ok", "fixed", "drop"].includes(j.result)) return j;
-  } catch { /* unreadable */ }
-  return { result: "drop", note: "check unreadable" };
+  } as any).finalMessage().then(track("map-goal-check"));
+  // deno-lint-ignore no-explicit-any
+  const out = (m as any).parsed_output as z.infer<typeof ClaimSchema> | null;
+  if (!out) return { result: "error", note: `check unreadable (${(m as { stop_reason?: string }).stop_reason ?? "no output"})` };
+  return out;
 }
 
 function abstractFrom(inv: Record<string, number[]> | null | undefined): string {
@@ -535,8 +562,10 @@ ${cited.map(recLine).join("\n")}
       const ids = p.source_ids.filter((id) => recs[id]);
       // Nothing reaches the feed that its abstracts don't say (claimCheck, added Dec 28).
       if (ids.length) {
-        const cc = await claimCheck(p.headline, p.body, ids.map((id) => `${recs[id].title}. ${recs[id].abstract}`)).catch(() => ({ result: "drop" }) as Claim);
-        if (cc.result === "drop") return null;
+        const full = await fullAbstracts(ids).catch(() => new Map<string, string>());
+        const cc = await claimCheck(p.headline, p.body, ids.map((id) => ({ ...recs[id], abstract: full.get(id) ?? recs[id].abstract }))).catch(() => ({ result: "error" }) as Claim);
+        if (cc.result !== "ok" && cc.result !== "fixed") return null; // strict for new posts
+
         if (cc.result === "fixed" && cc.headline && cc.body) { p.headline = cc.headline.slice(0, 160); p.body = cc.body.slice(0, 400); }
       }
       return {
