@@ -139,6 +139,29 @@ async function pool<T, R>(items: T[], size: number, fn: (x: T) => Promise<R>): P
   return out;
 }
 
+// ---------------------------------------------------------------- claim check
+// A second, cheaper reader compares each new post with the abstracts it cites before it is saved.
+// Any fact, number or scope the abstracts don't state is removed ("fixed") or the post is dropped.
+// Added Dec 28 after a QA sample found 15 of 44 posts saying more than their sources.
+const CLAIM_MODEL = Deno.env.get("CLAIMCHECK_MODEL") ?? "claude-sonnet-5-5";
+type Claim = { result: "ok" | "fixed" | "drop"; headline?: string; body?: string; note?: string };
+async function claimCheck(headline: string, body: string, abstracts: string[]): Promise<Claim> {
+  const m = await claude.messages.create({
+    model: CLAIM_MODEL, max_tokens: 800,
+    system: `You check one short post for Parallax, a public feed about scientific progress, against the abstracts it cites. Strict rule: every fact, number, place, date, scale and comparison in the post must be stated in the abstracts. The second sentence may say why the result matters for the goal, but it must not add facts (no history, no prices, no other programmes, nothing about "no one has ever"). Check scope: animals vs people, one site vs national, a model or design vs a demonstration, a preprint vs peer reviewed, association vs cause, and a "times stronger" needs what it is compared with.
+Reply with only a JSON object: {"result": "ok" | "fixed" | "drop", "headline": "...", "body": "...", "note": "..."}.
+ok: everything is in the abstracts. fixed: remove or narrow the unsupported parts (same style, headline at most 12 words, body at most 2 short sentences); never add anything. drop: the main claim is not in the abstracts. note: one short sentence on what you changed.`,
+    messages: [{ role: "user", content: `ABSTRACTS:\n${abstracts.map((a, i) => `[${i + 1}] ${a.slice(0, 2500)}`).join("\n\n")}\n\nHEADLINE: ${headline}\nPOST: ${body}` }],
+  }).then(track("pulse-check"));
+  // deno-lint-ignore no-explicit-any
+  const text = (m.content as any[]).filter((c) => c.type === "text").map((c) => c.text).join("");
+  try {
+    const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+    if (["ok", "fixed", "drop"].includes(j.result)) return j;
+  } catch { /* unreadable */ }
+  return { result: "drop", note: "check unreadable" };
+}
+
 const ChangeSchema = z.object({
   changes: z.array(z.object({
     node_key: z.string(),
@@ -210,6 +233,10 @@ a headline of at most 12 words that states the fact in a way that makes someone 
 clickbait or exaggeration), a body of at most 2 short sentences (under 45 words), the second saying
 why it matters for the goal, and source_ids from the records listed under that leaf.
 Write about the research and the world, never about "records" or this search.
+Every fact in the post must be in its records: no background from memory (history, other programmes,
+dates, prices, countries, how the field usually works). Keep the record's scope: mice are not people,
+one hospital is not a country, a calculation or design is not a demonstration, a preprint is not peer
+reviewed, a link is not a cause, and a comparison names what it is compared with.
 "solved" needs at least two records from different research groups. At most 3 changes.`;
   const fmt = betaZodOutputFormat(ChangeSchema);
   if (!live) {
@@ -298,6 +325,10 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     if (!leaf) { dropped.push({ node_key: c.node_key, why: "no such leaf" }); continue; }
     const ids = c.source_ids.filter((id) => (byLeaf[c.node_key] ?? []).includes(id));
     if (ids.length === 0) { dropped.push({ node_key: c.node_key, why: "no source id from that leaf's new records", ids: c.source_ids.slice(0, 5) }); continue; } // every post must cite a real record
+    // Nothing reaches the feed that its abstracts don't say (see claimCheck).
+    const cc = await claimCheck(c.headline, c.body, ids.map((id) => `${recs[id].title}. ${recs[id].abstract}`)).catch(() => ({ result: "drop", note: "check failed" }) as Claim);
+    if (cc.result === "drop") { dropped.push({ node_key: c.node_key, why: `claim check: ${cc.note ?? "not in the abstracts"}`, ids }); continue; }
+    if (cc.result === "fixed" && cc.headline && cc.body) { c.headline = cc.headline.slice(0, 160); c.body = cc.body.slice(0, 400); }
     let kind: string = c.kind;
     let status = c.new_status === "unchanged" ? leaf.status : c.new_status;
     // Parallax rule: "solved" needs two independent sources, counting the leaf's existing evidence.

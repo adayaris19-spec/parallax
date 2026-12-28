@@ -1,6 +1,6 @@
 {
   "_note": "The goal briefing (five cards at the top of each goal page, docs/briefing/README.md). The site loads this file directly. Only facts that can't come from Parallax's live data live here, each with its source. efforts.node_key: the bottleneck the efforts were researched for; the site shows them only while that is still the goal's bottleneck. records: true where the public grant and trial records on that bottleneck were checked as on-topic. Photos come live from the goal's checked post photos.",
-  "_checked": "2026-12-26",
+  "_checked": "2026-12-28",
   "brain-computer-interfaces": {
     "dream": "People with paralysis talk, type and move again with implants that keep working for life.",
     "why": {
@@ -358,7 +358,7 @@
         },
         {
           "name": "Form Energy iron-air battery",
-          "what": "Iron-air battery built to store energy cost-effectively for 100 hours; first utility unit sits at a peaker plant.",
+          "what": "Iron-air battery built to store energy cost-effectively for 100 hours at a time.",
           "url": "https://formenergy.com/"
         }
       ]
@@ -493,7 +493,7 @@
       "items": [
         {
           "name": "University of Houston pressure-quench protocol (Chu and Deng lab)",
-          "what": "Releases pressure rapidly at low temperature to keep high-pressure superconducting phases at normal pressure.",
+          "what": "A pressure-quench method that kept a material's high-pressure superconducting state at ambient pressure.",
           "url": "https://www.uh.edu/nsm/physics/news-events/stories/2025/0210-superconductor-applications.php"
         }
       ]
@@ -512,7 +512,7 @@
       "items": [
         {
           "name": "TAME trial (Targeting Aging with Metformin)",
-          "what": "Planned six-year metformin trial whose disease-based endpoint was shaped with FDA input toward aging indications.",
+          "what": "Planned trial giving metformin or placebo for 4 years, whose disease-based endpoint was shaped with FDA input toward aging indications.",
           "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6230116"
         },
         {

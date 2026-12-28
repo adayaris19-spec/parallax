@@ -1,6 +1,6 @@
 # Parallax
 
-Parallax is "the feed of human progress". It follows humanity's biggest goals (26 today: a Moon base, Mars, fusion, curing HIV, ending malaria, clean water, restoring coral reefs, and more) and shows how close each one is, what moved, what's in the way, and how people can help.
+Parallax is "the feed of human progress". It follows humanity's biggest goals (22 today: a Moon base, Mars, fusion, ending malaria, clean water, restoring coral reefs, and more; 5 were retired on Dec 27) and shows how close each one is, what moved, what's in the way, and how people can help.
 
 Live at https://adayaris19-spec.github.io/parallax (a custom domain, parallaxprogress.com, is planned).
 

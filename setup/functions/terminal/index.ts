@@ -250,6 +250,7 @@ async function build(full: boolean) {
     setbacks30: rows.reduce((a, r) => a + r.setbacks30, 0),
     promise_score: kept + partly + broken ? round((kept + 0.5 * partly) / (kept + partly + broken), 2) : null,
     promises_judged: kept + partly + broken,
+    promises_kept: kept, promises_partly: partly, promises_broken: broken,
   };
 
   // Research activity: distinct papers behind the map, by year published.

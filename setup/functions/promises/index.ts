@@ -261,22 +261,31 @@ ${pool60.map((r) => `[${r.id}] (${r.year}) ${r.title}\n${r.abstract}`).join("\n\
 // cited papers, so this is the step most likely to catch a wrong date or outcome.
 // ok: publish as written · fixed: publish the corrected text · unsure/wrong: hold (status unclear).
 const CHECK_MODEL = Deno.env.get("FACTCHECK_MODEL") ?? "claude-sonnet-5-5";
-type Check = { result: "ok" | "fixed" | "wrong" | "unsure"; headline?: string; verdict?: string; note?: string };
+type WebSource = { title: string; url: string; year: null; venue: string; kind: "web" };
+type Check = { result: "ok" | "fixed" | "wrong" | "unsure"; headline?: string; verdict?: string; note?: string; sources?: WebSource[] };
 async function factCheck(headline: string, verdict: string, ctx: string): Promise<Check> {
   const m = await claude.messages.stream({
     model: CHECK_MODEL, max_tokens: 4000,
     tools: [{ type: "web_search_20260209" as const, name: "web_search" as const, max_uses: 4 }],
-    system: `You fact-check one short post for Parallax, a public feed about scientific progress. Search the web to confirm what actually happened (dates, outcomes, numbers). Check the main claim first. Do not "fix" wording that is fair; only fix factual errors. Be strict: a wrong year, a wrong outcome, or a claim you cannot confirm is not ok. Mild wording is fine. Today is ${new Date().toISOString().slice(0, 10)}.
-Reply with only a JSON object: {"result": "ok" | "fixed" | "wrong" | "unsure", "headline": "...", "verdict": "...", "note": "..."}.
-ok: every factual claim is confirmed. fixed: a small factual error you can correct with confidence; give the corrected headline and verdict (same length and style). wrong: the main claim is false. unsure: you could not confirm the main claim. note: one sentence on what you checked.`,
+    system: `You fact-check one short post for Parallax, a public feed about scientific progress. Search the web to confirm what actually happened (dates, outcomes, numbers). Check the main claim first. Do not "fix" wording that is fair; only fix factual errors. Be strict: a wrong year, a wrong outcome, or a claim you cannot confirm is not ok. Every specific fact (a country, a date, a number, a named programme) must be confirmed by a page your searches returned; if one cannot be confirmed, remove it and answer "fixed". Never add a fact. Mild wording is fine. Today is ${new Date().toISOString().slice(0, 10)}.
+Reply with only a JSON object: {"result": "ok" | "fixed" | "wrong" | "unsure", "headline": "...", "verdict": "...", "note": "...", "sources": ["https://..."]}.
+ok: every factual claim is confirmed. fixed: a small factual error you can correct with confidence, or an unconfirmed detail removed; give the corrected headline and verdict (same length and style). wrong: the main claim is false. unsure: you could not confirm the main claim. note: one sentence on what you checked (kept private). sources: the URLs, from your search results, that confirm the facts in the final verdict.`,
     messages: [{ role: "user", content: `${ctx}\n\nHEADLINE: ${headline}\nPOST: ${verdict}` }],
   // deno-lint-ignore no-explicit-any
   } as any).finalMessage().then(track("promises"));
   // deno-lint-ignore no-explicit-any
   const text = (m.content as any[]).filter((c) => c.type === "text").map((c) => c.text).join("");
+  // Only URLs the searches really returned count as sources: the checker cannot invent one.
+  const seen = new Map<string, string>();
+  // deno-lint-ignore no-explicit-any
+  for (const c of m.content as any[]) if (c.type === "web_search_tool_result" && Array.isArray(c.content)) for (const r of c.content) if (r?.url) seen.set(r.url, r.title ?? r.url);
   try {
     const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
-    if (["ok", "fixed", "wrong", "unsure"].includes(j.result)) return j;
+    if (["ok", "fixed", "wrong", "unsure"].includes(j.result)) {
+      const urls: string[] = Array.isArray(j.sources) ? j.sources.filter((u: unknown) => typeof u === "string" && seen.has(u)) : [];
+      j.sources = [...new Set(urls)].slice(0, 3).map((url) => ({ title: String(seen.get(url)).slice(0, 200), url, year: null, venue: new URL(url).hostname.replace(/^www\./, ""), kind: "web" as const }));
+      return j;
+    }
   } catch { /* unreadable */ }
   return { result: "unsure", note: "check unreadable" };
 }
@@ -340,22 +349,26 @@ source_ids: the ids of the papers above your verdict rests on.`,
     // unless it rests on the goal's own map of the problem.
     if (status === "kept" && authors < 2) status = ids.length ? "partly" : "unclear";
     if ((status === "partly" || status === "broken") && ids.length === 0 && !leaf) status = "unclear";
-    const sources = ids.map((id) => pub(byId[id]));
-    await db(`promises?id=eq.${p.id}`, {
-      method: "PATCH",
-      body: { status, verdict: v.verdict, verdict_sources: sources, independent_sources: authors, checked_at: new Date().toISOString() },
-    });
-    if (status === "unclear") return 0;
+    const sources: Record<string, unknown>[] = ids.map((id) => pub(byId[id]));
+    // Nothing public is written until the fact check passes: an unchecked verdict never shows.
+    if (status === "unclear") {
+      await db(`promises?id=eq.${p.id}`, { method: "PATCH", body: { status, verdict: null, verdict_sources: sources, independent_sources: authors, checked_at: new Date().toISOString(), check_note: "Not enough evidence to judge" } });
+      return 0;
+    }
     // Second reader, against the live web.
     let fc: Check;
     try { fc = await factCheck(v.headline, v.verdict, `In ${p.made_year}, a paper ("${p.source.title}") promised: ${p.claim} Due by ${p.due_year}.`); }
     catch { fc = { result: "unsure", note: "check failed" }; }
     if (fc.result === "fixed" && fc.headline && fc.verdict) { v.headline = fc.headline.slice(0, 160); v.verdict = fc.verdict.slice(0, 400); }
-    else if (fc.result !== "ok") {
-      await db(`promises?id=eq.${p.id}`, { method: "PATCH", body: { status: "unclear", verdict: `Held back by fact check (${fc.result}): ${fc.note ?? ""}`.slice(0, 400) } });
+    // A verdict that rests on the checker's web search needs those pages as sources. Held-back
+    // verdicts are not shown: the checker's note stays in check_note (private), never in verdict.
+    const web = fc.sources ?? [];
+    if (fc.result !== "ok" && fc.result !== "fixed" || web.length === 0) {
+      await db(`promises?id=eq.${p.id}`, { method: "PATCH", body: { status: "unclear", verdict: null, verdict_sources: sources, independent_sources: authors, checked_at: new Date().toISOString(), check_note: `Held back by fact check (${web.length ? fc.result : `${fc.result}, no confirming page`}): ${fc.note ?? ""}`.slice(0, 400) } });
       return 0;
     }
-    await db(`promises?id=eq.${p.id}`, { method: "PATCH", body: { verdict: v.verdict } });
+    sources.push(...web);
+    await db(`promises?id=eq.${p.id}`, { method: "PATCH", body: { status, verdict: v.verdict, verdict_sources: sources, independent_sources: authors, checked_at: new Date().toISOString(), check_note: null } });
     await db("posts", {
       method: "POST",
       prefer: "return=minimal",
@@ -395,7 +408,7 @@ Deno.serve(async (req) => {
         else if (fc.result === "fixed" && fc.headline && fc.verdict) await db(`posts?id=eq.${x.id}`, { method: "PATCH", body: { meta, headline: fc.headline.slice(0, 160), body: fc.verdict.slice(0, 400), plain_headline: null, plain_body: null } });
         else if (!body.dry) {
           await db(`posts?id=eq.${x.id}`, { method: "DELETE" });
-          if (x.meta.promise_id) await db(`promises?id=eq.${x.meta.promise_id}`, { method: "PATCH", body: { status: "unclear", verdict: `Removed by fact check (${fc.result}): ${fc.note ?? ""}`.slice(0, 400) } });
+          if (x.meta.promise_id) await db(`promises?id=eq.${x.meta.promise_id}`, { method: "PATCH", body: { status: "unclear", verdict: null, check_note: `Removed by fact check (${fc.result}): ${fc.note ?? ""}`.slice(0, 400) } });
         }
         return { id: x.id, result: fc.result, note: fc.note, was: x.headline, now: fc.result === "fixed" ? fc.headline : undefined };
       }));

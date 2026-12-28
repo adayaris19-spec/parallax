@@ -612,7 +612,7 @@ body.goalpage main{max-width:1120px}
 .gx .btn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);color:#fff;gap:7px}
 .gx .btn.primary{background:#fff;color:#05060B;border-color:#fff}
 .gx .btn.following{background:rgba(143,150,255,.18);color:#fff;border-color:transparent}
-.ro{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;margin-top:30px;border-radius:18px;overflow:hidden;background:rgba(255,255,255,.08)}
+.ro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:620px;gap:1px;margin-top:30px;border-radius:18px;overflow:hidden;background:rgba(255,255,255,.08)}
 .ro-c{background:rgba(8,9,16,.82);padding:16px 18px 16px;display:flex;flex-direction:column;min-width:0}
 .ro-l{font-family:var(--m);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .ro-c b{font-size:clamp(28px,3.4vw,38px);font-weight:500;letter-spacing:-.04em;line-height:1;color:#fff;margin-top:12px}
@@ -2779,7 +2779,7 @@ body.bfx-on{overflow:hidden}
 .sx-dt{font:600 12.5px/1 var(--f);color:var(--c,var(--red));font-feature-settings:'tnum';margin-bottom:10px;display:flex;gap:8px;align-items:center}.sx-dt i{width:6px;height:6px;border-radius:50%;background:currentColor}
 .sx-h{font:650 28px/1.1 var(--f);letter-spacing:-.022em}.sx-h .r{color:var(--red)}
 .sx-p{font:400 16.5px/1.42 var(--f);color:var(--ink2);margin-top:12px}.sx-p b{font-weight:600;color:var(--ink)}
-.sx-src{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:14px;border:1px solid var(--hair);background:var(--card);font:500 12px/1 var(--f);margin-top:14px;cursor:pointer;color:var(--ink);max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sx-src{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:14px;border:1px solid var(--hair);background:var(--card);font:500 12px/1 var(--f);margin-top:14px;cursor:pointer;color:var(--ink);max-width:calc(100% - 118px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .sx-src span{color:var(--mut)}.sx-src svg{width:10px;height:10px;color:var(--link);flex:none}
 .sx-wh{display:flex;align-items:center;gap:8px;font:600 12.5px/1 var(--f);color:var(--next);margin-bottom:10px}.sx-wh i{width:6px;height:6px;border-radius:50%;background:var(--next)}
 .sx-watch{margin-top:12px;border-top:1px solid var(--hair)}
@@ -2831,6 +2831,8 @@ body.sxon{overflow:hidden}
 /* Share one number: the first big number says "Share", so people learn the icon */
 .ro-c:first-child .sn-btn{width:auto;padding:0 10px 0 8px;border-radius:99px;display:flex;gap:5px;opacity:.8}
 .ro-c:first-child .sn-btn::before{content:"Share";font:600 12px var(--f);order:2}
+/* Narrow cells: the word would sit on the "Problems solved" label, so the pill is an icon like its neighbour */
+@media(max-width:560px){.ro-c:first-child .sn-btn{width:30px;padding:0;border-radius:50%;display:grid}.ro-c:first-child .sn-btn::before{content:none}}
 /* Two ways to help (Dec 28) */
 .ways{margin:0;padding:18px 26px;border-top:1px solid var(--line)}.sh .ways,.sheet .ways{padding:16px 0 0;margin-top:16px}
 .ways-k{font:500 11px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
@@ -3400,6 +3402,7 @@ if (sb) {
   });
 }
 function followBtn(slug) {
+  if (goalsCache?.find((x) => x.slug === slug)?.status === 'retired') return ''; // Parallax no longer follows it, so neither can you
   const on = follows.has(slug);
   return `<button class="btn ${on ? 'following' : 'primary'}" data-follow="${esc(slug)}">${on ? 'Following' : 'Follow'}</button>`;
 }
@@ -3429,7 +3432,8 @@ async function goals(force = false) {
     // Crossovers: a problem shared with other goals (posts on it say which goals it also moves).
     crossIdx = new Map();
     const add = (g, k, og, ok, why) => { const id = `${g}/${k}`; if (!crossIdx.has(id)) crossIdx.set(id, []); crossIdx.get(id).push({ gid: og, key: ok, why }); };
-    for (const c of cross) { add(c.goal_a, c.key_a, c.goal_b, c.key_b, c.why); add(c.goal_b, c.key_b, c.goal_a, c.key_a, c.why); }
+    const live = new Set(list.filter((g) => g.status !== 'retired').map((g) => g.id)); // a retired goal no longer "also moves"
+    for (const c of cross) { if (!live.has(c.goal_a) || !live.has(c.goal_b)) continue; add(c.goal_a, c.key_a, c.goal_b, c.key_b, c.why); add(c.goal_b, c.key_b, c.goal_a, c.key_a, c.why); }
     // Each goal's own pictures (from its approved video shots): its avatar and its feed cards.
     const by = new Map(pics.map((x) => [x.goal_id, (x.pics || []).filter((u) => safeUrl(u))]));
     for (const g of list) g.pics = by.get(g.id) || [];
@@ -4112,7 +4116,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
         <div class="pr-top"><span class="pr-yrs mono">${esc(p.made_year)}<i>→</i>${esc(p.due_year)}</span><span class="pr-st">${esc(PSTATUS[p.status] || p.status)}</span></div>
         <h3 class="pr-c">${esc(p.claim)}</h3>
         ${promiseCountdown(p)}${p.status === 'pending' ? `<div class="pr-cd"><div class="pr-bar"><i style="width:${(gone * 100).toFixed(0)}%"></i></div><span>${left > 0 ? `${left} year${left === 1 ? '' : 's'} left` : 'Due this year'}</span></div>` : ''}
-        ${p.verdict ? `<div class="pr-v"><b>What happened</b><p>${esc(p.verdict)}</p>${(() => { const s0 = (p.verdict_sources || [])[0], u = s0 && safeUrl(s0.url); return s0 ? `<p class="pr-src">Source: ${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(s0.title)}</a>` : esc(s0.title)}${s0.year ? ` (${esc(s0.year)})` : ''}</p>` : ''; })()}</div>` : ''}
+        ${p.verdict ? `<div class="pr-v"><b>What happened</b><p>${esc(p.verdict)}</p>${(() => { const s0 = (p.verdict_sources || [])[0], u = s0 && safeUrl(s0.url); return s0 ? `<p class="pr-src">Source: ${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(s0.title)}</a>` : esc(s0.title)}${s0.year ? ` (${esc(s0.year)})` : ''}</p>` : ''; })()}</div>` :p.status === 'unclear' ? '<div class="pr-v"><p>Not enough checked evidence yet to say what happened.</p></div>' : ''}
         <details class="pr-more"><summary>The original promise${vs ? ' and sources' : ''}</summary>${quoteBlock(p.quote, p.source, `Written in ${p.made_year}`)}${vs ? `<ul class="srcs">${vs}</ul>` : ''}</details>
         ${leaf ? `<a class="pr-on" href="${base}/tree/${encodeURIComponent(leaf.key)}">About: <b>${esc(leaf.plain_title || leaf.title)}</b> →</a>` : ''}</article>`;
     };
@@ -6128,7 +6132,7 @@ function renderTerminal(box, tab = 'overview') {
       <div><span class="lbl">Problems solved</span><b class="mono">${k.solved ?? 0}<small> / ${k.problems}</small></b>${dotGrid(k.solved ?? 0, k.problems ?? 0)}</div>
       <div><span class="lbl">Last 30 days</span><b class="mono"><span class="up">+${k.advances30}</span> <span class="down">−${k.setbacks30}</span></b>${splitBar(k.advances30 || 0, k.setbacks30 || 0)}<small>advances · setbacks</small></div>
       <div><span class="lbl">Catalysts ahead</span><b class="mono">${t.catalysts_total ?? 0}</b><small>trial readouts and promises due</small></div>
-      <div><span class="lbl">Promises kept</span><b class="mono">${k.promise_score == null ? '—' : pct(k.promise_score)}</b>${k.promise_score == null ? '' : `<span class="kshare" role="img" aria-label="${pct(k.promise_score)} of judged promises kept"><i style="width:${pct(k.promise_score)}"></i></span>`}<small>of ${k.promises_judged} judged</small></div>
+      <div><span class="lbl">Promises judged</span><b class="mono">${k.promises_judged ?? 0}</b><small>${k.promises_kept == null ? 'checked after their deadline' : `${k.promises_kept} kept · ${k.promises_partly} partly · ${k.promises_broken} broken`}</small></div>
     </section>`;
   // Subscribers on a wide screen get a distinct layout per tab; phones and visitors get sections.
   const own = full; // subscribers get each tab's own layout on every screen (phones: stacked)
@@ -6404,6 +6408,7 @@ async function labView(slug, sort = 'top') {
     ]);
   } catch (e) { view.innerHTML = failNote(e, 'route()'); return; }
   for (const n of nodes) labState.nodes[`${n.goal_id}:${n.key}`] = n.title;
+  ideas = ideas.filter((i) => list.some((x) => x.id === i.goal_id && x.status !== 'retired')); // retired goals' ideas stay out of the lab
   labState.ideas = ideas;
   await loadIdeaExtras(ideas.map((i) => i.id));
   const shown = sort === 'new' ? ideas : [...ideas].sort((a, b) => ideaRank(b) - ideaRank(a) || b.id - a.id);
@@ -7531,7 +7536,7 @@ async function watchView(slug) {
   if (!box.isConnected) return;
   // A rendered reel comes cut into short videos; each one stands on its own and is shuffled in with
   // the other goals' videos (the round-robin keeps the same goal from playing twice in a row).
-  let ordered = reelOrder(reels.filter((r) => list.some((g) => g.id === r.goal_id) && (r.scenes || []).length)
+  let ordered = reelOrder(reels.filter((r) => list.some((g) => g.id === r.goal_id && g.status !== 'retired') && (r.scenes || []).length)
     .flatMap((r) => (r.render?.parts?.length ? r.render.parts.map((p) => ({ ...r, scenes: r.scenes.slice(p.from, p.to), render: p })) : [r])));
   const want = slug && list.find((g) => g.slug === slug);
   if (want) { const mine = ordered.filter((r) => r.goal_id === want.id); ordered.splice(0, ordered.length, ...mine, ...ordered.filter((r) => r.goal_id !== want.id)); }

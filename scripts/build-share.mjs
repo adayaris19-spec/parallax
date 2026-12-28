@@ -112,8 +112,8 @@ const retired = await rest("goals?status=eq.retired&select=slug,name,retired_int
 const escH = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 for (const r of retired) {
   const into = goals.find((g) => g.slug === r.retired_into);
-  const to = into ? `../../#/g/${encodeURIComponent(into.slug)}${r.retired_node ? `/tree/${encodeURIComponent(r.retired_node)}` : ""}` : "../../#/";
-  const label = into ? `${escH(r.name)} is now part of ${escH(into.name)} on Parallax →` : `${escH(r.name)} is no longer followed on Parallax. See all goals →`;
+  const to = into ? `../../#/g/${encodeURIComponent(into.slug)}${r.retired_node ? `/tree/${encodeURIComponent(r.retired_node)}` : ""}` : `../../#/g/${encodeURIComponent(r.slug)}`; // its retired notice, with the date and a link to all goals
+  const label = into ? `${escH(r.name)} is now part of ${escH(into.name)} on Parallax →` : `${escH(r.name)} is no longer followed on Parallax. See why →`;
   await mkdir(`g/${r.slug}`, { recursive: true });
   await writeFile(`g/${r.slug}/index.html`, `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

@@ -214,6 +214,8 @@ async function weeklyBrief() {
     system: `You are the analyst behind the Parallax Terminal, read by investors, funders and journalists who follow
 humanity's big goals. Use only the facts given; never invent numbers, papers, people or events.
 Refer to goals by their @handle. If little happened, say so; do not inflate.
+A running count (outbreak cases and deaths, people treated, money raised) always says "as of" its date, taken
+from the signal, because the post it comes from may be weeks old; never present an old count as this week's.
 Write so anyone can follow: keep correct technical terms, but explain uncommon ones in a few plain words; short
 sentences, one idea each; everyday words; concrete beats vague; no filler words like "significantly" or "robust".`,
     messages: [{ role: "user", content: `The goals:\n${goalLines}\n\nSignals from the last 7 days:\n${signalLines}\n\nUnsolved problems held back by funding:\n${funding || "(none)"}\n\nWrite this week's brief.` }],
