@@ -3513,7 +3513,6 @@ function toggleMenu(force) {
   m.innerHTML = `<div class="who2">Signed in as <b>@${esc(h)}</b></div>
     ${h ? `<a href="#/u/${encodeURIComponent(h)}" role="menuitem">Your profile</a>` : ''}
     <a href="#/you" role="menuitem">Your Parallax</a>
-    <a href="#/following" role="menuitem">Goals you follow</a>
     <a href="#/plus" role="menuitem">Parallax Plus</a>
     <a href="#/settings" role="menuitem">Settings</a>
     <button type="button" id="signOut" role="menuitem">Sign out</button>`;
@@ -4773,18 +4772,15 @@ async function impactRoute() {
 
 async function profileView(handle, toImpact = false) {
   view.innerHTML = `<div class="note"><span class="spin" style="display:inline-block"></span></div>`;
-  let p, rows, list, steps;
+  let p, list, steps;
   try {
     p = (await rest(`profiles?handle=eq.${encodeURIComponent(handle)}&select=${PROFILE_COLS}`))[0];
     if (!p) { view.innerHTML = note('No one here', 'There is no Parallax profile with this name.'); return; }
-    [rows, list, steps] = await Promise.all([
-      rest(`follows?user_id=eq.${p.id}&select=goal_id`),
+    [list, steps] = await Promise.all([
       goals(),
       rest(`contributions?user_id=eq.${p.id}&select=id,goal_id,node_key,node_title,step,note,created_at,work_url,review_status,review,post_id&order=created_at.desc&limit=100`).catch(() => []),
     ]);
   } catch (e) { view.innerHTML = failNote(e, 'route()'); return; }
-  const ids = new Set(rows.map((r) => r.goal_id));
-  const mine = list.filter((g) => ids.has(g.id));
   await authReady;
   const own = me && me.id === p.id;
   const joined = new Date(p.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
@@ -4795,9 +4791,6 @@ async function profileView(handle, toImpact = false) {
       <div class="followers">Joined ${esc(joined)}</div>
       <div class="act">${own ? '<a class="btn primary" href="#/challenges">Challenges for you</a><a class="btn" href="#/settings">Edit profile</a>' : ''}<button class="btn" data-share="/u/${esc(p.handle)}" data-title="${esc(p.display_name || p.handle)} on Parallax">Share</button></div>
     </div></div>
-    <div class="prom-h">Following ${mine.length} ${mine.length === 1 ? 'goal' : 'goals'}</div>
-    ${mine.length ? `<div class="grid" style="margin-top:6px">${mine.map((g) => `<a class="gcard" href="#/g/${encodeURIComponent(g.slug)}"><span class="t"><b>@${esc(g.handle)}</b><small>${esc(g.name)}</small></span></a>`).join('')}</div>`
-      : `<p style="color:var(--muted)">${own ? 'Follow goals and they will show here.' : 'Not following any goals yet.'}</p>`}
     <div class="prom-h" id="impact">Impact</div>${impactHtml(steps, list, own)}`;
   if (toImpact) requestAnimationFrame(() => $('#impact')?.scrollIntoView({ block: 'start' }));
   wireWork(view);
