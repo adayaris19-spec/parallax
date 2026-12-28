@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plus: your Parallax, your part</title>
+<meta name="claude:search" content="A private review page proposing Parallax Plus as an extension of the existing site: the feed, stories, Calendar and Crossovers re-ordered around the goals and problems a member picks, plus a way to send sources and flag outdated claims that the research checker tests and credits. Phone mockups show the real screens as they would change, with cost, effort and how it differs from rejected ideas.">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FAFAF9,#0B0B0D);--card:light-dark(#fff,#141417);--sunk:light-dark(#F2F2F0,#1C1C20);--ink:light-dark(#111214,#F3F3F4);--ink2:light-dark(#3C3F45,#C8CAD0);--muted:light-dark(#73767E,#8C8F98);--line:light-dark(#ECECE9,#26262B);--acc:#3D4BF2;--accs:light-dark(rgba(61,75,242,.08),rgba(110,122,255,.16));--f:"Geist",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--m:"Geist Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f);overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 14px;letter-spacing:-.02em;max-width:24ch}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 10px}
+p{max-width:70ch;margin:0 0 12px}
+a{color:var(--acc)}
+.lede{font-size:18px;color:var(--ink2)}
+.muted{color:var(--muted)}.small{font-size:14px}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:12px max(5vw,16px);border-block:1px solid var(--line)}
+.nav a{flex:none;padding:10px 14px;border-radius:999px;background:var(--sunk);color:var(--ink);text-decoration:none;font-size:14px}
+.loop{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:22px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.st b{display:block;font-size:18px;margin-bottom:4px}.st span{color:var(--ink2);font-size:15px}
+.st em{font-style:normal;font:500 13px var(--m);color:var(--acc);display:block;margin-bottom:6px}
+.tag{display:inline-block;font-size:13px;padding:3px 10px;border-radius:999px;background:var(--accs);color:var(--acc);margin-bottom:10px}
+.promise{font-size:clamp(20px,2.4vw,26px);line-height:1.25;font-weight:600;max-width:36ch;margin:0 0 18px}
+.phones{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px 18px}
+.phones>figure{flex:none;scroll-snap-align:start;margin:0}
+figcaption{font-size:14px;color:var(--muted);max-width:390px;margin-top:8px}
+figcaption b{color:var(--ink)}
+.ph{width:390px;max-width:86vw;height:800px;border-radius:44px;background:#000;padding:10px}
+.sc{height:100%;border-radius:36px;overflow:hidden;background:#FAFAF9;color:#111214;display:flex;flex-direction:column;position:relative}
+.sb{display:flex;justify-content:space-between;padding:14px 26px 6px;font-size:14px;font-weight:600}
+.ab{display:flex;justify-content:space-between;align-items:center;padding:4px 18px 10px}
+.ab b{font-size:20px;letter-spacing:-.01em}
+.av{width:32px;height:32px;border-radius:50%;background:#3D4BF2;color:#fff;display:grid;place-items:center;font-size:13px;font-weight:600}
+.tabs{display:flex;gap:6px;padding:0 16px 10px;overflow:hidden}
+.tabs span{white-space:nowrap;font-size:13px;padding:7px 12px;border-radius:999px;background:#F2F2F0;color:#3C3F45}
+.tabs span.on{background:#111214;color:#fff}
+.new{display:inline-block;font-size:10px;font-weight:600;color:#3D4BF2;background:rgba(61,75,242,.1);padding:2px 6px;border-radius:6px;margin-left:4px;vertical-align:1px}
+.reel{display:flex;gap:10px;padding:0 16px 12px;overflow:hidden}
+.ri{flex:none;width:92px}
+.ri .ring{height:120px;border-radius:16px;padding:2px;background:#3D4BF2}
+.ri .in{height:100%;border-radius:14px;background:#14161E;color:#fff;padding:8px;font-size:11.5px;line-height:1.25;display:flex;flex-direction:column;justify-content:flex-end}
+.ri .in small{font-size:10px;color:#AAB0C0;display:block;margin-bottom:3px}
+.ri.dim .ring{background:#DCDCD7}
+.ri p{font-size:11px;color:#73767E;margin:4px 2px 0}
+.card{margin:0 12px 10px;background:#fff;border:1px solid #ECECE9;border-radius:18px;padding:14px}
+.card .k{font-size:12px;color:#73767E;display:flex;gap:6px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.card h5{font-size:16px;line-height:1.3;margin:6px 0 6px}
+.card p{font-size:13.5px;color:#3C3F45;margin:0 0 8px;line-height:1.45}
+.src{font-size:12px;color:#73767E}
+.acts{display:flex;gap:6px;margin-top:10px;border-top:1px solid #F0F0EE;padding-top:10px;flex-wrap:wrap}
+.acts span{font-size:12.5px;padding:7px 10px;border-radius:10px;background:#F2F2F0;color:#3C3F45}
+.acts span.p{background:rgba(61,75,242,.08);color:#3D4BF2;font-weight:500}
+.why{font-size:12px;color:#3D4BF2;margin:0 0 6px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;box-shadow:0 -20px 50px -20px rgba(0,0,0,.3);padding:12px 18px 22px}
+.grab{width:40px;height:5px;border-radius:3px;background:#DCDCD7;margin:0 auto 12px}
+.sheet h6{font-size:19px;margin:0 0 6px}
+.sheet p{font-size:13.5px;color:#3C3F45;margin:0 0 10px}
+.quote{border-left:3px solid #3D4BF2;background:#F6F6FF;padding:10px 12px;border-radius:0 10px 10px 0;font-size:13.5px;margin-bottom:10px}
+.field{border:1px solid #DCDCD7;border-radius:12px;padding:12px;font-size:14px;color:#73767E;margin-bottom:8px}
+.field.f{color:#111214}
+.btn{display:block;text-align:center;padding:13px;border-radius:14px;font-weight:600;font-size:15px;background:#111214;color:#fff;margin-top:8px}
+.steps{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}
+.steps div{font-size:12.5px;color:#3C3F45;display:flex;gap:8px}
+.steps i{font-style:normal;color:#3D4BF2;font-weight:600}
+.dim{opacity:.35}
+.hd{padding:2px 18px 10px}
+.hd small{font-size:12px;color:#73767E}
+.hd h4{font-size:24px;line-height:1.15;margin:2px 0 4px}
+.sec{font-size:13px;font-weight:600;padding:8px 18px 6px;color:#3C3F45}
+.ct{margin:0 12px 8px;background:#fff;border:1px solid #ECECE9;border-radius:16px;padding:12px 14px}
+.ct .s{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;margin-bottom:6px}
+.s.ok{background:rgba(61,75,242,.1);color:#3D4BF2}.s.wait{background:#F2F2F0;color:#3C3F45}.s.no{background:#FBEAEA;color:#B4373C}
+.ct b{display:block;font-size:14px;line-height:1.3}
+.ct span{font-size:12.5px;color:#73767E}
+.ex{font-size:11px;color:#A3A6AD;padding:0 18px}
+.prob{margin:0 12px 10px;background:#fff;border:1px solid #ECECE9;border-radius:18px;padding:14px}
+.prob .b{display:inline-block;font-size:11px;font-weight:600;color:#fff;background:#E0484E;padding:2px 8px;border-radius:999px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:20px}
+.f{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.f h3{font-size:15px;color:var(--muted);font-weight:500;margin:0 0 6px}
+.f p{margin:0 0 8px;font-size:15px;color:var(--ink2)}
+.f .big{font:600 28px var(--m);color:var(--acc)}
+.f ul{margin:0;padding-left:18px;font-size:15px;color:var(--ink2)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:500}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--muted)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<p class="muted small">Plus · personal feature, round 5 · private review · Dec 28 2026 · mockups only, nothing built or deployed</p>
+<h1>Plus is your Parallax, and your part in it</h1>
+<p class="lede">The free site shows everyone the same Parallax. Plus re-orders it around the goals and problems you pick, and lets you feed the research itself. You send a source or flag a claim from the post you're reading, the same checker that guards every post tests it, and you see what it changed. One loop across all four pillars, built into the screens that exist today. No new section, no videos, no tasks.</p>
+<div class="loop">
+<div class="st"><em>Pick</em><b>Your goals and problems</b><span>The Follow and Watch you already use, now with more weight.</span></div>
+<div class="st"><em>See</em><b>The site re-orders</b><span>Home, the feed, stories, Calendar and Crossovers start with your picks. <i>How close</i> and <i>what moved</i>.</span></div>
+<div class="st"><em>Act</em><b>Where you're reading</b><span>Send a source on a problem, or flag a claim on a post. <i>What's in the way</i> and <i>how to help</i>.</span></div>
+<div class="st"><em>Know</em><b>What you changed</b><span>"Your part" in Your Parallax: what held, what didn't and why, and what was corrected.</span></div>
+</div>
+</div></header>
+<nav class="nav"><a href="#a">A · Your Parallax, your part</a><a href="#b">B · Your Parallax only</a><a href="#notrej">Why it isn't a rejected idea</a><a href="#cost">Cost and effort</a></nav>
+
+<section class="band" id="a"><div class="wrap">
+<span class="tag">A · Recommended</span>
+<h2>Your Parallax, your part</h2>
+<p class="promise">"Parallax, arranged around what you care about, and a real hand in keeping it right and current."</p>
+<div class="phones">
+
+<figure><div class="ph"><div class="sc">
+<div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="ab"><b>Parallax</b><div class="av">Y</div></div>
+<div class="tabs"><span class="on">For you · Plus</span><span>Newest</span><span>Popular</span><span>Following</span></div>
+<div class="reel">
+<div class="ri"><div class="ring"><div class="in"><small>Moon base</small>Moon suits weigh almost 400 pounds</div></div><p>Your goal</p></div>
+<div class="ri"><div class="ring"><div class="in"><small>Fusion</small>Fusion's hidden materials and money gaps</div></div><p>Your goal</p></div>
+<div class="ri"><div class="ring"><div class="in"><small>Malaria</small>Malaria's border problem and a money fix</div></div><p>Your goal</p></div>
+<div class="ri dim"><div class="ring"><div class="in"><small>Mars</small>The Sun cuts Mars off for two weeks</div></div><p>Linked to yours</p></div>
+</div>
+<div class="card"><p class="why">On a problem you watch · Drug resistance</p><div class="k"><span class="dot" style="background:#E0484E"></span>Setback · A world free of malaria · Dec 23</div>
+<h5>Kelch13 R561H-K189T drug-resistance genotype rose during Rwanda's malaria comeback</h5>
+<p>In 1,176 Rwandan parasite samples from 2021 to 2025, this kelch13 gene variant became much more common as malaria surged.</p>
+<div class="src">Nature Communications, 2026</div>
+<div class="acts"><span class="p">+ Add a source</span><span>Flag as outdated</span><span>Share</span></div></div>
+<div class="card"><p class="why">Your goal · Moon base</p><div class="k"><span class="dot" style="background:#14955F"></span>Advance · Dec 24</div>
+<h5>Lander-sized laser printer turns fake Moon soil into solid blocks</h5>
+<div class="acts"><span class="p">+ Add a source</span><span>Flag as outdated</span></div></div>
+</div></div><figcaption><b>Feed and stories, re-ordered.</b> A "For you" tab leads. Stories start with your goals' daily stories, then the goals linked to yours by Crossovers (the Moon base and Mars share 114 crossover links). Each card says why it's here. All the content is real, from Dec 23–27.</figcaption></figure>
+
+<figure><div class="ph"><div class="sc">
+<div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="ab"><b>Post</b><span class="muted small">Mars</span></div>
+<div class="card" style="opacity:.5"><div class="k"><span class="dot" style="background:#D08A12"></span>Promise · Humans living on Mars</div><h5>A cryogenic fuel transfer demo expected by 2017 never flew</h5><p>NASA worked on a flight test of storing and moving super-cold rocket fuel in orbit from 2011 to early 2014, then dropped it…</p></div>
+<div class="sheet">
+<div class="grab"></div>
+<h6>Flag as outdated</h6>
+<p>Tap the sentence you think is wrong or out of date.</p>
+<div class="quote">"…so no NASA demo flew by 2017."</div>
+<div class="field f">Newer source (a link or DOI) · optional</div>
+<div class="field">What changed? (one line)</div>
+<div class="steps"><div><i>1</i>Our claim checker compares the sentence with the post's sources and anything newer.</div><div><i>2</i>If it's out of date, the post is corrected and marked "Corrected after a member's flag".</div><div><i>3</i>Either way, you see the result in Your part.</div></div>
+<div class="btn">Send flag</div>
+</div>
+</div></div><figcaption><b>On every post: flag a claim.</b> Today the free site has one "Report a mistake" contact form, and the reports table holds 0 reports. Plus puts the flag on the sentence itself and runs the checker. Example post: Mars post 13, which QA corrected on Dec 28 for an old "never" claim (shown with today's corrected wording). That's exactly the fix a flag would start.</figcaption></figure>
+
+<figure><div class="ph"><div class="sc">
+<div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="ab"><b>Fusion power on the grid</b></div>
+<div class="prob"><span class="b">Blocked</span><h5 style="font-size:17px;margin:8px 0 6px">Secure enough enriched lithium-6 for blankets</h5><p style="font-size:13.5px;color:#3C3F45;margin:0">Not sold in the amounts fusion needs. The one proven large-scale method, COLEX, uses lots of mercury and is mostly shut down outside a few countries. Cleaner methods are still lab or design work.</p>
+<div class="src" style="margin-top:8px">6 sources · Giegerich 2019, Dackombe-Rodrigues 2026…</div>
+<div class="acts"><span>Watching ✓</span><span class="p">Send a source</span></div></div>
+<div class="sheet">
+<div class="grab"></div>
+<h6>Seen something new on this problem?</h6>
+<p>A paper, report or news item about lithium-6 supply. It goes through the same checks as every Parallax post.</p>
+<div class="field f">https://doi.org/…</div>
+<div class="steps"><div><i>1</i>Is it real and about this problem? (relevance check)</div><div><i>2</i>Does it say something new? (compared with the 6 sources)</div><div><i>3</i>If it holds: a post, credited "Found by a Parallax member" (or your handle, if you choose)</div></div>
+<div class="btn">Send to the research desk</div>
+</div>
+</div></div><figcaption><b>On every problem: send a source.</b> It goes into the same pipeline that writes the daily posts (123 advances in 30 days). Members add sources; they don't decide what's true.</figcaption></figure>
+
+<figure><div class="ph"><div class="sc">
+<div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="hd"><small>Your Parallax</small><h4>Your part</h4><span class="muted small" style="color:#73767E">What your sources and flags changed</span></div>
+<div class="sec">This month</div>
+<div class="ct"><span class="s ok">Held · became a post</span><b>Lithium-6: your source on a cleaner enrichment method</b><span>Now on Fusion's feed, "Found by a Parallax member"</span></div>
+<div class="ct"><span class="s ok">Corrected</span><b>Your flag on "no NASA demo flew by 2017"</b><span>Narrowed to what the 2016 NASA record says · marked on the post</span></div>
+<div class="ct"><span class="s wait">Checking · tonight's run</span><b>Your source on artemisinin resistance in Rwanda</b><span>Being compared with the post's Nature Communications paper</span></div>
+<div class="ct"><span class="s no">Didn't hold</span><b>A news story on fusion lasers</b><span>It repeats a 2024 paper already on the map · nothing new to add</span></div>
+<div class="sec">Your goals</div>
+<div class="ct"><b>Moon base · 48% · Fusion · 41% · Malaria · 46%</b><span>13 posts on your goals in 30 days · 2 problems you watch moved</span></div>
+<p class="ex">Example member activity for illustration. The progress and post counts are real (Dec 28).</p>
+</div></div><figcaption><b>Your Parallax gets "Your part".</b> The page that already holds Milestones, Your goals, Watching and Your giving adds the results of your sources and flags, including the ones that didn't hold and why. That's the "being part of it" you can see.</figcaption></figure>
+</div>
+</div></section>
+
+<section class="band" id="b" style="background:var(--sunk)"><div class="wrap">
+<span class="tag">B · Smaller first step</span>
+<h2>Your Parallax only (control, without the research desk)</h2>
+<p class="promise">"The whole site re-ordered around your goals."</p>
+<div class="phones">
+<figure><div class="ph"><div class="sc">
+<div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="ab"><b>Plus</b><div class="av">Y</div></div>
+<div class="hd"><small>Your Calendar · your 3 goals</small><h4>What's due</h4></div>
+<div class="ct"><b>2027 · VIPER lands at the Moon's south pole</b><span>Moon base · from a promise verdict: Blue Origin to land it in late 2027</span></div>
+<div class="ct"><b>2030 · NASA astronauts at the south pole</b><span>Moon base · promise made in 2020 · still open</span></div>
+<div class="ct"><b>2050 · Europe's DEMO plant starts</b><span>Fusion · promise made in 2021 · still open</span></div>
+<div class="hd" style="padding-top:10px"><small>Your Crossovers</small></div>
+<div class="ct"><b>Moon base ↔ Mars · water and air recycling</b><span>The same technology; 291 shared papers</span></div>
+<div class="ct"><b>Moon base ↔ Mars · crew mental health</b><span>273 shared papers</span></div>
+</div></div><figcaption>Calendar and Crossovers start from your goals. Real items. Calendar already has a goal filter (merged Dec 28, #235), which is why B alone adds little.</figcaption></figure>
+</div>
+<div class="facts">
+<div class="f"><h3>Why it's only a first step</h3><p>Most of B already exists for free: the Following tab, Watch, "Since you were last here", Your Parallax and Calendar's goal filter. On its own it's "the free content rearranged". It's worth shipping only as the base that A's research desk sits on.</p></div>
+<div class="f"><h3>Cost and effort</h3><p><b>≈ $0 a member a month.</b> Re-ordering costs nothing, and stories reuse the daily stories already made per goal. <b>Small effort.</b></p></div>
+</div>
+</div></section>
+
+<section class="band" id="notrej"><div class="wrap">
+<h2>Why A isn't "challenges" or "members steer the map"</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Rejected idea</th><th>What it was</th><th>What A does differently</th></tr></thead>
+<tbody>
+<tr><td><b>Challenges</b></td><td>Tasks to go and do</td><td>No tasks, nothing assigned, no to-do list. You act on the post or problem you're already reading, when you have something.</td></tr>
+<tr><td><b>Members steer the map</b></td><td>Members decide what the map covers</td><td>Members never vote on what's true or what's mapped. They bring evidence, and the same checker that guards every post decides. One source passes or fails on its own merits.</td></tr>
+<tr><td><b>Problems you watch</b></td><td>Already exists</td><td>Watching stays free. Plus adds what you can do about a watched problem, and what came of it.</td></tr>
+<tr><td><b>Videos and documentaries</b></td><td>Out for the owner</td><td>None. The "reel" is the existing daily stories, re-ordered.</td></tr>
+</tbody></table></div>
+<p style="margin-top:14px"><b>Ideas "judge it" votes:</b> I left these out of A. Making votes decide what gets costed is close to "members steer the map". Verdicts already show on ideas for free, and that's enough.</p>
+<p><b>Why members want to: </b>their name (or "a Parallax member") on a post other people read, and a public correction they caused. It's the Wikipedia or OpenStreetMap feeling, without ranks or points: no counts, no leaderboard, only what changed.</p>
+</div></section>
+
+<section class="band" id="cost" style="background:var(--sunk)"><div class="wrap">
+<h2>Cost and effort</h2>
+<div class="facts">
+<div class="f"><h3>AI cost per member a month</h3><div class="big">$0.30–1.20</div><p>Checking a source or flag runs the existing relevance check (about $0.005) and claim check (about $0.06, the pulse job's average this month), so about $0.06 each. A typical member sends about 5 a month ($0.30). A cap of 20 a month limits it to $1.20. The re-ordering and stories cost $0. Margin after Stripe's $0.75: at least $13.05.</p></div>
+<div class="f"><h3>Effort</h3><ul><li>"For you" feed tab and re-ordered story strip: small</li><li>Flag-a-sentence sheet on posts, and send-a-source on problems: small (UI)</li><li>A member-submission queue into pulse and claim check, with "Corrected after a flag" and "Found by a member" labels: medium</li><li>"Your part" section in Your Parallax: small</li></ul><p style="margin-top:8px"><b>Overall: medium,</b> mostly the queue. It reuses pulse, the claim check and Your Parallax (still on its branch, not merged).</p></div>
+<div class="f"><h3>Risks to check</h3><ul><li>Spam or bad links: a cap per member, and every item still passes the same checks</li><li>Privacy: credit is "a Parallax member" unless the member picks a handle. No email is ever shown</li><li>Few members at first, so "Your part" starts empty: the first screen says what happens after your first source</li></ul></div>
+</div>
+<p class="muted small" style="margin-top:16px">How this was made: posts, stories, problems, promises, crossovers, progress and the 30-day post counts are read-only from the Parallax database on Dec 28 2026. Costs are from ai_usage (last 30 days). The "Your part" items are examples and marked as such. Nothing was built, deployed or written.</p>
+</div></section>
+</body>
+</html>
