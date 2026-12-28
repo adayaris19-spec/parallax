@@ -2,7 +2,7 @@
 // calls it). Every.org's partner webhook reports each completed donation made through a Parallax
 // donate link; this records it so goal pages show a live total. The address carries a private key
 // (app_config.every_webhook_key) so nobody else can add donations:
-//   https://<project>.supabase.co/functions/v1/every-webhook?key=<every_webhook_key>
+//   https://<project>.supabase.co/functions/v1/every-webhook/<every_webhook_key>  (or ?key=<every_webhook_key>)
 // Parallax never holds the money: Every.org takes it and pays the nonprofit.
 
 const SB = Deno.env.get("SUPABASE_URL")!;
@@ -30,7 +30,10 @@ function metadata(m: any): Record<string, string> {
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
-  const key = new URL(req.url).searchParams.get("key") ?? "";
+  // The key can come as ?key=<key> or as the last part of the path (/every-webhook/<key>), because
+  // Every.org's dashboard refuses webhook URLs with a query string.
+  const u = new URL(req.url);
+  const key = u.searchParams.get("key") ?? u.pathname.split("/").filter(Boolean).pop() ?? "";
   const want = (await db(`app_config?key=eq.every_webhook_key&select=value`).catch(() => []))[0]?.value;
   if (!want || key !== want) return json({ error: "not allowed" }, 403);
   // deno-lint-ignore no-explicit-any
