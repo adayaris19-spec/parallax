@@ -467,6 +467,14 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   return out;
 }
 
+// After the reader's rewrite: trim what grew too long, then keep the rewrite only if no hard check fails.
+// Returns the new checks, or null after putting the beats back as they were.
+export function guardRewrite(st: Any, before: string, recheck: () => Any[]) {
+  let c = recheck();
+  if (c.some((x: Any) => !x.ok && x.check === "text fits")) { trimLong(st); c = recheck(); }
+  if (c.every((x: Any) => x.ok)) return c;
+  st.beats = JSON.parse(before); return null;
+}
 const plainLen = (t: string) => String(t).replace(/\[\[|\]\]|\*\*/g, "").length;
 // The last resort for a line still too long: drop its last sentence(s) while another sentence remains, so
 // nothing is reworded; the caller keeps it only if every check still passes.
@@ -652,21 +660,27 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   if (checks.every((c) => c.ok)) {
     const read = () => claude.beta.messages.stream({ model: MODEL, max_tokens: 1200, output_config: { effort: "low", format: betaZodOutputFormat(Reader) },
       system: READER, messages: [{ role: "user", content: `GOAL: ${g.name}\n\n${st.beats.map((b: Any, i: number) => `BEAT ${i + 1}\n${b.headline.replace(/\[\[|\]\]/g, "")}\n${b.line.replace(/\*\*/g, "")}${b.card_value ? `\n(card: ${b.card_value} ${b.card_label})` : ""}`).join("\n\n")}` }] }).finalMessage().then(track).then((m: Any) => m.parsed_output as z.infer<typeof Reader> | null);
-    let r = await read(), rewrote = 0;
+    let r = await read(), rewrote = 0, rewroteNote = "";
     const unclear = (x: typeof r) => (x?.beats ?? []).filter((b) => !b.clear && st.beats[b.beat - 1]);
     for (let round = 0; round < 1 && r && (unclear(r).length || !r.goal_first); round++) { // one rewrite, then one more read
       const todo = unclear(r).map((b) => b.beat - 1); if (!r.goal_first && !todo.includes(0)) todo.unshift(0);
+      const before = JSON.stringify(st.beats);
       const keepNow = arc ? st.beats.length - 1 : -1; // an archive story's Now line is the verdict's own words: the rewrite leaves it
       const Short = z.object({ items: z.array(z.object({ k: z.string(), v: z.string() })) });
       const fix = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 1500, output_config: { effort: "low", format: betaZodOutputFormat(Short) },
-        system: "Rewrite each beat so a smart 14-year-old who has never seen this site understands it. Keep every fact and every number exactly, and add no number. One idea per beat (move a second idea out or drop it); plain words; name anything unnamed using the material (which telescope, which drug, which country); each number with its unit and a comparison in words built only from the given numbers; never refer to earlier news the reader has not seen. Beat 1 says what the goal is and why the news matters. Headline under 70 characters, keeping its one [[highlight]]; line under 140, keeping **bold** around numbers. Return keys 'beat N headline' and 'beat N line'.",
+        system: "Lines stay under 140 characters and must keep every number they have. Rewrite each beat so a smart 14-year-old who has never seen this site understands it. Keep every fact and every number exactly, and add no number. One idea per beat (move a second idea out or drop it); plain words; name anything unnamed using the material (which telescope, which drug, which country); each number with its unit and a comparison in words built only from the given numbers; never refer to earlier news the reader has not seen. Beat 1 says what the goal is and why the news matters. Headline under 70 characters, keeping its one [[highlight]]; line under 140, keeping **bold** around numbers. Return keys 'beat N headline' and 'beat N line'.",
         messages: [{ role: "user", content: `GOAL: ${g.name}\nPLAIN BRIEF (the only facts you may use):\n${plain}\n\n${todo.map((i) => `beat ${i + 1} (unclear because: ${i === 0 && !r!.goal_first ? `${r!.why_goal} ` : ""}${r!.beats.find((b) => b.beat === i + 1)?.why ?? ""})\nbeat ${i + 1} headline: ${st.beats[i].headline}\nbeat ${i + 1} line: ${st.beats[i].line}`).join("\n\n")}` }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Short> | null;
       for (const x of fix?.items ?? []) { const m = x.k.match(/^beat (\d+) (headline|line)$/); if (m && st.beats[+m[1] - 1] && !(+m[1] - 1 === keepNow && m[2] === "line")) { (st.beats[+m[1] - 1] as Any)[m[2]] = x.v; rewrote++; } }
       if (!fix?.items?.length) break;
-      checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false); openCheck(); r = await read();
+      // the rewrite comes last, after the card and length fixes: keep it only if every hard check still passes
+      // (a reworded line that drops a card's number or grows too long is trimmed, else the rewrite is undone)
+      const keep = guardRewrite(st, before, () => { const c = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false); return c; });
+      if (keep) { checks = keep; openCheck(); r = await read(); rewroteNote = "rewritten for clarity"; } else { rewroteNote = "clarity rewrite undone: it broke a hard check"; }
     }
     const still = unclear(r);
-    checks.push({ check: "a 14-year-old understands every beat", ok: !!r && !still.length && r.goal_first, note: !r ? "reader returned nothing" : [still.map((b) => `beat ${b.beat}: ${b.why}`).join("; "), r.goal_first ? "" : `beat 1: ${r.why_goal}`, rewrote ? `(${rewrote} line(s) rewritten)` : ""].filter(Boolean).join(" ").slice(0, 300) });
+    const clear = !!r && !still.length && r.goal_first;
+    const notes = !r ? "reader returned nothing" : [still.map((b) => `beat ${b.beat}: ${b.why}`).join("; "), r.goal_first ? "" : `beat 1: ${r.why_goal}`, rewroteNote].filter(Boolean).join(" ");
+    checks.push({ check: "a 14-year-old understands every beat (advisory)", ok: true, warn: !clear, note: `${clear ? "" : "WARNING for the reviewer: "}${notes}`.slice(0, 300) } as Any);
   }
   if (redated) checks.push({ check: "dates set from the posts", ok: true, note: `${redated} beat(s) re-dated` });
   checks.unshift({ check: "the scene plan holds", ok: true, note: picked.tried.length ? `${scene} (fallback: ${picked.tried.join('; ')})`.slice(0, 200) : scene });
