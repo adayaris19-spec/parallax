@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plus edge concepts</title>
+<meta name="claude:search" content="A private review page with three concepts for Parallax Plus that link space and frontier science to what still blocks humanity's goals: The Edge (current records against what each goal needs), The future as of today (a documentary of a planned future that re-dates itself as plans slip), and Next firsts. Each has dark, instrument-style phone mockups from real data, a competitor check, cost and effort.">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#07080B;--p:#0E1015;--p2:#151821;--line:#22252F;--ink:#F2F3F5;--ink2:#B9BCC6;--mut:#7E828E;--acc:#7D88FF;--accd:#3D4BF2;--f:"Geist",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--m:"Geist Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f);overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 14px;letter-spacing:-.02em;max-width:22ch}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 8px;letter-spacing:-.01em}
+p{max-width:70ch;margin:0 0 12px}
+a{color:var(--acc)}
+.lede{font-size:18px;color:var(--ink2)}
+.mut{color:var(--mut)}.small{font-size:14px}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:12px max(5vw,16px);border-block:1px solid var(--line)}
+.nav a{flex:none;padding:10px 14px;border-radius:999px;background:var(--p2);color:var(--ink);text-decoration:none;font-size:14px}
+.pick3{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:22px}
+.pc{background:var(--p);border:1px solid var(--line);border-radius:16px;padding:16px}
+.pc.on{border-color:var(--accd);background:#10132A}
+.pc b{display:block;font-size:19px;margin-bottom:4px}.pc span{color:var(--ink2);font-size:15px}
+.concept{border-top:1px solid var(--line)}
+.tag{display:inline-block;font-size:13px;padding:3px 10px;border-radius:999px;background:#151a3a;color:var(--acc);margin-bottom:10px}
+.promise{font-size:clamp(20px,2.4vw,26px);line-height:1.25;font-weight:600;max-width:36ch;margin:0 0 18px}
+.phones{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px 18px}
+.phones>figure{flex:none;scroll-snap-align:start;margin:0}
+figcaption{font-size:14px;color:var(--mut);max-width:390px;margin-top:8px}
+.ph{width:390px;max-width:86vw;height:800px;border-radius:46px;background:#000;padding:10px;border:1px solid #2A2D36}
+.sc{height:100%;border-radius:37px;overflow:hidden;background:#06070A;display:flex;flex-direction:column;position:relative}
+.sb{display:flex;justify-content:space-between;padding:14px 26px 4px;font-size:14px;font-weight:600}
+.hdr{padding:6px 20px 4px}
+.hdr small{display:block;font-size:12px;color:var(--mut);font-family:var(--m)}
+.hdr h4{font-size:22px;margin:2px 0 0;letter-spacing:-.01em;line-height:1.15}
+.sv{display:block}
+.sv .orb{fill:none;stroke:#262A36;stroke-width:1}
+.sv .pl{fill:#C9CCD6}
+.sv .pt{fill:#8A8E9A;font:11px var(--m)}
+.sv .ct{fill:#D9DBE2;font:11px var(--f)}
+.sv .ct.hi{fill:var(--acc);font-weight:600}
+.sv .cr{fill:#06070A;stroke:#D9DBE2;stroke-width:1.2}
+.sv .cr.hi{stroke:var(--acc);fill:var(--acc)}
+.sv .ld{stroke:#3A3E4B;stroke-width:.8}
+.sv .past{fill:none;stroke:#E6E8EE;stroke-width:1.6}
+.sv .fut{fill:none;stroke:var(--acc);stroke-width:1.4;stroke-dasharray:3 4}
+.sv .mk{fill:#06070A;stroke:#B9BCC6;stroke-width:1.2}
+.sv .ring{fill:none;stroke:var(--acc);stroke-width:1.2}
+.sheet{margin:auto 12px 12px;background:var(--p);border:1px solid var(--line);border-radius:22px;padding:14px 16px}
+.sheet small{font:12px var(--m);color:var(--mut)}
+.sheet b{display:block;font-size:17px;margin:2px 0}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border-radius:16px;overflow:hidden;margin:8px 12px}
+.kv div{background:var(--p);padding:10px 12px}
+.kv small{display:block;font-size:11px;color:var(--mut)}
+.kv b{font:500 19px var(--m);letter-spacing:-.02em}
+.kv b i{font-style:normal;font-size:12px;color:var(--mut);margin-left:3px}
+.sr{display:grid;grid-template-columns:118px 1fr 84px;gap:10px;align-items:center;padding:7px 18px;border-bottom:1px solid #12141B}
+.srn{font-size:13px;color:var(--ink2);line-height:1.2}
+.srb{height:4px;background:#14161E;border-radius:2px}.srb i{display:block;height:100%;background:var(--acc);border-radius:2px}
+.srv{font:12px var(--m);text-align:right;color:var(--ink)}
+.tl{padding:4px 18px;display:flex;flex-direction:column}
+.ev{display:grid;grid-template-columns:78px 1fr;gap:12px;padding:11px 0;border-bottom:1px solid #12141B}
+.ev .d{font:12px var(--m);color:var(--mut);line-height:1.35}
+.ev .d b{display:block;color:var(--ink);font-weight:500;font-size:13px}
+.ev .t{font-size:14px;line-height:1.35;color:var(--ink2)}
+.ev .t b{display:block;color:var(--ink);font-size:15px;font-weight:600}
+.ev.now .d b{color:var(--acc)}
+.src{font:11px var(--m);color:var(--mut);padding:8px 18px}
+.card{margin:6px 12px;background:var(--p);border:1px solid var(--line);border-radius:20px;padding:16px}
+.card h5{font-size:22px;line-height:1.2;margin:4px 0 8px;font-weight:600}
+.card p{font-size:14.5px;color:var(--ink2);margin:0 0 10px}
+.spd{display:flex;align-items:end;gap:14px;margin:8px 0 4px}
+.spd div small{display:block;font-size:11px;color:var(--mut)}
+.spd div b{font:500 26px var(--m)}
+.arrow{font:20px var(--m);color:var(--acc);padding-bottom:4px}
+.chip{display:inline-block;font:11px var(--m);color:var(--ink2);background:var(--p2);border-radius:999px;padding:5px 10px;margin:2px 4px 2px 0}
+.btn{display:block;text-align:center;padding:13px;border-radius:14px;font-weight:600;font-size:15px;margin:8px 12px 0;background:var(--accd);color:#fff}
+.btn.g{background:var(--p2)}
+canvas{display:block;width:100%}
+.pl2{display:grid;grid-template-columns:1fr auto;gap:8px;padding:9px 18px;border-bottom:1px solid #12141B;font-size:14px}
+.pl2 b{font-weight:600}.pl2 span{display:block;font-size:12px;color:var(--mut)}
+.pl2 em{font:12px var(--m);font-style:normal;color:var(--ink2);text-align:right}
+.seg{display:flex;gap:6px;padding:6px 18px 8px}.seg span{font-size:12px;padding:6px 10px;border-radius:999px;background:var(--p2);color:var(--ink2)}.seg span.on{background:var(--accd);color:#fff}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:20px}
+.f{background:var(--p);border:1px solid var(--line);border-radius:16px;padding:16px}
+.f h3{font-size:15px;color:var(--mut);font-weight:500;margin:0 0 6px}
+.f p{margin:0;font-size:15px;color:var(--ink2)}
+.f .big{font:600 28px var(--m);color:var(--acc)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:500}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+
+.edge{padding:12px 18px;border-bottom:1px solid #12141B}
+.edge .dom{font-size:12px;color:var(--mut);display:flex;justify-content:space-between}
+.edge .now{display:flex;align-items:baseline;gap:8px;margin-top:3px}
+.edge .now b{font:500 24px var(--m);letter-spacing:-.02em}
+.edge .now span{font-size:13px;color:var(--ink2)}
+.edge .need{font-size:13px;color:var(--ink2);margin-top:2px}
+.edge .need i{font-style:normal;color:var(--acc);font-family:var(--m)}
+.st{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--p2);color:var(--ink2)}
+.st.rev{background:#2a2410;color:#E8B84A}
+.hero2{padding:8px 18px 14px;border-bottom:1px solid var(--line)}
+.hero2 b{font:500 40px var(--m);letter-spacing:-.03em;display:block;line-height:1.05}
+.hero2 span{font-size:13px;color:var(--mut)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-radius:16px;overflow:hidden;margin:10px 12px}
+.duo div{background:var(--p);padding:12px}
+.duo small{display:block;font-size:11px;color:var(--mut)}
+.duo b{display:block;font:500 22px var(--m);margin:2px 0}
+.duo span{font-size:12px;color:var(--ink2)}
+.poster2{height:250px;position:relative;background:#05060A;overflow:hidden;border-bottom:1px solid var(--line)}
+.poster2 .t{position:absolute;left:20px;right:20px;bottom:16px}
+.poster2 .t small{font:12px var(--m);color:var(--mut)}
+.poster2 .t h4{font-size:30px;line-height:1.05;margin:4px 0 6px}
+.poster2 .t span{font-size:13px;color:var(--ink2)}
+.ch{display:grid;grid-template-columns:64px 1fr;gap:12px;padding:10px 18px;border-bottom:1px solid #12141B}
+.ch .y{font:500 14px var(--m)}.ch .y small{display:block;font-size:11px;color:var(--mut);font-weight:400}
+.ch b{display:block;font-size:14.5px;font-weight:600;line-height:1.25}.ch span{font-size:12.5px;color:var(--ink2)}
+.ch.slip .y{color:#E8B84A}
+.leg{display:flex;gap:12px;flex-wrap:wrap;padding:4px 18px;font-size:12px;color:var(--ink2)}.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.music{display:flex;gap:6px;align-items:center;font:11px var(--m);color:var(--mut)}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<p class="mut small">Plus · personal feature, round 4 · private review · Dec 28 2026 · mockups only, nothing built or deployed</p>
+<h1>Show where humanity's reach ends today, and what it takes to push it</h1>
+<p class="lede">Space-tracking apps show where things are. None of them show where our abilities stop, how far that is from what a goal needs, what's blocking it and what it would cost to move. Parallax's maps already hold that: 173 map steps state a sourced current best in numbers, with a cost card and a blocker. My pick is <b>The Edge</b>, and when an edge moves, the story engine turns it into a short sourced story with music.</p>
+<div class="pick3">
+<div class="pc on"><b>1 · The Edge</b><span>Humanity's current records against what each goal needs, each with its gap, blocker and price. It updates as records fall. Recommended.</span></div>
+<div class="pc"><b>2 · The future, as of today</b><span>A documentary of a planned future, like the first Moon base, that re-dates itself whenever a plan slips.</span></div>
+<div class="pc"><b>3 · Next firsts</b><span>Things nobody has ever done yet, from our maps, in the order current plans put them.</span></div>
+</div>
+</div></header>
+<nav class="nav"><a href="#edge">1 · The Edge</a><a href="#future">2 · The future, as of today</a><a href="#firsts">3 · Next firsts</a><a href="#check">Competitor check</a><a href="#dropped">Dropped</a></nav>
+
+<section class="band concept" id="edge"><div class="wrap">
+<span class="tag">1 · Recommended</span>
+<h2>The Edge</h2>
+<p class="promise">"Where humanity's reach ends today, how far it is from what we need, and what it would take to close the gap."</p>
+<div class="phones">
+<figure><div class="ph"><div class="sc">
+<div class="sb"><span>9:41</span><span>Plus</span></div>
+<div class="hdr"><small>THE EDGE · SPACE · DEC 28 2026</small><h4>Where our reach ends</h4></div>
+<div class="hero2"><b>173.5 AU</b><span>Farthest spacecraft from Earth: Voyager 1. A signal takes 24 h 03 min. JPL Horizons, today</span></div>
+<div class="edge"><div class="dom"><span>Longest human stay in Moon gravity</span><span class="st">Moon base</span></div><div class="now"><b>~3 days</b><span>no one has stayed longer</span></div><div class="need">A base needs crews for months, and the long-term health effects are unknown</div></div>
+<div class="edge"><div class="dom"><span>Reactor tested for another world</span><span class="st">Moon base · Mars</span></div><div class="now"><b>1 kW</b><span>on the ground, 2018</span></div><div class="need">Moon designs: 40–100 kW <i>· 40–100× gap · none flown</i></div></div>
+<div class="edge"><div class="dom"><span>Deepest drill on Mars</span><span class="st">Life beyond Earth</span></div><div class="now"><b>a few cm</b><span>still in the radiation zone</span></div><div class="need">2 m, below it: Rosalind Franklin's drill, not launched</div></div>
+<div class="edge"><div class="dom"><span>Longest crew isolation test</span><span class="st">Mars</span></div><div class="now"><b>520 days</b><span>Mars-500</span></div><div class="need">A Mars trip takes 2–3 years <i>· 1.4–2.1× gap</i></div></div>
+<div class="edge"><div class="dom"><span>Plasma held in a fusion machine</span><span class="st rev">Edge under review</span></div><div class="now"><b>1,000+ s</b><span>EAST, on our map</span></div><div class="need">A claim of 5.5 hours, Dec 21 · waiting for a paper</div></div>
+</div></div><figcaption>The edges come from our map steps, and every number is from that step's sourced text. The status label tells you whether a goal's need is close or far.</figcaption></figure>
+
+<figure><div class="ph"><div class="sc">
+<div class="sb"><span>9:41</span><span>Plus</span></div>
+<div class="hdr"><small>EDGE · POWER ON ANOTHER WORLD</small><h4>1 kilowatt, on the ground</h4></div>
+<div class="duo">
+<div><small>Where we are</small><b>1 kW</b><span>KRUSTY reactor, NASA and DOE ground test, 2018</span></div>
+<div><small>What a Moon base needs</small><b>40–100 kW</b><span>Surface reactor designs, well studied</span></div>
+</div>
+<div class="card"><small class="mut" style="font:12px var(--m)">WHAT'S BLOCKING</small><p style="margin-top:6px">None has flown. It needs steady budgets, a ride and safety approval. No reactor has flown to another world, and no Mars program is funded.</p><span class="chip">Moon base · map step b3.2</span><span class="chip">Mars · b5.2</span></div>
+<div class="card"><small class="mut" style="font:12px var(--m)">WHAT IT WOULD TAKE</small>
+<div class="duo" style="margin:8px 0 6px"><div><small>Next step</small><b>$0.35–1.5B</b><span>Award up to two industry contracts to build a flight reactor</span></div><div><small>To solve</small><b>$2–5B</b><span>Parallax cost card · medium confidence</span></div></div></div>
+<div class="card"><small class="mut" style="font:12px var(--m)">WHEN IT MOVES</small><p style="margin:6px 0 0">You get a 30-second sourced story with music, the day a paper or mission pushes this edge.</p></div>
+</div></div><figcaption>Every edge has the gap, the blocker and the price, and one edge can unlock two goals. This is what makes it Parallax and not a list of records.</figcaption></figure>
+
+<figure><div class="ph"><div class="sc">
+<div class="bars" style="display:flex;gap:4px;padding:16px 16px 0"><i style="flex:1;height:3px;background:#fff;border-radius:2px"></i><i style="flex:1;height:3px;background:#fff;border-radius:2px"></i><i style="flex:1;height:3px;background:#2A2D36;border-radius:2px"></i><i style="flex:1;height:3px;background:#2A2D36;border-radius:2px"></i></div>
+<div style="display:flex;justify-content:space-between;padding:12px 18px"><span class="music">THE EDGE MOVED · FUSION</span><span class="music">♪ Music</span></div>
+<div style="padding:30px 22px 0;flex:1;display:flex;flex-direction:column">
+<small style="font:12px var(--m);color:#E8B84A">CLAIMED · NOT YET CONFIRMED</small>
+<p style="font-size:30px;line-height:1.1;font-weight:600;margin:10px 0 16px">A company says its reactor held plasma for 5.5 hours</p>
+<div class="duo" style="margin:0"><div><small>Claimed run</small><b>5.5 h</b><span>Energy Singularity, reported Dec 21 2026</span></div><div><small>Previous longest</small><b>18,974 s</b><span>TRIAM-1M, Japan, 2003</span></div></div>
+<p style="font-size:15px;color:var(--ink2);margin:16px 0">A long run is not a burning one. A power plant needs hours of plasma that is actually fusing fuel, and this edge only counts as moved once a paper confirms it.</p>
+<span class="chip">Source · Singularity Hub, Dec 21 2026</span>
+<div style="margin-top:auto;padding-bottom:20px"><div class="btn" style="margin:0">See this edge</div></div>
+</div>
+</div></div><figcaption>The moment that brings you back. Claims stay marked as claims until a paper or primary source confirms them.</figcaption></figure>
+</div>
+<div class="facts">
+<div class="f"><h3>Why it still pulls in month 6</h3><p>The edges move. Our pipeline wrote 123 advance posts in the last 30 days across 32 goals, and 173 map steps already state a numeric current best. When a paper pushes one, the edge, its gap and its story update. You come back to see how far reach moved, not to read a digest.</p></div>
+<div class="f"><h3>Competitor check</h3><p>Closest: Guinness World Records, Wikipedia record lists and news coverage, like the fusion-record articles found this week. They list records, but none pairs a record with what a goal needs, the blocker or the cost. I found no tracker that shows records against a gap to a target.</p></div>
+<div class="f"><h3>Cost a month</h3><div class="big">≈ $0.30</div><p>For all members together, not each. Pulling the edge out of each step once: 173 × about $0.01 ≈ $2 one-off. A story when an edge moves costs about $0.03 (today's average story spec), so 10 a month is $0.30. Per member: about $0.</p></div>
+<div class="f"><h3>Effort</h3><p><b>Medium.</b> An edge field on map steps (current value, unit, need, source), a check that it matches the step's sources, an Edge screen, and a story trigger when an edge changes. It reuses the maps, cost cards and story engine.</p></div>
+</div>
+</div></section>
+
+<section class="band concept" id="future"><div class="wrap">
+<span class="tag">2</span>
+<h2>The future, as of today</h2>
+<p class="promise">"A documentary of the first Moon base that re-dates itself every time reality slips."</p>
+<div class="phones">
+<figure><div class="ph"><div class="sc">
+<div class="poster2">
+<svg viewBox="0 0 370 250" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05060A"/><stop offset="1" stop-color="#11131B"/></linearGradient></defs><rect width="370" height="250" fill="url(#h)"/><path d="M0 190 Q90 170 170 182 T370 176 V250 H0Z" fill="#1B1E28"/><path d="M0 214 Q120 196 230 210 T370 204 V250 H0Z" fill="#252936"/><circle cx="300" cy="60" r="26" fill="#2B5BD6" opacity=".9"/><path d="M300 34a26 26 0 0 1 0 52a20 26 0 0 0 0-52z" fill="#05060A" opacity=".7"/><rect x="118" y="168" width="34" height="16" rx="8" fill="#C9CCD6"/><rect x="156" y="172" width="22" height="12" rx="6" fill="#9DA1AE"/><line x1="135" y1="168" x2="135" y2="150" stroke="#C9CCD6"/><circle cx="135" cy="148" r="3" fill="#7D88FF"/></svg>
+<div class="t"><small>THE FUTURE, AS OF DEC 28 2026</small><h4>The first Moon base</h4><span>Parallax estimate: 15–35 years from now, 2041–2061</span></div>
+</div>
+<div class="ch slip"><div class="y">2026<small>planned</small></div><div><b>First heavy cargo landers fly</b><span>Not yet: no heavy cargo lander has landed on the Moon. Scene re-dated when a new date is set</span></div></div>
+<div class="ch"><div class="y">2027<small>planned</small></div><div><b>VIPER lands at the south pole</b><span>Revived in 2025, with Blue Origin to land it in late 2027</span></div></div>
+<div class="ch"><div class="y">2030<small>planned in 2020</small></div><div><b>Astronauts at the south pole</b><span>Status: still open</span></div></div>
+<div class="ch"><div class="y">—<small>not dated</small></div><div><b>A reactor powers the night</b><span>Next step: up to two contracts, $0.35–1.5B</span></div></div>
+<div class="ch"><div class="y">—<small>not dated</small></div><div><b>Water made from polar ice</b><span>Works in lab vacuum chambers, never on the Moon</span></div></div>
+</div></div><figcaption>A film of the future, built from today's plans and our map, with every scene dated by its source. When a plan slips, the scene's date changes and the film re-renders.</figcaption></figure>
+
+<figure><div class="ph"><div class="sc">
+<div class="sb"><span>9:41</span><span>Plus</span></div>
+<div class="hdr"><small>HOW THIS FUTURE HAS MOVED</small><h4>The Moon has been "about ten years away" since 1990</h4></div>
+<div style="padding:6px 10px 0"><svg viewBox="0 0 350 250" width="100%" class="sv"><line x1="34" y1="209.2" x2="336" y2="209.2" stroke="#1A1D26"/><text x="4" y="213.2" class="pt">2000</text><line x1="34" y1="154.9" x2="336" y2="154.9" stroke="#1A1D26"/><text x="4" y="158.9" class="pt">2010</text><line x1="34" y1="100.7" x2="336" y2="100.7" stroke="#1A1D26"/><text x="4" y="104.7" class="pt">2020</text><line x1="34" y1="46.5" x2="336" y2="46.5" stroke="#1A1D26"/><text x="4" y="50.5" class="pt">2030</text><text x="35.1" y="240" class="pt">1990</text><text x="110.6" y="240" class="pt">2000</text><text x="186.1" y="240" class="pt">2010</text><text x="261.6" y="240" class="pt">2020</text><line x1="34.0" y1="220.0" x2="320.9" y2="14.0" stroke="#3A3E4B" stroke-dasharray="3 4"/><text x="207.6" y="41.1" class="pt">10 years out</text><line x1="328.4" y1="14" x2="328.4" y2="220" stroke="#7D88FF" stroke-width=".8"/><text x="298.4" y="22" class="pt">today</text><circle cx="49.1" cy="209.2" r="5" fill="#E0484E"/><circle cx="162.3" cy="100.7" r="5" fill="#E0484E"/><circle cx="192.6" cy="111.6" r="5" fill="#E0484E"/><circle cx="192.6" cy="138.7" r="5" fill="#D08A12"/><circle cx="200.1" cy="133.3" r="5" fill="#D08A12"/><circle cx="222.8" cy="100.7" r="5" fill="#E0484E"/><circle cx="275.6" cy="46.5" r="5" fill="#7D88FF"/></svg></div>
+<div class="leg"><span><i style="background:#E0484E"></i>Missed</span><span><i style="background:#D08A12"></i>Partly</span><span><i style="background:#7D88FF"></i>Still open</span></div>
+<div class="src">Year a plan was written (across) against the year it promised (up). 7 of the 8 Moon base promises in the Parallax database (the 8th is about crowding, not a date for a base), each from a paper or report. Missed: habitat by 2000 (1990 plan), astronauts back by 2020 (2005), permanent return by 2018 (2009), ice rover by 2020 (2013).</div>
+<div class="card"><small class="mut" style="font:12px var(--m)">SINCE YOU LAST WATCHED</small><p style="margin:6px 0 0">The 2026 cargo-lander scene is due this week and hasn't happened. It will be re-dated when a new plan is published.</p></div>
+</div></div><figcaption>The part nobody else shows: how far the future moves, plan by plan. It's the lasting pull, because it changes whenever reality and plans disagree.</figcaption></figure>
+</div>
+<div class="facts">
+<div class="f"><h3>Why it still pulls in month 6</h3><p>Plans slip or land all the time, and each change re-cuts the film and moves its chart. One film per space goal (Moon base, Mars, life beyond Earth, space solar and more), with the story engine's music. But 12 of 32 goals have no promises yet, so films need the promise pipeline to grow.</p></div>
+<div class="f"><h3>Competitor check</h3><p>Closest: <a href="https://www.metaculus.com/questions/19695/artemis-3-mission">Metaculus</a> (crowd forecasts of dates, as numbers and charts), concept films from NASA and YouTube channels (made once, never re-dated), and news articles on each Artemis delay (one-off). None is a sourced story of the future that re-dates itself.</p></div>
+<div class="f"><h3>Cost a month</h3><div class="big">≈ $1</div><p>For all members together. A film re-cut is about 6 story specs, about $0.20, and maybe 5 re-cuts a month. Per member: about $0.</p></div>
+<div class="f"><h3>Effort</h3><p><b>Medium–high.</b> A film spec per goal from promises, cost cards and map steps; re-dating rules; the slip chart; re-rendering with the existing workflow.</p></div>
+</div>
+</div></section>
+
+<section class="band concept" id="firsts"><div class="wrap">
+<span class="tag">3</span>
+<h2>Next firsts</h2>
+<p class="promise">"The things no one has ever done yet, lined up in the order current plans put them."</p>
+<div class="phones">
+<figure><div class="ph"><div class="sc">
+<div class="sb"><span>9:41</span><span>Plus</span></div>
+<div class="hdr"><small>NEVER DONE YET · FROM PARALLAX MAPS</small><h4>Humanity's next firsts</h4></div>
+<div class="ch"><div class="y">2026<small>planned</small></div><div><b>A heavy cargo lander on the Moon</b><span>Next step $200–600M · Moon base</span></div></div>
+<div class="ch"><div class="y">—</div><div><b>Tritium bred in a fusion reactor</b><span>Models say yes; never done · Fusion</span></div></div>
+<div class="ch"><div class="y">—</div><div><b>A crewed base through a lunar night</b><span>354 hours of darkness · Moon base</span></div></div>
+<div class="ch"><div class="y">—</div><div><b>A fission reactor on another world</b><span>To solve $2–5B · Moon base, Mars</span></div></div>
+<div class="ch"><div class="y">—</div><div><b>A picture of an Earth-like planet</b><span>Starlight dimmed 10 billion times · to solve $11–25B</span></div></div>
+<div class="ch"><div class="y">—</div><div><b>A drill below Mars's radiation zone</b><span>2 m drill built, not launched · Life beyond Earth</span></div></div>
+<div class="src">Each first is an unsolved map step, with its blocker and cost card. Dates only where a source gives one.</div>
+</div></div><figcaption>A list that only gets shorter as things are achieved, plus new firsts as maps grow. When one falls, you get the story.</figcaption></figure>
+</div>
+<div class="facts">
+<div class="f"><h3>Why it still pulls in month 6</h3><p>Weakest of the three: firsts fall rarely, and between them the list is static. It's also closest to the rejected "problems you watch", so I'd keep it as a view inside The Edge, not a product.</p></div>
+<div class="f"><h3>Competitor check</h3><p>Closest: Wikipedia timelines of spaceflight, launch trackers like Next Spaceflight, and Metaculus questions. They cover dates, not never-done steps with costs and blockers.</p></div>
+<div class="f"><h3>Cost a month</h3><div class="big">≈ $0</div><p>Built from map steps and cost cards we already have.</p></div>
+<div class="f"><h3>Effort</h3><p><b>Small.</b> One screen and the story trigger.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="check" style="background:#0A0B10"><div class="wrap">
+<h2>Competitor check: who already does what</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Idea</th><th>Closest existing</th><th>What they do</th><th>What only Parallax adds</th></tr></thead>
+<tbody>
+<tr><td><b>The Edge</b></td><td>Guinness, Wikipedia record lists, news</td><td>List records</td><td>The record against each goal's need, with the gap, blocker, cost and a story when it moves</td></tr>
+<tr><td><b>The future, as of today</b></td><td>Metaculus, NASA concept films, delay articles</td><td>Forecast dates, or film a future once</td><td>A sourced film that re-dates itself, plus the history of how far the future has moved</td></tr>
+<tr><td><b>Next firsts</b></td><td>Wikipedia timelines, launch trackers</td><td>Dates of planned events</td><td>Never-done steps from our maps, with blockers and costs</td></tr>
+<tr><td>Civilisation dashboard (dropped)</td><td><a href="https://orbitalradar.com/kardashev-scale-tracker">Orbital Radar's Kardashev tracker</a></td><td>A live Kardashev reading (0.732)</td><td>Already exists, so dropped</td></tr>
+</tbody></table></div>
+<p class="small mut" style="margin-top:12px">Web searches on Dec 28 2026 found no product that pairs current records with goal needs, and none that re-dates a story of the future. That's a search, not proof that none exists.</p>
+</div></section>
+
+<section class="band" id="dropped"><div class="wrap">
+<h2>Considered and dropped</h2>
+<p><b>Civilisation dashboard:</b> Orbital Radar already runs a live Kardashev tracker, and the scale is widely called a blunt gauge.</p>
+<p><b>A personal mission you're part of:</b> "what's needed and who's working on it" turns into challenges presented differently, which was rejected.</p>
+<p class="mut small">How this was made: edges, blockers and cost cards come from the Parallax database (read-only, Dec 28 2026). The Voyager 1 distance is from JPL Horizons. Promises and their verdicts come from the promises table. The 5.5-hour fusion claim is from Singularity Hub (Dec 21 2026) and is shown as unconfirmed. "~3 days" is the map's "about three days" (Moon base step b5.1). Nothing was built, deployed or written to the database.</p>
+</div></section>
+</body>
+</html>
