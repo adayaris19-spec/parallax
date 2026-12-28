@@ -23,4 +23,23 @@ The brief: keep today's layout, colours, fonts and structure, and only refine. S
 
 Screenshots (before and after, light and dark): `feed-phone.png`, `feed-ipad.png`, `feed-desk.png`, `goal-phone.png`, `goal-ipad.png`, `goal-desk.png`.
 
-Next: Plus, then Ideas and Challenges, then Your Parallax.
+### Stronger pass (owner: "I want to see differences, but nothing major like the layout")
+The layout and every element stay in place. What changed, with the Ron Design Lab reference for each:
+- **Goal hero** (Vexto telemetry's dark panels):
+  - a deeper vignette over the photo and a uniform photo grade
+  - a larger, tighter title (up to 68 px)
+  - the readout as a glass panel (blur, inner highlight, deep shadow)
+- **Readout numerals** (Ledgerix KPI figures): light, 44 px on phones and up to 64 px elsewhere.
+- **Segmented gauge** (Vexto's status scale): the "Problems solved" bar is now one tick per problem, coloured by status.
+- **Promise record:** a row of marks under the readout, one per promise by due year, coloured by verdict, with "2 partly · 4 broken · 2 not due yet". It links to the Promises tab.
+- **"What it would take" scale bars** (Ledgerix's charts): each range sits on a shared log scale ($1M, $1B, $1T), so the rows compare at a glance. The figures are light numerals.
+- **Section titles:** a larger display scale (28–42 px, −0.04em).
+- **Surfaces** (Dribbble product shots): a soft inner highlight and crisp hairline on cards, plus a very faint grain over the page.
+- **Accent at key moments** (Ledgerix's single accent on the action):
+  - the active tab in accent
+  - primary buttons such as Follow in accent
+  - the feed's "N new" count in accent
+- **Motion:** buttons lift 1 px on hover and press in on tap; cards lift 2 px on hover. All of it is off with reduced motion, and the existing count-up stays.
+- **Bug found and fixed:** "24problems mapped" now has its space ("24 problems mapped").
+
+Next: Plus, then Your Parallax.

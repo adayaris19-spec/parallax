@@ -2999,6 +2999,35 @@ p,.rn-lede,.pc-l,.gv-meta{text-wrap:pretty}
 .wt2 .conf{margin-top:12px}
 .rn-h{letter-spacing:-.03em}
 .gv-num b{font-weight:300;letter-spacing:-.045em}
+/* Stronger polish (Dec 28): same layout, a visible upgrade. References: Ron Design Lab's Vexto telemetry
+   (glass readout, status-tick gauge), Ledgerix finance (light KPI numerals, scale bars, accent at the key
+   action) and their Dribbble product shots (soft inner highlights, crisp hairlines, uniform photo grade). */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:200;opacity:.035;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.gx h1{font-size:clamp(38px,6.4vw,68px);letter-spacing:-.05em;line-height:.98}
+.gx-bg::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 90% at 85% 0%,transparent 40%,rgba(5,6,11,.55) 100%)}
+.gx-bg img,.gx-bg video,.pc-img,.cover.has-img,.bfx-ph{filter:saturate(.88) contrast(1.05)}
+.ro{background:rgba(255,255,255,.12);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 20px 50px -20px rgba(0,0,0,.6)}
+.ro-c{background:rgba(10,12,22,.52)}
+.ro-c b{font-size:clamp(42px,6.4vw,64px);font-weight:300;letter-spacing:-.055em}
+.ro-c b em{font-size:16px}
+@media (max-width:520px){.ro-c b{font-size:44px;white-space:nowrap}}
+.sgauge{display:flex;gap:2px;height:12px;margin:12px 0 8px}.sgauge i{flex:1;border-radius:2px;min-width:2px}
+.sgauge .st-solved{background:var(--solved)}.sgauge .st-in_progress{background:var(--progress)}.sgauge .st-blocked{background:var(--blocked)}.sgauge .st-open{background:rgba(255,255,255,.16)}
+.ro-pr{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 14px;max-width:620px;margin-top:10px;padding:12px 18px;border-radius:14px;background:rgba(10,12,22,.52);border:1px solid rgba(255,255,255,.1);text-decoration:none;color:inherit;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.ro-pr .ro-l{grid-row:1}.ro-pr small{grid-column:1/-1;font-size:12.5px;color:rgba(255,255,255,.62)}
+.prm{display:flex;gap:4px;flex-wrap:wrap}.prm i{width:9px;height:18px;border-radius:3px;background:var(--pc)}.prm i.pr-pending{background:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
+.cscale{position:relative;display:block;grid-column:1/-1;height:22px;margin-top:6px;border-top:1px solid var(--line)}
+.cscale i{position:absolute;top:-3px;height:6px;border-radius:99px;background:var(--accent)}.cscale em{position:absolute;top:6px;font:500 10.5px var(--m);font-style:normal;color:var(--faint);transform:translateX(-0%)}
+.gbody h2.big,.rn-h{font-size:clamp(28px,4vw,42px);letter-spacing:-.04em;line-height:1.05}
+.rn,.gv,.fx-map,.post,.since-all,.movers,.iday,.ptl,.pst,.oc,.way{box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 1px 2px rgba(16,17,20,.04)}
+@media (prefers-color-scheme:dark){.rn,.gv,.fx-map,.post,.since-all,.movers,.iday,.ptl,.pst,.oc,.way{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}}
+.tab[aria-selected=true],.gtabs .tab.on{color:var(--accent);border-bottom-color:var(--accent)}
+.btn.primary:not(.gx .btn){background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn{transition:transform .15s ease,background .15s,border-color .15s}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){.btn:hover{transform:translateY(-1px)}.pc:hover,.iday:hover,.ifeat:hover{transform:translateY(-2px);transition:transform .2s ease}}
+.btn:active{transform:scale(.98)}
+.gstack-h .gs-num{color:var(--accent)}
+.pc .big .lbl{display:inline;margin-left:7px;font:500 14px/1.2 var(--f);letter-spacing:0;color:var(--muted);text-transform:none}
 /* Two ways to help (Dec 28) */
 .ways{margin:0;padding:18px 26px;border-top:1px solid var(--line)}.sh .ways,.sheet .ways{padding:16px 0 0;margin-top:16px}
 .ways-k{font:500 11px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
@@ -4218,9 +4247,10 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
       ${g.tagline || g.summary ? `<p class="sum">${esc(g.tagline || firstSentence(g.summary))}</p>` : ''}
       <div class="gx-act">${g.briefing?.why || g.briefing?.dream ? `<button class="btn bfx-open" type="button" data-brief><span class="bfx-ico" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Briefing · 30 s</button>` : ''}${followBtn(g.slug)}<button class="btn" data-share="/g/${esc(g.slug)}" data-title="${esc(g.name)} on Parallax">Share</button></div>
       <div class="ro">
-        <div class="ro-c"><span class="ro-l">Problems solved</span><b class="mono"><span data-count="${solved}">${solved}</span><em> of ${leaves.length}</em></b>${statusBar({ solved, moving: going, blocked, open: openN }, 'ro-stbar')}<small>${going} moving · ${blocked} blocked · ${openN} barely started</small>${snBtn(g, `${solved} of ${leaves.length}`, 'problems solved', `Parallax’s map of this goal${g.papers_count ? `, built on ${g.papers_count.toLocaleString()} papers` : ''}`)}</div>
+        <div class="ro-c"><span class="ro-l">Problems solved</span><b class="mono"><span data-count="${solved}">${solved}</span><em> of ${leaves.length}</em></b>${segGauge({ solved, moving: going, blocked, open: openN })}<small>${going} moving · ${blocked} blocked · ${openN} barely started</small>${snBtn(g, `${solved} of ${leaves.length}`, 'problems solved', `Parallax’s map of this goal${g.papers_count ? `, built on ${g.papers_count.toLocaleString()} papers` : ''}`)}</div>
         <div class="ro-c"><span class="ro-l">Time to go</span><b class="mono">${horizon ? esc(horizon) : '—'}<em> yrs</em></b><small>at today’s pace</small>${horizon ? snBtn(g, `${horizon} yrs`, 'to go at today’s pace', `Parallax’s map of this goal${g.papers_count ? `, built on ${g.papers_count.toLocaleString()} papers` : ''}`) : ''}</div>
       </div>
+      ${promiseMarks(promises, base)}
       ${monthAgo(g, posts, solved, leaves.length)}
       ${g.papers_count ? `<div class="gx-built mono">Built on ${g.papers_count.toLocaleString()} papers · updated ${esc(whenAgo(g.pulsed_at || g.mapped_at))} · <a href="#/how" style="color:inherit">how these numbers work</a></div>` : ''}
     </div></section>`;
@@ -4284,9 +4314,9 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   const share = nSrc / Math.max(1, cs.length), conf = share >= 2 / 3 ? 'Sourced' : share >= 0.4 ? 'Mixed' : 'Rough';
   const pl = (n, w) => `${n} problem${n === 1 ? '' : 's'}${w ? ` ${w}` : ''}`;
   const split = scoped ? `<div class="wt2">
-        ${part('research_high') ? `<div class="row"><span class="t">To crack it</span><b>${esc(usdRange(part('research_low'), part('research_high')))}</b><small>Research, pilots and first working versions, across ${pl(nOf('research_high'))}</small></div>` : ''}
-        ${part('deploy_high') ? `<div class="row"><span class="t">To roll it out worldwide</span><b>${esc(usdRange(part('deploy_low'), part('deploy_high')))}</b><small>Building it out at scale, across ${pl(nOf('deploy_high'))}</small></div>` : ''}
-        ${part('yearly_high') ? `<div class="row yr"><span class="t">Plus, every year</span><b>${esc(usdRange(part('yearly_low'), part('yearly_high')))}</b><small>Running costs once it works, across ${pl(nOf('yearly_high'))}. Not added to the totals above</small></div>` : ''}
+        ${part('research_high') ? `<div class="row"><span class="t">To crack it</span><b>${esc(usdRange(part('research_low'), part('research_high')))}</b><small>Research, pilots and first working versions, across ${pl(nOf('research_high'))}</small>${costScale(part('research_low'), part('research_high'))}</div>` : ''}
+        ${part('deploy_high') ? `<div class="row"><span class="t">To roll it out worldwide</span><b>${esc(usdRange(part('deploy_low'), part('deploy_high')))}</b><small>Building it out at scale, across ${pl(nOf('deploy_high'))}</small>${costScale(part('deploy_low'), part('deploy_high'))}</div>` : ''}
+        ${part('yearly_high') ? `<div class="row yr"><span class="t">Plus, every year</span><b>${esc(usdRange(part('yearly_low'), part('yearly_high')))}</b><small>Running costs once it works, across ${pl(nOf('yearly_high'))}. Not added to the totals above</small>${costScale(part('yearly_low'), part('yearly_high'))}</div>` : ''}
         <div class="conf"><i>${conf}</i><span>${nSrc} of ${cs.length} figures build on a published budget or contract; ${cs.length - nSrc === 1 ? 'the other is' : `the other ${cs.length - nSrc} are`} Parallax's own judgement.${skip.size ? ` ${pl(skip.size)} counted inside others, not twice.` : ''}${unknown ? ` ${pl(unknown)} not costed.` : ''} <a href="#/how/cost">How we estimated this</a></span></div>
         <p class="next">The next step on ${priced.length === leaves.length ? 'every problem' : pl(priced.length)}: <b class="mono">${esc(usdRange(sumOf('next_low'), sumOf('next_high')))}</b></p></div>` : '';
   const take = priced.length >= 3 ? `<section class="gs gtake" id="take"><div class="kick">What it would take</div>
@@ -6788,6 +6818,25 @@ function evidenceBlock(ev, o = {}) {
 }
 // Where a goal stands, in facts anyone can check: problems solved, moving, blocked, barely started.
 // (Parallax no longer shows a single "% of the way": it counted every moving problem as half done.)
+// Stronger polish (Dec 28). The readout's progress as a segmented gauge: one tick per problem, coloured
+// by status (after Ron Design Lab's Vexto telemetry status scale).
+function segGauge(c) {
+  const order = [['solved', c.solved], ['in_progress', c.moving], ['blocked', c.blocked], ['open', c.open]], n = order.reduce((a, [, x]) => a + (x || 0), 0);
+  if (!n) return '';
+  return `<span class="sgauge" role="img" aria-label="${c.solved} solved, ${c.moving} moving, ${c.blocked} blocked, ${c.open} barely started">${order.map(([k, x]) => `<i class="st-${k}"></i>`.repeat(x || 0)).join('')}</span>`;
+}
+// The promise record: one mark per promise, by due year, coloured by verdict.
+function promiseMarks(list, base) {
+  if (!list?.length) return '';
+  const ps = [...list].sort((a, b) => a.due_year - b.due_year), c = (k) => list.filter((p) => p.status === k).length;
+  return `<a class="ro-pr" href="${base}/promises"><span class="ro-l">Promise record</span><span class="prm">${ps.map((p) => `<i class="pr-${esc(p.status)}" title="${esc(p.made_year)} → ${esc(p.due_year)}"></i>`).join('')}</span><small>${[[c('kept'), 'kept'], [c('partly'), 'partly'], [c('broken'), 'broken'], [c('pending'), 'not due yet']].filter(([x]) => x).map(([x, l]) => `${x} ${l}`).join(' · ')}</small></a>`;
+}
+// A cost range on a shared log scale from $1M to $10T, so the rows compare at a glance.
+function costScale(lo, hi) {
+  if (!hi) return '';
+  const X = (v) => Math.max(0, Math.min(100, (Math.log10(Math.max(v, 1e6)) - 6) / 7 * 100)), a = X(lo || hi), b = X(hi);
+  return `<span class="cscale" aria-hidden="true"><i style="left:${a.toFixed(1)}%;width:${Math.max(1.5, b - a).toFixed(1)}%"></i><em style="left:0">$1M</em><em style="left:42.9%">$1B</em><em style="left:85.7%">$1T</em></span>`;
+}
 function statusBar(c, cls = '') {
   return `<span class="stbar ${cls}" aria-hidden="true">${[['solved', c.solved], ['in_progress', c.moving], ['blocked', c.blocked], ['open', c.open]].map(([k, n]) => (n ? `<i class="st-${k}" style="flex:${n}"></i>` : '')).join('')}</span>`;
 }
