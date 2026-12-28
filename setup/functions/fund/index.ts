@@ -13,9 +13,23 @@
 //   unclaim {id}
 //   back {team_problem_id, amount_cents, cover_fees, anonymous, display_name, message}
 //                                a Stripe Checkout link; signing in is optional for backers
-//   approve {team_id}            admin only (header x-parallax-admin)
+//   approve {team_id}            admin only (header x-parallax-admin); a team that came through a claim
+//                                needs an approved claim first
 //
-// Secrets: STRIPE_SECRET_KEY, ADMIN_TOKEN. Optional: SITE_URL, PARALLAX_FEE_BPS (default 500 = 5%).
+// Claiming a team Parallax already shows (#/claim/<key>, schema-team-claims.sql):
+//   claim_view {key}             public: what Parallax shows about the team, and whether it is claimed
+//   claim_start {key, person_name, person_role, legal_name, kind, tax_id, evidence_url, country}
+//                                signed in, step 1: creates the team and a draft claim (domain and tax-ID checks)
+//   claim_submit {accept_terms, terms_version}
+//                                step 4: records the terms, sends the claim for review, emails the owner a link
+//   team_onboard {back: 'claim'} returns from Stripe to the claim page instead of #/team
+//   claim_review {id, sig, verdict?: 'approve'|'reject', note?}
+//                                the owner's review page (#/claim-review/<id>/<sig>); without a verdict it
+//                                returns the claim. Approving marks the team approved.
+//   sig = HMAC-SHA256(ADMIN_TOKEN, "team-claim:<id>"), first 32 hex characters, as in goal-review.
+//
+// Secrets: STRIPE_SECRET_KEY, ADMIN_TOKEN. Optional: SITE_URL, PARALLAX_FEE_BPS (default 500 = 5%),
+// RESEND_API_KEY + REVIEW_EMAIL (else CONTACT_EMAIL) + DIGEST_FROM for the owner's claim notice.
 
 import Stripe from "npm:stripe@22.6.2";
 
@@ -25,6 +39,11 @@ const SITE = Deno.env.get("SITE_URL") ?? "https://adayaris19-spec.github.io/para
 const ADMIN = Deno.env.get("ADMIN_TOKEN") ?? "";
 const FEE_BPS = Number(Deno.env.get("PARALLAX_FEE_BPS") ?? "500");
 const MIN = 500, MAX = 1_000_000; // $5 to $10,000
+const RESEND = Deno.env.get("RESEND_API_KEY") ?? "";
+const REVIEW_TO = Deno.env.get("REVIEW_EMAIL") ?? Deno.env.get("CONTACT_EMAIL") ?? "";
+const FROM = Deno.env.get("DIGEST_FROM") ?? "Parallax <onboarding@resend.dev>";
+export const TERMS_VERSION = "2026-12-28";
+const KINDS = ["lab", "nonprofit", "company", "individual", "fro", "open_science"];
 
 let client: Stripe | null = null;
 const stripe = () => (client ??= new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!.trim(), { httpClient: Stripe.createFetchHttpClient() }));
@@ -63,6 +82,63 @@ export const coverFor = (cents: number) => Math.ceil(cents * 0.029 + 30);
 export const feeFor = (cents: number) => Math.round(cents * FEE_BPS / 10_000);
 
 const str = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+async function sign(id: number) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(ADMIN), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`team-claim:${id}`)));
+  return [...mac].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+}
+const same = (a: string, b: string) => a.length === b.length && [...a].reduce((d, c, i) => d | (c.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0;
+export const emailDomain = (email: string) => email.toLowerCase().split("@")[1] ?? "";
+export const domainMatches = (email: string, domains: string[]) => {
+  const d = emailDomain(email);
+  return !!d && domains.some((x) => d === x.toLowerCase() || d.endsWith(`.${x.toLowerCase()}`));
+};
+export const digits = (s: string) => s.replace(/\D/g, "");
+
+// What Parallax shows about a claimable team: its profile, the problems we link to it, its grants.
+async function claimProfile(key: string) {
+  const p = (await db(`claim_profiles?key=eq.${encodeURIComponent(key)}&select=*`))[0];
+  if (!p) return null;
+  const links = await db(`claim_profile_problems?key=eq.${encodeURIComponent(key)}&select=goal_id,node_key,source`);
+  const goalIds = [...new Set(links.map((l: { goal_id: number }) => l.goal_id))];
+  const goals = goalIds.length ? await db(`goals?id=in.(${goalIds.join(",")})&select=id,slug,handle,name`) : [];
+  const nodes = goalIds.length ? await db(`nodes?goal_id=in.(${goalIds.join(",")})&select=goal_id,key,title,plain_title,status`) : [];
+  // deno-lint-ignore no-explicit-any
+  const problems = links.map((l: any) => {
+    // deno-lint-ignore no-explicit-any
+    const g = goals.find((x: any) => x.id === l.goal_id), n = nodes.find((x: any) => x.goal_id === l.goal_id && x.key === l.node_key);
+    return g && n ? { slug: g.slug, handle: g.handle, goal: g.name, node_key: n.key, title: n.plain_title || n.title, status: n.status, source: l.source } : null;
+  }).filter(Boolean);
+  const grants = p.grant_recipient
+    ? await db(`grant_awards?recipient=eq.${encodeURIComponent(p.grant_recipient)}&select=award_id,agency,amount,start_date,description,url&order=amount.desc.nullslast`)
+    : [];
+  // Several goals can list the same award; show it once.
+  const seen = new Set<string>();
+  // deno-lint-ignore no-explicit-any
+  const uniq = grants.filter((a: any) => !seen.has(a.award_id) && seen.add(a.award_id));
+  const status = (await db(`claim_status?key=eq.${encodeURIComponent(key)}&select=status`))[0]?.status ?? "open";
+  const { grant_recipient: _r, created_at: _c, ...pub } = p;
+  return { profile: pub, problems, grants: uniq, status };
+}
+
+async function notifyOwner(id: number, p: { name: string }, c: Record<string, unknown>) {
+  if (!RESEND || !REVIEW_TO || !ADMIN) return false;
+  const link = `${SITE.replace(/\/?$/, "/")}#/claim-review/${id}/${await sign(id)}`;
+  const row = (k: string, v: unknown) => `<tr><td style="color:#666;padding:4px 12px 4px 0">${k}</td><td style="padding:4px 0">${esc(v)}</td></tr>`;
+  const html = `<div style="font-family:system-ui,sans-serif;font-size:15px;line-height:1.5;color:#111">
+    <p><b>${esc(p.name)}</b> was claimed on Parallax. Nothing is public until you approve.</p>
+    <table>${row("Person", `${c.person_name}, ${c.person_role}`)}${row("Email", c.email)}${row("Email domain matches", c.domain_match ? "yes" : "no")}
+    ${row("Legal name", c.legal_name)}${row("Tax ID", c.tax_id || "not given")}${row("Tax ID matches our list", c.ein_match ? "yes" : "no")}${row("Evidence", c.evidence_url || "none")}</table>
+    <p><a href="${link}" style="display:inline-block;background:#111;color:#fff;padding:10px 18px;border-radius:999px;text-decoration:none">Review the claim</a></p></div>`;
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST", headers: { Authorization: `Bearer ${RESEND}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: FROM, to: [REVIEW_TO], subject: `Team claim: ${p.name}. Approve?`, html }),
+  });
+  if (!r.ok) console.error("claim notice failed:", r.status);
+  return r.ok;
+}
 const myTeam = async (uid: string) => (await db(`teams?owner=eq.${uid}&select=*`))[0] ?? null;
 
 // Ask Stripe whether the team can receive money yet, and remember the answer.
@@ -89,11 +165,100 @@ async function handle(req: Request) {
 
   if (action === "approve") {
     if (!ADMIN || req.headers.get("x-parallax-admin") !== ADMIN) throw new Oops("not allowed", 403);
-    await db(`teams?id=eq.${encodeURIComponent(body.team_id)}`, { method: "PATCH", body: { approved: body.approved !== false } });
+    const t = (await db(`teams?id=eq.${encodeURIComponent(body.team_id)}&select=id,claim_key`))[0];
+    if (!t) throw new Oops("No such team.", 404);
+    if (t.claim_key && body.approved !== false) {
+      const ok = (await db(`team_claims?team_id=eq.${t.id}&status=eq.approved&select=id`)).length;
+      if (!ok) throw new Oops("This team came through a claim: approve the claim first.", 409);
+    }
+    await db(`teams?id=eq.${t.id}`, { method: "PATCH", body: { approved: body.approved !== false } });
     return { ok: true };
   }
-  if (!Deno.env.get("STRIPE_SECRET_KEY")) throw new Oops("Payments are not switched on yet.", 503);
+
+  if (action === "claim_view") {
+    const v = await claimProfile(str(body.key, 80));
+    if (!v) throw new Oops("We couldn't find that team.", 404);
+    return { ...v, terms_version: TERMS_VERSION, fee_percent: FEE_BPS / 100 };
+  }
+
+  if (action === "claim_review") {
+    const id = Number(body.id);
+    const admin = !!ADMIN && req.headers.get("x-parallax-admin") === ADMIN;
+    if (!ADMIN || !Number.isInteger(id) || (!admin && !same(String(body.sig ?? ""), await sign(id)))) throw new Oops("This review link is not valid.", 403);
+    const c = (await db(`team_claims?id=eq.${id}&select=*`))[0];
+    if (!c) throw new Oops("That claim was not found.", 404);
+    const verdict = String(body.verdict ?? "");
+    if (verdict === "approve" || verdict === "reject") {
+      if (c.status !== "pending") throw new Oops(`This claim was already ${c.status}.`, 409);
+      const status = verdict === "approve" ? "approved" : "rejected";
+      await db(`team_claims?id=eq.${id}`, { method: "PATCH", body: { status, review_note: str(body.note, 500), reviewed_at: new Date().toISOString() } });
+      // Listings go public only when Stripe has also verified the team (row security checks both).
+      await db(`teams?id=eq.${c.team_id}`, { method: "PATCH", body: { approved: status === "approved" } });
+      return { ok: true, status };
+    }
+    const team = (await db(`teams?id=eq.${c.team_id}&select=name,kind,country,payouts_ready,approved`))[0];
+    const listings = await db(`team_problems?team_id=eq.${c.team_id}&status=eq.active&select=node_title,plan,target_cents`);
+    const shown = await claimProfile(c.claim_key);
+    return { claim: c, team, listings, shown };
+  }
+
   const user = await userFrom(req);
+
+  // Step 1 of the claim: who you are. Creates the team and a draft claim; the owner hears nothing yet.
+  if (action === "claim_start") {
+    if (!user) throw new Oops("Sign in first.", 401);
+    const key = str(body.key, 80);
+    const p = (await db(`claim_profiles?key=eq.${encodeURIComponent(key)}&select=*`))[0];
+    if (!p) throw new Oops("We couldn't find that team.", 404);
+    const person_name = str(body.person_name, 80), person_role = str(body.person_role, 80), legal_name = str(body.legal_name, 120);
+    if (person_name.length < 2) throw new Oops("Add your name.");
+    if (person_role.length < 2) throw new Oops("Add your role at the team.");
+    if (legal_name.length < 2) throw new Oops("Add the team's legal name.");
+    const evidence_url = str(body.evidence_url, 300);
+    if (evidence_url && !/^https:\/\//i.test(evidence_url)) throw new Oops("The evidence link should start with https://");
+    const kind = KINDS.includes(body.kind) ? body.kind : p.kind;
+    const country = /^[A-Z]{2}$/.test(String(body.country)) ? body.country : "US";
+    const tax_id = str(body.tax_id, 30);
+    let team = await myTeam(user.id);
+    if (team?.claim_key && team.claim_key !== key) throw new Oops("Your account already runs another team. Sign in with a different email for this one.", 409);
+    const live = (await db(`team_claims?claim_key=eq.${encodeURIComponent(key)}&status=in.(pending,approved)&select=id,user_id`))[0];
+    if (live && live.user_id !== user.id) throw new Oops("Someone has already claimed this team. If that's wrong, tell us and we'll look into it.", 409);
+    if (team?.stripe_account_id && team.country !== country) throw new Oops("The country can't change after payouts are set up.");
+    const fields = { name: p.name.slice(0, 80), kind, website: p.website, country, claim_key: key };
+    if (team) await db(`teams?id=eq.${team.id}`, { method: "PATCH", body: fields });
+    else team = (await db("teams", { method: "POST", prefer: "return=representation", body: { owner: user.id, about: String(p.summary).slice(0, 600), ...fields } }))[0];
+    const claim = {
+      person_name, person_role, email: user.email, domain_match: domainMatches(user.email, p.domains ?? []),
+      legal_name, tax_id, ein_match: !!p.ein && digits(tax_id) === p.ein, evidence_url,
+    };
+    const mine = (await db(`team_claims?team_id=eq.${team.id}&claim_key=eq.${encodeURIComponent(key)}&order=created_at.desc&limit=1&select=id,status`))[0];
+    // A sent claim can't be edited before review; a draft (or a rejected claim, followed by a new one) can.
+    if (mine?.status === "pending" || mine?.status === "approved") return { ok: true, id: mine.id, status: mine.status, ...claim };
+    if (mine?.status === "draft") await db(`team_claims?id=eq.${mine.id}`, { method: "PATCH", body: claim });
+    const id = mine?.status === "draft" ? mine.id
+      : (await db("team_claims", { method: "POST", prefer: "return=representation", body: { claim_key: key, team_id: team.id, user_id: user.id, ...claim } }))[0].id;
+    return { ok: true, id, status: "draft", domain_match: claim.domain_match, ein_match: claim.ein_match };
+  }
+
+  // Step 4: accept the terms and send the claim for the owner's review.
+  if (action === "claim_submit") {
+    if (!user) throw new Oops("Sign in first.", 401);
+    if (!body.accept_terms || body.terms_version !== TERMS_VERSION) throw new Oops("Please read and accept the current terms.");
+    const team = await myTeam(user.id);
+    const c = team ? (await db(`team_claims?team_id=eq.${team.id}&order=created_at.desc&limit=1&select=*`))[0] : null;
+    if (!team || !c) throw new Oops("Start with step 1.");
+    if (c.status !== "draft") return { ok: true, id: c.id, status: c.status };
+    const live = (await db(`team_claims?claim_key=eq.${encodeURIComponent(c.claim_key)}&status=in.(pending,approved)&select=id`))[0];
+    if (live) throw new Oops("Someone has already claimed this team. If that's wrong, tell us and we'll look into it.", 409);
+    const now = new Date().toISOString();
+    await db(`teams?id=eq.${team.id}`, { method: "PATCH", body: { terms_version: TERMS_VERSION, terms_accepted_at: now } });
+    await db(`team_claims?id=eq.${c.id}&status=eq.draft`, { method: "PATCH", body: { status: "pending", submitted_at: now } });
+    const p = (await db(`claim_profiles?key=eq.${encodeURIComponent(c.claim_key)}&select=name`))[0];
+    const emailed = await notifyOwner(c.id, p, c).catch(() => false);
+    return { ok: true, id: c.id, status: "pending", emailed };
+  }
+
+  if (!Deno.env.get("STRIPE_SECRET_KEY")) throw new Oops("Payments are not switched on yet.", 503);
 
   if (action === "back") {
     const amount = Math.round(Number(body.amount_cents));
@@ -143,13 +308,14 @@ async function handle(req: Request) {
     const listings = team ? await db(`team_problems?team_id=eq.${team.id}&select=id,goal_id,node_key,node_title,plan,target_cents,status,created_at&order=created_at.desc`) : [];
     const totals = listings.length ? await db(`team_problem_funding?team_problem_id=in.(${listings.map((l: { id: number }) => l.id).join(",")})`) : [];
     if (team) { team.has_stripe = !!team.stripe_account_id; delete team.stripe_account_id; }
-    return { team, listings, totals, fee_percent: FEE_BPS / 100 };
+    const claim = team?.claim_key ? (await db(`team_claims?team_id=eq.${team.id}&select=id,claim_key,status,person_name,person_role,legal_name,tax_id,evidence_url,domain_match,ein_match,created_at,submitted_at,reviewed_at&order=created_at.desc&limit=1`))[0] ?? null : null;
+    return { team, listings, totals, claim, fee_percent: FEE_BPS / 100 };
   }
 
   if (action === "team_save") {
     const name = str(body.name, 80);
     if (name.length < 2) throw new Oops("Add your team's name.");
-    const kind = ["lab", "nonprofit", "company", "individual"].includes(body.kind) ? body.kind : "lab";
+    const kind = KINDS.includes(body.kind) ? body.kind : "lab";
     const country = /^[A-Z]{2}$/.test(String(body.country)) ? body.country : "US";
     const website = str(body.website, 200);
     if (website && !/^https?:\/\//i.test(website)) throw new Oops("The website should start with https://");
@@ -178,7 +344,10 @@ async function handle(req: Request) {
       acct = a.id;
       await db(`teams?id=eq.${team.id}`, { method: "PATCH", body: { stripe_account_id: acct } });
     }
-    const link = await stripe().accountLinks.create({ account: acct, type: "account_onboarding", return_url: `${SITE}#/team/ready`, refresh_url: `${SITE}#/team/again` });
+    // From the claim page, Stripe sends the team back there (step 3); otherwise to #/team.
+    const back = body.back === "claim" && team.claim_key ? `#/claim/${encodeURIComponent(team.claim_key)}/pick` : "#/team/ready";
+    const again = body.back === "claim" && team.claim_key ? `#/claim/${encodeURIComponent(team.claim_key)}/pay` : "#/team/again";
+    const link = await stripe().accountLinks.create({ account: acct, type: "account_onboarding", return_url: `${SITE}${back}`, refresh_url: `${SITE}${again}` });
     return { url: link.url };
   }
 
