@@ -7865,12 +7865,12 @@ function sxPlay(S, root, o = {}) {
   // allows after a tap (silent mode included). Each element is primed inside the first tap.
   const FILES = ['fly', 'tick', 'hit', 'low', 'mark', 'tog', 'rise'], pool = {};
   const webOk = () => !!ac && ac.state === 'running';
-  // ---- story music (samples, Dec 28; only with ?music=1, or ?music=all for quick hits too): a soft bed under the
-  // clicks, made here with Web Audio (no files). The mood follows the story: an advance is brighter (major), a setback
+  // ---- story music (Dec 28, approved by the owner): full stories get a soft bed under the clicks, quick hits keep
+  // clicks only (?music=all plays it on quick hits too, ?music=0 turns it off, for review). Made here with Web Audio (no files). The mood follows the story: an advance is brighter (major), a setback
   // darker (minor), a promise check steady (open fifths). Each beat moves to the next chord, the end screen fades it
   // out. It starts only once sound is on and running after a tap, and never with reduced motion.
-  const MQ = (/[?&]music=(1|all)\b/.exec(location.search + location.hash) || [])[1];
-  const bedFor = !!MQ && !matchMedia('(prefers-reduced-motion: reduce)').matches && (MQ === 'all' || S.length !== 'quick');
+  const MQ = (/[?&]music=(0|all)\b/.exec(location.search + location.hash) || [])[1];
+  const bedFor = MQ !== '0' && !matchMedia('(prefers-reduced-motion: reduce)').matches && (MQ === 'all' || S.length !== 'quick');
   const kinds = (S.posts || []).map((p) => p.kind);
   const mood = S.trigger === 'promise' || S.archive ? 'steady' : kinds.filter((k) => k === 'setback').length * 2 > kinds.length ? 'minor' : 'major';
   const PROG = { major: [[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17]], minor: [[0, 3, 7, 10], [-4, 0, 3, 7], [5, 8, 12, 15], [-2, 2, 5, 9]], steady: [[0, 7, 14], [5, 12, 17], [-3, 4, 9], [2, 9, 14]] };
