@@ -266,13 +266,20 @@ ${pool60.map((r) => `[${r.id}] (${r.year}) ${r.title}\n${r.abstract}`).join("\n\
 // cited papers, so this is the step most likely to catch a wrong date or outcome.
 // ok: publish as written · fixed: publish the corrected text · unsure/wrong: hold (status unclear).
 const CHECK_MODEL = Deno.env.get("FACTCHECK_MODEL") ?? "claude-sonnet-5-5";
+// Shorten to whole sentences: an October pass cut corrected verdicts at 400 characters mid-word (QA, Dec 28).
+function sentences(t: string, max: number): string {
+  const x = t.trim();
+  if (x.length <= max) return x;
+  const cut = x.slice(0, max), end = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
+  return end > 40 ? cut.slice(0, end + 1) : cut.replace(/\s+\S*$/, "") + "…";
+}
 type WebSource = { title: string; url: string; year: null; venue: string; kind: "web" };
 type Check = { result: "ok" | "fixed" | "wrong" | "unsure"; headline?: string; verdict?: string; note?: string; sources?: WebSource[] };
 async function factCheck(headline: string, verdict: string, ctx: string): Promise<Check> {
   const m = await claude.messages.stream({
     model: CHECK_MODEL, max_tokens: 4000,
     tools: [{ type: "web_search_20260209" as const, name: "web_search" as const, max_uses: 4 }],
-    system: `You fact-check one short post for Parallax, a public feed about scientific progress. Search the web to confirm what actually happened (dates, outcomes, numbers). Check the main claim first. Do not "fix" wording that is fair; only fix factual errors. Be strict: a wrong year, a wrong outcome, or a claim you cannot confirm is not ok. Every specific fact (a country, a date, a number, a named programme) must be confirmed by a page your searches returned; if one cannot be confirmed, remove it and answer "fixed". Never add a fact. Mild wording is fine. Today is ${new Date().toISOString().slice(0, 10)}.
+    system: `You fact-check one short post for Parallax, a public feed about scientific progress. Search the web to confirm what actually happened (dates, outcomes, numbers). Check the main claim first. Do not "fix" wording that is fair; only fix factual errors. Be strict: a wrong year, a wrong outcome, or a claim you cannot confirm is not ok. Every specific fact (a country, a date, a number, a named programme) must be confirmed by a page your searches returned; if one cannot be confirmed, remove it and answer "fixed". Also search for what has happened since the deadline, up to today: if the post leaves out a major later event that changes the picture (a first flight or mission, a launch, a cancellation or revival, an approval), or says something has "not yet" happened that has, answer "fixed" and add that event in one short clause, citing the page that confirms it. Add nothing else. Mild wording is fine. Today is ${new Date().toISOString().slice(0, 10)}.
 Reply with only a JSON object: {"result": "ok" | "fixed" | "wrong" | "unsure", "headline": "...", "verdict": "...", "note": "...", "sources": ["https://..."]}.
 ok: every factual claim is confirmed. fixed: a small factual error you can correct with confidence, or an unconfirmed detail removed; give the corrected headline and verdict (same length and style). wrong: the main claim is false. unsure: you could not confirm the main claim. note: one sentence on what you checked (kept private). sources: the URLs, from your search results, that confirm the facts in the final verdict.`,
     messages: [{ role: "user", content: `${ctx}\n\nHEADLINE: ${headline}\nPOST: ${verdict}` }],
@@ -364,7 +371,7 @@ source_ids: the ids of the papers above your verdict rests on.`,
     let fc: Check;
     try { fc = await factCheck(v.headline, v.verdict, `In ${p.made_year}, a paper ("${p.source.title}") promised: ${p.claim} Due by ${p.due_year}.`); }
     catch { fc = { result: "unsure", note: "check failed" }; }
-    if (fc.result === "fixed" && fc.headline && fc.verdict) { v.headline = fc.headline.slice(0, 160); v.verdict = fc.verdict.slice(0, 400); }
+    if (fc.result === "fixed" && fc.headline && fc.verdict) { v.headline = sentences(fc.headline, 160); v.verdict = sentences(fc.verdict, 500); }
     // A verdict that rests on the checker's web search needs those pages as sources. Held-back
     // verdicts are not shown: the checker's note stays in check_note (private), never in verdict.
     const web = fc.sources ?? [];
@@ -410,7 +417,11 @@ Deno.serve(async (req) => {
         try { fc = await factCheck(x.headline, x.body, `In ${x.meta.made_year}, a paper promised: "${x.meta.quote ?? ""}" Due by ${x.meta.due_year}.`); } catch { return { id: x.id, result: "error" }; }
         const meta = { ...x.meta, fact_check: { result: fc.result, note: fc.note ?? null, at: new Date().toISOString() } };
         if (fc.result === "ok") await db(`posts?id=eq.${x.id}`, { method: "PATCH", body: { meta } });
-        else if (fc.result === "fixed" && fc.headline && fc.verdict) await db(`posts?id=eq.${x.id}`, { method: "PATCH", body: { meta, headline: fc.headline.slice(0, 160), body: fc.verdict.slice(0, 400), plain_headline: null, plain_body: null } });
+        else if (fc.result === "fixed" && fc.headline && fc.verdict) {
+          await db(`posts?id=eq.${x.id}`, { method: "PATCH", body: { meta, headline: sentences(fc.headline, 160), body: sentences(fc.verdict, 500), plain_headline: null, plain_body: null } });
+          // Keep the promise's own verdict in step with its post (they drifted apart after the October pass).
+          if (x.meta.promise_id) await db(`promises?id=eq.${x.meta.promise_id}`, { method: "PATCH", body: { verdict: sentences(fc.verdict, 500) } });
+        }
         else if (!body.dry) {
           await db(`posts?id=eq.${x.id}`, { method: "DELETE" });
           if (x.meta.promise_id) await db(`promises?id=eq.${x.meta.promise_id}`, { method: "PATCH", body: { status: "unclear", verdict: null, check_note: `Removed by fact check (${fc.result}): ${fc.note ?? ""}`.slice(0, 400) } });
