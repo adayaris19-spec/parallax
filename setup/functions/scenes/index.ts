@@ -24,6 +24,8 @@
 //   POST {"archive":true}                    admin header: one archive story now (a past promise, where it
 //                                            stands; "slug", "dry", "hold" as above). The hourly run adds one
 //                                            itself when fewer than 4 stories are live (at most 2 a day).
+//   POST {"refresh":id}                      admin header: a new version of story id from the same posts
+//                                            and facts, under today's rules ("dry"/"hold" to look first)
 //   POST {"action":"notify","id"}            admin header: (re)send the review email, fresh link (returned)
 //   POST {"action":"gate_list"|"gate_result"} render header: the render gate
 //   POST {"action":"get","id","sig"}         a story, for the review page
@@ -442,7 +444,7 @@ async function notify(made: Any[]) {
 }
 
 // One goal: trigger, judge, writer, checks, save. Returns a summary line.
-async function makeFor(g: Any, force = false, retry = false, hold = false, dry = false, arc: Any = null) {
+async function makeFor(g: Any, force = false, retry = false, hold = false, dry = false, arc: Any = null, ref: Any = null) {
   const since = new Date(Date.now() - WINDOW_DAYS * DAY).toISOString();
   const [posts, recent, fails] = await Promise.all([
     db(`posts?goal_id=eq.${g.id}&kind=neq.mapped&created_at=gte.${since}&select=id,kind,node_key,headline,body,sources,media,meta,created_at&order=created_at.desc&limit=12`),
@@ -452,10 +454,10 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   // a dry run ({"dry":true}) writes nothing: no check time, no story; it returns the story it would save
   const dbg: Any = {}; // dry runs also return what the judge and the planner decided
   const mark = (result: string) => dry ? Promise.resolve({ slug: g.slug, result, ...dbg }) : db("goal_story_checks?on_conflict=goal_id", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: { goal_id: g.id, checked_at: new Date().toISOString(), result } }).then(() => ({ slug: g.slug, result }));
-  if (!force && recent.length && !arc) return mark("has a story this week");
+  if (!force && recent.length && !arc && !ref) return mark("has a story this week");
   // Two failed tries in a day are enough: stop and report instead of paying for more ({"retry": true} overrides).
   if (!retry && fails.length >= 2) return mark(`stopped after ${fails.length} failed tries today`);
-  const why = arc ? ["archive"] : triggers(posts);
+  const why = arc ? ["archive"] : ref ? ["refresh"] : triggers(posts);
   if (!why.length) return mark("no trigger");
   // the recent mix of lengths, so quick hits and full stories come out about half and half over time
   const mixRows = (await db(`goal_stories?status=in.(pending,live)&created_at=gte.${new Date(Date.now() - 14 * DAY).toISOString()}&select=len:spec->>length`).catch(() => [])) as Any[];
@@ -463,7 +465,8 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const mix = `\nRECENT MIX (14 days): ${nQuick} quick, ${nFull} full. Aim for about half of each over time: when the material fits both, pick the one that is behind (${nQuick < nFull ? "quick" : nFull < nQuick ? "full" : "either"}). Never stretch one fact into a full story or squeeze a race or a promise into a quick hit.`;
   const list = posts.map((p: Any) => `#${p.id} · ${dayLabel(p.created_at)} · ${p.kind}${p.meta?.made_year ? ` (promise made ${p.meta.made_year}, due ${p.meta.due_year})` : ""}\n${p.headline}\n${p.body ?? ""}`).join("\n\n");
   // an archive story skips the judge: one past promise, told as a quick hit, with where it stands now
-  const j = arc ? { worthy: true, trigger: "promise", scene: "timeline", length: "quick", post_ids: [arc.post.id], reason: `From the archive: promised in ${arc.promise.made_year}, due ${arc.promise.due_year}, now ${PSTATUS[arc.promise.status] ?? arc.promise.status}` } as z.infer<typeof Judge> : (await claude.beta.messages.stream({ model: MODEL, max_tokens: 1500, output_config: { effort: "low", format: betaZodOutputFormat(Judge) },
+  // a refresh ({"refresh": id}) retells a story from its own posts, trigger and scene, under today's rules
+  const j = ref ? { worthy: true, trigger: ref.trigger, scene: ref.scene, length: ref.length, post_ids: ref.posts.map((p: Any) => p.id), reason: `Refresh of story ${ref.id} to today's standards: the same posts and facts`, spotlight_post_id: 0 } as z.infer<typeof Judge> : arc ? { worthy: true, trigger: "promise", scene: "timeline", length: "quick", post_ids: [arc.post.id], reason: `From the archive: promised in ${arc.promise.made_year}, due ${arc.promise.due_year}, now ${PSTATUS[arc.promise.status] ?? arc.promise.status}` } as z.infer<typeof Judge> : (await claude.beta.messages.stream({ model: MODEL, max_tokens: 1500, output_config: { effort: "low", format: betaZodOutputFormat(Judge) },
     system: "You decide whether a goal on Parallax has an update story right now. Be strict: most weeks don't. A story needs an event worth telling now, tension, and something to watch next.",
     messages: [{ role: "user", content: `GOAL: ${g.name} (@${g.handle})\nTRIGGERS FOUND: ${why.join("; ")}${mix}\n\nLAST ${WINDOW_DAYS} DAYS OF POSTS:\n${list}` }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Judge> | null;
   if (dry && j) dbg.judge = { worthy: j.worthy, trigger: j.trigger, scene: j.scene, length: j.length, post_ids: j.post_ids, reason: j.reason, spotlight_post_id: j.spotlight_post_id };
@@ -475,11 +478,11 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
     if (today.length < SPOTLIGHT_PER_DAY) { spot = true; Object.assign(j, { worthy: true, length: "quick", trigger: "milestone", post_ids: [Number(j.spotlight_post_id)], reason: `Spotlight: ${j.reason}` }); }
   }
   if (!j || !j.worthy) return mark(`judge: not now${j?.reason ? ` (${j.reason.slice(0, 120)})` : ""}`);
-  let chosen = arc ? [arc.post] : j.post_ids.map((id) => posts.find((p: Any) => p.id === id)).filter(Boolean).slice(0, 5);
+  let chosen: Any[] = ref ? ref.posts : arc ? [arc.post] : j.post_ids.map((id) => posts.find((p: Any) => p.id === id)).filter(Boolean).slice(0, 5);
   if (!chosen.length) return mark("judge picked no known posts");
-  let srcs = chosen.flatMap((p: Any) => (p.sources || []).slice(0, 2).map((s: Any) => ({ ...s, post_id: p.id }))).slice(0, 6);
+  let srcs: Any[] = chosen.flatMap((p: Any) => (p.sources || []).slice(0, 2).map((s: Any) => ({ ...s, post_id: p.id }))).slice(0, 6);
   if (arc) srcs = [...srcs, ...(arc.promise.verdict_sources || []).slice(0, 4).map((s: Any) => ({ ...s, post_id: arc.post.id }))].filter((x, i, a) => a.findIndex((y) => y.url === x.url) === i).slice(0, 6);
-  let abs = await Promise.all(srcs.map((s: Any) => abstract(s.url)));
+  let abs: string[] = await Promise.all(srcs.map((s: Any) => abstract(s.url)));
   let material = buildMaterial(chosen, srcs, abs);
   // a spotlight must be well sourced: its paper's abstract is found, so every number is checked against the paper itself
   if (spot && !abs.some(Boolean)) return mark("spotlight: not now (no abstract found for its source)");
@@ -692,6 +695,17 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
     const st = (await db("rpc/parallax_budget_status", { method: "POST", body: {} }).catch(() => null)) as Any;
     if (st && Number(st.left) < 4) return json({ skipped: "AI budget is low", left: st.left });
     // {"archive":true}: one archive story now (a past promise and where it stands), any goal or {"slug"}
+    // {"refresh": id}: a new version of a story from the same posts and facts (dry or hold to look first)
+    if (body.refresh) {
+      const old = (await db(`goal_stories?id=eq.${Number(body.refresh)}&select=id,goal_id,trigger,scene,post_ids,spec`))?.[0];
+      if (!old) return json({ error: "No story with that id." }, 404);
+      const [g] = await db(`goals?id=eq.${old.goal_id}&select=id,slug,handle,name`) as Any[];
+      const ps = await db(`posts?id=in.(${(old.post_ids || []).map(Number).join(",")})&select=id,kind,node_key,headline,body,sources,media,meta,created_at`) as Any[];
+      const posts = (old.post_ids || []).map((id: Any) => ps.find((p) => Number(p.id) === Number(id))).filter(Boolean);
+      spent = 0;
+      const r = await makeFor(g, true, true, body.hold === true, body.dry === true, null, { id: old.id, trigger: old.trigger, scene: old.scene, length: old.spec?.length || (posts.length > 1 ? "full" : "quick"), posts });
+      return json({ ran: [r], mode: AUTO ? "auto" : "review" });
+    }
     if (body.archive === true) { const r = await runArchive(body); if (body.notify !== false && r?.status === "pending") await notify([r]); return json({ ran: [r], mode: AUTO ? "auto" : "review" }); }
     const goals = await db(`goals?status=eq.ready&select=id,slug,handle,name${typeof body.slug === "string" ? `&slug=eq.${encodeURIComponent(body.slug)}` : ""}`);
     let todo = goals as Any[];
