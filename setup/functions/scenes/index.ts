@@ -59,7 +59,8 @@ const ARCHIVE_BELOW = 6, ARCHIVE_PER_DAY = 3, ARCHIVE_REPEAT_DAYS = 60;
 // spotlight quick hits (Dec 28): when the judge says "not now", its single strongest post can still be a quick hit
 const SPOTLIGHT_PER_DAY = 4, RECHECK_HOURS = 24, RECHECK_DAYS = 7;
 const PRIORITY_AREAS = ["space", "frontier_science", "future_tech", "energy_climate"]; // the owner's priorities (Dec 27); health goals still come, later
-const PSTATUS: Record<string, string> = { kept: "kept", partly: "partly kept", broken: "still not met" };
+// Dec 28: a broken promise is "not kept" (what the record shows), never "still not met" (a claim about today)
+const PSTATUS: Record<string, string> = { kept: "kept", partly: "partly kept", broken: "not kept" };
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-parallax-admin", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -230,6 +231,7 @@ CLARITY COMES FIRST (Dec 28): write for a smart 14-year-old who has never seen P
 - Name an organisation at first mention with what it is ("the NRC, the US nuclear safety regulator").
 - Never the same kind of card twice in a row (a stat, then bars, then a quote, or a visual).
 - SHORT (Dec 28): a headline under 55 characters, plus at most ONE line under 85 characters (about 14 words) that adds the meaning; no line when the visual says it. About 25 words or fewer on screen per beat, the card included. The card carries the number: never repeat it in the line.
+- Never claim the state of things today ("still not met", "no one has yet", "not yet", "remains unsolved") unless a source from the last six months says so; say what the sources show instead.
 - Never do arithmetic for the reader: no "N years late", "N times more" or differences you worked out from two dates or two numbers, unless the material states that number itself. Show the sourced facts instead ("due by 2015", "ran to July 2020").
 - A share from a small or hand-picked group says so in the card title, with its size: "Of 22 hand-picked samples, missing both genes", never just "Samples missing both genes" (that reads as a share of everyone).
 EXAMPLES OF THE STYLE (made-up facts, never use them): unclear "Helios halved T-gate errors at distance 5" / clear "Quantum computers make constant mistakes. This one made about half as many." Unclear "DART shifted Dimorphos's orbit" / clear "NASA crashed a spacecraft into a small asteroid to see if it could be pushed. It could."`;
@@ -413,7 +415,8 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   const ids = new Set(posts.map((p) => p.id));
   const badPost = st.beats.filter((b: Any) => !ids.has(b.post_id));
   add("every beat comes from a chosen post", badPost.length === 0, badPost.length ? `${badPost.length} beat(s) cite another post` : "");
-  const badDate = st.beats.filter((b: Any) => { const p = posts.find((x) => x.id === b.post_id); if (/^\d{4}$/.test(b.date)) return !have.has(b.date); return !p || dayLabel(p.created_at) !== b.date.trim(); });
+  // an archive story's labels are set by code (From the archive, Due YYYY, Now): save_edit checks them as they are
+  const badDate = st.beats.filter((b: Any) => { const p = posts.find((x) => x.id === b.post_id); if (archive && /^(From the archive|Due \d{4}|Now)$/.test(String(b.date).trim())) return false; if (/^\d{4}$/.test(b.date)) return !have.has(b.date); return !p || dayLabel(p.created_at) !== b.date.trim(); });
   add("dates match the posts", badDate.length === 0, badDate.map((b: Any) => b.date).join(", "));
   const badPlace = st.beats.filter((b: Any) => b.place && !PLACES[b.place]);
   add("places are known", badPlace.length === 0, badPlace.map((b: Any) => b.place).join(", "));
@@ -462,6 +465,12 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   // a number keeps its qualifier from the brief (up to, on average, median...) wherever it appears, headlines included
   const lost = quals.flatMap((qn) => st.beats.flatMap((b: Any, i: number) => [["headline", b.headline], ["line", b.line], ["card", `${b.card_value} ${b.card_label}`]].filter(([, t]) => hasNum(String(t), qn.value) && !qualNear(String(t), qn.value, qn.q)).map(([k]) => `beat ${i + 1} ${k}: "${qn.q} ${qn.value}"`)));
   add("numbers keep their qualifier", lost.length === 0, lost.slice(0, 3).join(", "));
+  // Dec 28 (the Manager): "still not met", "no one has yet", "not yet"... is a claim about today. It needs a source
+  // dated within about six months (the material lists each source with its year), or the line drops it.
+  const NOWABS = /\b(still (?:not|un\w+|no)|not yet|(?:has|have) yet to|no (?:one|\w+) (?:has|have) (?:yet|ever)|nobody has|none (?:has|have) yet|has never|have never|remains? un\w+|to date|so far)\b/i;
+  const recentYear = new Date(Date.now() - 183 * DAY).getUTCFullYear(), srcYears = [...evidence.matchAll(/, (\d{4})\) for post #\d+:/g)].map((m) => +m[1]);
+  const nowClaims = srcYears.some((y) => y >= recentYear) ? [] : [st.title, ...st.beats.flatMap((b: Any) => [b.headline, b.line, b.card_title, b.card_label, b.card_quote]), ...st.watch.flatMap((w: Any) => [w.bold, w.text])].filter((t) => NOWABS.test(String(t || ""))).map((t) => `"${String(t).replace(/\[\[|\]\]|\*\*/g, "").slice(0, 60)}"`);
+  add("claims about today have a recent source", nowClaims.length === 0, nowClaims.length ? `no source from ${recentYear} or later for ${nowClaims.slice(0, 2).join(", ")}: drop the claim` : "");
   // Dec 28 (the Manager): a lone bar from a counted group (note "20/22") says how many in its title
   // ("Of 22 hand-picked samples, missing both genes"), or 91% reads as a share of everyone
   const noBase = st.beats.map((b: Any, i: number) => [b, i + 1]).filter(([b]: Any) => { if (b.card !== "bars" || (b.bars || []).length !== 1) return false; const m = String(b.bars[0].note || "").match(/(\d[\d,]*)\s*(?:\/|of)\s*(\d[\d,]*)/); return !!m && !nums(b.card_title).includes(m[2].replace(/,/g, "")); });
@@ -519,9 +528,11 @@ export function pickSources(st: Any, srcs: Any[], abs: string[]) {
   for (const b of st.beats || []) {
     const own = list.map((x, i) => [x, i]).filter(([x]: Any) => Number(x.post_id) === Number(b.post_id));
     if (Number.isInteger(b.source_idx) && own.some(([, i]: Any) => i === b.source_idx)) continue;
-    delete b.source_idx; if (own.length < 2) continue;
+    // the archive's promise beat keeps the promise's own source (the post's first)
+    delete b.source_idx; if (own.length < 2 || String(b.date).trim() === "From the archive") continue;
     const want = toks(`${b.headline} ${b.line} ${b.card_title} ${b.card_value} ${b.card_label} ${b.card_quote}`);
-    const score = own.map(([x, i]: Any) => { const have = toks(`${x.title} ${absOf(x)}`); return [[...want].filter((w) => have.has(w)).length, i]; });
+    // a shared number counts three times a shared word
+    const score = own.map(([x, i]: Any) => { const have = toks(`${x.title} ${absOf(x)}`); return [[...want].filter((w) => have.has(w)).reduce((t, w) => t + (/^\d/.test(w) ? 3 : 1), 0), i]; });
     const best = score.reduce((a: Any, c: Any) => (c[0] > a[0] ? c : a));
     if (best[1] !== own[0][1] && best[0] > score[0][0]) b.source_idx = best[1];
   }
@@ -689,7 +700,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
     if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); fitVisuals(st); checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals, perPost); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
   }
   const bad = checks.filter((c) => !c.ok);
-  const fixable = new Set(["numbers keep their qualifier", "a lone bar names its sample", "each card matches its beat", "text fits", "plain words (at most 2 lab terms in the lines)", "no lab terms in headlines or labels", "labels add no claims", "plain numbers (no scientific notation or symbols)"]);
+  const fixable = new Set(["numbers keep their qualifier", "a lone bar names its sample", "claims about today have a recent source", "each card matches its beat", "text fits", "plain words (at most 2 lab terms in the lines)", "no lab terms in headlines or labels", "labels add no claims", "plain numbers (no scientific notation or symbols)"]);
   if (bad.length && bad.every((c) => fixable.has(c.check))) {
     // one cheap retry: rewrite only the lines that are too long or use lab terms, keeping every fact and number
     const items = retryItems(st, quals);
