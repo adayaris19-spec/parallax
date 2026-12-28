@@ -191,8 +191,8 @@ const Beat = z.object({
   post_id: z.number().describe("The post this beat comes from"),
   date: z.string().describe("The date of THIS beat's post_id as given (e.g. Dec 23), or a year that appears in the material (e.g. 2019). A beat that sums up several posts cites the one it mostly rests on."),
   kicker: z.string().describe("At most 3 words after the date, e.g. 'new study', 'the promise', 'what to watch'"),
-  headline: z.string().describe("HARD LIMIT 80 characters (longer is rejected). The update itself, plain and concrete. Put the key phrase in [[double brackets]]."),
-  line: z.string().describe("HARD LIMIT 160 characters (longer is rejected). Put 3-7 key words in **double stars**."),
+  headline: z.string().describe("HARD LIMIT 70 characters, not counting [[ ]] (longer is rejected). The update itself, plain and concrete. Put the key phrase in [[double brackets]]."),
+  line: z.string().describe("HARD LIMIT 140 characters, not counting ** (longer is rejected). One or two short sentences. Put 3-7 key words in **double stars**."),
   color: z.enum(["a1", "a2", "a3", "a4", "ink", "red"]).describe("The accent of the player or place this beat is about; red for the opening"),
   tracker_on: z.array(z.number()).describe("Indexes of tracker items lit by now (cumulative); empty if no tracker"),
   place: z.string().describe("map scene: one name from the PLACES list for this beat, or empty for a wide view"),
@@ -222,6 +222,7 @@ CLARITY COMES FIRST (Dec 28): write for a smart 14-year-old who has never seen P
 - ONE idea per beat. If a beat needs "and" or a second sentence for a second fact, give that fact its own beat or leave it out.
 - Name a thing only with what it is: a device, study, chip, code, mission or place name the reader can't know (an implant's trial name, a chip's code, a spacecraft, an asteroid) comes with a few words saying what it is, or is left out. Prefer the plain description to the name.
 - Every number has its unit and a sense of scale in words, built only from the material's own numbers ("more than half of the patients", "about a thousand sentences, a short book's worth"), never a new number.
+- Keep each number's qualifier exactly (up to, on average, at most, median): "up to 16 years early", never just "16 years early".
 - Never refer to earlier news the reader hasn't seen ("the 2021 promise", "the new record") without saying what it was.
 - Beat 1 also states the one thread that ties every beat together (for a map: what the places have in common, e.g. "parasites are finding ways around our drugs, tests and vaccines").
 - Each beat adds something new: never retell an earlier beat's fact; two beats about the same thing become one. Keep dates in order and leave out side dates that blur the timeline.
@@ -242,7 +243,7 @@ const Brief = z.object({ posts: z.array(z.object({
   post_id: z.number(),
   happened: z.string().describe("What happened, in 1 or 2 everyday sentences a 14-year-old understands. No lab terms, codes or unexplained names."),
   matters: z.string().describe("Why it matters for the goal, in 1 sentence"),
-  numbers: z.array(z.object({ value: z.string().describe("Exactly as written in the material"), unit: z.string(), scale: z.string().describe("A sense of scale in words, using only numbers from the material (more than half, about a third), or empty") })),
+  numbers: z.array(z.object({ value: z.string().describe("Exactly as written in the material"), unit: z.string().describe("The unit, with the number's qualifier from the material: up to, at most, on average, median, about"), scale: z.string().describe("A sense of scale in words, using only numbers from the material (more than half, about a third), or empty") })),
   names: z.array(z.object({ name: z.string(), plain: z.string().describe("3 to 5 plain words saying what it is, e.g. 'the US nuclear safety regulator'") })).describe("Names a reader can't know that the story may need (a trial, device, agency, mission), each explained"),
   drop: z.array(z.string()).describe("Technical terms to leave out of the story entirely: gene and mutation codes, lab methods, code names that add nothing for a lay reader"),
   quotes: z.array(z.string()).describe("Up to 2 short sentences copied word for word from the material that are already plain; empty if none"),
@@ -466,6 +467,16 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   return out;
 }
 
+const plainLen = (t: string) => String(t).replace(/\[\[|\]\]|\*\*/g, "").length;
+// The last resort for a line still too long: drop its last sentence(s) while another sentence remains, so
+// nothing is reworded; the caller keeps it only if every check still passes.
+export function trimLong(st: Any) {
+  let n = 0;
+  for (const b of st.beats ?? []) {
+    if (plainLen(b.line) > 150) { const parts = String(b.line).split(/(?<=[.!?])\s+/); while (parts.length > 1 && plainLen(parts.join(" ")) > 150) parts.pop(); if (parts.join(" ") !== b.line) { b.line = parts.join(" "); n++; } }
+  }
+  return n;
+}
 // The lines the one-time retry rewrites: too long, or with lab terms that aren't explained.
 export function retryItems(st: Any) {
   return [
@@ -614,7 +625,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
       const Short = z.object({ items: z.array(z.object({ k: z.string(), v: z.string() })) });
       const fix = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 1200, output_config: { effort: "low", format: betaZodOutputFormat(Short) },
         system: "Rewrite each text within its character limit, in plain words a 14-year-old understands: replace every lab code and term (gene names, mutation codes, code names like 4.8.8, code distances, gate and code types, technical measures) with a few plain words saying what it is or does, or leave it out. Headlines, titles and labels must have no lab terms at all, and add no claim the facts don't make (no 'and counting', 'so far', 'still', 'record', 'first' unless the text itself says so). Keep every fact and every number exactly; keep [[brackets]] and **stars** markup. Return the same keys.",
-        messages: [{ role: "user", content: items.map((x) => `${x.k} (max ${x.max} characters): ${x.v}`).join("\n") }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Short> | null;
+        messages: [{ role: "user", content: items.map((x) => { const n = plainLen(x.v); return `${x.k} (max ${x.max} characters; now ${n}${n > x.max ? `, cut at least ${n - x.max + 5}` : ""}): ${x.v}`; }).join("\n") }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Short> | null;
       const L = new Map(labels(st).map((l) => [l.k, l]));
       for (const x of fix?.items ?? []) {
         if (L.has(x.k) && !/^(beat \d+ (headline|line)|watch \d+|tracker \d+)$/.test(x.k)) { L.get(x.k)!.set(x.v); continue; }
@@ -626,6 +637,14 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
       }
       checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false); openCheck();
       checks.push({ check: "rewritten once", ok: true, note: `${items.length} line(s)` });
+      if (checks.some((c) => !c.ok && c.check === "text fits")) {
+        const before = JSON.stringify(st.beats);
+        const trimmed = trimLong(st);
+        if (trimmed) { const again = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false);
+          // kept only if it adds no failing check (a cut sentence never loses a card's number, a date or the verdict's words)
+          if (!again.some((c) => !c.ok && !checks.some((d) => !d.ok && d.check === c.check))) { checks = again; openCheck(); checks.push({ check: "trimmed to fit", ok: true, note: `${trimmed} line(s) cut at a sentence end` }); }
+          else st.beats = JSON.parse(before); }
+      }
     }
   }
   // the reader (Dec 28): a smart 14-year-old who has never seen Parallax reads each beat; unclear beats get one
