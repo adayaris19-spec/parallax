@@ -3015,6 +3015,20 @@ body.sxon{overflow:hidden}
 .chal-img{flex:none;width:28px;height:28px;border-radius:8px;background:var(--sunk) center/cover;filter:saturate(.85) contrast(1.05)}
 .smeter{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}.smeter i{width:5px;height:10px;border-radius:2px;background:var(--line2)}.smeter i.on{background:var(--accent)}
 .chal-n{font-family:var(--f);font-weight:300;font-size:1.35em;letter-spacing:-.04em;color:var(--ink);margin-right:2px}.cfeat .chal-n{color:#fff}
+/* Plus polish (Dec 28), subtractive. No blurred placeholder lines (they read as "still loading"),
+   sentence-case labels, a short type scale, one fewer grey; the page title on the display step.
+   Ref: rdl-notes.md "data card" and "empty state". */
+#term .tz-rows{display:none}
+#term .lbl{font-family:var(--f);font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+#term .page-h{font-size:34px;letter-spacing:-.04em;line-height:1.05}
+#term .page-sub,#term .tz-lede{font-size:16px}
+#term .oc p,#term .oc li,#term .price small,#term small.mono,#term .oc-n span,#term .act .btn,#term .oc-see{font-size:14.5px}
+#term small,#term .tz-f span{font-size:12.5px}
+#term p,#term li,#term .btn{font-size:14.5px}#term li{color:var(--ink)}
+#term .oc h2,#term h2{font-size:22px}
+#term .tz-lede,#term .oc p,#term .oc li{color:var(--ink)}
+/* Ideas: the goal chips scroll sideways on phones; fade the edge so it's clear there's more */
+@media (max-width:760px){.lab-goals{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}}
 /* Two ways to help (Dec 28) */
 .ways{margin:0;padding:18px 26px;border-top:1px solid var(--line)}.sh .ways,.sheet .ways{padding:16px 0 0;margin-top:16px}
 .ways-k{font:500 11px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
