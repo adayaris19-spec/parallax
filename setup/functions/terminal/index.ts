@@ -439,8 +439,11 @@ async function build(full: boolean) {
 
   // ---- Crossovers: problems shared by two goals (crossovers function). Keystones are clusters of
   // linked problems; ripples are recent moves on one side of a link, shown with the goals they reach.
+  // Only links whose two goals are still on the map (a retired goal's links would arrive as null ends).
   const cross: { goal_a: number; key_a: string; goal_b: number; key_b: string; shared_papers: number; source: string; why: string }[] =
-    await db("crossovers?source=neq.rejected&select=goal_a,key_a,goal_b,key_b,shared_papers,source,why&limit=5000").catch(() => []);
+    (await db("crossovers?source=neq.rejected&select=goal_a,key_a,goal_b,key_b,shared_papers,source,why&limit=5000").catch(() => []))
+      // deno-lint-ignore no-explicit-any
+      .filter((c: any) => goalOf.has(c.goal_a) && goalOf.has(c.goal_b));
   const nodeInfo = new Map(nodes.map((n) => [`${n.goal_id}/${n.key}`, n]));
   const nref = (gid: number, key: string) => {
     const g = goalOf.get(gid), n = nodeInfo.get(`${gid}/${key}`);
@@ -465,7 +468,7 @@ async function build(full: boolean) {
     const members: any[] = ks.map((k) => { const [gid, ...rest] = k.split("/"); const key = rest.join("/"); const r = nref(Number(gid), key); return r ? { ...r, ...problemMetrics(Number(gid), key), moves30: movesOn(k), links: partners.get(k)?.length ?? 0 } : null; }).filter(Boolean);
     if (members.length < 2) return null;
     const hub = [...members].sort((a, b) => b.links - a.links)[0];
-    const links = cross.filter((c) => ks.includes(`${c.goal_a}/${c.key_a}`)).map((c) => ({ a: nref(c.goal_a, c.key_a), b: nref(c.goal_b, c.key_b), why: c.why, papers: c.shared_papers, source: c.source }));
+    const links = cross.filter((c) => ks.includes(`${c.goal_a}/${c.key_a}`)).map((c) => ({ a: nref(c.goal_a, c.key_a), b: nref(c.goal_b, c.key_b), why: c.why, papers: c.shared_papers, source: c.source })).filter((l) => l.a && l.b);
     const goalsIn = [...new Set(members.map((m) => m.slug))];
     return { title: hub.title, hub: { slug: hub.slug, key: hub.key, goal: hub.goal }, goals: goalsIn.length, handles: [...new Set(members.map((m) => m.goal))], members, links,
       unsolved: members.filter((m) => m.status !== "solved").length, funding: members.reduce((t, m) => t + (m.funding || 0), 0), papers_last: members.reduce((t, m) => t + (m.papers_last || 0), 0), moves30: members.reduce((t, m) => t + m.moves30, 0) };
@@ -491,7 +494,7 @@ async function build(full: boolean) {
   for (const c of cross) { const k = `${goalOf.get(c.goal_a)?.slug}|${goalOf.get(c.goal_b)?.slug}`; edgeMap.set(k, (edgeMap.get(k) ?? 0) + 1); }
   const web = { goals: goals.map((g) => ({ slug: g.slug, handle: g.handle, mapped_at: g.mapped_at })), edges: [...edgeMap].map(([k, n]) => { const [a, b] = k.split("|"); return { a, b, n }; }).sort((x, y) => y.n - x.n) };
   const linksOf = (a: string, b: string) => cross.filter((c) => { const sa = goalOf.get(c.goal_a)?.slug, sb = goalOf.get(c.goal_b)?.slug; return (sa === a && sb === b) || (sa === b && sb === a); })
-    .map((c) => ({ a: nref(c.goal_a, c.key_a), b: nref(c.goal_b, c.key_b), why: c.why, papers: c.shared_papers, source: c.source }));
+    .map((c) => ({ a: nref(c.goal_a, c.key_a), b: nref(c.goal_b, c.key_b), why: c.why, papers: c.shared_papers, source: c.source })).filter((l) => l.a && l.b);
   const webLinks = Object.fromEntries(web.edges.map((e) => [`${e.a}|${e.b}`, linksOf(e.a, e.b)]));
   // A link papers missed (found by reading the problems), a different one each week.
   const aiLinks = cross.filter((c) => c.source === "ai" && c.why);
