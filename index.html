@@ -2976,6 +2976,22 @@ body.sxon{overflow:hidden}
   .gstack .slides .post.compact.pc .post-f{border-top:0;padding-top:4px}
   .pc-img{max-height:130px}
 }
+/* Ideas lab list (Dec 28): a featured idea, then ideas grouped by problem (no green here). */
+.ifeat{display:flex;flex-direction:column;gap:8px;margin-top:16px;padding:20px 22px;border-radius:20px;background:var(--card);border:1px solid var(--line);text-decoration:none;color:inherit}
+.ifeat-k{font:500 11px var(--m);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:7px}.ifeat-k::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.ifeat-t{font-size:clamp(19px,2.4vw,23px);font-weight:600;letter-spacing:-.02em;line-height:1.25;text-wrap:balance}
+.ifeat-p{margin:0;color:var(--ink2);font-size:14.5px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ifeat-f{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}.ifeat-go{font-size:13.5px;font-weight:600;color:var(--accent)}
+.ilist-note{margin:14px 0 0;font-size:13px;color:var(--muted)}
+.igrps{display:grid;gap:0;margin-top:14px;border-top:1px solid var(--line)}
+@media (min-width:900px){.igrps{grid-template-columns:1fr 1fr;column-gap:32px}.igrps>.igrp{border-bottom:1px solid var(--line)}}
+.igrp{padding:16px 0 10px;border-bottom:1px solid var(--line)}
+.igrp-h{display:flex;align-items:flex-start;gap:10px;margin-bottom:6px}.igrp-h .av{flex:none;margin-top:2px}
+.igrp-h>span{display:flex;flex-direction:column;min-width:0}.igrp-h b{font-size:13px;font-weight:600}.igrp-p{font-size:13.5px;color:var(--ink2);line-height:1.4}
+.igrp-rows{display:grid}
+.irow{display:flex;flex-direction:column;gap:4px;padding:10px 0 10px 32px;border-top:1px dashed var(--line);text-decoration:none;color:inherit;min-height:44px}.irow:first-child{border-top:0}
+.irow b{font-size:15px;font-weight:600;line-height:1.35;letter-spacing:-.01em}.irow:hover b{color:var(--accent)}
+.irow-m{display:flex;gap:12px;align-items:center;font-size:12.5px;color:var(--muted)}.irow-cost{display:inline-flex;align-items:center;gap:5px}.irow-cost svg{width:13px;height:13px}.irow-cost .mono{color:var(--ink2)}
 /* Two ways to help (Dec 28) */
 .ways{margin:0;padding:18px 26px;border-top:1px solid var(--line)}.sh .ways,.sheet .ways{padding:16px 0 0;margin-top:16px}
 .ways-k{font:500 11px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
@@ -5212,7 +5228,9 @@ async function challengesView(skill) {
     sel === 'working' ? myTaken?.has(c.id)
       : sel === 'solved' ? c.status === 'solved'
       : c.status !== 'solved' && (!sel || (sel === 'mine' ? fits(c) : (c.skills || []).includes(sel)))))
-    .sort((a, b) => b.takers - a.takers);
+    .sort((a, b) => b.takers - a.takers)
+    // Mix goals (Dec 28): never more than two in a row from the same goal, keeping the order otherwise.
+    .reduce((out, c, _, all) => { if (!out.done) { out.done = true; const left = [...all]; while (left.length) { const n = left.findIndex((x) => !(out.length >= 2 && out[out.length - 1].goal_id === x.goal_id && out[out.length - 2].goal_id === x.goal_id)); out.push(...left.splice(n < 0 ? 0 : n, 1)); } } return out; }, []);
   const nWork = list.filter((c) => myTaken?.has(c.id)).length, nSolved = list.filter((c) => c.status === 'solved').length, nOpen = list.filter((c) => c.status !== 'solved').length;
   for (const c of shown) chalIndex.set(c.id, { c, g: byId.get(c.goal_id) });
   view.innerHTML = navTabs('challenges') + `<h1 class="page-h">Challenges</h1>
@@ -6665,7 +6683,7 @@ async function labView(slug, sort = 'top') {
       rest(`nodes?parent_key=not.is.null${g ? `&goal_id=eq.${g.id}` : ''}&select=goal_id,key,title,plain_title`),
     ]);
   } catch (e) { view.innerHTML = failNote(e, 'route()'); return; }
-  for (const n of nodes) labState.nodes[`${n.goal_id}:${n.key}`] = n.title;
+  for (const n of nodes) labState.nodes[`${n.goal_id}:${n.key}`] = n.plain_title || n.title;
   ideas = ideas.filter((i) => list.some((x) => x.id === i.goal_id && x.status !== 'retired')); // retired goals' ideas stay out of the lab
   labState.ideas = ideas;
   await loadIdeaExtras(ideas.map((i) => i.id));
@@ -6679,14 +6697,41 @@ async function labView(slug, sort = 'top') {
       <p>Too big for one person to do, but you can judge them${voters ? ` (${voters} verdict${voters === 1 ? '' : 's'} so far)` : ''}. Want something you can do yourself? <a href="#/challenges">See challenges →</a></p></section>
     <div class="lab-bar"><div class="chips lab-goals">${[['', 'All goals'], ...withIdeas.map((g) => [g.slug, `@${g.handle}`])].map(([s, label]) => `<a class="chip3${(slug || '') === s ? ' on' : ''}" href="#/lab${s ? `/${encodeURIComponent(s)}` : ''}${sort === 'new' ? '?new' : ''}">${esc(label)}</a>`).join('')}</div>
       <div class="seg"><a class="${sort === 'top' ? 'on' : ''}" href="${base}">Most promising</a><a class="${sort === 'new' ? 'on' : ''}" href="${base}?new">Newest</a></div></div>
-    ${shown.length ? `<div class="itiles" id="itiles">${shown.slice(0, LAB_PAGE).map((i) => ideaTile(i, list.find((g) => g.id === i.goal_id))).join('')}</div>${shown.length > LAB_PAGE ? `<p class="lab-more"><button class="btn" type="button" id="labMore">Show more ideas (${shown.length - LAB_PAGE} left)</button></p>` : ''}` : note('No ideas yet', 'Parallax adds new ideas every hour, starting with each goal’s hardest problems.')}`;
-  // 20 at a time: a phone shouldn't render all of them at once.
-  let at = LAB_PAGE;
+    ${shown.length ? ideaGroups(shown, list, { mix: !slug && sort !== 'new' }) : note('No ideas yet', 'Parallax adds new ideas every hour, starting with each goal’s hardest problems.')}`;
+  // A few problem groups at a time: a phone shouldn't render all of them at once.
   $('#labMore')?.addEventListener('click', (e) => {
-    $('#itiles').insertAdjacentHTML('beforeend', shown.slice(at, at + LAB_PAGE).map((i) => ideaTile(i, list.find((g) => g.id === i.goal_id))).join(''));
-    at += LAB_PAGE;
-    if (at >= shown.length) e.target.closest('p').remove(); else e.target.textContent = `Show more ideas (${shown.length - at} left)`;
+    const hidden = [...document.querySelectorAll('.igrp[hidden]')];
+    hidden.slice(0, LAB_GROUPS).forEach((x) => { x.hidden = false; });
+    const left = hidden.length - LAB_GROUPS;
+    if (left <= 0) e.target.closest('p').remove(); else e.target.textContent = `Show more problems (${left} left)`;
   });
+}
+const LAB_GROUPS = 10;
+// The lab's list (Dec 28): one featured idea, then ideas grouped under their problem, so the goal and
+// the problem are said once, not on every card. "All goals" takes at most two problems from a goal
+// before moving to the next goal, so one new goal can't fill the page.
+function ideaGroups(shown, list, { mix = false } = {}) {
+  const G = new Map(list.map((g) => [g.id, g])), votes = (i) => { const s = labState.scores[i.id] || {}; return (s.promising || 0) + (s.flawed || 0) + (s.tried || 0) + (s.test || 0); };
+  const judged = shown.filter((i) => votes(i) > 0);
+  const feat = (judged.length ? judged.sort((a, b) => votes(b) - votes(a))[0] : shown[0]);
+  const groups = [], at = new Map();
+  for (const i of shown) { if (i === feat) continue; const k = `${i.goal_id}:${i.node_key}`; if (!at.has(k)) { at.set(k, groups.length); groups.push({ k, g: G.get(i.goal_id), items: [] }); } groups[at.get(k)].items.push(i); }
+  let order = groups;
+  if (mix) { // rounds: up to two problems per goal in each round
+    order = []; const left = [...groups];
+    while (left.length) { const used = new Map(); for (let n = 0; n < left.length;) { const gr = left[n], c = used.get(gr.g?.id) || 0; if (c < 2) { used.set(gr.g?.id, c + 1); order.push(gr); left.splice(n, 1); } else n++; } }
+  }
+  const fg = G.get(feat.goal_id), fs = labState.scores[feat.id] || {}, fv = votes(feat), fgood = (fs.promising || 0) + (fs.test || 0);
+  const cost = (i) => (i.test_high ? `<span class="irow-cost">${ICON2.flask}<span class="mono">${esc(usdRange(i.test_low, i.test_high))}</span></span>` : '');
+  const verdict = (i) => { const s = labState.scores[i.id] || {}, v = votes(i), g2 = (s.promising || 0) + (s.test || 0); return v ? `<span class="irow-v">${g2}/${v} worth testing</span>` : ''; };
+  const featured = `<a class="ifeat" href="#/idea/${feat.id}" style="${gStyle(fg)}"><span class="ifeat-k">${fv ? 'Most judged' : 'To judge first'}</span>
+    <span class="itile-where">${miniAv(fg)}<span><b>@${esc(fg?.handle || '')}</b> · ${esc(labState.nodes[`${feat.goal_id}:${feat.node_key}`] || '')}</span></span>
+    <b class="ifeat-t">${esc(feat.title)}</b>${feat.pitch ? `<p class="ifeat-p">${esc(feat.pitch)}</p>` : ''}
+    <span class="ifeat-f">${feat.test_high ? `<span class="itile-cost">${ICON2.flask}<span class="mono">${esc(usdRange(feat.test_low, feat.test_high))}</span><small>first test</small></span>` : ''}<span class="ifeat-go">${fv ? `${fgood}/${fv} worth testing · ` : ''}Judge it →</span></span></a>`;
+  const rows = order.map((gr, n) => `<section class="igrp"${n >= LAB_GROUPS ? ' hidden' : ''}><div class="igrp-h">${miniAv(gr.g)}<span><b>@${esc(gr.g?.handle || '')}</b><span class="igrp-p">${esc(labState.nodes[gr.k] || '')}</span></span></div>
+    <div class="igrp-rows">${gr.items.map((i) => `<a class="irow" href="#/idea/${i.id}"><b>${esc(i.title)}</b><span class="irow-m">${cost(i)}${verdict(i)}</span></a>`).join('')}</div></section>`).join('');
+  const none = !judged.length ? '<p class="ilist-note">Nothing here has been judged yet. Open any idea and judge it in one tap.</p>' : '';
+  return `${featured}${none}<div class="igrps">${rows}</div>${order.length > LAB_GROUPS ? `<p class="lab-more"><button class="btn" type="button" id="labMore">Show more problems (${order.length - LAB_GROUPS} left)</button></p>` : ''}`;
 }
 const LAB_PAGE = 20;
 
