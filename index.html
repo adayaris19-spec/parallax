@@ -2976,6 +2976,38 @@ body.sxon{overflow:hidden}
   .gstack .slides .post.compact.pc .post-f{border-top:0;padding-top:4px}
   .pc-img{max-height:130px}
 }
+/* Goal page polish (Dec 28), subtractive: same layout and height. Five text sizes (12.5/14.5/16 plus the
+   24/28/34 display steps already used), sentence-case labels instead of mono capitals, fewer greys,
+   one card style, a lighter scrim on the goal photo. Ref: rdl-notes.md, "list row" and "photo treatment". */
+h1,h2,h3{text-wrap:balance}
+.goalpage .ro-l,.goalpage .kick,.goalpage .gwhy-k,.goalpage .rn-qa dt,.goalpage .gv-k,.goalpage .ways-k,.goalpage .fx-lab,.goalpage .sig,.goalpage .conf i,.goalpage .wt-l{font-family:var(--f);font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none}
+.goalpage .kick,.goalpage .gwhy-k,.goalpage .rn-qa dt,.goalpage .gv-k,.goalpage .ways-k,.goalpage .wt-l{color:var(--muted)}
+.goalpage .fx-lab{font-weight:500}
+.goalpage .gx-built,.goalpage .gx-built a,.goalpage .pulse,.goalpage .ro-c small,.goalpage .followers,.goalpage .fx-legend span,.goalpage .gv-meta,.goalpage .way-none,.goalpage .ways-f,.goalpage .gv-main small,.goalpage .take-t small,.goalpage .row small,.goalpage time.mono,.goalpage .chip2,.goalpage .fs-ax span,.goalpage .fs-ax{font-size:12.5px}
+.goalpage .gx-act .btn,.goalpage .rn-act .btn,.goalpage .tab,.goalpage .more,.goalpage .gt-more summary,.goalpage .fs-cost b,.goalpage .glink span,.goalpage .conf,.goalpage .wt2 .next,.goalpage .lt-s,.goalpage .gv-main b,.goalpage .take-n,.goalpage .row .t,.goalpage .cap,.goalpage .rn-cost .mono,.goalpage .handle,.goalpage .gwhy-c li,.goalpage .rn-qa dd,.goalpage .rn-cost b,.goalpage .take-t b,.goalpage .lt-r b,.goalpage .gv-logo{font-size:14.5px}
+.goalpage .gx .sum,.goalpage .rn-lede,.goalpage .gwhy-t,.goalpage .wt2 .row b,.goalpage .wt2 .row.yr b{font-size:16px}
+.goalpage .gv-num span,.goalpage .fx-sel h3,.goalpage .rn-t{font-size:22px}
+.goalpage .gx-built small,.goalpage b.mono:not(.ro-c b),.goalpage .gv-main span{font-size:12.5px}
+.goalpage .way .btn,.goalpage .gv-org .btn,.goalpage .gv-list .linkish,.goalpage .seg button,.goalpage .fs-act .btn,.goalpage .fs-cost p,.goalpage .fs-cost span,.goalpage .ro-c b em,.goalpage .way b,.goalpage .fx-sel p,.goalpage .glink b{font-size:14.5px}
+.goalpage .gwhy{gap:8px}.goalpage .kick{margin-bottom:8px}
+.goalpage main small:not([class]){font-size:12.5px}.goalpage .fs-cost p{font-size:14.5px}
+.goalpage .rn{padding:22px 22px 20px}
+.goalpage .way p,.goalpage .way li{font-size:12.5px}.goalpage .fs-cost span{font-size:14.5px}
+.goalpage .fs-cost p,.goalpage .fs-cost p span{font-size:14.5px!important}
+.goalpage .sig,.goalpage .lt-s{color:var(--muted)}
+/* fewer text colours: two greys in the hero, ink and muted in the body (status and accent stay) */
+.goalpage .gx .sum{color:rgba(255,255,255,.86)}
+.goalpage .followers,.goalpage .ro-l,.goalpage .ro-c small,.goalpage .ro-c b em,.goalpage .pulse,.goalpage .gx-built,.goalpage .gx-built a{color:rgba(255,255,255,.62)}
+.goalpage .rn-lede,.goalpage .way p,.goalpage .gv-main span,.goalpage .fx-sel p,.goalpage .fs-cost p,.goalpage .gv-logo{color:var(--ink)}
+.goalpage .fs-ax span,.goalpage .fs-ax{color:var(--muted)}
+.goalpage .kick.red{color:var(--muted)}
+/* one card style: hairline border, 20 px radius, no drop shadow; inner blocks 14 px */
+.goalpage .rn,.goalpage .gv,.goalpage .ro,.goalpage .fx-map,.goalpage .fx-sel,.goalpage .iday{border-radius:20px;box-shadow:none}
+.goalpage .rn-cost,.goalpage .way,.goalpage .glink,.goalpage .conf,.goalpage .wt2 .row{border-radius:14px}
+/* the goal photo, less dimmed on the right where no text sits */
+.goalpage .gx-bg::after{background:linear-gradient(90deg,rgba(14,16,34,.84) 0%,rgba(14,16,34,.36) 55%,rgba(14,16,34,0) 100%),linear-gradient(0deg,rgba(14,16,34,.82) 0%,rgba(14,16,34,0) 46%)}
+/* "24problems mapped" on feed mapping cards: restore the space */
+.pc .big .lbl{margin-left:6px}
 /* Two ways to help (Dec 28) */
 .ways{margin:0;padding:18px 26px;border-top:1px solid var(--line)}.sh .ways,.sheet .ways{padding:16px 0 0;margin-top:16px}
 .ways-k{font:500 11px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
