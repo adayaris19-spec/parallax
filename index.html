@@ -3008,6 +3008,45 @@ h1,h2,h3{text-wrap:balance}
 .goalpage .gx-bg::after{background:linear-gradient(90deg,rgba(14,16,34,.84) 0%,rgba(14,16,34,.36) 55%,rgba(14,16,34,0) 100%),linear-gradient(0deg,rgba(14,16,34,.82) 0%,rgba(14,16,34,0) 46%)}
 /* "24problems mapped" on feed mapping cards: restore the space */
 .pc .big .lbl{margin-left:6px}
+/* Ideas lab list (Dec 28), made visual. Refs: Swish (glass data over a real photo), Geotab (one big
+   light numeral), Ledgerix (dense rows on hairlines, mono meta). No green. */
+.ifeats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+@media (max-width:760px){.ifeats{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:16px 0 0;padding:0 0 6px;scrollbar-width:none}.ifeats::-webkit-scrollbar{display:none}.ifeat{flex:0 0 84%;scroll-snap-align:start}}
+.ifeat{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:8px;min-height:250px;padding:18px 18px 16px;border-radius:20px;background:hsl(var(--gh) 30% 14%);color:#fff;text-decoration:none}
+.ifeat.ph::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--img) center/cover;filter:saturate(.85) contrast(1.05)}
+.ifeat::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(5,6,11,.35) 0%,rgba(5,6,11,.55) 45%,rgba(5,6,11,.92) 100%)}
+.ifeat-k{font:500 10.5px var(--m);letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,.75);display:flex;align-items:center;gap:7px}.ifeat-k::before{content:"";width:6px;height:6px;border-radius:50%;background:hsl(var(--gh) 80% 70%)}
+.ifeat-t{margin-top:auto;font-size:19px;font-weight:600;letter-spacing:-.02em;line-height:1.22;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ifeat-p{font-size:12.5px;color:rgba(255,255,255,.7);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.ifeat-f{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:6px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.ifeat-cost{display:grid;gap:2px;min-width:0;flex:1}.ifeat-cost b{font-family:var(--f);font-weight:300;font-size:28px;letter-spacing:-.05em;line-height:1}.ifeat-cost small{font-size:11px;color:rgba(255,255,255,.65)}
+.ifeat .iscale{border-color:rgba(255,255,255,.25)}.ifeat .iscale i{background:#fff}
+.ifeat-go{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap}
+.ilist-note{margin:14px 0 0;font-size:13px;color:var(--muted)}
+.igrps{display:grid;gap:0;margin-top:14px;border-top:1px solid var(--line)}
+@media (min-width:900px){.igrps{grid-template-columns:1fr 1fr;column-gap:32px}}
+.igrp{position:relative;padding:16px 0 8px 14px;border-bottom:1px solid var(--line)}
+.igrp::before{content:"";position:absolute;left:0;top:18px;bottom:14px;width:3px;border-radius:3px;background:hsl(var(--gh) 70% 58%)}
+.igrp-h{display:flex;align-items:center;gap:12px;margin-bottom:4px}.igrp-h .av{flex:none}
+.igrp-img{flex:none;width:44px;height:44px;border-radius:12px;background:var(--sunk) center/cover;filter:saturate(.85) contrast(1.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.igrp-h>span:last-child{display:flex;flex-direction:column;min-width:0}.igrp-h b{font-size:11px;font-weight:500;letter-spacing:.04em;color:var(--muted)}.igrp-p{font-size:14px;font-weight:600;color:var(--ink);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.igrp-rows{display:grid}
+.irow{display:flex;flex-direction:column;gap:6px;padding:10px 0 10px 56px;border-top:1px dashed var(--line);text-decoration:none;color:inherit;min-height:44px}.irow:first-child{border-top:0}
+.irow b{font-size:14.5px;font-weight:600;line-height:1.35;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.irow:hover b{color:var(--accent)}
+.irow-m{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:12px;color:var(--muted)}.irow-cost{color:var(--ink2);font-size:12px;min-width:5.5em}
+.iscale{position:relative;display:block;height:6px;border-top:1px solid var(--line);margin-top:3px}.iscale i{position:absolute;top:-3.5px;height:6px;border-radius:99px;background:var(--accent)}
+.irow-v{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.iring{width:16px;height:16px}
+/* Challenges, visual (Dec 28). Refs as the lab list; meters after Vexto's status scale. */
+.cfeats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 6px}
+@media (max-width:760px){.cfeats{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:14px 0 6px;padding:0 0 6px;scrollbar-width:none}.cfeats::-webkit-scrollbar{display:none}.cfeat{flex:0 0 84%;scroll-snap-align:start}}
+.cfeat{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:8px;min-height:220px;padding:18px 18px 16px;border-radius:20px;background:hsl(var(--gh) 30% 14%);color:#fff;text-decoration:none}
+.cfeat.ph::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--img) center/cover;filter:saturate(.85) contrast(1.05)}
+.cfeat::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(5,6,11,.35) 0%,rgba(5,6,11,.6) 45%,rgba(5,6,11,.92) 100%)}
+.cfeat .ifeat-k{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}.cfeat .ifeat-k::before{display:none}
+.cfeat-m{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}.cfeat-m svg{width:14px;height:14px}.cfeat .smeter i{background:rgba(255,255,255,.25)}.cfeat .smeter i.on{background:#fff}
+.chal-img{flex:none;width:28px;height:28px;border-radius:8px;background:var(--sunk) center/cover;filter:saturate(.85) contrast(1.05)}
+.smeter{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}.smeter i{width:5px;height:10px;border-radius:2px;background:var(--line2)}.smeter i.on{background:var(--accent)}
+.chal-n{font-family:var(--f);font-weight:300;font-size:1.35em;letter-spacing:-.04em;color:var(--ink);margin-right:2px}.cfeat .chal-n{color:#fff}
 /* Two ways to help (Dec 28) */
 .ways{margin:0;padding:18px 26px;border-top:1px solid var(--line)}.sh .ways,.sheet .ways{padding:16px 0 0;margin-top:16px}
 .ways-k{font:500 11px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
@@ -5004,6 +5043,18 @@ const ICON = {
   target: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="1" fill="currentColor"/></svg>',
   check: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
+// Challenges, made visual (Dec 28): how long it takes as a four-step meter (from the challenge's own
+// size), the goal's photo, and up to three featured challenges with the photo behind them.
+function sizeMeter(size) {
+  const t = String(size || '').toLowerCase(), n = /hour|day\b|a day|afternoon/.test(t) ? 1 : /weekend|few days|days/.test(t) ? 2 : /week/.test(t) ? 3 : /month/.test(t) ? 4 : 0;
+  return n ? `<span class="smeter" aria-label="${['', 'Short', 'A few days', 'Weeks', 'A month or more'][n]}">${[1, 2, 3, 4].map((k) => `<i${k <= n ? ' class="on"' : ''}></i>`).join('')}</span>` : '';
+}
+function chalFeatured(shown, byId, ptitle) {
+  const picks = []; for (const c of shown) { if (picks.length >= 3) break; if (!picks.some((x) => x.goal_id === c.goal_id)) picks.push(c); }
+  return `<div class="cfeats">${picks.map((c) => { const g = byId.get(c.goal_id), ph = goalPhoto(g);
+    return `<a class="cfeat${ph ? ' ph' : ''}" href="#/c/${c.id}" style="--gh:${noGreenHue(g)}${ph ? `;--img:url('${esc(ph).replace(/'/g, '%27')}')` : ''}"><span class="ifeat-k">@${esc(g?.handle || '')} · ${esc(ptitle(c) || '')}</span><b class="ifeat-t">${esc(c.title)}</b>
+      <span class="ifeat-f"><span class="cfeat-m">${ICON.time}${esc(c.size || '')}${sizeMeter(c.size)}</span><span class="ifeat-go">${c.takers ? `<b class="chal-n">${c.takers}</b> on it` : 'Be the first →'}</span></span></a>`; }).join('')}</div>`;
+}
 function challengeCard(c, g, opts = {}) {
   const taken = myTaken?.has(c.id);
   const solved = c.status === 'solved';
@@ -5012,12 +5063,12 @@ function challengeCard(c, g, opts = {}) {
   return `<article class="chal${solved ? ' solved' : ''}" data-chal="${c.id}" style="${gStyle(g)}">
     <div class="chal-band"></div>
     <div class="chal-body">
-      ${opts.goal && g ? `<a class="chal-goal" href="#/g/${encodeURIComponent(g.slug)}/tree/${encodeURIComponent(c.node_key)}">${miniAv(g)}<span><b>@${esc(g.handle)}</b>${opts.problem ? ` · ${esc(opts.problem)}` : ''}</span></a>` : ''}
+      ${opts.goal && g ? `<a class="chal-goal" href="#/g/${encodeURIComponent(g.slug)}/tree/${encodeURIComponent(c.node_key)}">${goalPhoto(g) ? `<span class="chal-img" style="background-image:url('${esc(goalPhoto(g)).replace(/'/g, '%27')}')"></span>` : miniAv(g)}<span><b>@${esc(g.handle)}</b>${opts.problem ? ` · ${esc(opts.problem)}` : ''}</span></a>` : ''}
       <a class="chal-t" href="#/c/${c.id}">${esc(c.title)}</a>
       <p class="chal-hook">${esc(hook)}</p>
       <div class="chal-foot">
-        <span class="chal-f">${ICON.time}${esc(c.size || '')}</span>
-        <span class="chal-f">${ICON.people}${ppl}</span>
+        <span class="chal-f chal-time" title="Time needed">${ICON.time}${esc(c.size || '')}${sizeMeter(c.size)}</span>
+        <span class="chal-f">${ICON.people}${c.takers && !solved ? `<b class="chal-n">${c.takers}</b> on it` : ppl}</span>
         ${solved ? '<span class="wstat st-solved"><i></i>Solved</span>' : ''}
         <span class="chal-go">${taken ? `<a class="btn sm primary" href="#/c/${c.id}">Open workspace</a>` : `<a class="btn sm" href="#/c/${c.id}">See it</a><button class="btn sm primary" type="button" data-chal-take>${solved ? 'Try it too' : 'Take it on'}</button>`}</span>
       </div>
@@ -5244,7 +5295,9 @@ async function challengesView(skill) {
     sel === 'working' ? myTaken?.has(c.id)
       : sel === 'solved' ? c.status === 'solved'
       : c.status !== 'solved' && (!sel || (sel === 'mine' ? fits(c) : (c.skills || []).includes(sel)))))
-    .sort((a, b) => b.takers - a.takers);
+    .sort((a, b) => b.takers - a.takers)
+    // Mix goals (Dec 28): never more than two in a row from the same goal, keeping the order otherwise.
+    .reduce((out, c, _, all) => { if (!out.done) { out.done = true; const left = [...all]; while (left.length) { const n = left.findIndex((x) => !(out.length >= 2 && out[out.length - 1].goal_id === x.goal_id && out[out.length - 2].goal_id === x.goal_id)); out.push(...left.splice(n < 0 ? 0 : n, 1)); } } return out; }, []);
   const nWork = list.filter((c) => myTaken?.has(c.id)).length, nSolved = list.filter((c) => c.status === 'solved').length, nOpen = list.filter((c) => c.status !== 'solved').length;
   for (const c of shown) chalIndex.set(c.id, { c, g: byId.get(c.goal_id) });
   view.innerHTML = navTabs('challenges') + `<h1 class="page-h">Challenges</h1>
@@ -5252,6 +5305,7 @@ async function challengesView(skill) {
     ${me ? `<div class="chal-me">${mine.length ? `<span>Your skills: ${mine.map((k) => `<b>${esc(k)}</b>`).join(', ')}</span> <a href="#/settings">Edit</a>` : '<span>Add your skills and Parallax shows the challenges that fit you.</span> <a href="#/settings">Add skills</a>'} · <a href="#/impact">Your impact →</a></div>` : ''}
     <nav class="subtabs">${mine.length ? `<a href="#/challenges/mine" class="${sel === 'mine' ? 'on' : ''}">For you</a>` : ''}<a href="#/challenges/all" class="${!sel || skills.includes(sel) ? 'on' : ''}">All <small>${nOpen}</small></a>${me ? `<a href="#/challenges/working" class="${sel === 'working' ? 'on' : ''}">Working on <small>${nWork}</small></a>` : ''}<a href="#/challenges/solved" class="${sel === 'solved' ? 'on' : ''}">Solved <small>${nSolved}</small></a></nav>
     ${sel === 'working' || sel === 'solved' || sel === 'mine' ? '' : `<div class="chips chal-filter">${skills.slice(0, 6).map((s) => `<a class="chip${sel === s ? ' on' : ''}" href="#/challenges/${encodeURIComponent(s)}">${esc(s)}</a>`).join('')}</div>`}
+    ${!sel && shown.length > 3 ? chalFeatured(shown, byId, ptitle) : ''}
     ${shown.length ? shown.slice(0, CHAL_PAGE).map((c) => challengeCard(c, byId.get(c.goal_id), { goal: true, problem: ptitle(c), status: wstat.get(c.id) })).join('') + (shown.length > CHAL_PAGE ? `<div class="more-wrap"><button class="btn" type="button" data-chal-more>Show more challenges (${shown.length - CHAL_PAGE} left)</button></div>` : '')
       : sel === 'working' ? note('Nothing on the go', 'Take on a challenge and it gets a workspace here: your plan, notes, starting points and the bar to meet.') : sel === 'solved' ? note('None solved yet', 'Be the first: meet a challenge’s bar and your work is published on the goal’s feed.') : note('Nothing here yet', 'Try another skill, or check back as more goals get challenges.')}`;
   // Long lists come in pages so the tab opens fast on phones.
@@ -6697,7 +6751,7 @@ async function labView(slug, sort = 'top') {
       rest(`nodes?parent_key=not.is.null${g ? `&goal_id=eq.${g.id}` : ''}&select=goal_id,key,title,plain_title`),
     ]);
   } catch (e) { view.innerHTML = failNote(e, 'route()'); return; }
-  for (const n of nodes) labState.nodes[`${n.goal_id}:${n.key}`] = n.title;
+  for (const n of nodes) labState.nodes[`${n.goal_id}:${n.key}`] = n.plain_title || n.title;
   ideas = ideas.filter((i) => list.some((x) => x.id === i.goal_id && x.status !== 'retired')); // retired goals' ideas stay out of the lab
   labState.ideas = ideas;
   await loadIdeaExtras(ideas.map((i) => i.id));
@@ -6711,14 +6765,51 @@ async function labView(slug, sort = 'top') {
       <p>Too big for one person to do, but you can judge them${voters ? ` (${voters} verdict${voters === 1 ? '' : 's'} so far)` : ''}. Want something you can do yourself? <a href="#/challenges">See challenges →</a></p></section>
     <div class="lab-bar"><div class="chips lab-goals">${[['', 'All goals'], ...withIdeas.map((g) => [g.slug, `@${g.handle}`])].map(([s, label]) => `<a class="chip3${(slug || '') === s ? ' on' : ''}" href="#/lab${s ? `/${encodeURIComponent(s)}` : ''}${sort === 'new' ? '?new' : ''}">${esc(label)}</a>`).join('')}</div>
       <div class="seg"><a class="${sort === 'top' ? 'on' : ''}" href="${base}">Most promising</a><a class="${sort === 'new' ? 'on' : ''}" href="${base}?new">Newest</a></div></div>
-    ${shown.length ? `<div class="itiles" id="itiles">${shown.slice(0, LAB_PAGE).map((i) => ideaTile(i, list.find((g) => g.id === i.goal_id))).join('')}</div>${shown.length > LAB_PAGE ? `<p class="lab-more"><button class="btn" type="button" id="labMore">Show more ideas (${shown.length - LAB_PAGE} left)</button></p>` : ''}` : note('No ideas yet', 'Parallax adds new ideas every hour, starting with each goal’s hardest problems.')}`;
-  // 20 at a time: a phone shouldn't render all of them at once.
-  let at = LAB_PAGE;
+    ${shown.length ? ideaGroups(shown, list, { mix: !slug && sort !== 'new' }) : note('No ideas yet', 'Parallax adds new ideas every hour, starting with each goal’s hardest problems.')}`;
+  // A few problem groups at a time: a phone shouldn't render all of them at once.
   $('#labMore')?.addEventListener('click', (e) => {
-    $('#itiles').insertAdjacentHTML('beforeend', shown.slice(at, at + LAB_PAGE).map((i) => ideaTile(i, list.find((g) => g.id === i.goal_id))).join(''));
-    at += LAB_PAGE;
-    if (at >= shown.length) e.target.closest('p').remove(); else e.target.textContent = `Show more ideas (${shown.length - at} left)`;
+    const hidden = [...document.querySelectorAll('.igrp[hidden]')];
+    hidden.slice(0, LAB_GROUPS).forEach((x) => { x.hidden = false; });
+    const left = hidden.length - LAB_GROUPS;
+    if (left <= 0) e.target.closest('p').remove(); else e.target.textContent = `Show more problems (${left} left)`;
   });
+}
+const LAB_GROUPS = 10;
+// The lab's list (Dec 28): one featured idea, then ideas grouped under their problem, so the goal and
+// the problem are said once, not on every card. "All goals" takes at most two problems from a goal
+// before moving to the next goal, so one new goal can't fill the page.
+// Visual helpers for the lab and challenges (Dec 28). The goal's own photo, a hue that is never green
+// (the Ideas rule), a log cost scale from $500 to $10M, and a small "worth testing" ring.
+const goalPhoto = (g) => { const u = g?.pics?.[0] || (goalsCache || []).find((x) => x.id === g?.id)?.pics?.[0]; return u ? safeUrl(smallPic(u, 'c')) : ''; };
+const noGreenHue = (g) => { const h = hue(g?.slug || ''); return h >= 70 && h <= 175 ? (h + 140) % 360 : h; };
+function ideaScale(lo, hi) {
+  if (!hi) return '';
+  const X = (v) => Math.max(0, Math.min(100, (Math.log10(Math.max(v, 500)) - Math.log10(500)) / (7 - Math.log10(500)) * 100)), a = X(lo || hi), b = X(hi);
+  return `<span class="iscale" aria-hidden="true"><i style="left:${a.toFixed(1)}%;width:${Math.max(3, b - a).toFixed(1)}%"></i></span>`;
+}
+const ring = (good, all) => { const f = all ? good / all : 0; return `<svg class="iring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="var(--line2)" stroke-width="2.5"/><circle cx="10" cy="10" r="8" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="${(f * 50.3).toFixed(1)} 50.3" transform="rotate(-90 10 10)" stroke-linecap="round"/></svg>`; };
+// The lab's list: up to three visual featured ideas (a swipe row on phones), then ideas grouped under
+// their problem, so the goal and the problem are said once. "All goals" takes at most two problems from
+// a goal before moving on, so one new goal can't fill the page.
+function ideaGroups(shown, list, { mix = false } = {}) {
+  const G = new Map(list.map((g) => [g.id, g])), sc = (i) => labState.scores[i.id] || {}, votes = (i) => { const s = sc(i); return (s.promising || 0) + (s.flawed || 0) + (s.tried || 0) + (s.test || 0); }, good = (i) => (sc(i).promising || 0) + (sc(i).test || 0);
+  const judged = shown.filter((i) => votes(i) > 0).sort((a, b) => votes(b) - votes(a));
+  const feats = []; for (const i of [...judged, ...shown]) { if (feats.length >= 3) break; if (!feats.includes(i) && !feats.some((f) => f.goal_id === i.goal_id)) feats.push(i); }
+  const groups = [], at = new Map();
+  for (const i of shown) { if (feats.includes(i)) continue; const k = `${i.goal_id}:${i.node_key}`; if (!at.has(k)) { at.set(k, groups.length); groups.push({ k, g: G.get(i.goal_id), items: [] }); } groups[at.get(k)].items.push(i); }
+  let order = groups;
+  if (mix) { order = []; const left = [...groups]; while (left.length) { const used = new Map(); for (let n = 0; n < left.length;) { const gr = left[n], c = used.get(gr.g?.id) || 0; if (c < 2) { used.set(gr.g?.id, c + 1); order.push(gr); left.splice(n, 1); } else n++; } } }
+  const prob = (i) => labState.nodes[`${i.goal_id}:${i.node_key}`] || '';
+  const verdict = (i) => { const v = votes(i); return v ? `<span class="irow-v">${ring(good(i), v)}${good(i)}/${v} worth testing</span>` : ''; };
+  const featCard = (i) => { const g = G.get(i.goal_id), ph = goalPhoto(g), v = votes(i);
+    return `<a class="ifeat${ph ? ' ph' : ''}" href="#/idea/${i.id}" style="--gh:${noGreenHue(g)}${ph ? `;--img:url('${esc(ph).replace(/'/g, '%27')}')` : ''}"><span class="ifeat-k">${v ? 'Most judged' : 'To judge first'} · @${esc(g?.handle || '')}</span>
+      <b class="ifeat-t">${esc(i.title)}</b><span class="ifeat-p">${esc(prob(i))}</span>
+      <span class="ifeat-f">${i.test_high ? `<span class="ifeat-cost"><b class="mono">${esc(usdRange(i.test_low, i.test_high))}</b><small>first test</small>${ideaScale(i.test_low, i.test_high)}</span>` : '<span></span>'}<span class="ifeat-go">${v ? `${ring(good(i), v)}${good(i)}/${v}` : 'Judge it →'}</span></span></a>`; };
+  const rows = order.map((gr, n) => { const ph = goalPhoto(gr.g);
+    return `<section class="igrp" style="--gh:${noGreenHue(gr.g)}"${n >= LAB_GROUPS ? ' hidden' : ''}><div class="igrp-h">${ph ? `<span class="igrp-img" style="background-image:url('${esc(ph).replace(/'/g, '%27')}')"></span>` : miniAv(gr.g)}<span><b class="mono">@${esc(gr.g?.handle || '')}</b><span class="igrp-p">${esc(labState.nodes[gr.k] || '')}</span></span></div>
+    <div class="igrp-rows">${gr.items.map((i) => `<a class="irow" href="#/idea/${i.id}"><b>${esc(i.title)}</b><span class="irow-m">${i.test_high ? `<span class="irow-cost mono">${esc(usdRange(i.test_low, i.test_high))}</span>${ideaScale(i.test_low, i.test_high)}` : ''}${verdict(i)}</span></a>`).join('')}</div></section>`; }).join('');
+  const none = !judged.length ? '<p class="ilist-note">Nothing here has been judged yet. Open any idea and judge it in one tap.</p>' : '';
+  return `<div class="ifeats">${feats.map(featCard).join('')}</div>${none}<div class="igrps">${rows}</div>${order.length > LAB_GROUPS ? `<p class="lab-more"><button class="btn" type="button" id="labMore">Show more problems (${order.length - LAB_GROUPS} left)</button></p>` : ''}`;
 }
 const LAB_PAGE = 20;
 
