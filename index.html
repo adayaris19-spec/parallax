@@ -1214,11 +1214,10 @@ body.home main{max-width:1080px}
 .hm{padding:8px 0 20px}
 .hm-hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding:56px 0 40px}
 .hm-k{font:500 12px/1 var(--m);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
-.hm h1{font-size:clamp(38px,5.6vw,64px);line-height:1.02;letter-spacing:-.045em;margin:18px 0 0;font-weight:650;text-wrap:balance}
+.hm h1{font-size:clamp(38px,5.6vw,64px);line-height:1.02;letter-spacing:-.045em;margin:0;font-weight:650;text-wrap:balance}
 .hm-sub{font-size:clamp(16px,1.6vw,18.5px);line-height:1.55;color:var(--ink2);margin:20px 0 0;max-width:540px;text-wrap:pretty}
 .hm-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px;align-items:center}
 .hm-cta .btn{height:46px;padding:0 22px;font-size:15.5px;border-radius:14px}
-.hm-free{font-size:13px;color:var(--muted);margin-top:14px}
 .hm-stack{position:relative;height:500px}
 .hm-gc{position:absolute;left:0;right:0;margin:0 auto;width:min(400px,100%);display:block;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px 20px;box-shadow:var(--shadow-lg);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .hm-gc:nth-child(1){top:0;transform:rotate(-3deg) translateX(-26px)}
@@ -2906,7 +2905,7 @@ body.sxon{overflow:hidden}
 .mv-l a:hover{text-decoration:none;background:var(--accent-soft)}
 .mv-l img{width:24px;height:24px;border-radius:50%;object-fit:cover}
 .mv-l b{padding:1px 7px;border-radius:99px}.mv-l b.up{background:color-mix(in srgb,var(--solved) 14%,transparent)}.mv-l b.down{background:color-mix(in srgb,var(--blocked) 14%,transparent)}
-.hm-txt .movers,#hmMv+.movers,.movers:has(+#hmMv){margin-top:18px}
+.hm-txt .movers,#hmMv+.movers,.movers:has(+#hmMv){margin-top:24px}
 .rn-act{display:flex;flex-wrap:wrap;gap:8px}
 /* Share one number: the first big number says "Share", so people learn the icon */
 .ro-c:first-child .sn-btn{width:auto;padding:0 10px 0 8px;border-radius:99px;display:flex;gap:5px;opacity:.8}
@@ -2981,6 +2980,31 @@ body.sxon{overflow:hidden}
   .gstack .slides .post.compact.pc .post-f{border-top:0;padding-top:4px}
   .pc-img{max-height:130px}
 }
+/* Goal page polish (Dec 28), subtractive: same layout. Three text sizes (12.5/14.5/16) plus the 22/28/34
+   display steps, sentence-case labels instead of mono capitals, fewer greys, one card style, a lighter
+   scrim on the goal photo. Ref: docs/design/rdl-notes.md. */
+.goalpage h1,.goalpage h2,.goalpage h3{text-wrap:balance}
+.goalpage .ro-l,.goalpage .kick,.goalpage .gwhy-k,.goalpage .rn-qa dt,.goalpage .gv-k,.goalpage .ways-k,.goalpage .fx-lab,.goalpage .sig,.goalpage .conf i,.goalpage .wt-l{font-family:var(--f);font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none}
+.goalpage .fx-lab{font-weight:500}
+.goalpage .gx-built.mono{font-family:var(--f);line-height:18px}.goalpage .ro-l{line-height:17px}
+.goalpage .gx-built,.goalpage .gx-built a,.goalpage .gx-built small,.goalpage .pulse,.goalpage .ro-c small,.goalpage .followers,.goalpage .fx-legend span,.goalpage .gv-meta,.goalpage .way-none,.goalpage .ways-f,.goalpage .gv-main small,.goalpage .gv-main span,.goalpage .take-t small,.goalpage .row small,.goalpage time.mono,.goalpage .chip2,.goalpage .fs-ax,.goalpage .fs-ax span,.goalpage b.mono:not(.ro-c b),.goalpage main small:not([class]),.goalpage .way p,.goalpage .way li{font-size:12.5px}
+.goalpage .gx-act .btn,.goalpage .rn-act .btn,.goalpage .tab,.goalpage .more,.goalpage .gt-more summary,.goalpage .fs-cost b,.goalpage .glink span,.goalpage .glink b,.goalpage .conf,.goalpage .wt2 .next,.goalpage .lt-s,.goalpage .gv-main b,.goalpage .take-n,.goalpage .row .t,.goalpage .cap,.goalpage .rn-cost .mono,.goalpage .handle,.goalpage .gwhy-c li,.goalpage .rn-qa dd,.goalpage .rn-cost b,.goalpage .take-t b,.goalpage .lt-r b,.goalpage .gv-logo,.goalpage .way .btn,.goalpage .way b,.goalpage .gv-org .btn,.goalpage .gv-list .linkish,.goalpage .seg button,.goalpage .fs-act .btn,.goalpage .ro-c b em,.goalpage .fx-sel p{font-size:14.5px}
+.goalpage .fs-cost p,.goalpage .fs-cost p span,.goalpage .fs-cost span{font-size:14.5px!important}
+.goalpage .gx .sum,.goalpage .rn-lede,.goalpage .gwhy-t,.goalpage .wt2 .row b{font-size:16px}
+.goalpage .gv-num span,.goalpage .fx-sel h3,.goalpage .rn-t{font-size:22px}
+.goalpage .gwhy{gap:8px}.goalpage .kick{margin-bottom:8px}.goalpage .rn{padding:22px 22px 20px}
+/* fewer text colours: two greys in the hero, ink and muted in the body (status and accent stay) */
+.goalpage .kick,.goalpage .kick.red,.goalpage .gwhy-k,.goalpage .rn-qa dt,.goalpage .gv-k,.goalpage .ways-k,.goalpage .wt-l,.goalpage .sig,.goalpage .lt-s,.goalpage .fs-ax,.goalpage .fs-ax span{color:var(--muted)}
+.goalpage .gx .sum{color:rgba(255,255,255,.86)}
+.goalpage .followers,.goalpage .ro-l,.goalpage .ro-c small,.goalpage .ro-c b em,.goalpage .pulse,.goalpage .gx-built,.goalpage .gx-built a{color:rgba(255,255,255,.62)}
+.goalpage .rn-lede,.goalpage .way p,.goalpage .gv-main span,.goalpage .fx-sel p,.goalpage .fs-cost p,.goalpage .gv-logo{color:var(--ink)}
+/* one card style: hairline border, 20 px radius, no drop shadow; inner blocks 14 px */
+.goalpage .rn,.goalpage .gv,.goalpage .ro,.goalpage .fx-map,.goalpage .fx-sel,.goalpage .iday{border-radius:20px;box-shadow:none}
+/* the hero readout: clip its frosted cells to the rounded corner (the blur layer escaped overflow:hidden) */
+.goalpage .ro{clip-path:inset(0 round 20px)}
+.goalpage .rn-cost,.goalpage .way,.goalpage .glink,.goalpage .conf,.goalpage .wt2 .row{border-radius:14px}
+/* the goal photo, less dimmed on the right where no text sits */
+.goalpage .gx-bg::after{background:linear-gradient(90deg,rgba(14,16,34,.84) 0%,rgba(14,16,34,.36) 55%,rgba(14,16,34,0) 100%),linear-gradient(0deg,rgba(14,16,34,.82) 0%,rgba(14,16,34,0) 46%)}
 /* Ideas lab list (Dec 28), made visual. Refs: Swish (glass data over a real photo), Geotab (one big
    light numeral), Ledgerix (dense rows on hairlines, mono meta). No green. */
 .ifeats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
@@ -3849,11 +3873,10 @@ const markIntroSeen = () => { try { localStorage.setItem('px.intro', '1'); } cat
 async function homeView() {
   document.body.classList.add('home');
   view.innerHTML = `<div class="hm"><section class="hm-hero"><div>
-      <div class="hm-k">The feed of human progress</div>
       <h1>How close is humanity to its biggest goals?</h1>
-      <p class="hm-sub">Parallax follows the goals that would change everything, from curing Alzheimer’s to fusion power. It maps what stands in the way of each one, reads the new research every day, and links every claim to its papers.</p>
+      <p class="hm-sub">Parallax follows the goals that would change everything, from a base on the Moon to fusion power, and links every claim to its papers.</p>
       <div class="hm-cta"><a class="btn primary" href="#/" data-home-go>Start exploring</a></div>
-      <div class="hm-free">Free to read. No account needed.</div><div id="hmMv"></div>
+      <div id="hmMv"></div>
     </div><div class="hm-stack" id="hmStack"></div></section>
     <div class="hm-stats" id="hmStats"><div><b>·</b><span>goals tracked</span></div><div><b>·</b><span>problems mapped</span></div><div><b>·</b><span>problems solved</span></div><div><b>·</b><span>papers read</span></div></div>
     <section class="hm-sec"><div class="hm-k">What you see</div><h2>Not hype. Not doom. Where things actually stand.</h2>
@@ -3886,7 +3909,7 @@ async function homeView() {
     .map(([n, t]) => `<div><b>${fmt(n)}</b><span>${t}</span></div>`).join('');
   moversStrip($('#hmMv') || $('#hmStats').nextElementSibling);
   // Three goal cards: well-known goals with a bottleneck post, so each card says what's in the way.
-  const pref = ['fusion', 'end-alzheimers', 'moon-base', 'mars', 'end-malaria', 'cure-hiv'];
+  const pref = ['moon-base', 'mars', 'fusion', 'end-alzheimers', 'end-malaria', 'cure-hiv']; // space and frontier first (owner, Dec 28)
   const pick = [...list].filter((g) => by[g.id]?.total && bottleneck.has(g.id)).sort((a, b) => ((pref.indexOf(a.slug) + 1 || 99) - (pref.indexOf(b.slug) + 1 || 99))).slice(0, 3);
   const av = (g) => avatar(g).replace('<a ', '<span ').replace('</a>', '</span>').replace(/ href="[^"]*"/, '');
   $('#hmStack').innerHTML = pick.map((g) => { const c = by[g.id]; const bn = bottleneck.get(g.id);
