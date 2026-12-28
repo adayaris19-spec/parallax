@@ -2868,6 +2868,14 @@ body.sxon{overflow:hidden}
 .ro-c:first-child .sn-btn::before{content:"Share";font:600 12px var(--f);order:2}
 /* Narrow cells: the word would sit on the "Problems solved" label, so the pill is an icon like its neighbour */
 @media(max-width:560px){.ro-c:first-child .sn-btn{width:30px;padding:0;border-radius:50%;display:grid}.ro-c:first-child .sn-btn::before{content:none}}
+/* Support section (Dec 28): one column everywhere: header, Two ways to help, then the charities
+   (two columns of charity rows on wide screens). No tinted side box. */
+.gv{grid-template-columns:minmax(0,1fr)}
+.gv-top{background:none;border-right:0;padding:22px 26px 6px}
+.gv>.ways{border-top:0;padding-top:12px}
+.gv-list{border-top:1px solid var(--line)}
+@media (min-width:861px){.gv-list{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-items:start}.gv-list>.gv-k,.gv-list>.gv-more{grid-column:1/-1}}
+@media (max-width:640px){.gv-top{padding:18px 18px 4px}}
 /* Two ways to help (Dec 28) */
 .ways{margin:0;padding:18px 26px;border-top:1px solid var(--line)}.sh .ways,.sheet .ways{padding:16px 0 0;margin-top:16px}
 .ways-k{font:500 11px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
