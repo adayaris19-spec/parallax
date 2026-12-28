@@ -58,6 +58,16 @@ const DAY = 86400_000, LIFE_DAYS = 7, WINDOW_DAYS = 14, PER_RUN = 4;
 const ARCHIVE_BELOW = 6, ARCHIVE_PER_DAY = 3, ARCHIVE_REPEAT_DAYS = 60;
 // spotlight quick hits (Dec 28): when the judge says "not now", its single strongest post can still be a quick hit
 const SPOTLIGHT_PER_DAY = 4, RECHECK_HOURS = 24, RECHECK_DAYS = 7;
+// Dec 28 (volume): the hourly run stops making new stories once scenes has spent this much AI today (UTC+1 day),
+// so steadier volume stays inside the approved budget. Caps count only the pipeline's own stories that are still in
+// play (checking, pending, live): a rejected story or a reviewer's edit (cost 0) leaves room for another.
+const DAY_USD = Number(Deno.env.get("SCENES_DAY_USD") || "0.8");
+const IN_PLAY = "status=in.(checking,pending,live)&cost_usd=gt.0";
+const dayStartUtc1 = () => { const d = new Date(Date.now() + 3600e3); d.setUTCHours(0, 0, 0, 0); d.setTime(d.getTime() - 3600e3); return d; };
+// Dec 28 only: our test runs spent ~$3 earlier today, so the count starts when this fix went live
+const GUARD_FROM = Date.parse("2026-12-28T21:00:00Z");
+async function spentToday() { const rows = (await db(`ai_usage?job=eq.scenes&at=gte.${new Date(Math.max(dayStartUtc1().getTime(), GUARD_FROM)).toISOString()}&select=cost_usd`).catch(() => [])) as Any[]; return rows.reduce((t, r) => t + Number(r.cost_usd || 0), 0); }
+async function spotlightsLeft() { const today = (await db(`goal_stories?created_at=gte.${dayStartUtc1().toISOString()}&spec->spotlight=not.is.null&${IN_PLAY}&select=id`).catch(() => [])) as Any[]; return SPOTLIGHT_PER_DAY - today.length; }
 const PRIORITY_AREAS = ["space", "frontier_science", "future_tech", "energy_climate"]; // the owner's priorities (Dec 27); health goals still come, later
 // Dec 28: a broken promise is "not kept" (what the record shows), never "still not met" (a claim about today)
 const IS_VIDEO = /\.(mp4|webm|mov|m4v|m3u8)(\?|#|$)/i;
@@ -516,7 +526,7 @@ const QGROUPS = [["up to", "at the earliest", "as much as", "as many as", "at mo
 export function qualOf(unit: string) { const u = String(unit).toLowerCase(); return QGROUPS.flat().find((w) => new RegExp(`\\b${w}\\b`).test(u)) ?? ""; }
 export function qualNear(text: string, value: string, q: string) {
   const g = QGROUPS.find((x) => x.includes(q)) ?? [q], t = String(text).toLowerCase().replace(/\[\[|\]\]|\*\*/g, ""), v = String(parseFloat(String(value).replace(/,/g, "")));
-  for (const m of t.matchAll(/\d[\d,]*(?:\.\d+)?/g)) if (String(parseFloat(m[0].replace(/,/g, ""))) === v) { const pre = t.slice(Math.max(0, m.index! - 22), m.index!); if (!g.some((w) => pre.includes(w))) return false; }
+  for (const m of t.matchAll(/\d[\d,]*(?:\.\d+)?/g)) if (String(parseFloat(m[0].replace(/,/g, ""))) === v) { const pre = t.slice(Math.max(0, m.index! - 22), m.index!); if (g.includes("at least") && t[m.index! + m[0].length] === "+") continue; /* "20+" says "at least 20" */ if (!g.some((w) => pre.includes(w))) return false; }
   return true;
 }
 // A preprint is said to be one, in code: the first beat that uses a post whose source is a preprint gets
@@ -606,7 +616,10 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   // Two failed tries in a day are enough: stop and report instead of paying for more ({"retry": true} overrides).
   if (!retry && fails.length >= 2) return mark(`stopped after ${fails.length} failed tries today`);
   const why = arc ? ["archive"] : ref ? ["refresh"] : triggers(posts);
-  if (!why.length) return mark("no trigger");
+  // no trigger: the judge may still pick one strong post as a spotlight (a quick hit), while slots remain today
+  const noTrig = !why.length;
+  if (noTrig && (!posts.length || (await spotlightsLeft()) <= 0)) return mark("no trigger");
+  if (noTrig) why.push("none (only a spotlight is possible: one strong, well-sourced post)");
   // the recent mix of lengths, so quick hits and full stories come out about half and half over time
   const mixRows = (await db(`goal_stories?status=in.(pending,live)&created_at=gte.${new Date(Date.now() - 14 * DAY).toISOString()}&select=len:spec->>length`).catch(() => [])) as Any[];
   const nQuick = mixRows.filter((x: Any) => x.len === "quick").length, nFull = mixRows.length - nQuick;
@@ -617,13 +630,12 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const j = ref ? { worthy: true, trigger: ref.trigger, scene: ref.scene, length: ref.length, post_ids: ref.posts.map((p: Any) => p.id), reason: `Refresh of story ${ref.id} to today's standards: the same posts and facts. Its thread: "${ref.title}"`, spotlight_post_id: 0 } as z.infer<typeof Judge> : arc ? { worthy: true, trigger: "promise", scene: "timeline", length: "quick", post_ids: [arc.post.id], reason: `From the archive: promised in ${arc.promise.made_year}, due ${arc.promise.due_year}, now ${PSTATUS[arc.promise.status] ?? arc.promise.status}` } as z.infer<typeof Judge> : (await claude.beta.messages.stream({ model: MODEL, max_tokens: 1500, output_config: { effort: "low", format: betaZodOutputFormat(Judge) },
     system: "You decide whether a goal on Parallax has an update story right now. Be strict: most weeks don't. A story needs an event worth telling now, tension, and something to watch next.",
     messages: [{ role: "user", content: `GOAL: ${g.name} (@${g.handle})\nTRIGGERS FOUND: ${why.join("; ")}${mix}\n\nLAST ${WINDOW_DAYS} DAYS OF POSTS:\n${list}` }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Judge> | null;
+  if (j && noTrig) j.worthy = false; // without a trigger only the spotlight path can make a story
   if (dry && j) dbg.judge = { worthy: j.worthy, trigger: j.trigger, scene: j.scene, length: j.length, post_ids: j.post_ids, reason: j.reason, spotlight_post_id: j.spotlight_post_id };
   // a spotlight: the judge's strongest single post becomes a quick hit (at most SPOTLIGHT_PER_DAY a day, all checks apply)
   let spot = false;
   if (j && !j.worthy && j.spotlight_post_id && posts.some((p: Any) => Number(p.id) === Number(j.spotlight_post_id))) {
-    const dayStart = new Date(Date.now() + 3600e3); dayStart.setUTCHours(0, 0, 0, 0); dayStart.setTime(dayStart.getTime() - 3600e3);
-    const today = (await db(`goal_stories?created_at=gte.${dayStart.toISOString()}&spec->spotlight=not.is.null&status=neq.failed&select=id`).catch(() => [])) as Any[];
-    if (today.length < SPOTLIGHT_PER_DAY) { spot = true; Object.assign(j, { worthy: true, length: "quick", trigger: "milestone", post_ids: [Number(j.spotlight_post_id)], reason: `Spotlight: ${j.reason}` }); }
+    if ((await spotlightsLeft()) > 0) { spot = true; Object.assign(j, { worthy: true, length: "quick", trigger: "milestone", post_ids: [Number(j.spotlight_post_id)], reason: `Spotlight: ${j.reason}` }); }
   }
   if (!j || !j.worthy) return mark(`judge: not now${j?.reason ? ` (${j.reason.slice(0, 120)})` : ""}`);
   let chosen: Any[] = ref ? ref.posts : arc ? [arc.post] : j.post_ids.map((id) => posts.find((p: Any) => p.id === id)).filter(Boolean).slice(0, 5);
@@ -918,12 +930,15 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
       todo = todo.filter((g) => fresh.has(g.id) && (!last.has(g.id) || fresh.get(g.id)! > last.get(g.id)! || stale(g.id))).sort((a, b) => fresh.get(b.id)!.localeCompare(fresh.get(a.id)!));
     }
     const out: Any[] = [];
-    for (const g of todo.slice(0, PER_RUN)) { spent = 0; try { out.push(await makeFor(g, body.force === true, body.retry === true, body.hold === true, body.dry === true)); } catch (e) { out.push({ slug: g.slug, error: e instanceof Error ? e.message.slice(0, 160) : String(e) }); } }
+    // the daily ceiling: an hourly run that finds scenes already at DAY_USD today makes nothing new (a goal named with
+    // {"slug"}, a refresh, an archive request and save_edit are not held)
+    const spent0 = typeof body.slug === "string" || body.dry ? 0 : await spentToday();
+    if (spent0 >= DAY_USD) return json({ ran: [], skipped: `daily scenes budget reached ($${spent0.toFixed(2)} of $${DAY_USD.toFixed(2)})`, mode: AUTO ? "auto" : "review" });
+    for (const g of todo.slice(0, PER_RUN)) { if (typeof body.slug !== "string" && !body.dry && (await spentToday()) >= DAY_USD) break; spent = 0; try { out.push(await makeFor(g, body.force === true, body.retry === true, body.hold === true, body.dry === true)); } catch (e) { out.push({ slug: g.slug, error: e instanceof Error ? e.message.slice(0, 160) : String(e) }); } }
     // a quiet hour: when fewer than 4 stories are live and nothing new came out of this run, tell one past promise
     // (at most 2 a day), so the circle row never looks empty
     if (typeof body.slug !== "string" && !body.dry && !out.some((x) => ["checking", "pending", "live"].includes(x?.status))) {
-      const dayStart = new Date(Date.now() + 3600e3); dayStart.setUTCHours(0, 0, 0, 0); dayStart.setTime(dayStart.getTime() - 3600e3);
-      const [liveNow, arcToday] = await Promise.all([db(`goal_stories?status=eq.live&ends_at=gt.${new Date().toISOString()}&select=id`), db(`goal_stories?created_at=gte.${dayStart.toISOString()}&spec->archive=not.is.null&status=neq.failed&select=id`)]) as Any[][];
+      const [liveNow, arcToday] = await Promise.all([db(`goal_stories?status=eq.live&ends_at=gt.${new Date().toISOString()}&select=id`), db(`goal_stories?created_at=gte.${dayStartUtc1().toISOString()}&spec->archive=not.is.null&${IN_PLAY}&select=id`)]) as Any[][];
       if (liveNow.length < ARCHIVE_BELOW && arcToday.length < ARCHIVE_PER_DAY) { try { out.push(await runArchive({})); } catch (e) { out.push({ archive: true, error: e instanceof Error ? e.message.slice(0, 160) : String(e) }); } }
     }
     const made = out.filter((x) => x?.status === "pending");
