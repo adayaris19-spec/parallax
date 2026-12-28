@@ -2694,6 +2694,55 @@ body.bfx-on{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.btn[data-follow].fb,.btn[data-follow].fb::after{animation:none}}
 @media not (prefers-color-scheme: dark){.mv-l b.up{color:#0E7A4E}}
 
+/* ---------- Plus: today in space (demo, Dec 2026) ---------- */
+.st{max-width:560px;margin:0 auto;padding:8px 0 40px}
+.st-h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:6px 0 14px}
+.st-h h1{font-size:30px;line-height:1.05;margin:2px 0 0;letter-spacing:-.01em}
+.st-h small{color:var(--muted);font-size:14px}
+.st-f{background:#0b0d1a;color:#f3f4fa;border-radius:22px;padding:20px 20px 18px;position:relative;overflow:hidden}
+.st-f::before{content:"";position:absolute;inset:0;background:radial-gradient(1px 1px at 12% 20%,#fff9,transparent),radial-gradient(1px 1px at 70% 12%,#fff7,transparent),radial-gradient(1.5px 1.5px at 86% 46%,#fff8,transparent),radial-gradient(1px 1px at 34% 64%,#fff6,transparent),radial-gradient(1px 1px at 58% 84%,#fff5,transparent);pointer-events:none}
+.st-f>*{position:relative}
+.st-when{font-size:14px;color:#a9aec8}
+.st-when b{color:#fff;font-weight:600}
+.st-f h2{font-size:28px;line-height:1.08;margin:6px 0 8px;font-weight:650;color:#fff}
+.st-f p{margin:0;color:#c9cde0;font-size:15px;line-height:1.45}
+.st-gl{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.st-g{display:inline-flex;gap:6px;align-items:center;background:rgba(142,151,255,.16);color:#c6cbff;border-radius:999px;padding:5px 11px;font-size:13px;text-decoration:none}
+.st-g b{color:#fff;font-weight:600}
+.st-why{display:block;margin-top:10px;font-size:14px;color:#c9cde0}
+.st-src{display:inline-block;margin-top:14px;font-size:13px;color:#a9aec8}
+.st-src a{color:#c6cbff}
+.st-d{margin:18px 0 6px;height:64px;position:relative}
+.st-d .ln{position:absolute;left:14px;right:6px;top:31px;border-top:1px dashed #4a4f6e}
+.st-d .o{position:absolute;top:22px;width:20px;height:20px;border-radius:50%;transform:translateX(-50%)}
+.st-d .e{left:14px;background:radial-gradient(circle at 35% 35%,#7fb2ff,#2453b8)}
+.st-d .m{background:radial-gradient(circle at 35% 35%,#e9e9ee,#8d8f99);width:14px;height:14px;top:25px}
+.st-d .r{background:#ffb35c;width:10px;height:10px;top:27px;box-shadow:0 0 12px #ffb35c}
+.st-d span{position:absolute;top:48px;font-size:12px;color:#a9aec8;transform:translateX(-50%);white-space:nowrap}
+.st-d .lb{top:0;color:#ffd29a}
+.st-fl{display:flex;flex-wrap:wrap;gap:4px;margin:16px 0 4px;max-width:340px}
+.st-fl i{width:9px;height:9px;border-radius:50%;background:#4a4f6e}
+.st-fl i.on{background:#8e97ff}
+.st-fl i.now{background:#ffb35c;box-shadow:0 0 8px #ffb35c}
+.st-cd{font:600 40px/1 'Geist Mono',ui-monospace,monospace;color:#fff;margin:14px 0 2px}
+.st-sec{margin:24px 0 8px;font-size:15px;font-weight:600;display:flex;justify-content:space-between;align-items:baseline}
+.st-sec small{font-weight:400;color:var(--muted)}
+.st-l{background:var(--card);border:1px solid var(--line, rgba(0,0,0,.08));border-radius:16px;overflow:hidden}
+.st-r{display:grid;grid-template-columns:76px minmax(0,1fr);gap:2px 12px;padding:12px 14px;border-top:1px solid var(--line, rgba(0,0,0,.06))}
+.st-r:first-child{border-top:0}
+.st-t{font-size:13px;line-height:1.3;color:var(--muted)}
+.st-t b{display:block;color:var(--ink);font:500 15px 'Geist Mono',ui-monospace,monospace}
+.st-r h3{margin:0;font-size:15px;line-height:1.3;font-weight:600}
+.st-r p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.st-r p a{color:var(--muted)}
+.st-r .h{color:var(--accent);font-weight:500}
+.st-ok{color:#16a34a}.st-no{color:#dc2626}
+.st-lock{margin-top:14px;background:var(--sunk);border-radius:18px;padding:18px;text-align:center}
+.st-lock h3{margin:0 0 4px;font-size:18px}
+.st-lock p{margin:0 0 12px;color:var(--muted);font-size:14px}
+.st-ft{margin-top:22px;font-size:12px;color:var(--muted);line-height:1.5}
+.st-ft a{color:var(--muted)}
+.st-demo{display:inline-block;font-size:12px;background:var(--sunk);color:var(--ink2);border-radius:999px;padding:3px 10px}
 /* ---------- Plus: calm overview and fresh calendar (Dec 2026) ---------- */
 .o30{margin:18px 0 14px;padding:18px 20px;border-radius:var(--r);background:var(--glass,rgba(255,255,255,.62));border:1px solid var(--glass-edge,rgba(16,17,40,.06));box-shadow:inset 0 1px 0 var(--glass-line,#fff),var(--shadow)}
 .o30 ul{margin:10px 0 0;padding-left:18px;display:grid;gap:7px}
@@ -6547,6 +6596,107 @@ async function terminalView(tab = 'overview') {
   }
 }
 
+// ------------------------------------------------------------ Plus: today in space (demo)
+// One focal item a day from launches (Launch Library 2) and close asteroid passes (NASA JPL CNEOS),
+// each linked to the goals it touches by rules on the feeds' own fields. The data is a cached file made by
+// tools/space-today/fetch.mjs: JPL does not allow calls from web pages. Free visitors see the focal item only.
+// Demo: #/plus/today?demo (Plus view), ?demo=free (free teaser), &now=2026-12-29T08:00 (replay a moment).
+let spaceP;
+const spaceToday = () => (spaceP ||= fetch('setup/space-today.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+const ST_TZ = 'Etc/GMT-1'; // UTC+1
+const stYmd = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: ST_TZ });
+const stTime = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: ST_TZ });
+function stDay(iso, ref) {
+  const a = new Date(`${stYmd(iso)}T00:00Z`), b = new Date(`${stYmd(ref)}T00:00Z`), n = Math.round((a - b) / 86_400_000);
+  if (n === 0) return 'Today';
+  if (n === 1) return 'Tomorrow';
+  if (n === -1) return 'Yesterday';
+  return new Date(iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: ST_TZ });
+}
+const stGoal = (g) => { const x = (goalsCache || []).find((y) => y.handle === g.goal); return x ? `#/g/${encodeURIComponent(x.slug)}` : '#/'; };
+const stDone = (l) => ['Success', 'Failure', 'Partial Failure'].includes(l.status);
+// The focal item: a pass inside the Moon's distance, then a launch that goes somewhere (Moon, Mars, asteroids),
+// then any linked launch, then the closest pass. Sooner wins ties. Only things in the next 36 hours, else the next one.
+function stFocal(items, ref) {
+  const t0 = ref.getTime();
+  const score = (x) => {
+    const h = (new Date(x.at) - t0) / 3_600_000;
+    const far = x.goals.some((g) => g.goal !== 'ReusableRockets');
+    const base = x.kind === 'asteroid' ? (x.ld < 1 ? 100 : x.ld < 2 ? 50 : 30 - x.ld) : far ? 80 : x.goals.length ? 40 : 10;
+    return base - Math.max(h, 0) / 6;
+  };
+  const soon = items.filter((x) => { const h = (new Date(x.at) - t0) / 3_600_000; return h > -3 && h < 36; });
+  const pool = soon.length ? soon : items.filter((x) => new Date(x.at) > ref).slice(0, 1);
+  return pool.sort((a, b) => score(b) - score(a))[0] || null;
+}
+function stDist(x) {
+  const max = Math.max(x.ld * 1.18, 1.25), at = (v) => `calc(14px + (100% - 20px) * ${(v / max).toFixed(3)})`;
+  return `<div class="st-d" role="img" aria-label="${esc(`${x.title} passes ${x.ld.toFixed(2)} times the Moon's distance`)}"><div class="ln"></div>
+    <i class="o e" style="left:14px"></i><span style="left:14px">Earth</span>
+    <i class="o m" style="left:${at(1)}"></i><span style="left:${at(1)}">Moon</span>
+    <i class="o r" style="left:${at(x.ld)}"></i><span class="lb" style="left:${at(x.ld)}">${esc(x.title)}</span></div>`;
+}
+function stCount(iso, ref) {
+  const m = Math.round((new Date(iso) - ref) / 60_000);
+  if (m <= 0) return '';
+  const d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60;
+  return `<div class="st-cd">${d ? `${d}d ` : ''}${h}h ${String(mm).padStart(2, '0')}m</div><p>until launch</p>`;
+}
+function stFlights(st) {
+  const s = st.find((x) => x.landing && x.flight > 1);
+  if (!s || s.flight > 60) return '';
+  return `<div class="st-fl" role="img" aria-label="${esc(`Flight ${s.flight} of booster ${s.serial}`)}">${Array.from({ length: s.flight }, (_, i) => `<i class="${i === s.flight - 1 ? 'now' : 'on'}"></i>`).join('')}</div><p>Flight ${s.flight} of booster ${esc(s.serial || '')}</p>`;
+}
+const stChips = (x) => (x.goals.length ? `<div class="st-gl">${x.goals.map((g) => `<a class="st-g" href="${stGoal(g)}"><b>@${esc(g.goal)}</b></a>`).join('')}</div><span class="st-why">${esc(x.goals.map((g) => g.why).join('. '))}.</span>` : '');
+function stFocalCard(x, ref) {
+  const when = `<div class="st-when"><b>${esc(stDay(x.at, ref))} ${esc(stTime(x.at))}</b>${x.kind === 'launch' && x.status ? ` · ${esc(x.status_name || x.status)}` : ''}</div>`;
+  const src = `<span class="st-src">Source: <a href="${esc(x.source.url)}" target="_blank" rel="noopener">${esc(x.source.name)}</a></span>`;
+  if (x.kind === 'asteroid') {
+    const size = x.size_m ? ` · about ${x.size_m[0]}–${x.size_m[1]} m across, estimated from its brightness` : '';
+    return `<section class="st-f">${when}<h2>${esc(x.title)} passes ${esc(x.ld.toFixed(2))} Moon distances from Earth</h2>${stDist(x)}
+      <p>${esc(x.km.toLocaleString('en-GB'))} km at closest · ${esc(x.v_kms.toFixed(1))} km/s${esc(size)}</p>${stChips(x)}${src}</section>`;
+  }
+  return `<section class="st-f">${when}<h2>${esc(x.rocket || '')}${x.rocket ? ' · ' : ''}${esc(x.title)}</h2>
+    <p>${esc(x.pad || '')}${x.orbit ? ` · ${esc(x.orbit)}` : ''}</p>${stDone(x) ? '' : stCount(x.at, ref)}${stFlights(x.stages)}${stChips(x)}${src}</section>`;
+}
+function stRow(x, ref) {
+  const what = x.kind === 'asteroid' ? `${x.title} passes at ${x.ld.toFixed(1)} Moon distances` : `${x.rocket ? `${x.rocket} · ` : ''}${x.title}`;
+  const res = x.kind === 'launch' && stDone(x) ? ` · <span class="${x.status === 'Success' ? 'st-ok' : 'st-no'}">${esc(x.status_name || x.status)}</span>` : x.kind === 'launch' && x.status ? ` · ${esc(x.status)}` : '';
+  const g = x.goals.length ? `<span class="h">${x.goals.map((y) => `@${esc(y.goal)}`).join(' ')}</span> · ` : '';
+  return `<div class="st-r"><div class="st-t"><b>${esc(stTime(x.at))}</b>${esc(stDay(x.at, ref))}</div>
+    <div><h3>${esc(what)}</h3><p>${g}<a href="${esc(x.source.url)}" target="_blank" rel="noopener">${esc(x.kind === 'asteroid' ? 'JPL CNEOS' : 'Launch Library 2')}</a>${res}</p></div></div>`;
+}
+async function todayView(query) {
+  const q = new URLSearchParams(query);
+  view.innerHTML = '<div class="st"><div class="note"><span class="spin" style="display:inline-block"></span></div></div>';
+  const [d] = await Promise.all([spaceToday(), goals().catch(() => [])]);
+  const box = view.firstElementChild;
+  if (!d) { box.innerHTML = note('Today in space could not load', 'Try again in a minute.'); return; }
+  let full;
+  if (q.has('demo')) full = q.get('demo') !== 'free';
+  else {
+    await authReady;
+    if (!term) term = freshTerm(await callFn('terminal').catch((e) => ({ error: e.message })));
+    full = term?.access === 'full';
+  }
+  const ref = q.get('now') && !Number.isNaN(Date.parse(q.get('now'))) ? new Date(q.get('now')) : new Date();
+  const seen = new Set();
+  const launches = [...d.recent, ...d.upcoming].filter((x) => !seen.has(x.id) && seen.add(x.id));
+  const all = [...launches, ...d.asteroids].sort((a, b) => new Date(a.at) - new Date(b.at));
+  const focal = stFocal(all, ref);
+  const ahead = all.filter((x) => x !== focal && new Date(x.at) >= new Date(ref.getTime() - 3_600_000) && (new Date(x.at) - ref) < 7 * 86_400_000);
+  const past = all.filter((x) => x !== focal && x.kind === 'launch' && stDone(x) && new Date(x.at) < ref && ref - new Date(x.at) < 48 * 3_600_000).reverse();
+  const nL = ahead.filter((x) => x.kind === 'launch').length, nA = ahead.filter((x) => x.kind === 'asteroid').length;
+  const head = `<header class="st-h"><div><small>${esc(new Date(ref).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: ST_TZ }))}</small><h1>Today in space</h1></div>${q.has('demo') ? '<span class="st-demo">Demo</span>' : ''}</header>`;
+  const more = full
+    ? `${ahead.length ? `<div class="st-sec">The week ahead <small>${nL} launch${nL === 1 ? '' : 'es'} · ${nA} close pass${nA === 1 ? '' : 'es'}</small></div><div class="st-l">${ahead.map((x) => stRow(x, ref)).join('')}</div>` : ''}
+       ${past.length ? `<div class="st-sec">Last 48 hours</div><div class="st-l">${past.map((x) => stRow(x, ref)).join('')}</div>` : ''}`
+    : `<section class="st-lock"><h3>${nL + nA ? `${nL + nA} more this week` : 'The week ahead'}</h3><p>Every launch and close asteroid pass this week, linked to the goals it moves, with Parallax Plus.</p><a class="btn primary" href="#/plus">See Parallax Plus</a></section>`;
+  const upd = whenAgo(d.generated_at);
+  box.innerHTML = `${head}${focal ? stFocalCard(focal, ref) : '<section class="st-f"><h2>A quiet day</h2><p>No launches or close passes in the next day and a half.</p></section>'}${more}
+    <p class="st-ft">Times in UTC+1. Launches from <a href="${esc(d.sources.launches.url)}" target="_blank" rel="noopener">Launch Library 2 by The Space Devs</a>; close passes within 10 Moon distances from <a href="${esc(d.sources.asteroids.url)}" target="_blank" rel="noopener">NASA JPL CNEOS</a>. Goal links follow the feeds' own data (landing attempts, mission and orbit). Updated ${esc(upd === 'now' ? 'just now' : upd)}.</p>`;
+}
+
 // ------------------------------------------------------------ back a problem
 // Teams raise money for problems; backers pay through Stripe; 95% goes to the team.
 const FEE_PCT = 5;
@@ -8577,6 +8727,7 @@ function route() {
   if (parts[0] === 'challenges') return challengesView(parts[1]);
   if (parts[0] === 'c' && parts[1]) return workspaceView(parts[1]);
   if (parts[0] === 'terminal') { location.replace(`#/plus${parts[1] ? `/${parts[1]}` : ''}`); return; } // Pro became Plus
+  if (parts[0] === 'plus' && parts[1] === 'today') return todayView(query);
   if (parts[0] === 'plus') return terminalView(parts[1] || 'overview');
   if (parts[0] === 'branch') { location.replace('#/challenges'); return; } // Your branch became Challenges
   if (parts[0] === 'settings') return settingsView(parts[1] === 'welcome');

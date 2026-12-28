@@ -1,0 +1,294 @@
+{
+ "generated_at": "2026-12-28T18:40:54.871Z",
+ "sources": {
+  "launches": {
+   "name": "Launch Library 2 by The Space Devs",
+   "url": "https://thespacedevs.com/llapi",
+   "limit": "15 requests an hour without a key"
+  },
+  "asteroids": {
+   "name": "NASA JPL CNEOS close-approach data",
+   "url": "https://cneos.jpl.nasa.gov/ca/",
+   "limit": "Fair use: one request at a time, cache results, no calls from web pages",
+   "version": "1.5"
+  }
+ },
+ "upcoming": [
+  {
+   "kind": "launch",
+   "id": "912a8aee-8fc2-47b4-81a5-040fa0e0a36f",
+   "at": "2026-12-28T09:44:25Z",
+   "title": "IRIDE 1",
+   "rocket": "Vega-C",
+   "provider": "Avio S.p.A",
+   "pad": "Guiana Space Centre, French Guiana",
+   "status": "Success",
+   "status_name": "Launch Successful",
+   "mission": "First dedicated launch for the European Space Agency's IRIDE Earth observation constellation, with six Nimbus SAR satellites onboard.",
+   "orbit": "Low Earth Orbit",
+   "stages": [],
+   "goals": [],
+   "source": {
+    "name": "Launch Library 2 (The Space Devs)",
+    "url": "https://spacelaunchnow.app/launch/vega-c-iride-1/"
+   },
+   "watch": "https://www.youtube.com/watch?v=bWJNVIyAQ1U"
+  },
+  {
+   "kind": "launch",
+   "id": "0825dab9-0f0f-4855-818e-3e88038d5799",
+   "at": "2026-12-30T01:20:00Z",
+   "title": "USSF-494",
+   "rocket": "Falcon 9 Block 5",
+   "provider": "SpaceX",
+   "pad": "Vandenberg SFB, CA, USA",
+   "status": "Go",
+   "status_name": "Go for Launch",
+   "mission": "A classified mission for the United States Space Force, with a batch of Starshield satellites for the SDN Backbone program.\r\n\r\nThe Space Data Network Backbone (SDN Backbone) is a proliferated LEO satellite constellation which functions as an integrated communication network, providing robust, resilient, high-capacity, and low-latency data transport for the Joint Force. The SDN Backbone works alongside the Space Development Agency’s (SDA) Transport Layer and will be responsible for high throughput, low latency data backhaul. Together, these systems will form a unified and open architecture to provide critical data transport for current and future Department of War missions.",
+   "orbit": "Low Earth Orbit",
+   "stages": [
+    {
+     "serial": "B1097",
+     "flight": 16,
+     "landing": "OCISLY",
+     "landed": null
+    }
+   ],
+   "goals": [
+    {
+     "goal": "ReusableRockets",
+     "why": "Booster B1097 flies for the 16th time and tries to land again"
+    }
+   ],
+   "source": {
+    "name": "Launch Library 2 (The Space Devs)",
+    "url": "https://spacelaunchnow.app/launch/falcon-9-block-5-ussf-494/"
+   },
+   "watch": "https://www.youtube.com/watch?v=uIQvVStUl_k"
+  },
+  {
+   "kind": "launch",
+   "id": "935c53f8-218c-425f-9644-6d083e9aa2fc",
+   "at": "2027-01-02T17:38:00Z",
+   "title": "Starlink Group 15-19",
+   "rocket": "Falcon 9 Block 5",
+   "provider": "SpaceX",
+   "pad": "Vandenberg SFB, CA, USA",
+   "status": "Go",
+   "status_name": "Go for Launch",
+   "mission": "A batch of 27 satellites for the Starlink mega-constellation - SpaceX's project for space-based Internet communication system.",
+   "orbit": "Low Earth Orbit",
+   "stages": [
+    {
+     "serial": "B1082",
+     "flight": 28,
+     "landing": "OCISLY",
+     "landed": null
+    }
+   ],
+   "goals": [
+    {
+     "goal": "ReusableRockets",
+     "why": "Booster B1082 flies for the 28th time and tries to land again"
+    }
+   ],
+   "source": {
+    "name": "Launch Library 2 (The Space Devs)",
+    "url": "https://spacelaunchnow.app/launch/falcon-9-block-5-starlink-group-15-19/"
+   },
+   "watch": "https://www.youtube.com/watch?v=MZD8P9Wz-BY"
+  }
+ ],
+ "recent": [
+  {
+   "kind": "launch",
+   "id": "912a8aee-8fc2-47b4-81a5-040fa0e0a36f",
+   "at": "2026-12-28T09:44:25Z",
+   "title": "IRIDE 1",
+   "rocket": "Vega-C",
+   "provider": "Avio S.p.A",
+   "pad": "Guiana Space Centre, French Guiana",
+   "status": "Success",
+   "status_name": "Launch Successful",
+   "mission": "First dedicated launch for the European Space Agency's IRIDE Earth observation constellation, with six Nimbus SAR satellites onboard.",
+   "orbit": "Low Earth Orbit",
+   "stages": [],
+   "goals": [],
+   "source": {
+    "name": "Launch Library 2 (The Space Devs)",
+    "url": "https://spacelaunchnow.app/launch/vega-c-iride-1/"
+   },
+   "watch": "https://www.youtube.com/watch?v=bWJNVIyAQ1U"
+  },
+  {
+   "kind": "launch",
+   "id": "5aa3575e-f3ff-48ec-969f-e7e4c669f866",
+   "at": "2026-12-27T13:56:00Z",
+   "title": "The Fast And The Curious (BlackSky Gen-3 7)",
+   "rocket": "Electron",
+   "provider": "Rocket Lab",
+   "pad": "Rocket Lab Launch Complex 1, Mahia Peninsula, New Zealand",
+   "status": "Success",
+   "status_name": "Launch Successful",
+   "mission": "Note: Payload and customer identities were not publicly announced.\r\n\r\n7th of the BlackSky Gen-3 high resolution Earth-imaging satellites.",
+   "orbit": "Low Earth Orbit",
+   "stages": [],
+   "goals": [],
+   "source": {
+    "name": "Launch Library 2 (The Space Devs)",
+    "url": "https://spacelaunchnow.app/launch/electron-the-fast-and-the-curious-blacksky-gen-3-7/"
+   },
+   "watch": null
+  },
+  {
+   "kind": "launch",
+   "id": "fa12ae06-9a43-447b-836b-977e5a3fdc97",
+   "at": "2026-12-27T00:51:00Z",
+   "title": "Geely Constellation Group 07",
+   "rocket": "Smart Dragon 3",
+   "provider": "China Rocket Co. Ltd.",
+   "pad": "Haiyang Oriental Spaceport",
+   "status": "Success",
+   "status_name": "Launch Successful",
+   "mission": "12 LEO communications satellites for Chinese car manufacturer Geely Automotive for testing autonomous driving/inter-vehicle communication services. They also carry payloads for ocean observation.",
+   "orbit": "Low Earth Orbit",
+   "stages": [],
+   "goals": [],
+   "source": {
+    "name": "Launch Library 2 (The Space Devs)",
+    "url": "https://spacelaunchnow.app/launch/smart-dragon-3-geely-constellation-group-07/"
+   },
+   "watch": "https://weibo.com/l/wblive/p/show/1022:2321325380658007769309"
+  },
+  {
+   "kind": "launch",
+   "id": "3cdb9dee-b5cb-406c-bbd1-06a219930fb7",
+   "at": "2026-12-26T22:28:02Z",
+   "title": "Starlink Group 15-21",
+   "rocket": "Falcon 9 Block 5",
+   "provider": "SpaceX",
+   "pad": "Vandenberg SFB, CA, USA",
+   "status": "Success",
+   "status_name": "Launch Successful",
+   "mission": "A batch of 27 satellites for the Starlink mega-constellation - SpaceX's project for space-based Internet communication system.",
+   "orbit": "Low Earth Orbit",
+   "stages": [
+    {
+     "serial": "B1095",
+     "flight": 10,
+     "landing": "OCISLY",
+     "landed": true
+    }
+   ],
+   "goals": [
+    {
+     "goal": "ReusableRockets",
+     "why": "Booster B1095 landed after its 10th flight"
+    }
+   ],
+   "source": {
+    "name": "Launch Library 2 (The Space Devs)",
+    "url": "https://spacelaunchnow.app/launch/falcon-9-block-5-starlink-group-15-21/"
+   },
+   "watch": "https://www.youtube.com/watch?v=usLQWdGPMII"
+  }
+ ],
+ "asteroids": [
+  {
+   "kind": "asteroid",
+   "id": "2026 YP@2026-Dec-27 10:04",
+   "at": "2026-12-27T10:03:07.462Z",
+   "title": "2026 YP",
+   "ld": 1.412407826209659,
+   "km": 542930,
+   "v_kms": 2.32175480268876,
+   "h": 29.455,
+   "size_m": [
+    3,
+    8
+   ],
+   "goals": [
+    {
+     "goal": "PlanetaryDefense",
+     "why": "A close pass is a free rehearsal for finding and tracking threats"
+    }
+   ],
+   "source": {
+    "name": "NASA JPL CNEOS",
+    "url": "https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=2026%20YP"
+   }
+  },
+  {
+   "kind": "asteroid",
+   "id": "2026 YP2@2026-Dec-29 12:24",
+   "at": "2026-12-29T12:22:42.525Z",
+   "title": "2026 YP2",
+   "ld": 1.0791239604093477,
+   "km": 414815,
+   "v_kms": 14.6366793207582,
+   "h": 27.172,
+   "size_m": [
+    10,
+    22
+   ],
+   "goals": [
+    {
+     "goal": "PlanetaryDefense",
+     "why": "A close pass is a free rehearsal for finding and tracking threats"
+    }
+   ],
+   "source": {
+    "name": "NASA JPL CNEOS",
+    "url": "https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=2026%20YP2"
+   }
+  },
+  {
+   "kind": "asteroid",
+   "id": "2026 XO9@2026-Dec-30 05:39",
+   "at": "2026-12-30T05:37:21.002Z",
+   "title": "2026 XO9",
+   "ld": 7.500614968742549,
+   "km": 2883236,
+   "v_kms": 10.4537792319529,
+   "h": 24.667,
+   "size_m": [
+    31,
+    69
+   ],
+   "goals": [
+    {
+     "goal": "PlanetaryDefense",
+     "why": "A close pass is a free rehearsal for finding and tracking threats"
+    }
+   ],
+   "source": {
+    "name": "NASA JPL CNEOS",
+    "url": "https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=2026%20XO9"
+   }
+  },
+  {
+   "kind": "asteroid",
+   "id": "2026 XP5@2027-Jan-03 15:39",
+   "at": "2027-01-03T15:37:28.334Z",
+   "title": "2026 XP5",
+   "ld": 2.1930757364874838,
+   "km": 843018,
+   "v_kms": 7.21655257158706,
+   "h": 25.534,
+   "size_m": [
+    21,
+    46
+   ],
+   "goals": [
+    {
+     "goal": "PlanetaryDefense",
+     "why": "A close pass is a free rehearsal for finding and tracking threats"
+    }
+   ],
+   "source": {
+    "name": "NASA JPL CNEOS",
+    "url": "https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr=2026%20XP5"
+   }
+  }
+ ]
+}
