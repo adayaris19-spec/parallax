@@ -230,6 +230,7 @@ CLARITY COMES FIRST (Dec 28): write for a smart 14-year-old who has never seen P
 - Name an organisation at first mention with what it is ("the NRC, the US nuclear safety regulator").
 - Never the same kind of card twice in a row (a stat, then bars, then a quote, or a visual).
 - SHORT (Dec 28): a headline under 55 characters, plus at most ONE line under 85 characters (about 14 words) that adds the meaning; no line when the visual says it. About 25 words or fewer on screen per beat, the card included. The card carries the number: never repeat it in the line.
+- A share from a small or hand-picked group says so in the card title, with its size: "Of 22 hand-picked samples, missing both genes", never just "Samples missing both genes" (that reads as a share of everyone).
 EXAMPLES OF THE STYLE (made-up facts, never use them): unclear "Helios halved T-gate errors at distance 5" / clear "Quantum computers make constant mistakes. This one made about half as many." Unclear "DART shifted Dimorphos's orbit" / clear "NASA crashed a spacecraft into a small asteroid to see if it could be pushed. It could."`;
 
 // The material the writer gets and the checks compare against: the chosen posts, then their abstracts.
@@ -388,7 +389,8 @@ export function labTerms(text: string) {
   }
   return out;
 }
-const nums = (s: string) => (String(s).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => x.replace(/,/g, "")).filter((x) => x !== "");
+// digits inside a name (AGR-5/6/7, COVID-19, HPV16, E6) are not numbers: they can neither prove nor need a source
+const nums = (s: string) => (String(s).replace(/\b[A-Z][A-Za-z]*-\d[\d/]*|(?<=[A-Z])\d+/g, " ").match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => x.replace(/,/g, "")).filter((x) => x !== "");
 export function checkStory(st: Any, posts: Any[], evidence: string, scene: string, length = "full", visuals: Any = {}, archive: string | false = false, quals: { value: string; q: string }[] = [], perPost: Record<string, string> = {}) {
   const out: { check: string; ok: boolean; note: string }[] = [];
   const add = (check: string, ok: boolean, note = "") => out.push({ check, ok, note });
@@ -453,6 +455,10 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   // a number keeps its qualifier from the brief (up to, on average, median...) wherever it appears, headlines included
   const lost = quals.flatMap((qn) => st.beats.flatMap((b: Any, i: number) => [["headline", b.headline], ["line", b.line], ["card", `${b.card_value} ${b.card_label}`]].filter(([, t]) => hasNum(String(t), qn.value) && !qualNear(String(t), qn.value, qn.q)).map(([k]) => `beat ${i + 1} ${k}: "${qn.q} ${qn.value}"`)));
   add("numbers keep their qualifier", lost.length === 0, lost.slice(0, 3).join(", "));
+  // Dec 28 (the Manager): a lone bar from a counted group (note "20/22") says how many in its title
+  // ("Of 22 hand-picked samples, missing both genes"), or 91% reads as a share of everyone
+  const noBase = st.beats.map((b: Any, i: number) => [b, i + 1]).filter(([b]: Any) => { if (b.card !== "bars" || (b.bars || []).length !== 1) return false; const m = String(b.bars[0].note || "").match(/(\d[\d,]*)\s*(?:\/|of)\s*(\d[\d,]*)/); return !!m && !nums(b.card_title).includes(m[2].replace(/,/g, "")); });
+  add("a lone bar names its sample", noBase.length === 0, noBase.map(([b, n]: Any) => `beat ${n}: say "of ${String(b.bars[0].note).split(/\/|of/).pop()!.trim()} …" in the card title`).join(", "));
   add("each card matches its beat", mismatch.length === 0, mismatch.map((b: Any) => b.date).join(", "));
   // plain words: lab codes (kelch13, R561H-K189T, pfhrp2, distance-5) and lab terms, at most 3 in the whole story
   const jargon = [...new Set([...st.beats.map((b: Any) => b.line), ...(st.watch || []).map((w: Any) => w.text)].flatMap((x) => labTerms(String(x))))];
@@ -582,7 +588,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   if (!j || !j.worthy) return mark(`judge: not now${j?.reason ? ` (${j.reason.slice(0, 120)})` : ""}`);
   let chosen: Any[] = ref ? ref.posts : arc ? [arc.post] : j.post_ids.map((id) => posts.find((p: Any) => p.id === id)).filter(Boolean).slice(0, 5);
   if (!chosen.length) return mark("judge picked no known posts");
-  let srcs: Any[] = chosen.flatMap((p: Any) => (p.sources || []).slice(0, 2).map((s: Any) => ({ ...s, post_id: p.id }))).slice(0, 6);
+  let srcs: Any[] = chosen.flatMap((p: Any) => (p.sources || []).slice(0, 3).map((s: Any) => ({ ...s, post_id: p.id }))).slice(0, 8);
   if (arc) srcs = [...srcs, ...(arc.promise.verdict_sources || []).slice(0, 4).map((s: Any) => ({ ...s, post_id: arc.post.id }))].filter((x, i, a) => a.findIndex((y) => y.url === x.url) === i).slice(0, 6);
   let abs: string[] = await Promise.all(srcs.map((s: Any) => abstract(s.url)));
   let material = buildMaterial(chosen, srcs, abs);
@@ -658,7 +664,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
     if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); fitVisuals(st); checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals, perPost); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
   }
   const bad = checks.filter((c) => !c.ok);
-  const fixable = new Set(["numbers keep their qualifier", "each card matches its beat", "text fits", "plain words (at most 2 lab terms in the lines)", "no lab terms in headlines or labels", "labels add no claims", "plain numbers (no scientific notation or symbols)"]);
+  const fixable = new Set(["numbers keep their qualifier", "a lone bar names its sample", "each card matches its beat", "text fits", "plain words (at most 2 lab terms in the lines)", "no lab terms in headlines or labels", "labels add no claims", "plain numbers (no scientific notation or symbols)"]);
   if (bad.length && bad.every((c) => fixable.has(c.check))) {
     // one cheap retry: rewrite only the lines that are too long or use lab terms, keeping every fact and number
     const items = retryItems(st, quals);
@@ -836,7 +842,7 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
       if (!old || !body.spec?.beats?.length) return json({ error: "Needs spec, and refresh (a story id) or slug (a goal)." }, 400);
       const ids = [...new Set(body.spec.beats.map((b: Any) => Number(b.post_id)))] as number[];
       const ps = await db(`posts?id=in.(${ids.join(",")})&select=id,kind,node_key,headline,body,sources,media,meta,created_at`) as Any[];
-      const srcs = ps.flatMap((p: Any) => (p.sources || []).slice(0, 2).map((x: Any) => ({ ...x, post_id: p.id }))).slice(0, 6);
+      const srcs = ps.flatMap((p: Any) => (p.sources || []).slice(0, 3).map((x: Any) => ({ ...x, post_id: p.id }))).slice(0, 8);
       const abs = await Promise.all(srcs.map((x: Any) => abstract(x.url)));
       const material = buildMaterial(ps, srcs, abs), evidence = `${material} ${ps.map((p: Any) => dayLabel(p.created_at)).join(" ")}`;
       const st = structuredClone(body.spec), scene = st.scene || old.scene, length = st.length || old.spec?.length || "full";
