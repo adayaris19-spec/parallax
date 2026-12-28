@@ -2962,7 +2962,7 @@ body.sxon{overflow:hidden}
 /* Story circles: the ring stretched into an oval under the picture (the "grey blob"); keep it a circle. */
 .story.st .ring{display:grid;place-items:center;width:60px;height:60px;box-sizing:border-box;line-height:0;flex:none}
 .story.st .ring .av{margin:0}
-.story .plus{flex:none;box-sizing:border-box;width:60px;height:60px;aspect-ratio:1}
+.story .plus{flex:none;box-sizing:border-box;width:60px;height:60px;aspect-ratio:1;padding:0;margin:0;max-width:none} /* .plus is also the Plus page container; its padding made this an oval */
 .story .av,.story.fol .av,.story.st .ring .av,.story.st.seen .ring .av{box-shadow:0 0 0 2px var(--bg)!important}
 .story:not(.st) .av{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--line2)!important}.story.fol:not(.st) .av{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent)!important}
 /* Feed rows, lifted (Dec 28, from the Ron Design Lab study): dot kickers, light numerals, a firmer
