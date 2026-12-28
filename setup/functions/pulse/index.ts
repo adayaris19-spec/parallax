@@ -144,22 +144,25 @@ async function pool<T, R>(items: T[], size: number, fn: (x: T) => Promise<R>): P
 // Any fact, number or scope the abstracts don't state is removed ("fixed") or the post is dropped.
 // Added Dec 28 after a QA sample found 15 of 44 posts saying more than their sources.
 const CLAIM_MODEL = Deno.env.get("CLAIMCHECK_MODEL") ?? "claude-sonnet-5-5";
-type Claim = { result: "ok" | "fixed" | "drop"; headline?: string; body?: string; note?: string };
-async function claimCheck(headline: string, body: string, abstracts: string[]): Promise<Claim> {
-  const m = await claude.messages.create({
-    model: CLAIM_MODEL, max_tokens: 800,
-    system: `You check one short post for Parallax, a public feed about scientific progress, against the abstracts it cites. Strict rule: every fact, number, place, date, scale and comparison in the post must be stated in the abstracts. The second sentence may say why the result matters for the goal, but it must not add facts (no history, no prices, no other programmes, nothing about "no one has ever"). Check scope: animals vs people, one site vs national, a model or design vs a demonstration, a preprint vs peer reviewed, association vs cause, and a "times stronger" needs what it is compared with.
-Reply with only a JSON object: {"result": "ok" | "fixed" | "drop", "headline": "...", "body": "...", "note": "..."}.
-ok: everything is in the abstracts. fixed: remove or narrow the unsupported parts (same style, headline at most 12 words, body at most 2 short sentences); never add anything. drop: the main claim is not in the abstracts. note: one short sentence on what you changed.`,
-    messages: [{ role: "user", content: `ABSTRACTS:\n${abstracts.map((a, i) => `[${i + 1}] ${a.slice(0, 2500)}`).join("\n\n")}\n\nHEADLINE: ${headline}\nPOST: ${body}` }],
-  }).then(track("pulse-check"));
+type Claim = { result: "ok" | "fixed" | "drop" | "unsure" | "error"; headline?: string | null; body?: string | null; note?: string | null };
+type ClaimSource = { title: string; year?: number | null; venue?: string | null; first_author?: string | null; abstract: string };
+const ClaimSchema = z.object({ result: z.enum(["ok", "fixed", "drop", "unsure"]), headline: z.string().nullable(), body: z.string().nullable(), note: z.string() });
+async function claimCheck(headline: string, body: string, sources: ClaimSource[]): Promise<Claim> {
+  const list = sources.map((x, i) => `[${i + 1}] (${x.year ?? "n.d."}; ${x.venue || "unknown venue"}; ${x.first_author || "unknown author"}) ${x.title}\n${x.abstract.slice(0, 3000)}`).join("\n\n");
+  // Structured output and room to answer: an 800-token cap cut a third of the first audit's replies short.
+  const m = await claude.beta.messages.stream({
+    model: CLAIM_MODEL, max_tokens: 4000, output_config: { effort: "low", format: betaZodOutputFormat(ClaimSchema) },
+    system: `You check one short post for Parallax, a public feed about scientific progress, against the sources it cites (each with its year, venue, first author, title and abstract). Rule: every specific fact in the post (a number, place, date, scale, comparison or named thing) must be stated in, or follow directly from, those sources; the year, venue, authors and title in each source's header count as stated.
+Allow: fair paraphrase, rounding (2.59 as "about 2.6"), plain-language glosses of technical terms, and a second sentence that says in general terms why the result matters for the goal.
+Flag only facts that are absent or contradicted, and scope errors: animals vs people, one site vs national, a model, design or calculation presented as a demonstration, association presented as cause, a comparison with no baseline, an overstated result.
+result: "ok" if nothing needs changing; "fixed" if removing or narrowing parts makes it right (give the corrected headline, at most 12 words, and body, at most 2 short sentences; never add anything); "drop" if the main claim is absent or contradicted; "unsure" if an abstract stops mid-sentence and the claim could be in the missing part. note: one short sentence naming exactly what was wrong.`,
+    messages: [{ role: "user", content: `SOURCES:\n${list}\n\nHEADLINE: ${headline}\nPOST: ${body}` }],
   // deno-lint-ignore no-explicit-any
-  const text = (m.content as any[]).filter((c) => c.type === "text").map((c) => c.text).join("");
-  try {
-    const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
-    if (["ok", "fixed", "drop"].includes(j.result)) return j;
-  } catch { /* unreadable */ }
-  return { result: "drop", note: "check unreadable" };
+  } as any).finalMessage().then(track("pulse-check"));
+  // deno-lint-ignore no-explicit-any
+  const out = (m as any).parsed_output as z.infer<typeof ClaimSchema> | null;
+  if (!out) return { result: "error", note: `check unreadable (${(m as { stop_reason?: string }).stop_reason ?? "no output"})` };
+  return out;
 }
 
 const ChangeSchema = z.object({
@@ -326,8 +329,9 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     const ids = c.source_ids.filter((id) => (byLeaf[c.node_key] ?? []).includes(id));
     if (ids.length === 0) { dropped.push({ node_key: c.node_key, why: "no source id from that leaf's new records", ids: c.source_ids.slice(0, 5) }); continue; } // every post must cite a real record
     // Nothing reaches the feed that its abstracts don't say (see claimCheck).
-    const cc = await claimCheck(c.headline, c.body, ids.map((id) => `${recs[id].title}. ${recs[id].abstract}`)).catch(() => ({ result: "drop", note: "check failed" }) as Claim);
-    if (cc.result === "drop") { dropped.push({ node_key: c.node_key, why: `claim check: ${cc.note ?? "not in the abstracts"}`, ids }); continue; }
+    const cc = await claimCheck(c.headline, c.body, ids.map((id) => recs[id])).catch(() => ({ result: "error", note: "check failed" }) as Claim);
+    // New posts are strict: anything but ok or fixed stays out of the feed (the writer saw these same abstracts).
+    if (cc.result !== "ok" && cc.result !== "fixed") { dropped.push({ node_key: c.node_key, why: `claim check: ${cc.note ?? "not in the abstracts"}`, ids }); continue; }
     if (cc.result === "fixed" && cc.headline && cc.body) { c.headline = cc.headline.slice(0, 160); c.body = cc.body.slice(0, 400); }
     let kind: string = c.kind;
     let status = c.new_status === "unchanged" ? leaf.status : c.new_status;
@@ -401,10 +405,11 @@ async function claimAudit(limit: number) {
     const r = await fetch(`https://api.openalex.org/works?${params}`).catch(() => null);
     if (!r?.ok) continue;
     // deno-lint-ignore no-explicit-any
-    for (const w of (await r.json()).results ?? []) { const a = abstractFrom(w.abstract_inverted_index); if (a) abs.set(String(w.id).split("/").pop()!, `${w.title}. ${a}`); }
+    for (const w of (await r.json()).results ?? []) { const a = abstractFrom(w.abstract_inverted_index); if (a) abs.set(String(w.id).split("/").pop()!, a); }
   }
   const rows = await pool(todo, 5, async (p) => {
-    const texts = (p.sources ?? []).map((s: { id?: string }) => abs.get(String(s.id ?? ""))).filter(Boolean) as string[];
+    // Each cited source with the year, venue and author the post's own record carries.
+    const texts = (p.sources ?? []).filter((s: { id?: string }) => abs.has(String(s.id ?? ""))).map((s: { id: string; title?: string; year?: number; venue?: string; first_author?: string }) => ({ title: s.title ?? "", year: s.year ?? null, venue: s.venue ?? null, first_author: s.first_author ?? null, abstract: abs.get(s.id)! }));
     if (!texts.length) return { post_id: p.id, result: "no_abstract", note: "no cited abstract on OpenAlex" };
     const c = await claimCheck(p.headline, p.body ?? "", texts).catch((e) => ({ result: "error", note: String(e).slice(0, 200) }) as unknown as Claim);
     return { post_id: p.id, result: c.result, headline: c.headline ?? null, body: c.body ?? null, note: c.note ?? null, abstracts: texts.length };
