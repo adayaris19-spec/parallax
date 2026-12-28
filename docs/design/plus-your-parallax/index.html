@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plus is Your Parallax</title>
+<meta name="claude:search" content="A short build spec for Parallax Plus as Your Parallax: the home, feed, story reel, Your Parallax page, Crossovers and Calendar re-ordered around the goals and problems a member picks, with an All goals or My goals switch. Phone mockups use real data, with the free and Plus line, cost, effort and a build order.">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FAFAF9,#0B0B0D);--card:light-dark(#fff,#141417);--sunk:light-dark(#F2F2F0,#1C1C20);--ink:light-dark(#111214,#F3F3F4);--ink2:light-dark(#3C3F45,#C8CAD0);--muted:light-dark(#73767E,#8C8F98);--line:light-dark(#ECECE9,#26262B);--acc:#3D4BF2;--accs:light-dark(rgba(61,75,242,.08),rgba(110,122,255,.16));--f:"Geist",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--m:"Geist Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f);overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 14px;letter-spacing:-.02em;max-width:24ch}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 10px}
+p{max-width:70ch;margin:0 0 12px}
+a{color:var(--acc)}
+.lede{font-size:18px;color:var(--ink2)}
+.muted{color:var(--muted)}.small{font-size:14px}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:12px max(5vw,16px);border-block:1px solid var(--line)}
+.nav a{flex:none;padding:10px 14px;border-radius:999px;background:var(--sunk);color:var(--ink);text-decoration:none;font-size:14px}
+.loop{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:22px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.st b{display:block;font-size:18px;margin-bottom:4px}.st span{color:var(--ink2);font-size:15px}
+.st em{font-style:normal;font:500 13px var(--m);color:var(--acc);display:block;margin-bottom:6px}
+.tag{display:inline-block;font-size:13px;padding:3px 10px;border-radius:999px;background:var(--accs);color:var(--acc);margin-bottom:10px}
+.promise{font-size:clamp(20px,2.4vw,26px);line-height:1.25;font-weight:600;max-width:36ch;margin:0 0 18px}
+.phones{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px 18px}
+.phones>figure{flex:none;scroll-snap-align:start;margin:0}
+figcaption{font-size:14px;color:var(--muted);max-width:390px;margin-top:8px}
+figcaption b{color:var(--ink)}
+.ph{width:390px;max-width:86vw;height:800px;border-radius:44px;background:#000;padding:10px}
+.sc{height:100%;border-radius:36px;overflow:hidden;background:#FAFAF9;color:#111214;display:flex;flex-direction:column;position:relative}
+.sb{display:flex;justify-content:space-between;padding:14px 26px 6px;font-size:14px;font-weight:600}
+.ab{display:flex;justify-content:space-between;align-items:center;padding:4px 18px 10px}
+.ab b{font-size:20px;letter-spacing:-.01em}
+.av{width:32px;height:32px;border-radius:50%;background:#3D4BF2;color:#fff;display:grid;place-items:center;font-size:13px;font-weight:600}
+.tabs{display:flex;gap:6px;padding:0 16px 10px;overflow:hidden}
+.tabs span{white-space:nowrap;font-size:13px;padding:7px 12px;border-radius:999px;background:#F2F2F0;color:#3C3F45}
+.tabs span.on{background:#111214;color:#fff}
+.new{display:inline-block;font-size:10px;font-weight:600;color:#3D4BF2;background:rgba(61,75,242,.1);padding:2px 6px;border-radius:6px;margin-left:4px;vertical-align:1px}
+.reel{display:flex;gap:10px;padding:0 16px 12px;overflow:hidden}
+.ri{flex:none;width:92px}
+.ri .ring{height:120px;border-radius:16px;padding:2px;background:#3D4BF2}
+.ri .in{height:100%;border-radius:14px;background:#14161E;color:#fff;padding:8px;font-size:11.5px;line-height:1.25;display:flex;flex-direction:column;justify-content:flex-end}
+.ri .in small{font-size:10px;color:#AAB0C0;display:block;margin-bottom:3px}
+.ri.dim .ring{background:#DCDCD7}
+.ri p{font-size:11px;color:#73767E;margin:4px 2px 0}
+.card{margin:0 12px 10px;background:#fff;border:1px solid #ECECE9;border-radius:18px;padding:14px}
+.card .k{font-size:12px;color:#73767E;display:flex;gap:6px;align-items:center}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.card h5{font-size:16px;line-height:1.3;margin:6px 0 6px}
+.card p{font-size:13.5px;color:#3C3F45;margin:0 0 8px;line-height:1.45}
+.src{font-size:12px;color:#73767E}
+.acts{display:flex;gap:6px;margin-top:10px;border-top:1px solid #F0F0EE;padding-top:10px;flex-wrap:wrap}
+.acts span{font-size:12.5px;padding:7px 10px;border-radius:10px;background:#F2F2F0;color:#3C3F45}
+.acts span.p{background:rgba(61,75,242,.08);color:#3D4BF2;font-weight:500}
+.why{font-size:12px;color:#3D4BF2;margin:0 0 6px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:28px 28px 0 0;box-shadow:0 -20px 50px -20px rgba(0,0,0,.3);padding:12px 18px 22px}
+.grab{width:40px;height:5px;border-radius:3px;background:#DCDCD7;margin:0 auto 12px}
+.sheet h6{font-size:19px;margin:0 0 6px}
+.sheet p{font-size:13.5px;color:#3C3F45;margin:0 0 10px}
+.quote{border-left:3px solid #3D4BF2;background:#F6F6FF;padding:10px 12px;border-radius:0 10px 10px 0;font-size:13.5px;margin-bottom:10px}
+.field{border:1px solid #DCDCD7;border-radius:12px;padding:12px;font-size:14px;color:#73767E;margin-bottom:8px}
+.field.f{color:#111214}
+.btn{display:block;text-align:center;padding:13px;border-radius:14px;font-weight:600;font-size:15px;background:#111214;color:#fff;margin-top:8px}
+.steps{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}
+.steps div{font-size:12.5px;color:#3C3F45;display:flex;gap:8px}
+.steps i{font-style:normal;color:#3D4BF2;font-weight:600}
+.dim{opacity:.35}
+.hd{padding:2px 18px 10px}
+.hd small{font-size:12px;color:#73767E}
+.hd h4{font-size:24px;line-height:1.15;margin:2px 0 4px}
+.sec{font-size:13px;font-weight:600;padding:8px 18px 6px;color:#3C3F45}
+.ct{margin:0 12px 8px;background:#fff;border:1px solid #ECECE9;border-radius:16px;padding:12px 14px}
+.ct .s{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;margin-bottom:6px}
+.s.ok{background:rgba(61,75,242,.1);color:#3D4BF2}.s.wait{background:#F2F2F0;color:#3C3F45}.s.no{background:#FBEAEA;color:#B4373C}
+.ct b{display:block;font-size:14px;line-height:1.3}
+.ct span{font-size:12.5px;color:#73767E}
+.ex{font-size:11px;color:#A3A6AD;padding:0 18px}
+.prob{margin:0 12px 10px;background:#fff;border:1px solid #ECECE9;border-radius:18px;padding:14px}
+.prob .b{display:inline-block;font-size:11px;font-weight:600;color:#fff;background:#E0484E;padding:2px 8px;border-radius:999px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:20px}
+.f{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.f h3{font-size:15px;color:var(--muted);font-weight:500;margin:0 0 6px}
+.f p{margin:0 0 8px;font-size:15px;color:var(--ink2)}
+.f .big{font:600 28px var(--m);color:var(--acc)}
+.f ul{margin:0;padding-left:18px;font-size:15px;color:var(--ink2)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:500}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--muted)}.stack td:empty{display:none}}
+
+.sw{display:flex;background:#F2F2F0;border-radius:12px;padding:3px;margin:0 16px 10px}
+.sw span{flex:1;text-align:center;font-size:13px;padding:8px;border-radius:9px;color:#3C3F45}
+.sw span.on{background:#fff;color:#111214;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.gs{margin:0 12px 8px;background:#fff;border:1px solid #ECECE9;border-radius:16px;padding:12px 14px}
+.gs .r{display:flex;justify-content:space-between;align-items:baseline}
+.gs b{font-size:14.5px}.gs em{font-style:normal;font:500 15px var(--m)}
+.bar{height:6px;background:#F2F2F0;border-radius:3px;margin:7px 0 6px}.bar i{display:block;height:100%;border-radius:3px;background:#3D4BF2}
+.gs span{font-size:12.5px;color:#73767E}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#F2F2F0;color:#3C3F45}
+.pill.m{background:rgba(61,75,242,.1);color:#3D4BF2}
+.cal{display:grid;grid-template-columns:62px 1fr;gap:10px;margin:0 12px 8px;background:#fff;border:1px solid #ECECE9;border-radius:14px;padding:11px 12px}
+.cal .d{font:500 13px var(--m)}.cal .d small{display:block;font-size:11px;color:#73767E;font-family:var(--f)}
+.cal b{display:block;font-size:13.5px;line-height:1.3}.cal span{font-size:12px;color:#73767E}
+.xo{margin:0 12px 8px;background:#fff;border:1px solid #ECECE9;border-radius:14px;padding:11px 12px}
+.xo b{display:block;font-size:13.5px}.xo span{font-size:12px;color:#73767E;display:block;margin-top:2px}
+.pt{font-size:12px;color:#73767E;padding:0 18px 8px}
+.chipr{display:flex;gap:6px;flex-wrap:wrap;padding:0 16px 10px}.chipr span{font-size:12.5px;padding:7px 11px;border-radius:999px;border:1px solid #DCDCD7;background:#fff}.chipr span.on{background:#111214;color:#fff;border-color:#111214}
+.lock{font-size:12px;color:#3D4BF2;padding:0 18px 10px}
+.order{counter-reset:o;list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
+.order li{counter-increment:o;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px 14px 58px;position:relative;font-size:15px;color:var(--ink2)}
+.order li::before{content:counter(o);position:absolute;left:16px;top:13px;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:600;font-size:14px}
+.order li b{color:var(--ink)}
+.order li em{font-style:normal;font:500 13px var(--m);color:var(--acc);margin-left:6px}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<p class="muted small">Plus · Your Parallax · build spec for review · Dec 28 2026 · mockups only, nothing built</p>
+<h1>Plus is Your Parallax: the whole site, re-ordered around your picks</h1>
+<p class="lede">You pick your goals, and optionally problems. Home, the feed, your story reel and Your Parallax lead with them. Crossovers and Calendar get an <b>All goals ↔ My goals</b> switch, so you can follow everything or only your picks. Free stays today's same-for-everyone Parallax, with a taste: pick 1 goal. It costs about $0 in AI per member, because it re-orders content that already exists. The smallest first step is the Calendar switch, which builds on the goal filter merged today.</p>
+<div class="loop">
+<div class="st"><em>Free</em><b>Today's Parallax, plus 1 pick</b><span>Same site for everyone. Pick 1 goal: it leads the feed and the story row. Crossovers and Calendar stay as today's Plus teaser.</span></div>
+<div class="st"><em>Plus · $15/month</em><b>Unlimited goals and problems</b><span>Every screen re-orders, Crossovers and Calendar work in full with the My goals switch, and Your Parallax gets "Your picks".</span></div>
+</div>
+</div></header>
+<nav class="nav"><a href="#screens">The six screens</a><a href="#line">Free and Plus</a><a href="#cost">Cost and effort</a><a href="#order">Build order</a></nav>
+
+<section class="band" id="screens"><div class="wrap">
+<h2>How each screen changes</h2>
+<p class="muted small">The example member picks 3 goals (A permanent human base on the Moon, Fusion power on the grid, A world free of malaria) and watches 2 problems. Every number and item below is real, from the database on Dec 28 2026.</p>
+<div class="phones">
+
+<figure><div class="ph"><div class="sc">
+<div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="ab"><b>Parallax</b><div class="av">Y</div></div>
+<div class="hd"><small>Home · your 3 goals</small><h4>Your goals today</h4></div>
+<div class="gs"><div class="r"><b>Moon base</b><em>48%</em></div><div class="bar"><i style="width:48%"></i></div><span>4 advances in 30 days · latest Dec 24: Moon soil printed into solid blocks</span></div>
+<div class="gs"><div class="r"><b>A world free of malaria</b><em>46%</em></div><div class="bar"><i style="width:46%"></i></div><span>2 advances, 6 setbacks in 30 days · latest Dec 23: drug resistance rose in Rwanda</span></div>
+<div class="gs"><div class="r"><b>Fusion power on the grid</b><em>41%</em></div><div class="bar"><i style="width:41%"></i></div><span>1 advance in 30 days · story Dec 27: hidden materials and money gaps</span></div>
+<div class="sec">Problems you watch</div>
+<div class="gs"><div class="r"><b>Contain artemisinin drug resistance</b><span class="pill m">Moved</span></div><span>3 posts in 30 days · latest Dec 23</span></div>
+<div class="gs"><div class="r"><b>Secure enough lithium-6 for fusion</b><span class="pill">Quiet for 30 days</span></div><span>Blocked · no new posts</span></div>
+<div class="pt">Edit your picks in Your Parallax →</div>
+</div></div><figcaption><b>Home.</b> It opens with your goals: how close (the map's progress) and what moved (30-day advances and setbacks). Then your watched problems, with the same Moved and Quiet tags Your Parallax already uses. Today's Parallax home follows below.</figcaption></figure>
+
+<figure><div class="ph"><div class="sc">
+<div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="ab"><b>Feed</b></div>
+<div class="tabs"><span class="on">For you</span><span>Newest</span><span>Popular</span><span>Following</span></div>
+<div class="card"><p class="why">Problem you watch · Contain artemisinin drug resistance</p><div class="k"><span class="dot" style="background:#E0484E"></span>Setback · Malaria · Dec 23</div><h5>Kelch13 R561H-K189T drug-resistance genotype rose during Rwanda's malaria comeback</h5><div class="src">Nature Communications, 2026</div></div>
+<div class="card"><p class="why">Your goal · Moon base</p><div class="k"><span class="dot" style="background:#14955F"></span>Advance · Dec 24</div><h5>Lander-sized laser printer turns fake Moon soil into solid blocks</h5><div class="src">Research Square, 2026</div></div>
+<div class="card"><p class="why">Your goal · Malaria</p><div class="k"><span class="dot" style="background:#14955F"></span>Advance · Dec 23</div><h5>Daisy-chain gene drive spreads through caged Anopheles stephensi mosquitoes</h5><div class="src">bioRxiv, 2026</div></div>
+<div class="pt">Then the rest of Parallax, newest first</div>
+</div></div><figcaption><b>Feed.</b> "For you" becomes the first tab. It puts your watched problems first, then your goals, then everything else, and each card says why it's there. Newest, Popular and Following stay exactly as they are.</figcaption></figure>
+
+<figure><div class="ph"><div class="sc">
+<div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="ab"><b>Stories</b></div>
+<div class="hd"><small>Your reel · Dec 27</small><h4>Your stories first</h4></div>
+<div class="reel" style="flex-wrap:wrap;row-gap:12px">
+<div class="ri"><div class="ring"><div class="in"><small>Moon base</small>Moon suits weigh almost 400 pounds</div></div><p>Your goal</p></div>
+<div class="ri"><div class="ring"><div class="in"><small>Malaria</small>Malaria's border problem and a money fix</div></div><p>Your goal</p></div>
+<div class="ri"><div class="ring"><div class="in"><small>Fusion</small>Fusion's hidden materials and money gaps</div></div><p>Your goal</p></div>
+<div class="ri dim"><div class="ring"><div class="in"><small>Mars</small>The Sun cuts Mars off for two weeks</div></div><p>Linked to Moon base</p></div>
+</div>
+<div class="card"><p class="why">Why Mars is next</p><p style="margin:0">Mars shares 114 crossover links with the Moon base, such as water and air recycling (291 shared papers). Linked goals come after yours, then the rest.</p></div>
+<div class="pt">Plays your 3 in a row, with music, then moves on</div>
+</div></div><figcaption><b>Stories.</b> The row and the full-screen player start with your goals' daily stories, then goals linked to yours by Crossovers. No new stories are made: these are the daily stories already written for each goal.</figcaption></figure>
+
+<figure><div class="ph"><div class="sc">
+<div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="hd"><small>#/you</small><h4>Your Parallax</h4></div>
+<div class="sec">Your picks <span class="new">Plus</span></div>
+<div class="chipr"><span class="on">Moon base</span><span class="on">Fusion</span><span class="on">Malaria</span><span>+ Add a goal</span></div>
+<div class="chipr"><span class="on">Artemisinin resistance</span><span class="on">Lithium-6</span><span>+ Watch a problem</span></div>
+<div class="sec">Your goals</div>
+<div class="gs"><div class="r"><b>Moon base</b><em>48%</em></div><span>Following since Dec 2 · 4 advances since</span></div>
+<div class="gs"><div class="r"><b>Malaria</b><em>46%</em></div><span>Following since Dec 2 · 2 advances, 6 setbacks since</span></div>
+<div class="sec">Watching</div>
+<div class="gs"><div class="r"><b>Contain artemisinin drug resistance</b><span class="pill m">Moved</span></div></div>
+<div class="gs"><div class="r"><b>Secure enough lithium-6 for blankets</b><span class="pill">Quiet for 30 days</span></div></div>
+<div class="sec">Milestones · Your giving</div>
+<div class="pt">These sections stay as they are</div>
+</div></div><figcaption><b>Your Parallax.</b> The page at #/you gets "Your picks" at the top, where you add and remove goals and problems. Milestones, Your goals, Watching and Your giving stay. "Following since" here is an example date; the counts are real for 30 days.</figcaption></figure>
+
+<figure><div class="ph"><div class="sc">
+<div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="ab"><b>Plus</b></div>
+<div class="tabs"><span>Overview</span><span class="on">Crossovers</span><span>Calendar</span></div>
+<div class="sw"><span>All goals · 638</span><span class="on">My goals · 235</span></div>
+<div class="pt">Links between problems that touch your 3 goals</div>
+<div class="xo"><b>Moon base ↔ Mars · water and air recycling</b><span>"The same technology; better recyclers on one mission directly serve the other." · 291 shared papers</span></div>
+<div class="xo"><b>Moon base ↔ Mars · crew mental health</b><span>273 shared papers</span></div>
+<div class="xo"><b>Fusion ↔ Room-temperature superconductors · magnet tape</b><span>"Fusion magnets need long superconducting tape in huge quantities" · 36 shared papers</span></div>
+<div class="xo"><b>Malaria ↔ Tuberculosis · affordable medicines</b><span>Diagnostics and medicines affordable in poor countries · 16 shared papers</span></div>
+<div class="pt">The map view highlights your 3 goals and dims the rest</div>
+</div></div><figcaption><b>Crossovers.</b> A clear switch: All goals (638 links) or My goals (the 235 that touch Moon base, Fusion or Malaria). The map and the list both follow the switch.</figcaption></figure>
+
+<figure><div class="ph"><div class="sc">
+<div class="sb"><span>9:41</span><span>●●●</span></div>
+<div class="ab"><b>Plus</b></div>
+<div class="tabs"><span>Overview</span><span>Crossovers</span><span class="on">Calendar</span></div>
+<div class="sw"><span>All goals</span><span class="on">My goals</span></div>
+<div class="pt">Next 18 months: 1 trial readout on your goals (58 on all goals), then promises by year</div>
+<div class="cal"><div class="d">Jul 2027<small>Phase 2</small></div><div><b>Malaria vaccine trial (PvCS) in adults, Chocó, Colombia</b><span>Malaria · NCT07373301</span></div></div>
+<div class="cal"><div class="d">2030<small>promise</small></div><div><b>Cut malaria cases and deaths by 90%</b><span>Malaria · still open</span></div></div>
+<div class="cal"><div class="d">2030<small>promise</small></div><div><b>NASA astronauts at the Moon's south pole</b><span>Moon base · made in 2020 · still open</span></div></div>
+<div class="cal"><div class="d">2031<small>promise</small></div><div><b>First gene-drive mosquito field trials in Uganda</b><span>Malaria · still open</span></div></div>
+<div class="cal"><div class="d">2050<small>promise</small></div><div><b>Europe's DEMO fusion plant starts</b><span>Fusion · made in 2021 · still open</span></div></div>
+</div></div><figcaption><b>Calendar.</b> It builds on the goal filter merged today (#235): "My goals" is the filter preset to your picks, and "All goals" is today's view. You can still pick any single goal.</figcaption></figure>
+</div>
+</div></section>
+
+<section class="band" id="line" style="background:var(--sunk)"><div class="wrap">
+<h2>Where the free and Plus line sits</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Screen</th><th>Free</th><th>Plus</th></tr></thead>
+<tbody>
+<tr><td><b>Home</b></td><td>Today's home. "Your goals" shows your 1 pick</td><td>All your goals and watched problems</td></tr>
+<tr><td><b>Feed</b></td><td>"For you" with 1 goal, plus Newest, Popular and Following</td><td>"For you" with all your goals and problems, with reasons</td></tr>
+<tr><td><b>Stories</b></td><td>Your 1 goal's story first</td><td>Your reel: all your goals, then linked goals</td></tr>
+<tr><td><b>Your Parallax</b></td><td>As today, and 1 pick</td><td>"Your picks" with no limit</td></tr>
+<tr><td><b>Crossovers</b></td><td>Today's Plus teaser</td><td>Full, with All goals ↔ My goals</td></tr>
+<tr><td><b>Calendar</b></td><td>Today's Plus teaser</td><td>Full, with All goals ↔ My goals</td></tr>
+</tbody></table></div>
+<p style="margin-top:12px">Follow and Watch stay free and unlimited, as today. Plus is about re-ordering everything around them, so nothing a free user has today is taken away.</p>
+</div></section>
+
+<section class="band" id="cost"><div class="wrap">
+<h2>About $0 per member, and medium effort in small steps</h2>
+<div class="facts">
+<div class="f"><h3>AI cost per member a month</h3><div class="big">≈ $0</div><p>Re-ordering and filtering need no AI. The reel uses the daily stories already made for every goal, and the switches filter data the Plus tabs already load. Margin after Stripe's $0.75: about $14.25.</p></div>
+<div class="f"><h3>Server cost</h3><p>Picks are saved with the existing follows and watchlists tables (Supabase). No new service.</p></div>
+<div class="f"><h3>Effort overall</h3><p><b>Medium,</b> as six small steps, each shippable alone. All of it is in index.html and sw.js, apart from one picks limit for free accounts, checked in the database.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="order" style="background:var(--sunk)"><div class="wrap">
+<h2>Build order, smallest first</h2>
+<ol class="order">
+<li><b>Calendar: All goals ↔ My goals</b><em>XS</em><br>Preset today's goal filter (#235) to your follows, behind a two-way switch.</li>
+<li><b>Crossovers: All goals ↔ My goals</b><em>S</em><br>Filter links that touch your goals, and dim the other goals on the map.</li>
+<li><b>Stories: your reel first</b><em>S</em><br>Sort the story row and player by picks, then by crossover-linked goals.</li>
+<li><b>Feed: "For you" tab</b><em>S–M</em><br>Watched problems first, then your goals, then the rest, with a "why it's here" line.</li>
+<li><b>Home: "Your goals today"</b><em>S</em><br>Progress and 30-day moves for your picks, and watched problems with Moved or Quiet.</li>
+<li><b>Your Parallax: "Your picks", the free 1-pick taste, and the Plus gate</b><em>M</em><br>Add and remove picks, the 1-goal limit for free accounts, and "Get Plus for more". The Plus copy never says "for professionals".</li>
+</ol>
+<p class="muted small" style="margin-top:16px">How this was made: progress, posts, stories, crossover counts (638 in all, 235 touching the 3 example goals), trial readouts (58 in the next 18 months) and promises come from the Parallax database, read-only, on Dec 28 2026. The example member's picks and the "Following since" date are illustrative. Nothing was built, deployed or written.</p>
+</div></section>
+</body>
+</html>
