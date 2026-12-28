@@ -14,3 +14,16 @@
 - **No green.** Same cards, fonts and colours otherwise.
 
 Screenshots: `ideas-phone.png`, `ideas-ipad.png`, `ideas-desk.png`, `chal-phone.png`, `chal-ipad.png`, `chal-desk.png`.
+
+### PR 2, made visual (owner: "still boring, too much text, no visuals")
+All visuals come from real assets and data, with nothing decorative posing as data. Each change notes its reference (see `docs/design/rdl-notes.md`).
+- **Ideas, featured cards** (ref: Swish, glass data over a real photo; Geotab, one big light numeral): up to three cards from different goals.
+  - Each card has the goal's own photo behind a scrim, the idea title, and the problem line.
+  - A glass footer holds the first-test cost as a big light numeral, a cost scale bar, and "Judge it →" (or the worth-testing ring once judged).
+  - On phones the cards are a swipe row.
+- **Ideas, problem groups:** the goal's photo as a 44 px thumbnail, plus a 3 px line in the goal's colour so the eye can scan by goal. The hue is shifted away from green, per the Ideas rule. The @handle is mono meta and the problem is the bold line.
+- **Ideas, costs as visuals:** each idea has a small log-scale bar ($500 to $10M) next to its range, so cheap and expensive ideas read at a glance.
+- **Ideas, judging:** once judged, a small accent ring with "N/M worth testing". Titles are clamped to 2 lines.
+- **Challenges, featured cards:** three featured challenges with the goal photo (a swipe row on phones).
+  - Each card shows the goal's photo as a thumbnail, and the time needed as a four-step meter taken from the challenge's own size (a day / a few days / weeks / a month).
+  - Takers show as a light numeral. Challenges have no difficulty field, so there is no difficulty chip: that would be invented data.
