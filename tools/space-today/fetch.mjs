@@ -28,7 +28,7 @@ async function get(url) {
 const RULES = [
   ['MoonBase', (t) => /\b(moon|lunar|artemis|clps|chang'?e|cislunar)\b/i.test(t), 'Goes to the Moon'],
   ['Mars', (t) => /\bmars|martian\b/i.test(t), 'Goes to Mars'],
-  ['PlanetaryDefense', (t) => /\b(asteroid|planetary defen[cs]e|near-earth object|neo surveyor|hera)\b/i.test(t), 'Studies asteroids'],
+  ['PlanetaryDefense', (t) => /\b(asteroid(?! mining)|planetary defen[cs]e|near-earth object|neo surveyor|hera)\b/i.test(t), 'Studies asteroids'],
   ['CleanOrbits', (t) => /\b(debris|deorbit|de-orbit|in-orbit servicing|active removal|adr)\b/i.test(t), 'Works on space debris'],
   ['LifeBeyondEarth', (t) => /\b(europa|enceladus|titan|astrobiolog\w*|exoplanet\w*|biosignature\w*|habitab\w*)\b/i.test(t), 'Looks for places life could exist'],
   ['SpaceSolar', (t) => /\b(space[- ]based solar|solar power satellite|power beaming|sbsp)\b/i.test(t), 'Tests solar power from space'],
