@@ -168,5 +168,5 @@ select count(*), count(*) filter (where e.goal_id in (2,3,12)) from node_evidenc
 - **Source:** `posts` where `goal_id` is in `picks.goals`, newest first, at most 10 per goal. The page already loads posts for the feed, so there's no new query.
 - **Card:** a kind chip (advance, setback, solved, bottleneck or promise), `plain_headline || headline`, the date, and `sources[0].venue`. Tapping a card opens `#/p/<id>`.
 - **Several goals:** one square per followed goal, in the order of the picks, or a goal switcher on one square. That's for the design chat to decide.
-- **Quiet goals:** show the latest posts with their real dates. Never show an empty card; every live goal has at least 5 posts.
+- **Quiet goals:** show the latest posts with their real dates. Never show an empty card. Every live goal has at least 1 post, but new goals have only a few, so the swipe has fewer cards.
 - **Free and Plus:** free members get the square for their first followed goal; Plus members for every pick, as with the other widgets.

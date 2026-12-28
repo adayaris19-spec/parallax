@@ -149,5 +149,5 @@ Vet every idea before presenting it. Present only the ideas that pass, with a li
 A square widget you swipe through: the posts of one goal you follow, newest first. One card per post shows the kind, the headline, the date and the source venue. Tapping a card opens the post. With several followed goals, there's one Goal posts widget per goal, or a goal switcher on the square.
 
 - **Data:** `posts` (goal_id, kind, plain_headline, created_at, sources[0].venue), newest first, up to 10.
-- **Volumes (30 days, live goals):** a median of 5 posts per goal; the range is 1 to 14. Every goal has 5 to 28 posts in total. A quiet goal shows older posts with their dates, never an empty square.
-- **Why it passes:** it's the goal's own news in one place, it costs $0, it isn't on the rejected list, and every goal has posts. For quiet goals it shows the honest dates.
+- **Volumes (30 days, live goals):** a median of 5 posts per goal; the range is 0 to 14. In total, goals have 1 to 28 posts; the newest goals have only a few, and one (a full wiring map of the human brain) has 1. A quiet goal shows its older posts with their real dates, never an empty square.
+- **Why it passes:** it's the goal's own news in one place, it costs $0, it isn't on the rejected list, and every goal has posts. For quiet or new goals it shows the honest dates and fewer cards.
