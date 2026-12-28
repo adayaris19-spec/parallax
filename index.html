@@ -2934,6 +2934,48 @@ body.sxon{overflow:hidden}
 .gv-list{border-top:1px solid var(--line)}
 @media (min-width:861px){.gv-list{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-items:start}.gv-list>.gv-k,.gv-list>.gv-more{grid-column:1/-1}}
 @media (max-width:640px){.gv-top{padding:18px 18px 4px}}
+/* Dense goal rows in the feed (Dec 28) */
+.post.compact.pc{padding:14px 14px 10px;box-shadow:none;border-radius:16px}
+.pc-a{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit;flex:1}
+.pc-img{display:block;aspect-ratio:16/9;max-height:150px;border-radius:10px;background:var(--sunk) var(--img) center var(--fy,40%)/cover no-repeat;margin-bottom:4px}
+.pc-k{display:flex;align-items:center;justify-content:space-between;gap:8px}.pc-k .kind{margin:0;font-size:11.5px}.pc-k time{font:500 11px var(--m);color:var(--muted)}
+.pc h3{font-size:16px;line-height:1.32;letter-spacing:-.012em;font-weight:600;margin:0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.pc-l{margin:0;font-size:13.5px;line-height:1.45;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pc .big{font-size:26px;margin:2px 0}.pc .pic-credit{margin-top:4px}
+.pc .post-f{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.pc details.more>summary{font-size:12.5px;white-space:nowrap}
+.gstack-more{display:none}
+@media (min-width:761px){
+  .gstack .slides{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;overflow:visible;margin:0;padding:0 0 4px;-webkit-mask-image:none;mask-image:none}
+  .gstack .slides .post{flex:none}.gstack .slides .post:nth-child(n+4){display:none}
+  .gstack .sbtn{display:none}
+  .gstack-more{display:inline-block;margin-top:8px;font-size:13.5px;font-weight:600;color:var(--accent);text-decoration:none}
+}
+.gstack{margin:16px 0 4px}.gstack-h{margin-bottom:10px}
+/* Story circles: the ring stretched into an oval under the picture (the "grey blob"); keep it a circle. */
+.story.st .ring{display:grid;place-items:center;width:60px;height:60px;box-sizing:border-box;line-height:0;flex:none}
+.story.st .ring .av{margin:0}
+.story .plus{flex:none;box-sizing:border-box;width:60px;height:60px;aspect-ratio:1}
+.story .av,.story.fol .av,.story.st .ring .av,.story.st.seen .ring .av{box-shadow:0 0 0 2px var(--bg)!important}
+.story:not(.st) .av{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--line2)!important}.story.fol:not(.st) .av{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent)!important}
+/* Feed rows, lifted (Dec 28, from the Ron Design Lab study): dot kickers, light numerals, a firmer
+   headline, hairlines instead of boxes on wide screens. */
+.pc-k .kind{font:500 10.5px/1 var(--m);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);gap:7px}
+.pc-k .kind::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+.pc-k .kind.advance::before,.pc-k .kind.solved::before{background:var(--solved)}.pc-k .kind.setback::before,.pc-k .kind.bottleneck::before{background:var(--blocked)}
+.pc-k .kind>i,.pc-k .kind .dot{display:none}
+.pc h3{font-size:17px;font-weight:600;letter-spacing:-.022em;line-height:1.28}
+.pc .big{font-family:var(--f);font-weight:300;letter-spacing:-.05em;font-size:34px;line-height:1}
+.pc-l{color:var(--muted)}
+.gstack-h .gs-num{font-family:var(--f);font-weight:300;font-size:1.25em;letter-spacing:-.04em;color:var(--ink)}
+.post.compact.pc{background:var(--card);border:1px solid var(--line)}
+@media (min-width:761px){
+  .gstack .slides{gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .gstack .slides .post.compact.pc{background:none;border:0;border-left:1px solid var(--line);border-radius:0;padding:16px 18px 10px}
+  .gstack .slides .post.compact.pc:first-child{border-left:0;padding-left:0}
+  .gstack .slides .post.compact.pc:nth-child(3){padding-right:0}
+  .gstack .slides .post.compact.pc .post-f{border-top:0;padding-top:4px}
+  .pc-img{max-height:130px}
+}
 /* Two ways to help (Dec 28) */
 .ways{margin:0;padding:18px 26px;border-top:1px solid var(--line)}.sh .ways,.sheet .ways{padding:16px 0 0;margin-top:16px}
 .ways-k{font:500 11px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
@@ -3606,7 +3648,15 @@ function postCard(p, g, compact = false, { recap = true } = {}) {
   const alsoLine = also.length ? `<div class="xalso"><span aria-hidden="true">↳</span> Also moves ${also.map((x) => { const og = (goalsCache || []).find((q) => q.id === x.gid); return og ? `<a href="#/g/${encodeURIComponent(og.slug)}/tree/${encodeURIComponent(x.key)}" title="${esc(x.why || '')}">@${esc(og.handle)}</a>` : ''; }).filter(Boolean).join(', ')}</div>` : '';
   const more = detail ? `<details class="more"><summary>Read more${p.kind === 'community' ? ' · their work' : nPapers ? ` · ${nPapers} ${nPapers === 1 ? 'paper' : 'papers'}` : ''}</summary>${detail}</details>` : '';
   if (compact) {
-    // Inside a goal's row or on its own page: the goal is already named above, so no header.
+    // Inside a goal's row (Dec 28): headline first, one line on what it means, kind and date as small
+    // type. A picture only when it's a real photo; no decorative gradient cover.
+    const line = firstSentenceOf(p.plain_body || p.body || '');
+    return `<article class="post compact pc${pic ? ' pc-pic' : ''}">
+    <a class="pc-a" href="${target}">${pic ? `<span class="pc-img" style="${coverStyle}" role="img" aria-label=""></span>` : ''}<span class="pc-k">${kindLabel}<time datetime="${esc(p.created_at)}">${esc(ago(p.created_at))}</time></span>${big}<h3>${esc(p.plain_headline || p.headline)}</h3>${line && line !== (p.plain_headline || p.headline) ? `<p class="pc-l">${esc(line)}</p>` : ''}</a>${credit}${alsoLine}
+    <div class="post-f">${more || '<span></span>'}<span class="spacer"></span>${shareBtn}</div>
+  </article>`;
+  }
+  if (false) {
     return `<article class="post compact">
     <a class="${coverCls}" href="${target}" style="${coverStyle}">${kindLabel}${edMark}${big}<h3>${esc(p.headline)}</h3></a>${credit}${alsoLine}
     <div class="post-f">${more || '<span></span>'}<span class="spacer"></span><time class="when" datetime="${esc(p.created_at)}">${esc(ago(p.created_at))}</time>${shareBtn}</div>
@@ -3703,11 +3753,12 @@ function goalRow(g, posts) {
   if (posts.length === 1) return postCard(posts[0], g);
   const id = `row-${g.id}-${Math.random().toString(36).slice(2, 7)}`;
   return `<section class="gstack" aria-label="@${esc(g.handle)}">
-    <div class="gstack-h">${avatar(g)}<div class="who"><a class="h" href="#/g/${encodeURIComponent(g.slug)}">@${esc(g.handle)}</a><span class="n">${posts.length} new · ${esc(g.name)}</span></div>
+    <div class="gstack-h">${avatar(g)}<div class="who"><a class="h" href="#/g/${encodeURIComponent(g.slug)}">@${esc(g.handle)}</a><span class="n"><b class="gs-num">${posts.length}</b> new · ${esc(g.name)}</span></div>
       <span class="spacer"></span>
       <button class="btn icon sbtn" type="button" data-slide="${id}" data-dir="-1" aria-label="Previous">‹</button><button class="btn icon sbtn" type="button" data-slide="${id}" data-dir="1" aria-label="Next">›</button>
       ${followBtn(g.slug)}</div>
     <div class="slides" id="${id}">${posts.map((p, i) => postCard(p, g, true, { recap: i === 0 })).join('')}</div>
+    ${posts.length > 3 ? `<a class="gstack-more" href="#/g/${encodeURIComponent(g.slug)}/posts">All ${posts.length} new posts on @${esc(g.handle)} →</a>` : ''}
   </section>`;
 }
 
