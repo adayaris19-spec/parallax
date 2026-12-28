@@ -17,7 +17,7 @@ update public.promises set
   where id = 21;
 update public.posts set
   headline = $q$In 2021, researchers suggested air-capture-to-chemicals plants could break even within 4-5 years$q$,
-  plain_headline = $q$A 2021 study said air-capture-to-chemicals plants could break even by about 2026$q$,
+  plain_headline = $q$A 2021 study said air-capture-to-chemicals plants could break even within 4-5 years$q$,
   body = (select verdict from public.promises where id = 21),
   plain_body = $q$A 2021 study designed a plant that pulls CO2 from the air and turns it into chemicals. It found the plant would lose money at first ($382 per ton of CO2) but could break even within 4-5 years as the technology improved. Parallax has no source yet on whether one has.$q$
   where id = 40;
