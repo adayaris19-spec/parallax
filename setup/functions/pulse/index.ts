@@ -181,6 +181,10 @@ type Goal = { id: number; slug: string; name: string; handle: string; pulsed_at:
 // The research check runs through the Message Batches API (half price, same model and prompt):
 // one call gathers new research and submits it; a later call (10 minutes on) applies the answer.
 // {"slug": "...", "live": true} runs it at once instead, for testing.
+// Reviews restate known work and never become posts; skipping them by title saves about a fifth of the
+// papers sent (Dec 28: 8 of 40 top results for two quiet goals looked like reviews).
+const REVIEW = /\b(review|overview|perspective|recent advances|recent progress|challenges and (opportunities|prospects)|state of the art)\b/i;
+
 async function pulseGoal(goal: Goal, live = false) {
   const nodes: Node[] = await db(`nodes?goal_id=eq.${goal.id}&select=*&order=position.asc`);
   const leaves = nodes.filter((n) => n.parent_key);
@@ -200,7 +204,7 @@ async function pulseGoal(goal: Goal, live = false) {
   for (const list of found) for (const r of list) hits.set(r.id, (hits.get(r.id) ?? 0) + 1);
   leaves.forEach((l, i) => {
     for (const r of found[i]) {
-      if (known.has(r.id) || (hits.get(r.id) ?? 0) >= 3) continue;
+      if (known.has(r.id) || (hits.get(r.id) ?? 0) >= 3 || REVIEW.test(r.title)) continue;
       recs[r.id] = r;
       (byLeaf[l.key] ??= []).push(r.id);
     }
