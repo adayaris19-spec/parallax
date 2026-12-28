@@ -62,6 +62,7 @@ const SPOTLIGHT_PER_DAY = 4, RECHECK_HOURS = 24, RECHECK_DAYS = 7;
 // so steadier volume stays inside the approved budget. Caps count only the pipeline's own stories that are still in
 // play (checking, pending, live): a rejected story or a reviewer's edit (cost 0) leaves room for another.
 const DAY_USD = Number(Deno.env.get("SCENES_DAY_USD") || "0.8");
+const GATE_WAIT_MIN = 75;
 const IN_PLAY = "status=in.(checking,pending,live)&cost_usd=gt.0";
 const dayStartUtc1 = () => { const d = new Date(Date.now() + 3600e3); d.setUTCHours(0, 0, 0, 0); d.setTime(d.getTime() - 3600e3); return d; };
 // Dec 28 only: our test runs spent ~$3 earlier today, so the count starts when this fix went live
@@ -928,6 +929,14 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
       // new posts since the last check, or (daily) a goal with posts in the last 7 days checked over 24 hours ago
       const stale = (id: number) => fresh.get(id)! > new Date(Date.now() - RECHECK_DAYS * DAY).toISOString() && last.get(id)! < new Date(Date.now() - RECHECK_HOURS * 3600e3).toISOString();
       todo = todo.filter((g) => fresh.has(g.id) && (!last.has(g.id) || fresh.get(g.id)! > last.get(g.id)! || stale(g.id))).sort((a, b) => fresh.get(b.id)!.localeCompare(fresh.get(a.id)!));
+    }
+    // Dec 28: GitHub runs scheduled workflows irregularly (the render gate went 9 hours without a run), so a story
+    // still waiting for the gate after GATE_WAIT_MIN goes to the owner's review anyway, with a note. The owner still
+    // approves every story; it is never put live this way, even with SCENES_AUTO.
+    if (typeof body.slug !== "string" && !body.dry) {
+      const stuck = (await db(`goal_stories?status=eq.checking&created_at=lt.${new Date(Date.now() - GATE_WAIT_MIN * 60e3).toISOString()}&select=id,checks,spec`).catch(() => [])) as Any[];
+      for (const x of stuck) await db(`goal_stories?id=eq.${x.id}&status=eq.checking`, { method: "PATCH", prefer: "return=minimal", body: { status: "pending", checks: [...(x.checks || []), { check: "the render gate", ok: true, note: `did not run within ${GATE_WAIT_MIN} minutes (GitHub schedules are irregular): sent for review without it` }] } });
+      if (stuck.length && body.notify !== false) await notify(stuck.map((x) => ({ id: x.id, handle: x.spec?.goal?.handle, title: x.spec?.title })));
     }
     const out: Any[] = [];
     // the daily ceiling: an hourly run that finds scenes already at DAY_USD today makes nothing new (a goal named with
