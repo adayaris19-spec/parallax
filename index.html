@@ -3124,6 +3124,16 @@ body.sxon{overflow:hidden}
 @media (max-width:760px){
   .kind,.sig,.lbl,.ro-l,.gv-k,.fx-lab,.prom-h,.mv-k{font-size:11px}
 }
+/* tappable story details (Dec 28): every dot, pin, bar, mark and row has a hit area of at least 32 px */
+.sx [data-i]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sx-pin i,.sx-tl .dot[data-i]{position:relative}
+/* the problem grid snaps a tap to the nearest dot (see the click handler) */
+.sx-pin i::before,.sx-tl .dot[data-i]::after{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%);border-radius:50%}
+.sx-pin span{cursor:pointer}.sx-bar[data-i]{padding:5px 0;margin:-5px 0}
+.sx-pm{gap:14px}.sx-pm .br{gap:14px}.sx-pm .br.many{gap:8px}.sx-pm i{width:18px;height:18px}.sx-pin i::before{width:44px;height:44px}.sx-tl .dot[data-i]::after{width:44px;height:44px}
+.sx-sheet .sx-di .st{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:999px;font-weight:600;font-size:12px;background:var(--sunk,rgba(0,0,0,.05))}
+.sx-sheet .sx-di .st-solved{color:var(--next)}.sx-sheet .sx-di .st-in_progress{color:var(--a2)}.sx-sheet .sx-di .st-blocked{color:var(--red)}
+.sx-sheet .sx-di .src{display:block;margin-top:10px;font-size:12.5px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -7775,7 +7785,12 @@ function sxPlay(S, root, o = {}) {
   // fills from real fractions; ?look=1 shows the earlier look for comparison
   const LOOK2 = !/look=1/.test(location.search + location.hash);
   const ICON = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2h6v6M10 2L3 9"/></svg>';
-  const srcBtn = (pid) => { const i = srcs.findIndex((s) => s.post_id === pid); if (i < 0) return ''; const m = String(srcs[i].meta || '').split(' · '); m[0] = m[0].replace(/^.*\s(\S+ et al\.)$/, '$1'); return `<button class="sx-src" data-s="${i}">${ICON}${esc(m[0] || 'Source')}<span>${esc(m.slice(1).join(' · '))}</span></button>`; };
+  // the beat's own source: beat.source_idx when it names one of this post's sources, else the post's first
+  const srcIdx = (b) => { const k = Number(b?.source_idx); return Number.isInteger(k) && srcs[k] && srcs[k].post_id === b.post_id ? k : srcs.findIndex((s) => s.post_id === b?.post_id); };
+  // tappable details (Dec 28, the owner): a problem dot, a pin, a bar, a timeline mark or a board row opens a small sheet
+  const INFO = [], info = (o) => { INFO.push(o); return INFO.length - 1; }, plain = (t) => String(t || '').replace(/\[\[|\]\]|\*\*/g, '');
+  const ST_WORD = { solved: 'Solved', in_progress: 'Moving', blocked: 'Blocked', open: 'Not started' };
+  const srcBtn = (b) => { const i = srcIdx(b); if (i < 0) return ''; const m = String(srcs[i].meta || '').split(' · '); m[0] = m[0].replace(/^.*\s(\S+ et al\.)$/, '$1'); return `<button class="sx-src" data-s="${i}">${ICON}${esc(m[0] || 'Source')}<span>${esc(m.slice(1).join(' · '))}</span></button>`; };
   // ---- cards (one per beat) ----
   const cardOf = (b, i) => {
     let kind = b.card; if (i === 0 && photoPost && (kind === 'none' || !kind)) kind = 'photo';
@@ -7786,14 +7801,14 @@ function sxPlay(S, root, o = {}) {
       const dm = LOOK2 && all ? `<div class="sx-dm" style="grid-template-columns:repeat(${all === 100 ? 20 : Math.min(all, 22)},7px)" role="img" aria-label="${esc(b.card_value)}">${Array.from({ length: all }, (_, j) => `<i class="${j < lit ? 'l' : ''}" style="--d:${j}"></i>`).join('')}</div>` : '';
       const [nv, nu] = sxSplit(b.card_value);
       return `<div class="pad">${k}<div class="sx-num" data-n="${esc(nv)}"><span class="n">${esc(nv)}</span>${nu ? `<span class="u">${esc(nu)}</span>` : ''}</div>${dm}${b.card_label ? `<div class="sx-cap" style="margin-top:6px">${esc(b.card_label)}</div>` : ''}</div>`; }
-    if (kind === 'bars' && b.bars?.length) { const mx = Math.max(...b.bars.map((x) => +x.value || 0)) || 1; return `<div class="pad">${k}${b.card_label ? `<div class="sx-cap">${esc(b.card_label)}</div>` : ''}${b.bars.slice(0, 4).map((x) => `<div class="sx-bar${+x.value === mx ? ' hi' : ''}"><div class="t"><span>${esc(x.label)}</span><b>${esc(x.note || String(x.value))}</b></div><div class="tr"><i data-w="${Math.max(2, (+x.value || 0) / mx * 100)}"></i></div></div>`).join('')}</div>`; }
+    if (kind === 'bars' && b.bars?.length) { const mx = Math.max(...b.bars.map((x) => +x.value || 0)) || 1; return `<div class="pad">${k}${b.card_label ? `<div class="sx-cap">${esc(b.card_label)}</div>` : ''}${b.bars.slice(0, 4).map((x) => `<div class="sx-bar${+x.value === mx ? ' hi' : ''}" data-i="${info({ k: b.card_title || '', t: x.label, s: [x.note || String(x.value), b.card_label].filter(Boolean).join(' · '), src: srcIdx(b) })}" role="button"><div class="t"><span>${esc(x.label)}</span><b>${esc(x.note || String(x.value))}</b></div><div class="tr"><i data-w="${Math.max(2, (+x.value || 0) / mx * 100)}"></i></div></div>`).join('')}</div>`; }
     if (kind === 'quote' && b.card_quote) return `<div class="pad">${k}<q>${esc(b.card_quote.replace(/^["“]|["”]$/g, ''))}</q>${b.card_by ? `<div class="by">${esc(b.card_by)}</div>` : ''}</div>`;
     if (kind === 'text' && b.card_label) return `<div class="pad">${k}<div class="sx-p" style="margin:0">${esc(b.card_label)}</div></div>`;
     const V = S.visuals || {};
     if (kind === 'problems' && V.problems?.branches?.length) { // the goal's problem map, the story's problem ringed
       const P = V.problems, fo = b.visual || P.focus?.key, f = P.items?.[fo]; let d = 0;
       const head = `<div class="k"><i></i>${esc(b.card_title || `${S.goal?.name ? 'This goal' : 'The goal'}'s ${P.total} problems`)}</div>`;
-      const rows = P.branches.map((br) => `<div class="br"><b>${esc(br.title)}</b>${br.items.map((x) => `<i class="st-${esc(x.status || 'open')}${x.key === fo ? ' fo' : ''}" style="--d:${d++}"></i>`).join('')}</div>`).join('');
+      const rows = P.branches.map((br) => `<div class="br${br.items.length > 4 ? ' many' : ''}"><b>${esc(br.title)}</b>${br.items.map((x) => `<i class="st-${esc(x.status || 'open')}${x.key === fo ? ' fo' : ''}" style="--d:${d++}" data-i="${info({ k: br.title, t: P.items?.[x.key]?.title || br.title, s: ST_WORD[x.status || 'open'] || '', st: x.status || 'open', href: S.goal?.slug ? `#/g/${encodeURIComponent(S.goal.slug)}/tree/${encodeURIComponent(x.key)}` : '', link: 'Open problem →' })}" role="button" aria-label="${esc(P.items?.[x.key]?.title || br.title)}"></i>`).join('')}</div>`).join('');
       const bar = [['solved', P.solved], ['in_progress', P.moving], ['blocked', P.blocked], ['open', P.open]].map(([c, n]) => (n ? `<i class="st-${c}" style="flex:${n}"></i>` : '')).join('');
       return `<div class="pad">${head}<div class="sx-pm">${rows}</div><div class="sx-stb">${bar}</div>${f ? `<div class="sx-fo">${esc(f.title)}<small>${esc(b.card_label || `${P.solved} of ${P.total} solved · ${P.moving} moving${P.blocked ? ` · ${P.blocked} blocked` : ''}`)}</small></div>` : ''}</div>`; }
     if (kind === 'weeks' && V.weeks?.length) { // the last 12 weeks of posts: advances up, setbacks down, this story's weeks lit
@@ -7812,13 +7827,13 @@ function sxPlay(S, root, o = {}) {
   const places = [...new Set(beats.map((b) => b.place).filter((p) => SX_PLACES[p]))];
   const tl = S.timeline || {}, tlOn = scene === 'timeline' && tl.end > tl.start, X = (y) => 60 + (y - tl.start) * 120;
   let sceneHtml = '';
-  if (scene === 'map') sceneHtml = `<svg class="sx-map" id="sxmap" width="390" height="844"><g id="sxcam"><path id="sxdots" d=""/></g></svg>${places.map((p) => { const b = beats.find((x) => x.place === p); return `<div class="sx-pin" data-p="${esc(p)}" style="--c:${sxCol(b.color === 'red' ? 'a1' : b.color)}"><i></i><span>${esc(p)}<em>${esc(b.date)}</em></span></div>`; }).join('')}<div class="sx-lead" id="sxld"></div>`;
+  if (scene === 'map') sceneHtml = `<svg class="sx-map" id="sxmap" width="390" height="844"><g id="sxcam"><path id="sxdots" d=""/></g></svg>${places.map((p) => { const b = beats.find((x) => x.place === p); return `<div class="sx-pin" data-p="${esc(p)}" data-i="${info({ k: b.date, t: p, s: plain(b.headline), src: srcIdx(b) })}" role="button" style="--c:${sxCol(b.color === 'red' ? 'a1' : b.color)}"><i></i><span>${esc(p)}<em>${esc(b.date)}</em></span></div>`; }).join('')}<div class="sx-lead" id="sxld"></div>`;
   if (scene === 'board') sceneHtml = `<div class="sx-bd" id="sxbd"><div class="sx-bt" id="sxbt"></div><div class="sx-rows" id="sxrows"></div></div>`;
   if (tlOn) {
     const yrs = []; for (let y = Math.ceil(tl.start); y <= Math.floor(tl.end); y++) yrs.push(y);
     sceneHtml = `<div class="sx-tl" id="sxtl" style="width:${X(tl.end) + 80}px"><div class="ax"></div>${yrs.map((y) => `<div class="yr" style="left:${X(y)}px"><span>${y}</span></div>`).join('')}
       ${tl.deadline && tl.deadline < tl.end ? `<div class="od" id="sxod" style="left:${X(tl.deadline)}px;width:${X(tl.end) - X(tl.deadline)}px"></div><div class="flag" style="left:${X(tl.deadline)}px"><span>${esc(tl.deadline_label || `Deadline · ${tl.deadline}`)}</span></div>` : ''}
-      ${beats.filter((b) => b.focus_year).map((b) => `<div class="dot" style="left:${X(b.focus_year)}px;--c:${sxCol(b.color)}"></div>`).join('')}</div>`;
+      ${beats.filter((b) => b.focus_year).map((b) => `<div class="dot" style="left:${X(b.focus_year)}px;--c:${sxCol(b.color)}" data-i="${info({ k: String(b.focus_year), t: plain(b.headline), s: plain(b.line), src: srcIdx(b) })}" role="button"></div>`).join('')}</div>`;
   }
   if (scene === 'counter') sceneHtml = `<div class="sx-ct" id="sxct"><div class="sx-num" id="sxn"></div><div class="lab" id="sxnl"></div></div>`;
   root.classList.toggle('v2', LOOK2);
@@ -7829,7 +7844,7 @@ function sxPlay(S, root, o = {}) {
     <button class="sx-tap" id="sxtap" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 6h2.2L8 3.3v9.4L4.7 10H2.5z"/><path d="M10.6 5.6a3.3 3.3 0 0 1 0 4.8"/></svg>Sound on</button>
     ${o.review ? '' : '<a class="sx-btn sx-x" href="#/" id="sxx" aria-label="Close">✕</a>'}
     ${T.length ? `<div class="sx-trk off" id="sxtrk" style="grid-template-columns:repeat(${T.length},1fr)">${T.map((t) => `<div style="--c:${sxCol(t.color)}"><i></i>${esc(t.label)}</div>`).join('')}</div>` : ''}
-    <div class="sx-pnl">${beats.map((b, i) => `<div class="sx-tx" data-b="${i}" style="--c:${sxCol(b.color)}"><div class="sx-dt"><i></i>${esc(b.date)}${b.kicker ? ` · ${esc(b.kicker)}` : ''}</div><div class="sx-h">${sxHead(b.headline)}</div><div class="sx-p">${sxLine(b.line)}</div>${srcBtn(b.post_id)}</div>`).join('')}
+    <div class="sx-pnl">${beats.map((b, i) => `<div class="sx-tx" data-b="${i}" style="--c:${sxCol(b.color)}"><div class="sx-dt"><i></i>${esc(b.date)}${b.kicker ? ` · ${esc(b.kicker)}` : ''}</div><div class="sx-h">${sxHead(b.headline)}</div><div class="sx-p">${sxLine(b.line)}</div>${srcBtn(b)}</div>`).join('')}
       <div class="sx-tx" data-b="${beats.length}" style="top:${((S.watch || []).length > 3 ? -44 : 6) - (LOOK2 && !(S.watch || []).length && beats.filter((x) => x.card === 'stat' && x.card_value).length >= 2 ? 78 : 0)}px"><div class="sx-wh"><i></i>What to watch next</div><div class="sx-h" style="font-size:23px">${esc(S.title)}</div>${(() => { if (!LOOK2) return ''; const k = beats.filter((x) => x.card === 'stat' && x.card_value).slice(0, 3); return k.length >= 2 && !(S.watch || []).length ? `<div class="sx-rc" style="--n:${k.length}">${k.map((x) => `<div><b>${esc(x.card_value)}</b><span>${esc(x.card_title || x.card_label)}</span></div>`).join('')}</div>` : ''; })()}<div class="sx-watch">${(S.watch || []).map((w) => `<div style="--c:${sxCol(w.color)}"><i></i><span><b>${esc(w.bold)}</b> ${esc(w.text)}</span></div>`).join('')}</div>
       <div class="sx-acts">${followBtn(g.slug)}<button class="btn" type="button" data-s="all">${srcs.length} source${srcs.length === 1 ? '' : 's'}</button></div></div></div>
     <div class="sx-hint" id="sxhint">Tap for sound · tap to skip · hold to pause</div>${/debug=sound/.test(location.hash + location.search) ? '<div class="sx-dbg" id="sxdbg">sound · not tapped yet</div>' : ''}
@@ -7961,7 +7976,7 @@ function sxPlay(S, root, o = {}) {
     // with a card on this beat the rows go compact, so the card sits below them instead of covering a row
     const compact = !!$x(`#sxc${at}`)?.innerHTML.trim(); bd.classList.toggle('compact', compact);
     const keep = new Set(); let y = 0;
-    b.rows.slice(0, 4).forEach((r, k) => { const el = rowEl(r); keep.add(el); el.style.setProperty('--c', sxCol(r.color)); el.querySelector('.nm').textContent = r.name; el.querySelector('em').textContent = r.sub || '';
+    b.rows.slice(0, 4).forEach((r, k) => { const el = rowEl(r); keep.add(el); el.style.setProperty('--c', sxCol(r.color)); el.querySelector('.nm').textContent = r.name; el.querySelector('em').textContent = r.sub || ''; el.dataset.i = info({ k: b.board_title || '', t: r.name, s: [r.value != null ? String(r.value) : '', r.badge, r.sub].filter(Boolean).join(' · '), src: srcIdx(b) }); el.setAttribute('role', 'button');
       el.classList.toggle('list', b.board_mode === 'list'); el.classList.toggle('lead', k === 0);
       const bars = b.board_mode === 'bars' && r.value != null; el.querySelector('.bg').textContent = bars ? '' : (r.badge || ''); const v = el.querySelector('.v');
       if (bars) { el.querySelector('.tr i').style.width = Math.min(100, r.value / (b.board_max || Math.max(...b.rows.map((x) => x.value || 0)) || 1) * 100) + '%'; if (v.dataset.v !== String(r.value)) { v.dataset.v = String(r.value); count(v, String(r.value), 1200); } } else if (r.value != null && !r.badge) { v.dataset.v = String(r.value); v.textContent = String(r.value); } else v.textContent = !r.badge && v.dataset.v ? v.dataset.v : ''; // a list keeps its values, and a row keeps the value it last showed
@@ -8009,6 +8024,12 @@ function sxPlay(S, root, o = {}) {
 
   // ---- input ----
   root.addEventListener('click', (e) => {
+    let di = e.target.closest('[data-i]');
+    // in the problem map, a tap anywhere in the grid opens the nearest problem: the dots sit closer than a fingertip
+    const pm = e.target.closest('.sx-pm'); if (pm) { let best = Infinity; pm.querySelectorAll('i[data-i]').forEach((x) => { const r = x.getBoundingClientRect(), d = Math.hypot(r.x + r.width / 2 - e.clientX, r.y + r.height / 2 - e.clientY); if (d < best) { best = d; di = x; } }); }
+    if (di && INFO[+di.dataset.i]) { e.stopPropagation(); const d = INFO[+di.dataset.i], sr = srcs[d.src], u = sr ? safeUrl(sr.url) : ''; pause(); sheet = true; $x('#sxshh').textContent = d.k || 'Details';
+      $x('#sxshb').innerHTML = `<div class="it sx-di"><b>${esc(d.t)}</b>${d.s ? `<span${d.st ? ` class="st st-${esc(d.st)}"` : ''}>${esc(d.s)}</span>` : ''}${d.href ? `<a href="${esc(d.href)}">${esc(d.link)}</a>` : ''}${sr ? `<span class="src">Source: ${esc(sr.title)}${sr.meta ? ` · ${esc(sr.meta)}` : ''}</span>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, ''))} ↗</a>` : ''}` : ''}</div>`;
+      $x('#sxsheet').classList.add('open'); $x('#sxscrim').classList.add('open'); snd('tog'); return; }
     const s = e.target.closest('[data-s]');
     if (s) { e.stopPropagation(); pause(); sheet = true; const list = s.dataset.s === 'all' ? srcs : [srcs[+s.dataset.s]]; $x('#sxshh').textContent = list.length > 1 ? 'Sources' : 'Source';
       $x('#sxshb').innerHTML = list.map((x) => { const u = safeUrl(x.url); return `<div class="it"><b>${esc(x.title)}</b><span>${esc(x.meta)}</span>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\//, ''))} ↗</a>` : ''}</div>`; }).join('');
@@ -8021,7 +8042,7 @@ function sxPlay(S, root, o = {}) {
   // hold to pause: a press longer than a quarter second pauses until release, and is not a tap
   let holdT = 0, wasHold = false;
   let px0 = 0, py0 = 0;
-  root.addEventListener('pointerdown', (e) => { if (e.target.closest('button,a,.sx-sheet,#sxscrim')) return; px0 = e.clientX; py0 = e.clientY; wasHold = false; clearTimeout(holdT); holdT = setTimeout(() => { wasHold = true; pause(); }, 250); });
+  root.addEventListener('pointerdown', (e) => { if (e.target.closest('button,a,.sx-sheet,#sxscrim,[data-i]')) return; px0 = e.clientX; py0 = e.clientY; wasHold = false; clearTimeout(holdT); holdT = setTimeout(() => { wasHold = true; pause(); }, 250); });
   // a sideways swipe switches stories (it is not a tap or a hold)
   root.addEventListener('pointerup', (e) => { const dx = e.clientX - px0, dy = e.clientY - py0; if (px0 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && (o.next || o.prev)) { clearTimeout(holdT); if (wasHold) resume(); wasHold = true; (dx < 0 ? o.next : o.prev)?.(); } px0 = 0; });
   const release = () => { clearTimeout(holdT); if (wasHold) resume(); };
