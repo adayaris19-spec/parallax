@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Claim your team · Parallax (mockup)</title>
+<!-- MOCKUP for review only. Not linked from the app, writes nothing, calls nothing.
+     Data shown for the example team is copied from Parallax's own tables (goal_orgs, grant_awards, nodes) on Dec 28 2026.
+     Open with #found, #who, #pay, #pick, #terms or #done to see each screen. -->
+<style>
+:root{--bg:#FAFAF9;--card:#fff;--sunk:#F2F2F0;--ink:#111214;--ink2:#3C3F45;--muted:#73767E;--faint:#A3A6AD;--line:#ECECE9;--line2:#DCDCD7;
+  --accent:#3D4BF2;--accent-soft:rgba(61,75,242,.08);--accent-line:rgba(61,75,242,.30);--ok:#1F7A4D;
+  --f:"Geist",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--m:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;--e:cubic-bezier(.32,.72,0,1)}
+*{box-sizing:border-box}
+a{color:var(--accent);text-underline-offset:2px}
+body{margin:0;font-family:var(--f);color:var(--ink);background:var(--bg);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(900px 500px at 85% -10%,rgba(61,75,242,.10),transparent 60%),radial-gradient(700px 420px at -10% 30%,rgba(120,90,255,.07),transparent 60%)}
+.mock{text-align:center;font:500 12px var(--m);letter-spacing:.06em;text-transform:uppercase;background:#111214;color:#fff;padding:6px}
+.top{display:flex;align-items:center;gap:10px;padding:12px 20px;background:rgba(255,255,255,.55);backdrop-filter:blur(24px) saturate(1.8);-webkit-backdrop-filter:blur(24px) saturate(1.8);box-shadow:inset 0 -1px 0 rgba(255,255,255,.8),0 8px 24px -20px rgba(16,17,40,.35)}
+.top b{font-size:16px;letter-spacing:-.01em}.top span{color:var(--muted);font-size:13px}
+.wrap{max-width:980px;margin:0 auto;padding:28px 20px 80px}
+.kick{font:500 11px var(--m);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+h1{font-size:30px;letter-spacing:-.025em;line-height:1.15;margin:0 0 8px}
+h2{font-size:18px;letter-spacing:-.01em;margin:0 0 10px}
+.sub{color:var(--ink2);margin:0 0 22px;max-width:640px}
+.card{background:rgba(255,255,255,.62);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);border:1px solid rgba(255,255,255,.9);border-radius:20px;
+  box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(16,17,40,.07),0 22px 44px -26px rgba(40,45,120,.32);padding:20px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
+.org{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.logo{width:52px;height:52px;border-radius:14px;background:linear-gradient(160deg,rgba(28,32,62,.9),rgba(14,16,34,.85));color:#fff;display:grid;place-items:center;font-weight:600;font-size:18px;flex:none}
+.org b{display:block;font-size:18px;letter-spacing:-.01em}.org span{color:var(--muted);font-size:13px}
+.src{font:12px var(--m);color:var(--faint)}
+.prob{display:flex;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.prob:first-of-type{border-top:0}
+.key{font:12px var(--m);color:var(--muted);min-width:34px;padding-top:2px}
+.prob b{font-weight:500}.prob small{display:block;color:var(--muted);font-size:12.5px}
+.grant{background:var(--sunk);border-radius:14px;padding:14px;margin-top:6px}
+.grant .n{font:500 24px var(--m);letter-spacing:-.03em}
+.grant p{margin:4px 0 0;color:var(--ink2);font-size:13.5px}
+.gap{color:var(--muted);font-size:13px;margin:10px 0 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:500 14.5px var(--f);border-radius:999px;padding:11px 20px;border:1px solid rgba(16,17,40,.10);background:rgba(255,255,255,.7);color:var(--ink);box-shadow:inset 0 1px 0 #fff;cursor:pointer;text-decoration:none;transition:transform .2s var(--e)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:#111214;color:#fff;border-color:#111214;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 20px -10px rgba(16,17,40,.6)}
+.btn.wide{width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.steps{display:flex;gap:6px;margin:0 0 18px;padding:0;list-style:none;flex-wrap:wrap}
+.steps li{font-size:12.5px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.6);box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(16,17,40,.08);color:var(--muted)}
+.steps li.on{background:#111214;color:#fff;box-shadow:none}.steps li.done{color:var(--ok)}
+.steps li.done::before{content:"✓ "}
+.field{display:block;margin:0 0 14px}.field span{display:block;font-size:13px;font-weight:500;margin-bottom:6px}
+.field small{display:block;color:var(--muted);font-size:12.5px;margin-top:5px}
+input,select,textarea{width:100%;font:15px var(--f);padding:11px 14px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.8);color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.55);box-shadow:0 0 0 .5px rgba(16,17,40,.08);margin-bottom:8px;font-size:14px}
+.check input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:#111214}
+.check.on{box-shadow:0 0 0 1.5px var(--accent-line);background:var(--accent-soft)}
+.check small{display:block;color:var(--muted);font-size:12.5px}
+.sig{display:flex;gap:8px;align-items:center;font-size:13.5px;padding:10px 12px;border-radius:12px;background:var(--sunk);margin:0 0 8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}.dot.ok{background:var(--ok)}.dot.wait{background:#C58A00}
+.split{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:14px;border-radius:14px;background:var(--sunk);margin:4px 0 14px}
+.split b{font:500 26px var(--m);letter-spacing:-.03em}.split span{color:var(--muted);font-size:13px}
+.side p{margin:0 0 10px;color:var(--ink2);font-size:14px}
+.side ol{margin:0;padding-left:20px;color:var(--ink2);font-size:14px}.side li{margin-bottom:6px}
+.fine{color:var(--muted);font-size:12.5px;margin:12px 0 0}
+.stripe{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;border:1px dashed var(--line2);margin-bottom:12px}
+.stripe .s{font:600 15px var(--f);color:#635BFF;letter-spacing:-.01em}
+.terms{max-height:220px;overflow:auto;font-size:13.5px;color:var(--ink2);padding:14px;border-radius:14px;background:var(--sunk);margin-bottom:12px}
+.terms p{margin:0 0 8px}
+.done-h{display:flex;gap:12px;align-items:center}.big-ok{width:44px;height:44px;border-radius:50%;background:#111214;color:#fff;display:grid;place-items:center;font-size:20px;flex:none}
+.screen{display:none}.screen.on{display:block}
+@media (max-width:760px){
+  .wrap{padding:18px 14px 60px}h1{font-size:25px}.grid{grid-template-columns:1fr}.two{grid-template-columns:1fr}
+  .top{padding:10px 14px}.card{padding:16px;border-radius:18px}
+}
+</style>
+</head>
+<body>
+<div class="mock">Mockup · not live · nothing is saved</div>
+<div class="top"><b>Parallax</b><span>· Claim your team</span></div>
+<main class="wrap">
+
+<!-- 1. What Parallax already shows -->
+<section class="screen" id="found">
+  <p class="kick">Claim your team</p>
+  <h1>Coral Restoration Foundation is already on Parallax</h1>
+  <p class="sub">Parallax follows the goal <b>Healthy coral reefs restored worldwide</b>. Here is what we show about your work today. Claim it to correct it, and to let people back your team directly on the problems you work on.</p>
+  <div class="grid">
+    <div class="card">
+      <div class="org"><div class="logo">CRF</div><div><b>Coral Restoration Foundation</b><span>Tavernier, FL · coralrestoration.org · US nonprofit</span></div></div>
+      <p style="margin:0 0 12px;color:var(--ink2)">“Runs large Florida Keys coral nurseries and outplants corals, tracking survival on restored reefs over years.”<br><span class="src">Parallax’s summary · from our charity list</span></p>
+      <h2 style="font-size:15px;margin-top:6px">Problems we link to your work</h2>
+      <div class="prob"><span class="key">b2.2</span><div><b>Keep more young corals alive after they settle</b><small>In progress</small></div></div>
+      <div class="prob"><span class="key">b5.3</span><div><b>Track restored reefs for years, not months</b><small>In progress</small></div></div>
+      <div class="prob"><span class="key">b6.1</span><div><b>Sharply cut the cost per hectare</b><small>In progress</small></div></div>
+      <div class="prob"><span class="key">b6.3</span><div><b>Involve local communities in running restoration</b><small>In progress</small></div></div>
+    </div>
+    <div>
+      <div class="card">
+        <h2 style="font-size:15px">Public grants we found</h2>
+        <div class="grant"><div class="n">$6,926,134</div><p>NOAA (Department of Commerce), from Jul 2023 · restoring coral reef habitats across Florida, Puerto Rico and the US Virgin Islands.</p><p class="src">USAspending.gov · award NA23NMF4630065</p></div>
+        <p class="gap">Papers: we don’t yet match papers to organisations, so none are shown here. You can add yours after claiming.</p>
+      </div>
+      <div class="card side">
+        <h2 style="font-size:15px">Claiming takes about 5 minutes</h2>
+        <ol><li>Show you work there (a work email does most of it)</li><li>Set up payouts with Stripe</li><li>Pick the problems you raise for</li><li>Accept the terms</li></ol>
+        <div class="row"><a class="btn primary wide" href="#who">Claim this team</a></div>
+        <p class="fine">Not you? <a href="#">Tell us what’s wrong</a> and we’ll fix it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Identity and organisation -->
+<section class="screen" id="who">
+  <ol class="steps"><li class="on">1 · You and your team</li><li>2 · Payouts</li><li>3 · Problems</li><li>4 · Terms</li></ol>
+  <div class="grid">
+    <div class="card">
+      <h2>You and your team</h2>
+      <div class="two">
+        <label class="field"><span>Your name</span><input placeholder="First and last name"></label>
+        <label class="field"><span>Your role</span><input placeholder="e.g. Executive Director"></label>
+      </div>
+      <label class="field"><span>Work email</span><input placeholder="you@coralrestoration.org"><small>We send a sign-in link here. An address at your team’s own domain is the fastest way to be approved.</small></label>
+      <label class="field"><span>Team’s legal name</span><input value="Coral Restoration Foundation, Inc."></label>
+      <div class="two">
+        <label class="field"><span>Kind of team</span><select><option>Nonprofit</option><option>Focused research organisation</option><option>Company</option><option>Open-science project</option></select></label>
+        <label class="field"><span>Tax ID (EIN or local number)</span><input value="65-1054647"><small>Optional, but it speeds up the check.</small></label>
+      </div>
+      <label class="field"><span>A public page that names you <small style="display:inline;font-weight:400">(optional)</small></span><input placeholder="e.g. your team page or a press release"></label>
+      <div class="row"><a class="btn primary" href="#pay">Continue</a></div>
+    </div>
+    <div class="card side">
+      <h2 style="font-size:15px">How we check</h2>
+      <div class="sig"><span class="dot ok"></span>Email domain matches coralrestoration.org</div>
+      <div class="sig"><span class="dot ok"></span>EIN matches the nonprofit we list</div>
+      <div class="sig"><span class="dot wait"></span>Reviewed by a person at Parallax</div>
+      <p class="fine">Every claim is reviewed before anything goes public, usually within a few days. Stripe checks identity separately when you set up payouts.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Stripe Connect -->
+<section class="screen" id="pay">
+  <ol class="steps"><li class="done">1 · You and your team</li><li class="on">2 · Payouts</li><li>3 · Problems</li><li>4 · Terms</li></ol>
+  <div class="grid">
+    <div class="card">
+      <h2>Set up payouts with Stripe</h2>
+      <p style="margin:0 0 14px;color:var(--ink2)">Backers pay by card. The money goes straight to your team’s Stripe account and on to your bank. Parallax never holds it.</p>
+      <div class="stripe"><span class="s">stripe</span><span style="font-size:13.5px;color:var(--ink2)">Stripe asks for your organisation’s details, a representative’s identity and a bank account. It takes about 5 minutes.</span></div>
+      <label class="field"><span>Country your bank account is in</span><select><option>United States</option></select><small>This can’t change after payouts are set up.</small></label>
+      <div class="row"><a class="btn primary" href="#pick">Continue to Stripe</a><a class="btn" href="#pick">Do this later</a></div>
+      <p class="fine">You can finish the rest now and come back to Stripe. Your listings go public only when Stripe and Parallax have both approved your team.</p>
+    </div>
+    <div class="card side">
+      <h2 style="font-size:15px">After Stripe</h2>
+      <div class="sig"><span class="dot wait"></span>Stripe: details submitted, checking</div>
+      <p class="fine">You get a Stripe dashboard for payouts and tax forms. Parallax sees only whether payouts are ready, never your bank details.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 4. Pick problems -->
+<section class="screen" id="pick">
+  <ol class="steps"><li class="done">1 · You and your team</li><li class="done">2 · Payouts</li><li class="on">3 · Problems</li><li>4 · Terms</li></ol>
+  <div class="card">
+    <h2>Which problems do you raise for?</h2>
+    <p style="margin:0 0 14px;color:var(--ink2)">Backers see your team on each problem you pick. Say what the money will do there.</p>
+    <label class="check on"><input type="checkbox" checked><div><b>b2.2 · Keep more young corals alive after they settle</b><small>We link this to your work</small></div></label>
+    <label class="field" style="margin:2px 0 14px 28px"><span>What the money will do</span><textarea rows="2" placeholder="e.g. what you will build, test or measure, and roughly when"></textarea><small>20–800 characters. Optional target in USD below.</small><input style="margin-top:8px;max-width:200px" placeholder="Target (optional)"></label>
+    <label class="check on"><input type="checkbox" checked><div><b>b5.3 · Track restored reefs for years, not months</b><small>We link this to your work</small></div></label>
+    <label class="check"><input type="checkbox"><div><b>b6.1 · Sharply cut the cost per hectare</b><small>We link this to your work</small></div></label>
+    <label class="check"><input type="checkbox"><div><b>b6.3 · Involve local communities in running restoration</b><small>We link this to your work</small></div></label>
+    <label class="check"><input type="checkbox"><div><b>b2.3 · Plant corals without divers placing each by hand</b><small>From your NOAA grant</small></div></label>
+    <p class="fine"><a href="#">Add another problem from any goal</a></p>
+    <div class="row"><a class="btn primary" href="#terms">Continue</a></div>
+  </div>
+</section>
+
+<!-- 5. Terms -->
+<section class="screen" id="terms">
+  <ol class="steps"><li class="done">1 · You and your team</li><li class="done">2 · Payouts</li><li class="done">3 · Problems</li><li class="on">4 · Terms</li></ol>
+  <div class="grid">
+    <div class="card">
+      <h2>The terms, in short</h2>
+      <div class="split"><b>95%</b><span>to your team</span><b>5%</b><span>to Parallax</span></div>
+      <div class="terms">
+        <p><b>Fee.</b> Parallax keeps 5% of each backing as a Stripe application fee. Backers can add card fees on top so you get the full 95%.</p>
+        <p><b>Money.</b> Payments go to your Stripe account. Parallax never holds them. Refunds and disputes follow Stripe’s rules.</p>
+        <p><b>Use.</b> Money raised on a problem goes to the work you describe there. You post a short update at least every six months.</p>
+        <p><b>Accuracy.</b> What you list must be true and yours. Parallax can pause a listing that isn’t.</p>
+        <p><b>Tax.</b> Backings are tax-deductible only if your team is a registered charity and says so. You handle your own tax.</p>
+        <p><b>Leaving.</b> You can stop raising on any problem at any time.</p>
+      </div>
+      <label class="check on"><input type="checkbox" checked><div>I can act for Coral Restoration Foundation, and I accept these terms.</div></label>
+      <div class="row"><a class="btn primary" href="#done">Send for review</a></div>
+      <p class="fine">Draft wording for review. The full terms would be written before launch.</p>
+    </div>
+    <div class="card side">
+      <h2 style="font-size:15px">What backers see</h2>
+      <p>On each problem: your team’s name, what the money will do, how much has been raised, and a “Back this team” button. Next to it, the option to give to a charity instead.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Done -->
+<section class="screen" id="done">
+  <div class="card" style="max-width:640px">
+    <div class="done-h"><div class="big-ok">✓</div><div><h2 style="margin:0">Sent for review</h2><span style="color:var(--muted);font-size:13.5px">We usually reply within a few days.</span></div></div>
+    <div style="margin-top:16px">
+      <div class="sig"><span class="dot ok"></span>Claim sent · Coral Restoration Foundation</div>
+      <div class="sig"><span class="dot wait"></span>Stripe payouts · checking</div>
+      <div class="sig"><span class="dot wait"></span>Parallax review · waiting</div>
+      <div class="sig"><span class="dot"></span>2 problems · go public when both are approved</div>
+    </div>
+    <div class="row"><a class="btn" href="#found">See your team page</a></div>
+  </div>
+</section>
+</main>
+<script>
+const show = () => { const id = (location.hash || '#found').slice(1); document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)); scrollTo(0, 0); };
+addEventListener('hashchange', show); show();
+</script>
+</body>
+</html>
