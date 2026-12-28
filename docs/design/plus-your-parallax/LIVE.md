@@ -68,3 +68,55 @@ Both tests: real, new and not already on Parallax; and "so what?".
   - an aggregate view that shows the histogram only once at least about 10 members have called (privacy and cold start);
   - resolution through the existing promise verdicts or trial results.
 - **Verdict:** it passes "so what?", because it's your own stake. But it's medium work, and at today's member count the histogram stays empty for a long time. Ship the yes/no version on live goals first; it already resolves through push `res:` alerts.
+
+## One "Live" widget, pointed at any followed goal (owner and Manager, Dec 28)
+
+This is the best free feed per goal, tested on Dec 28.
+
+The 2-second test asks: would a normal person get it in 2 seconds? The verdicts are:
+- **Pass:** the photo, number or list reads on its own.
+- **Weak:** it's real, but plain words won't carry it, or it barely changes.
+- **None:** there's no good feed. These aren't padded.
+
+| Goal | Best free feed | What the member sees | Changes | 2-second test |
+|---|---|---|---|---|
+| Humans living on Mars | NASA Mars raw images (Perseverance and Curiosity), filtered to the main cameras (Mastcam-Z, Navcam) | **Photo:** "Mars today, sol 2081, Perseverance" | Most days | Pass |
+| Finding life beyond Earth | The same Perseverance feed (it's collecting samples that could hold signs of past life) | **Photo**, with that line | Most days | Pass |
+| Healthy coral reefs | NOAA Coral Reef Watch, global bleaching alert map, 7-day maximum (PNG) | **Map:** "Red: reefs under bleaching alert this week" | Daily | Pass (with the one-line legend) |
+| Removing CO2 from the air | NOAA Mauna Loa daily CO2 | **Number:** "431.3 ppm yesterday, up from about 428 a year ago" (the exact year-ago value read from the file) | Daily | Pass |
+| Clean air in every city | OpenAQ v3 (free key) | **Number:** "PM2.5 in your city: 9 µg/m³, the WHO guideline is 5" | Hourly | Pass (where your city has a station) |
+| Earthquake early warning | USGS real-time feed | **List or map:** "3 quakes of M2.5+ near you today; largest M4.2" | Minutes | Pass |
+| Fully reusable rockets | Launch Library 2, previous launches (booster landings) | **Number:** "Booster B1095 landed on its 10th flight, Dec 26" | Every few days | Pass. Note: launches were rejected as "today in space"; this is only for members who follow this goal |
+| Small modular reactors | UK Carbon Intensity (US: EIA, free key) | **Number:** "Nuclear makes 16% of UK power right now" | 30 minutes | Pass. The owner found the full "Grid now" view confusing; this is one number only |
+| Stopping pandemics | WHO Disease Outbreak News (titles and links only, because of WHO's terms) | **List:** "Dec 20: MERS, China" | Weekly or so | Pass |
+| A world free of malaria | ClinicalTrials.gov, newly registered | **Number + list:** "3 new malaria trials registered in 2 weeks" (titles are jargon, so lead with the number) | Weekly | Pass (the number) |
+| TB, Alzheimer's, Cancer blood test, Slowing aging, Spinal cord repair, Brain implants, Restoring sight, Superbugs (8 goals) | The same ClinicalTrials.gov feed | The same: number first | Weekly | Pass (the number) |
+| Grid-scale storage | UK Carbon Intensity | **Number:** "Wind and solar make 67% of UK power right now", but the link to storage needs a sentence | 30 minutes | Weak |
+| Orbits cleared of debris | CelesTrak, last 30 days | **Number:** "174 new objects put in orbit in 30 days" | Daily | Weak: real, but nothing to do with it |
+| Earth protected from asteroid impacts | JPL Sentry | **Line:** "No known asteroid has a significant chance of hitting Earth; 2,283 are being tracked for any risk" | Rarely | Weak: barely changes (and asteroid passes were rejected) |
+| Quantum computing, Room-temperature superconductors, Quantum internet, Humanoid robots, Fusion, Solid-state batteries, Human brain wiring map (7 goals) | arXiv or bioRxiv new preprints, with real dates | **Number:** "4 new papers today", but the titles are jargon | Daily | Weak |
+| A permanent human base on the Moon | No live imagery feed found (LROC RSS 404; NASA's image library latest is Oct 2026). Launches are in the Calendar | — | — | **None** |
+| Solar power beamed from space | No public live feed | — | — | **None** |
+| Feeding 10 billion people | FAO Food Price Index: the public CSV path stops at Mar 2018 | — | — | **None** |
+| Clean drinking water for everyone | No live public feed (JMP data is yearly) | — | — | **None** |
+
+**Totals:**
+- **Pass: 18 goals.** Mars, Life beyond Earth, Coral, Carbon removal, Clean air, Earthquake, Reusable rockets, SMR, Pandemics, and 9 health goals with "new trials".
+- **Weak: 10 goals.**
+- **None: 4 goals.**
+
+Several Live widgets can sit side by side, one per followed goal.
+
+## More "Make your call"-style widgets, vetted hard
+
+Each must be stake-based, interactive and fun, and resolve on a real outcome.
+
+**Passes:**
+- **Make your call** (kept by the owner): yes or no on a dated trial readout or promise; it resolves through the verdict or the result, with a push alert. *Fix first:* 24 of the 48 open questions sit on retired goals.
+- **Which part moves first?** Pick which branch of your goal's map (5–6 per goal) gets the next advance. It resolves the day a post lands, and you see whether you read the map right. At today's volumes (about 5 posts per goal a month) a busy goal resolves within days and a quiet one within weeks. Data: `posts.node_key` mapped to the branch. Why it passes: a real outcome, a fast loop, and it teaches the map without being "Learn". $0.
+
+**Fails:**
+- **Higher or lower on a live number:** CO2 always goes up, and quake counts are noise, so it's trivial or a gamble.
+- **Call the launch date:** launches were rejected.
+- **Guess the cost before the reveal:** the rejected Learn pattern.
+- **"What year will it happen?" slider against the Parallax horizon:** it never resolves on a real outcome in a member's time with us.
