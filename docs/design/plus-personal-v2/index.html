@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plus personal feature v2</title>
+<meta name="claude:search" content="A private review page comparing three concepts for one paid personal feature in Parallax Plus: interactive story lessons, a documentary story series, and a sourced story maker. Each concept has phone mockups built from real Parallax data, its cost per member, its effort and how it avoids earlier rejected ideas. It reads like a product proposal with app screens.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FAFAF9,#0B0B0D);--card:light-dark(#fff,#141417);--sunk:light-dark(#F2F2F0,#1C1C20);--ink:light-dark(#111214,#F3F3F4);--ink2:light-dark(#3C3F45,#C8CAD0);--muted:light-dark(#73767E,#8C8F98);--line:light-dark(#ECECE9,#26262B);--acc:#3D4BF2;--accs:light-dark(rgba(61,75,242,.08),rgba(110,122,255,.16));--red:#E0484E;--amber:#D08A12;--f:"Geist",-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f);overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 14px;letter-spacing:-.02em}
+h2{font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 10px;letter-spacing:-.01em}
+h3{font-size:18px;margin:0 0 6px}
+p{max-width:70ch;margin:0 0 12px}
+.lede{font-size:18px;color:var(--ink2)}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+a{color:var(--acc)}
+.hero{background:#0B0B12;color:#F3F3F4}
+.hero .lede{color:#C8CAD0}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:22px}
+.vc{background:#16161F;border-radius:16px;padding:16px}
+.vc b{display:block;font-size:20px;margin-bottom:4px}
+.vc.pick{background:var(--acc)}
+.vc span{color:#C8CAD0;font-size:15px}.vc.pick span{color:#fff}
+.scroll{overflow-x:auto}
+.nav{display:flex;gap:8px;flex-wrap:nowrap;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg)}
+.nav a{flex:none;padding:10px 14px;border-radius:999px;background:var(--sunk);color:var(--ink);text-decoration:none;font-size:14px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:16px}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.rule b{display:block}.rule span{color:var(--muted);font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500}
+.concept{border-top:1px solid var(--line)}
+.tag{display:inline-block;font-size:13px;padding:3px 10px;border-radius:999px;background:var(--accs);color:var(--acc);margin-bottom:10px}
+.promise{font-size:clamp(20px,2.4vw,26px);line-height:1.25;font-weight:600;max-width:34ch;margin:0 0 18px}
+.phones{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px 18px}
+.phones>figure{flex:none;scroll-snap-align:start;margin:0}
+figcaption{font-size:14px;color:var(--muted);max-width:390px;margin-top:8px}
+.ph{width:390px;max-width:86vw;height:780px;border-radius:44px;background:#000;padding:10px;box-shadow:0 24px 60px -20px rgba(16,17,20,.35)}
+.sc{height:100%;border-radius:36px;overflow:hidden;position:relative;font-family:var(--f);display:flex;flex-direction:column}
+.light{background:#FAFAF9;color:#111214}
+.dark{background:#0B0B0D;color:#F3F3F4}
+.sb{display:flex;justify-content:space-between;padding:14px 26px 6px;font-size:14px;font-weight:600}
+.top{padding:6px 20px 12px}
+.top small{color:#73767E;font-size:13px}
+.top h4{font-size:26px;line-height:1.1;margin:4px 0 6px;letter-spacing:-.01em}
+.list{padding:0 14px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.row{background:#fff;border:1px solid #ECECE9;border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center}
+.row .n{width:34px;height:34px;border-radius:50%;background:#F2F2F0;display:grid;place-items:center;font-weight:600;font-size:14px}
+.row.done .n{background:#111214;color:#fff}
+.row.now{border-color:#3D4BF2;box-shadow:0 0 0 1px #3D4BF2}
+.row.now .n{background:#3D4BF2;color:#fff}
+.row b{display:block;font-size:15px;line-height:1.25}
+.row span{font-size:13px;color:#73767E}
+.row i{font-style:normal;font-size:13px;color:#73767E}
+.upd{font-size:12px;color:#3D4BF2;font-weight:500}
+.bars{display:flex;gap:4px;padding:10px 16px 0}
+.bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.25)}
+.bars i.on{background:#fff}
+.hd{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;font-size:13px;color:#C8CAD0}
+.body{flex:1;padding:8px 22px 20px;display:flex;flex-direction:column}
+.kick{font-size:13px;color:#8F98FF;font-weight:600;margin-bottom:8px}
+.big{font-size:27px;line-height:1.15;font-weight:600;letter-spacing:-.01em;margin:0 0 16px}
+.slider{margin:12px 0 6px}
+.track{height:8px;border-radius:4px;background:#26262B;position:relative}
+.fill{position:absolute;inset:0 auto 0 0;border-radius:4px;background:#3D4BF2}
+.knob{position:absolute;top:50%;width:26px;height:26px;border-radius:50%;background:#fff;transform:translate(-50%,-50%)}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:#8C8F98;margin-top:10px}
+.reveal{margin-top:auto;background:#16161C;border-radius:20px;padding:16px}
+.reveal .num{font-size:56px;font-weight:700;line-height:1}
+.reveal p{font-size:15px;color:#C8CAD0;margin:6px 0 10px}
+.chip{display:inline-flex;gap:6px;align-items:center;font-size:12px;background:#24242C;color:#C8CAD0;padding:6px 10px;border-radius:999px;max-width:100%}
+.chip b{color:#fff;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yours{background:#fff;color:#111214;border-radius:20px;padding:16px;margin-top:8px}
+.yours p{font-size:15px;margin:0 0 8px;color:#3C3F45}
+.btn{display:block;text-align:center;padding:14px;border-radius:14px;font-weight:600;font-size:15px;margin-top:12px}
+.btn.b{background:#3D4BF2;color:#fff}.btn.g{background:#24242C;color:#fff}.btn.l{background:#111214;color:#fff}
+.poster{height:300px;position:relative;background:linear-gradient(#05060A,#1A1C2A);overflow:hidden}
+.poster .t{position:absolute;left:20px;right:20px;bottom:18px}
+.poster .t small{color:#C8CAD0;font-size:13px}
+.poster .t h4{font-size:30px;line-height:1.05;margin:4px 0 0;color:#fff}
+.ep{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;padding:10px 18px}
+.thumb{height:64px;border-radius:12px;background:#1C1C24;display:grid;place-items:center;font-weight:700;color:#8F98FF}
+.ep b{display:block;font-size:15px;line-height:1.25}
+.ep span{font-size:13px;color:#8C8F98}
+.free{color:#fff;background:#3D4BF2;font-size:11px;padding:2px 7px;border-radius:6px;margin-left:6px;font-weight:600}
+.tl{position:relative;margin:4px 0 0 8px;padding-left:20px;border-left:2px solid #2A2A33;display:flex;flex-direction:column;gap:11px}
+.tl div{position:relative;font-size:14px;line-height:1.3;color:#C8CAD0}
+.tl div::before{content:"";position:absolute;left:-27px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--c,#E0484E)}
+.tl b{color:#fff;font-weight:600;margin-right:6px}
+.tl em{font-style:normal;font-size:12px;color:var(--c,#E0484E);display:block}
+.music{display:flex;align-items:center;gap:8px;font-size:12px;color:#C8CAD0}
+.eq{display:flex;gap:2px;align-items:end;height:12px}.eq i{width:3px;background:#8F98FF;border-radius:1px}
+.next{margin-top:auto;background:#16161C;border-radius:20px;padding:16px}
+.ring{width:44px;height:44px;border-radius:50%;border:3px solid #3D4BF2;border-right-color:#2A2A33;display:grid;place-items:center;font-weight:700;font-size:14px}
+.prompt{margin:4px 16px 0;background:#fff;border:1px solid #DCDCD7;border-radius:16px;padding:14px;font-size:16px}
+.pick{margin:12px 16px 0;display:flex;flex-direction:column;gap:8px}
+.pk{background:#fff;border:1px solid #ECECE9;border-radius:14px;padding:11px 12px;font-size:14px;line-height:1.3;display:grid;grid-template-columns:20px 1fr;gap:10px}
+.pk .cb{width:20px;height:20px;border-radius:6px;background:#3D4BF2;margin-top:1px}
+.pk.off .cb{background:#fff;border:2px solid #C2C5CB}
+.pk span{display:block;color:#73767E;font-size:12px;margin-top:3px}
+.beat{background:#16161C;border-radius:16px;padding:12px 14px;margin:0 14px 8px}
+.beat .h{display:flex;justify-content:space-between;font-size:12px;color:#8C8F98;margin-bottom:6px}
+.beat p{font-size:15px;margin:0;line-height:1.35;color:#F3F3F4}
+.lock{display:inline-block;background:#24242C;border-radius:6px;padding:0 6px;font-weight:600;color:#fff}
+.lock::after{content:" ✓";color:#8F98FF;font-size:11px}
+.vid{margin:6px auto 0;width:210px;height:373px;border-radius:18px;background:linear-gradient(#0E1020,#2A2E48);position:relative;overflow:hidden;padding:14px;color:#fff;display:flex;flex-direction:column}
+.vid .num{font-size:44px;font-weight:700;line-height:1;margin-top:auto}
+.vid p{font-size:12px;line-height:1.3;color:#DDE;margin:6px 0 8px}
+.vid .src{font-size:9px;color:#AAB}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h3{font-size:15px;color:var(--muted);font-weight:500}
+.card p{margin:0;font-size:15px}
+.cost{font-size:30px;font-weight:700;line-height:1.1;color:var(--acc)}
+.ok{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none;font-size:15px}
+.ok li::before{content:"✓ ";color:var(--acc);font-weight:700}
+.cmp .bar{height:10px;border-radius:5px;background:var(--acc)}
+.cmp td:first-child{width:38%}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+<div class="wrap">
+<p class="muted small" style="color:#8C8F98">Plus · personal feature, round 2 · private review · Dec 28 2026 · brainstorm and mockups only, nothing built or deployed</p>
+<h1>Make Plus the place where you finally understand the frontier</h1>
+<p class="lede">Three concepts, each built on a different reason people pay. My pick is <b style="color:#fff">Parallax Learn</b>: short story lessons, with music, where you guess before you're told, and which rewrite themselves when the science moves. It sits in the price band people already pay for learning ($10–25 a month). It's built from the 727 sourced map steps we already have. AI costs about $0 per member, because every lesson is made once and shared.</p>
+<div class="verdict">
+<div class="vc pick"><b>1 · Parallax Learn</b><span>Learning. You guess, the story shows you, and you come away able to explain it. Recommended.</span></div>
+<div class="vc"><b>2 · Parallax Seasons</b><span>Binge. A 6-episode documentary story series per goal, with a new season every week.</span></div>
+<div class="vc"><b>3 · Parallax Studio</b><span>Creation. You make a 30-second sourced story with music and post it anywhere.</span></div>
+</div>
+</div>
+</header>
+
+<nav class="nav scroll"><a href="#lessons">What the rejections taught</a><a href="#market">What people pay for</a><a href="#learn">1 · Learn</a><a href="#seasons">2 · Seasons</a><a href="#studio">3 · Studio</a><a href="#compare">Side by side</a><a href="#open">Open questions</a></nav>
+
+<section class="band" id="lessons"><div class="wrap">
+<h2>Every concept must pass the five tests the rejections set</h2>
+<p class="muted">Twelve pitches failed across two chats. Each one failed at least one of these tests. All three concepts below pass all five.</p>
+<div class="rules">
+<div class="rule"><b>Not the free content rearranged</b><span>"Basically the emails", "already happens", "that's just challenges presented differently"</span></div>
+<div class="rule"><b>It does something</b><span>Maps and builders were static: "they got the map, and then what?"</span></div>
+<div class="rule"><b>Not a digest</b><span>The overnight, deep dive of the week, today in space</span></div>
+<div class="rule"><b>Deep data on every goal</b><span>Niche maps "have almost no data"</span></div>
+<div class="rule"><b>Feels like the stories</b><span>Short, visual, music, frontier science, a feeling of progress, phone first</span></div>
+</div>
+</div></section>
+
+<section class="band" id="market" style="background:var(--sunk)"><div class="wrap">
+<h2>At $15, people pay to learn or to make things, not to watch</h2>
+<p>I checked 19 subscriptions (prices seen Dec 28 2026; many official pricing pages couldn't be fetched, so "about" marks third-party figures). $15 sits in the learning and creation band. Video libraries charge far less, which makes a pure binge product hard to sell at $15.</p>
+<div class="scroll"><table class="cmp">
+<tr><th>Mechanism</th><th>Typical price a month</th><th>What keeps people paying past month 6</th></tr>
+<tr><td><b>Learning</b><br><span class="muted small">Brilliant, Duolingo Super, Headspace, Blinkist, MasterClass</span></td><td>about $10–25</td><td>A habit loop, not the content alone. Duolingo had <a href="https://www.sec.gov/Archives/edgar/data/0001562088/000162828026069474/q3fy26duolingo9-30x26share.htm">13.1M paid subscribers in Q3 2026</a>. Courses you finish and then leave are the weak point.</td></tr>
+<tr><td><b>Creation</b><br><span class="muted small">Canva Pro, CapCut Pro</span></td><td>about $15–20</td><td>You publish what you make, and your projects live in the tool. Canva had <a href="https://techcrunch.com/2026/02/18/canva-gets-to-4b-in-revenue-as-llm-referral-traffic-rises/">31M+ paid users at the end of 2025</a>.</td></tr>
+<tr><td><b>Time-saving tools</b><br><span class="muted small">ChatGPT Plus, Perplexity Pro, Readwise</span></td><td>about $13–20</td><td>The tool becomes part of your day. "Ask Parallax" was already rejected.</td></tr>
+<tr><td><b>Identity</b><br><span class="muted small">The Economist, Substack, Strava</span></td><td>$5–24</td><td>It says who you are. The Economist had a record <a href="https://pressgazette.co.uk/media_business/economist-subscriptions-profit-revenue-2025/">1.25M subscribers (FY2025)</a>. Strava's hook is leaderboards, which our no-ranks rule rules out.</td></tr>
+<tr><td><b>Binge</b><br><span class="muted small">Nebula, CuriosityStream, Kindle Unlimited</span></td><td>$6–12</td><td>A library that becomes yours. Nebula costs <a href="https://thestreamable.com/independent-streamer-nebula-raises-price-for-first-time">$6</a>. CuriosityStream's <a href="https://quartr.com/events/curiositystream-inc-curi-q3-2026_3YTmf67Q">subscription revenue fell</a> to $8.7M in Q3 2026.</td></tr>
+</table></div>
+</div></section>
+
+<!-- LEARN -->
+<section class="band concept" id="learn"><div class="wrap">
+<span class="tag">1 · Learning · recommended</span>
+<h2>Parallax Learn</h2>
+<p class="promise">"Understand fusion in five stories, well enough to explain it to anyone."</p>
+<div class="phones">
+<figure><div class="ph"><div class="sc light">
+<div class="sb"><span>9:41</span><span>Plus</span></div>
+<div class="top"><small>Learn · Fusion power on the grid</small><h4>Why we still don't have fusion power</h4><small>5 lessons · about 3 minutes each · from 22 map steps and 5,516 papers</small></div>
+<div class="list">
+<div class="row done"><div class="n">1</div><div><b>Getting more energy out than in</b><span>Plasma gain, steady burns, disruptions</span></div><i>Done</i></div>
+<div class="row now"><div class="n">2</div><div><b>Walls that survive the neutrons</b><span>Steels, divertors, the missing test facility</span><div class="upd">Updated Dec 27 · new $9.2M neutron-test grant</div></div><i>Next</i></div>
+<div class="row"><div class="n">3</div><div><b>The fuel you have to make yourself</b><span>Tritium breeding, leaks, lithium-6</span></div><i>3 min</i></div>
+<div class="row"><div class="n">4</div><div><b>Magnets, lasers and robots</b><span>20-tesla coils, shot rates, remote repair</span></div><i>3 min</i></div>
+<div class="row"><div class="n">5</div><div><b>Will anyone buy the power?</b><span>Cost, licensing, grids full of wind and solar</span></div><i>3 min</i></div>
+</div>
+<div style="padding:14px 16px 0"><div class="btn l">Continue lesson 2</div></div>
+</div></div><figcaption>A course for every goal, one lesson per branch of its map. A lesson that changes since you took it says so, and why.</figcaption></figure>
+
+<figure><div class="ph"><div class="sc dark">
+<div class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+<div class="hd"><span>Lesson 3 · The fuel you have to make yourself</span><span>♪</span></div>
+<div class="body">
+<div class="kick">Your guess first</div>
+<p class="big">How many fusion reactors have ever bred their own tritium fuel?</p>
+<div class="slider"><div class="track"><div class="fill" style="width:30%"></div><div class="knob" style="left:30%"></div></div><div class="ticks"><span>0</span><span>5</span><span>10</span><span>20+</span></div></div>
+<p class="muted small" style="color:#8C8F98">You guessed 6</p>
+<div class="reveal">
+<div class="num">0</div>
+<p>Computer models say many blanket designs would breed enough, but none has bred tritium in a real fusion reactor.</p>
+<span class="chip">Source <b>Moro et al., Fusion Engineering and Design, 2025</b></span>
+</div>
+<div class="btn g">Tap to see why it's so hard</div>
+</div>
+</div></div><figcaption>The core move: you commit to a guess, then the story shows the sourced answer. Beats look and sound like today's stories (music, source chip), with one interactive beat per lesson.</figcaption></figure>
+
+<figure><div class="ph"><div class="sc dark">
+<div class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+<div class="hd"><span>Lesson 3 · done</span><span>♪</span></div>
+<div class="body">
+<div class="kick">Now you can explain it</div>
+<p class="big" style="font-size:20px">A fusion plant burns tritium, so it has to breed its own from lithium in the blanket around the plasma. No fusion reactor has done that yet.</p>
+<div class="yours">
+<p><b>The three things to remember</b></p>
+<p>1. No fusion reactor has bred tritium yet.</p>
+<p>2. Tritium soaks into and leaks through metal, and neutron damage makes it worse.</p>
+<p>3. Breeding needs enriched lithium-6. The one proven large-scale method uses lots of mercury and is mostly shut down outside a few countries.</p>
+<span class="chip" style="background:#F2F2F0;color:#3C3F45">Sources: Moro 2025, Giegerich 2019, Dackombe-Rodrigues 2026 and more</span>
+</div>
+<div class="btn b">Share this explanation</div>
+<div class="btn g">Next: Magnets, lasers and robots</div>
+</div>
+</div></div><figcaption>The lesson ends with something you own: a three-line explanation, sourced, that you can share. "Progress" is your understanding, with no points, levels or ranks.</figcaption></figure>
+</div>
+
+<div class="cards">
+<div class="card"><h3>Why someone pays $15, and still pays in month 6</h3><p>Brilliant-style learning about the frontier, always current, in story form. 32 courses, about 184 lessons (one per map branch), so roughly 9 hours of lessons. Lessons rewrite themselves when the map moves, so a course you finished in March has new beats in June. A new goal brings a new course. The risk is the same one every course product has: people finish and leave.</p></div>
+<div class="card"><h3>What it does</h3><p>It teaches. You predict, it corrects you, and you end with an explanation you can give. Guessing before you're told is the "active learning" step that Brilliant sells. The guess is never scored.</p></div>
+<div class="card"><h3>Why it isn't a rejected pattern</h3><ul class="ok"><li>Free stories report news; Learn teaches the basics in order</li><li>Interactive: it asks for your guess every lesson</li><li>No schedule, no digest: you go at your pace</li><li>Every goal has 24–32 map steps</li><li>It's the story format, with music</li></ul></div>
+<div class="card"><h3>Data depth</h3><p>All 32 goals have 24–32 map steps, 184 branches and 727 steps in all, each with a sourced plain-language blocker and paper list. No goal is thin. Guess beats come only from numbers already stated in a step's sourced text.</p></div>
+<div class="card"><h3>AI cost per member a month</h3><div class="cost">≈ $0.01</div><p class="small muted">at 100 members</p><p>Lessons are made once and shared by every member. A lesson costs about as much as a story spec: today's specs average $0.031 (29 specs, $0.89). 184 lessons at $0.03–0.05 is $6–9 one-off, from the existing budget. Refreshing about 20 lessons a month is about $1 for all members together. Margin after the $0.75 Stripe fee: about $14.20.</p></div>
+<div class="card"><h3>Effort</h3><p><b>Medium.</b> A lesson job that reuses the stories and scenes jobs, plus a check step. Two new beat types in the story player: the guess slider and "tap to see why". A course screen. The story checker already exists.</p></div>
+</div>
+</div></section>
+
+<!-- SEASONS -->
+<section class="band concept" id="seasons" style="background:var(--sunk)"><div class="wrap">
+<span class="tag">2 · Binge</span>
+<h2>Parallax Seasons</h2>
+<p class="promise">"A documentary series for every frontier, told in stories. A new season every week."</p>
+<div class="phones">
+<figure><div class="ph"><div class="sc dark">
+<div class="poster">
+<svg viewBox="0 0 370 300" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="m" cx="40%" cy="35%"><stop offset="0" stop-color="#E9E9EE"/><stop offset="1" stop-color="#8E909C"/></radialGradient></defs><circle cx="40" cy="40" r="1" fill="#fff"/><circle cx="120" cy="22" r="1.2" fill="#fff"/><circle cx="330" cy="60" r="1" fill="#fff"/><circle cx="300" cy="18" r=".8" fill="#fff"/><circle cx="70" cy="110" r=".8" fill="#fff"/><circle cx="250" cy="150" r="118" fill="url(#m)"/><circle cx="210" cy="110" r="16" fill="#777986" opacity=".5"/><circle cx="290" cy="190" r="24" fill="#777986" opacity=".45"/><circle cx="245" cy="70" r="9" fill="#777986" opacity=".5"/><path d="M132 150a118 118 0 0 0 236 0z" fill="#000" opacity=".35"/></svg>
+<div class="t"><small>Season 1 · A permanent human base on the Moon</small><h4>The Moon, again</h4></div>
+</div>
+<div style="padding:12px 18px 4px;font-size:14px;color:#C8CAD0">6 episodes · about 2 minutes each · with music</div>
+<div class="ep"><div class="thumb">1</div><div><b>1972: the last footprint<span class="free">Free</span></b><span>Why nobody has been back</span></div></div>
+<div class="ep"><div class="thumb" style="background:#3D4BF2;color:#fff">2</div><div><b>Every deadline since 1990</b><span>Six dates set, none met · watching</span></div></div>
+<div class="ep"><div class="thumb">3</div><div><b>354 hours of darkness</b><span>Keeping a base alive through the lunar night</span></div></div>
+<div class="ep"><div class="thumb">4</div><div><b>Ice nobody has measured</b><span>Water in polar craters, and the rover cancelled in 2024</span></div></div>
+<div class="ep"><div class="thumb">5</div><div><b>Who owns the Moon?</b><span>The 1967 treaty and two rival plans</span></div></div>
+<div class="ep"><div class="thumb">6</div><div><b>What it would take</b><span>Landers, reactors, bricks made of Moon dirt</span></div></div>
+</div></div><figcaption>A season per goal, with episode 1 free for everyone, so the sales pitch is the cliffhanger at the end of a free episode.</figcaption></figure>
+
+<figure><div class="ph"><div class="sc dark">
+<div class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i></div>
+<div class="hd"><span>S1 · E2 · Every deadline since 1990</span><span class="music"><span class="eq"><i style="height:6px"></i><i style="height:12px"></i><i style="height:8px"></i></span>Music</span></div>
+<div class="body">
+<div class="kick">The promises</div>
+<p class="big" style="font-size:24px">For 30 years, someone has always said the Moon was a decade away.</p>
+<div class="tl">
+<div><b>2000</b>A 12-person habitat from a used Shuttle fuel tank<em>Broken · NASA STI, 1990</em></div>
+<div style="--c:#D08A12"><b>2013</b>A lunar fission power system shown working<em>Partly · OSTI, 2009</em></div>
+<div style="--c:#D08A12"><b>2014</b>Orion flying crews to and from the Moon<em>Partly · RPI report, 2010</em></div>
+<div><b>2018</b>A permanent NASA return to the Moon<em>Broken · U. of Toronto, 2009</em></div>
+<div><b>2020</b>Astronauts back on the Moon<em>Broken · Int. J. Surgery, 2005</em></div>
+<div><b>2020</b>A rover launched to drill for ice<em>Broken · NASA STI, 2013</em></div>
+<div style="--c:#C2C5CB"><b>2030</b>NASA astronauts at the south pole<em>Still open · IEEE AESM, 2020</em></div>
+</div>
+<div class="reveal" style="margin-top:auto"><p style="margin:0">Artemis II flew four astronauts around the Moon on April 1–10 2026, without landing.</p></div>
+</div>
+</div></div><figcaption>Episodes are longer arcs (about 8 beats, 2 minutes) than the 3-slide daily stories. This one shows 7 of the 8 Moon base promises in our database, with their verdicts.</figcaption></figure>
+
+<figure><div class="ph"><div class="sc dark">
+<div class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+<div class="hd"><span>S1 · E2 · end</span><span>♪</span></div>
+<div class="body">
+<div class="kick">Next episode</div>
+<p class="big">354 hours of darkness</p>
+<p style="color:#C8CAD0">The lunar night lasts about two weeks. Batteries for it are very heavy and lose capacity in deep cold. Small landers survived by shutting down. No crewed base has ever run through one.</p>
+<span class="chip">Source <b>Song Lei, Advances in Mechanical Engineering, 2025</b></span>
+<div class="next">
+<div style="display:flex;gap:14px;align-items:center"><div class="ring">5</div><div><b>Plays in 5 seconds</b><div class="muted small" style="color:#8C8F98">E3 of 6 · about 2 min</div></div></div>
+<div class="btn b">Play now</div>
+</div>
+</div>
+</div></div><figcaption>Autoplay with a sourced cliffhanger. Continue watching lives on the Plus home.</figcaption></figure>
+</div>
+
+<div class="cards">
+<div class="card"><h3>Why someone pays $15, and still pays in month 6</h3><p>The pull of a series: you finish an episode and want the next. A new season every week covers all 32 goals in about 7 months, then season 2 of each goal follows what moved. But video libraries sell for $6–12 (Nebula is $6), so at $15 Seasons is the weakest price fit of the three.</p></div>
+<div class="card"><h3>What it does</h3><p>It entertains, with a story arc: setup, stakes, setback, what's next. Less "doing" than Learn or Studio: the person watches.</p></div>
+<div class="card"><h3>Why it isn't a rejected pattern</h3><ul class="ok"><li>Authored arcs, not news re-cut</li><li>Binge on demand, not a scheduled digest</li><li>Music and motion: the format the owner likes</li></ul><p class="small muted" style="margin-top:8px">Closest risk: "that's Watch again". The difference is episodes and arcs, which may not be enough.</p></div>
+<div class="card"><h3>Data depth</h3><p>The maps are deep everywhere. But 12 of 32 goals have no promises and 11 have fewer than 8 posts, so some seasons lose the "deadlines" and "latest" episodes. And only 7 of 29 goal stories so far passed the checks to go live (13 rejected, 8 failed). Making 6 episodes a week would need that rate to rise.</p></div>
+<div class="card"><h3>AI cost per member a month</h3><div class="cost">≈ $0.03</div><p class="small muted">at 100 members</p><p>Made once and shared. An episode script is about 3× a story spec (about $0.10), so 6 a week is about $2.60 a month for all members together. Renders run in the existing GitHub workflow and store in R2. Margin: about $14.20.</p></div>
+<div class="card"><h3>Effort</h3><p><b>Medium.</b> Reuses goal stories and the render pipeline. New: season and episode tables, a season screen, autoplay. The real work is quality: arcs that hold for 2 minutes, at 6 a week.</p></div>
+</div>
+</div></section>
+
+<!-- STUDIO -->
+<section class="band concept" id="studio"><div class="wrap">
+<span class="tag">3 · Creation</span>
+<h2>Parallax Studio</h2>
+<p class="promise">"Make a 30-second story about any frontier, with every number checked, and post it anywhere."</p>
+<div class="phones">
+<figure><div class="ph"><div class="sc light">
+<div class="sb"><span>9:41</span><span>Plus</span></div>
+<div class="top"><small>Studio · new story</small><h4>What's your story about?</h4></div>
+<div class="prompt">Why are we building with Moon dirt?</div>
+<div style="padding:14px 16px 0;font-size:13px;color:#73767E">Parallax found 4 sourced pieces on the Moon base map. Pick the ones to use.</div>
+<div class="pick">
+<div class="pk"><div class="cb"></div><div>Lander-sized laser printer turns fake Moon soil into solid blocks<span>Advance · Dec 24 · Research Square, 2026</span></div></div>
+<div class="pk"><div class="cb"></div><div>Real Moon soil from China's Chang'e-5 spun into glass fibers<span>Advance · Dec 16 · ChemRxiv, 2026</span></div></div>
+<div class="pk"><div class="cb"></div><div>Plastic mixed with fake Moon soil 3D-printed in lunar gravity<span>Advance · Dec 9 · Acta Astronautica, 2026</span></div></div>
+<div class="pk off"><div class="cb"></div><div>What's blocking: bricks from fake Moon soil are often weak, under 5 MPa<span>Map step · Build structures from local regolith</span></div></div>
+</div>
+<div style="padding:14px 16px 0"><div class="btn l">Draft my story</div></div>
+</div></div><figcaption>You start from a question, and Studio pulls only sourced pieces from the map. It can't use anything that isn't in our data.</figcaption></figure>
+
+<figure><div class="ph"><div class="sc dark">
+<div class="sb"><span>9:41</span><span>Draft · 5 beats · 28 s</span></div>
+<div style="padding:4px 18px 12px;font-size:22px;font-weight:600">Edit your story</div>
+<div class="beat"><div class="h"><span>1 · Hook</span><span>Drag to reorder</span></div><p>Making parts from Moon soil could mean shipping less building material from Earth.</p></div>
+<div class="beat"><div class="h"><span>2 · Stat</span><span>Research Square, 2026</span></div><p>A <span class="lock">2-kilowatt</span> laser printer, small enough for a lander, printed fake Moon soil solid instead of glassy.</p></div>
+<div class="beat"><div class="h"><span>3 · Stat</span><span>ChemRxiv, 2026</span></div><p>Researchers melted <span class="lock">0.15–0.20 g</span> of real Chang'e-5 soil into continuous glass fibers.</p></div>
+<div class="beat"><div class="h"><span>4 · The catch</span><span>Acta Astronautica, 2026</span></div><p>Printed in lunar gravity, plastic with <span class="lock">20%</span> fake soil came out weaker and full of holes.</p></div>
+<div class="beat" style="opacity:.55"><div class="h"><span>5 · End card</span><span>auto</span></div><p>Sources, and "Follow A permanent human base on the Moon on Parallax"</p></div>
+<div style="padding:4px 14px 0;display:flex;gap:8px"><div class="btn g" style="flex:1;margin:0">♪ Pick music</div><div class="btn b" style="flex:1;margin:0">Preview</div></div>
+</div></div><figcaption>You rewrite the words freely, but sourced numbers are locked (✓). Change one and the beat goes back to the source to check it.</figcaption></figure>
+
+<figure><div class="ph"><div class="sc dark">
+<div class="sb"><span>9:41</span><span>Ready</span></div>
+<div style="padding:4px 18px 6px;font-size:22px;font-weight:600">Your story is ready</div>
+<div class="vid">
+<div style="font-size:10px;color:#AAB">A permanent human base on the Moon</div>
+<div style="font-size:15px;font-weight:600;margin-top:8px;line-height:1.2">Why are we building with Moon dirt?</div>
+<div class="num">20%</div>
+<p>Printed in lunar gravity, plastic with 20% fake soil came out weaker and full of holes.</p>
+<div class="src">Schuler et al., Acta Astronautica, 2026 · parallax</div>
+</div>
+<div style="padding:10px 18px 0;text-align:center;font-size:13px;color:#8C8F98">Every number checked against 3 papers · 28 s · 1080 × 1920</div>
+<div style="padding:0 16px"><div class="btn b">Save video</div><div class="btn g">Copy caption with sources</div></div>
+</div></div><figcaption>The video renders on your phone, so it costs nothing. The sources travel with it in the end card and the caption.</figcaption></figure>
+</div>
+
+<div class="cards">
+<div class="card"><h3>Why someone pays $15, and still pays in month 6</h3><p>The Canva reason: you publish what you make, and each post brings you back. Nobody else can promise that every number in a science short traces to a paper. Each story posted also advertises Parallax. The catch is demand: most people watch rather than make, so fewer would pay.</p></div>
+<div class="card"><h3>What it does</h3><p>It makes something: a finished vertical video with music and sources, in about a minute.</p></div>
+<div class="card"><h3>Why it isn't a rejected pattern</h3><ul class="ok"><li>Output you make and post, not content we rearrange</li><li>A tool, not a schedule</li><li>Our story engine, in your hands</li></ul></div>
+<div class="card"><h3>Data depth</h3><p>Strong on goals with many posts (up to 28), thin on the 11 goals with fewer than 8. Studio would say "not enough sourced pieces yet" instead of padding.</p></div>
+<div class="card"><h3>AI cost per member a month</h3><div class="cost">≤ $0.90</div><p>This is the only one with a per-member cost. A draft costs about a story spec ($0.03). With a cap of 30 drafts a month, the worst case is $0.90 and a typical 10 is $0.30. Rendering in the browser costs $0. Margin: at least $13.35.</p></div>
+<div class="card"><h3>Effort</h3><p><b>High.</b> An editor, number locking, in-browser video export, and music cleared for posting on other platforms. That last one needs checking: our current tracks may not be licensed for reposting.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="compare" style="background:var(--sunk)"><div class="wrap">
+<h2>Learn fits $15 best and costs least to run</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th></th><th>Learn</th><th>Seasons</th><th>Studio</th></tr></thead>
+<tbody>
+<tr><td><b>Market price band</b></td><td>$10–25, fits</td><td>$6–12, under $15</td><td>$15–20, fits</td></tr>
+<tr><td><b>Who would pay</b></td><td>Anyone curious about the frontier</td><td>Anyone who likes the stories</td><td>The smaller group who post</td></tr>
+<tr><td><b>Does something</b></td><td>Teaches you, asks for your guess</td><td>Plays the next episode</td><td>Makes a video you post</td></tr>
+<tr><td><b>Data on all 32 goals</b></td><td>Yes: 727 steps</td><td>Partly: 12 goals have no promises</td><td>Partly: 11 goals have few posts</td></tr>
+<tr><td><b>AI per member a month</b></td><td>≈ $0.01</td><td>≈ $0.03</td><td>≤ $0.90</td></tr>
+<tr><td><b>Effort</b></td><td>Medium</td><td>Medium, with a quality risk</td><td>High</td></tr>
+<tr><td><b>How it grows later</b></td><td>Seasons can become Learn's video format; Studio can come from "share this explanation"</td><td>Can live inside Learn as watch mode</td><td>A later add-on</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="open"><div class="wrap">
+<h2>What the owner would need to decide</h2>
+<p><b>1.</b> Is Learn the one to mock up properly (a playable lesson, fusion lesson 3, made for real from the existing budget for about $0.05), or is another concept closer?</p>
+<p><b>2.</b> Should episode 1 of every course or season be free? That's the funnel Nebula and Duolingo use.</p>
+<p><b>3.</b> Learn's month-6 risk: people finish a course and leave. Is "lessons rewrite when the science moves, plus a new course with every new goal" enough, or should Learn take on Seasons' weekly release?</p>
+<p class="muted small">How this was made: every figure in the mockups comes from the Parallax database (read-only, Dec 28 2026): map steps, blockers, promises and verdicts, posts and their papers, and story costs from ai_usage and goal_stories. Prices come from one research pass. Third-party prices are marked "about", and the sources are linked above. Nothing was built, deployed, merged or written to the database.</p>
+</div></section>
+
+</body>
+</html>
