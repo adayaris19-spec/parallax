@@ -5591,7 +5591,7 @@ function markTermSeen() { // called when Pro opens
 }
 const RIP_KIND = { advance: ['Advance', 'advance'], setback: ['Setback', 'setback'], solved: ['Solved', 'solved'], bottleneck: ['Bottleneck', 'bottleneck'], grant: ['Big grant', 'promise'] };
 const stDot = (s) => `<i class="xdot st-${s === 'in_progress' ? 'progress' : s}" title="${esc(STATUS_LABEL[s] || s)}"></i>`;
-const xref = (n) => `<a href="#/g/${encodeURIComponent(n.slug)}/tree/${encodeURIComponent(n.key)}">${stDot(n.status)}<span class="hchip">@${esc(n.goal)}</span> ${esc(n.title)}</a>`;
+const xref = (n) => (!n ? '' : `<a href="#/g/${encodeURIComponent(n.slug)}/tree/${encodeURIComponent(n.key)}">${stDot(n.status)}<span class="hchip">@${esc(n.goal)}</span> ${esc(n.title)}</a>`);
 function rippleRows(list) {
   return list.map((r) => {
     const [label, cls] = RIP_KIND[r.kind] || [r.kind, ''];
@@ -6081,9 +6081,21 @@ function splitCatalysts(list) {
   for (const c of list || []) { const d = String(c.date || ''); const gone = /^\d{4}-\d{2}$/.test(d) ? d < ym : /^\d{4}$/.test(d) ? d < y : false; (gone ? past : up).push(c); }
   return { up, past };
 }
+// Crossovers can point at a retired goal (or a problem that is gone): the server sends that end as
+// null, or a goal slug it no longer knows. Drop those links here, once, so no panel trips on them.
+function cleanCrossovers(c) {
+  if (!c) return;
+  const ok = (r) => r && r.slug && r.key != null;
+  const goals = new Set((c.web?.goals || []).map((g) => g.slug));
+  if (c.web) c.web.edges = (c.web.edges || []).filter((e) => goals.has(e.a) && goals.has(e.b));
+  if (c.links) for (const k of Object.keys(c.links)) { const [a, b] = k.split('|'); c.links[k] = goals.has(a) && goals.has(b) ? (c.links[k] || []).filter((l) => ok(l?.a) && ok(l?.b)) : []; }
+  if (c.keystones) c.keystones = c.keystones.map((k) => ({ ...k, members: (k.members || []).filter(ok), handles: k.handles || [], links: (k.links || []).filter((l) => ok(l?.a) && ok(l?.b)) })).filter((k) => k.members.length >= 2);
+  if (c.ripples) c.ripples = c.ripples.filter((r) => ok(r?.from)).map((r) => ({ ...r, affects: (r.affects || []).filter(ok) })).filter((r) => r.affects.length);
+}
 function freshTerm(t) {
   if (!t || t.error || t._fresh) return t;
   t._fresh = true;
+  try { cleanCrossovers(t.crossovers); } catch { /* keep what came */ }
   const full = t.access === 'full';
   const a = splitCatalysts(t.catalysts);
   if (!t.catalysts_recent) { t.catalysts = a.up; t.catalysts_recent = a.past.slice(-12).reverse(); if (full) t.catalysts_total = a.up.length; }
@@ -6349,7 +6361,7 @@ document.addEventListener('click', (e) => {
   const pane = b.closest('[data-mp]'); if (!pane) return;
   if (k === 'wnode') { const side = pane.querySelector('.webside'); if (side) side.innerHTML = problemSide(term.crossovers); pane.querySelectorAll('.gn.prob').forEach((x) => x.classList.toggle('on', x.dataset.v === v)); return; }
   pane.innerHTML = SEC_BY_ID[pane.dataset.mp].body(term);
-  initWebSim(); initGlobe();
+  try { initWebSim(); initGlobe(); } catch (e) { console.error(e); }
   applyXSearch(pane.closest('.tpane') || pane);
   // a choice in one section can change another's summary or content (the trial list follows the pipeline card)
   if (k === 'pipe') { const tr = document.querySelector('[data-mp="trials"]'); if (tr) tr.innerHTML = SEC_BY_ID.trials.body(term); }
@@ -6566,7 +6578,7 @@ function renderTerminal(box, tab = 'overview') {
       <div style="text-align:center"><div class="price">${esc(t.price.replace('/month', ''))}<small> / month</small></div><p style="color:var(--muted);font-size:13px;margin:4px 0 14px">${trialNote()} The feed stays free for everyone.</p><button class="btn primary" style="width:100%;height:44px" type="button" data-sub>${t.trial_days ? `Start your free ${t.trial_days} days` : 'Subscribe monthly'}</button>${t.year_price ? `<button class="btn" style="width:100%;height:44px;margin-top:8px" type="button" data-sub="year">${esc(t.year_price.replace('/year', ''))} a year · two months free</button>` : ''}</div></div></section>`;
   const i = TTABS.findIndex(([id]) => id === tab);
   const next = tab !== 'overview' && TTABS[i + 1] ? `<p class="nexttab"><a class="btn" href="#/plus/${TTABS[i + 1][0]}">Next: ${TTABS[i + 1][1]} →</a></p>` : '';
-  box.innerHTML = `<div class="tm">${head}<div class="tpane">${panes[tab]()}</div>${offer}${next}</div>`;
+  box.innerHTML = `<div class="tm">${head}<div class="tpane">${(() => { try { return panes[tab](); } catch (e) { console.error(e); return `<section class="panel"><div class="pad" style="color:var(--muted)">This section could not load. Please try again in a moment.</div></section>`; } })()}</div>${offer}${next}</div>`;
   // Centre the active tab inside the strip only (scrollIntoView would also scroll the page on phones).
   const on = box.querySelector('.ttabs [aria-selected=true]'), strip = on?.parentElement;
   // Read the layout in the next frame, so it joins the browser's own layout pass instead of forcing an extra one.
@@ -6576,7 +6588,7 @@ function renderTerminal(box, tab = 'overview') {
   const bill = box.querySelector('#tBill');
   if (bill) bill.onclick = () => manageBilling(bill);
   box.querySelectorAll('[data-csv]').forEach((b) => { b.onclick = () => exportCsv(b.dataset.csv); });
-  initWebSim(); initGlobe();
+  try { initWebSim(); initGlobe(); } catch (e) { console.error(e); }
   applyXSearch(box);
 }
 
