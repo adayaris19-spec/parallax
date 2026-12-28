@@ -1,0 +1,47 @@
+# Story render gate: plays every update story waiting in status 'checking' on a phone and an iPad
+# screen, beat by beat, on this repository's engine (main), and tells the scenes function whether each
+# beat looked different from the one before. Passing stories go on to the owner's review email.
+# Needs the repository secret RENDER_TOKEN (the same value as the functions' RENDER_TOKEN secret);
+# without it the job does nothing. Frames are kept as a workflow artifact for 7 days.
+name: Story render gate
+on:
+  schedule:
+    - cron: "8 * * * *" # 15 minutes after the hourly scenes run (:53)
+  workflow_dispatch:
+concurrency:
+  group: story-gate
+  cancel-in-progress: false
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HAS_TOKEN: ${{ secrets.RENDER_TOKEN != '' }}
+    steps:
+      - name: Skip without a render token
+        if: env.HAS_TOKEN != 'true'
+        run: echo "RENDER_TOKEN is not set; nothing to do."
+      - uses: actions/checkout@v4
+        if: env.HAS_TOKEN == 'true'
+      - uses: actions/setup-node@v4
+        if: env.HAS_TOKEN == 'true'
+        with:
+          node-version: 22
+      - name: Playwright
+        if: env.HAS_TOKEN == 'true'
+        run: cd tools/story-gate && npm init -y >/dev/null && npm install -q playwright@1.48.2 && npx playwright install --with-deps chromium
+      - name: Play and judge the waiting stories
+        if: env.HAS_TOKEN == 'true'
+        env:
+          RENDER_TOKEN: ${{ secrets.RENDER_TOKEN }}
+        run: |
+          python3 -m http.server 8766 >/dev/null 2>&1 &
+          sleep 1
+          node tools/story-gate/gate.js --site http://localhost:8766/ --out "$RUNNER_TEMP/frames"
+      - uses: actions/upload-artifact@v4
+        if: env.HAS_TOKEN == 'true' && always()
+        with:
+          name: story-gate-frames
+          path: ${{ runner.temp }}/frames
+          retention-days: 7
+          if-no-files-found: ignore
