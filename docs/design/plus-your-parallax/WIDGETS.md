@@ -65,3 +65,35 @@ Ranked by how useful each is to a curious member:
 - **Trials to watch:** health goals only.
 
 Each of these should hide itself when there's no data for your picks, rather than show an empty card.
+
+## Owner's picks (Dec 28, via the Manager)
+
+**Keep:** Next due, Cheapest next step, Research heat, Money moving, New idea, Challenge for you, and one merged Promise widget (the latest verdict, with the kept / partly / broken record underneath). Your story, Goal tracker, Problem tracker and Your keystone stay too.
+
+## Daily-change widgets: what really changes each day
+
+Daily rates, measured on Dec 28 over the last 30 days:
+- 6.7 posts a day across 32 goals.
+- 27 of 32 goals got a daily story yesterday.
+- About 4 new ideas a day.
+- About 0.3 new grants a day.
+
+So a member with 3 goals sees about 0.6 new posts a day. Daily widgets must handle quiet days honestly.
+
+| Rank | Widget | What changes each day | Data | Size | Verdict |
+|---|---|---|---|---|---|
+| 1 | **Today's story** (Your story) | A new daily story for each goal | `daily_stories` (27 of 32 goals yesterday) | S | Keep: the most reliable daily change |
+| 2 | **Days since the last move** (new) | Per pick, e.g. "Fusion: last advance Dec 27, 1 day ago". It ticks every day and resets when something moves | `posts` (kind, created_at) | S | Strong: honest, daily, no game |
+| 3 | **Problem of the day** (new) | One of your goals' problems, rotating daily, with its status, blocker and sourced cost card. In about 25 days you've seen your whole map | `nodes`, `node_costs` (sourced only) | S | Strong: useful, and different every day |
+| 4 | **Overnight** (Manager's 3) | One line: new posts, status changes and grants on your picks since your last visit, or "Quiet since yesterday" | `posts`, `goal_snapshots` (daily solved and blocked counts, for status changes), `grant_awards.first_seen` | S | Keep, as one line only, so it doesn't become the rejected digest |
+| 5 | **The number, daily** (new; was weekly) | A different sourced spending fact on your goals every day | `budget_facts` (1,213 facts, about 38 a goal) | S | Good: more than a month of daily facts per goal |
+| 6 | **Idea of the day** (folded into New idea) | The newest open idea on your goals, otherwise a daily rotation | `ideas` (about 4 new a day) | S | Fold into New idea |
+| 7 | **Countdown** (Manager's 5) | Days to the nearest dated item | As Next due | none | Merge into Next due as "in N days". It already ticks daily |
+| 8 | **Streak** (Manager's 1) | "You've checked in 5 days running", private, resetting quietly | Local only (`px.*` visit dates); no table | S | Weak: see the note below |
+| — | **On this day** (Manager's 2) | — | — | — | Drop: no real day-level history (see below) |
+| — | **Today's paper count** (Manager's 4) | — | — | — | Drop: the date isn't publication (see below) |
+
+**Notes:**
+- **Streak:** a run of visits is a game mechanic, close to the standing "no points, levels or ranks" rule, so it's the owner's call. A gentler option that still changes daily is "Following Fusion for 27 days" (from `follows.created_at`), with nothing to lose.
+- **On this day:** posts only go back to Oct 25 2026, promises and papers carry a year but no day, and `records.published_at` has bad values (the earliest is "1500-01-01"). A day-accurate "on this day" would mean inventing dates.
+- **Today's paper count:** `papers.created_at` is when Parallax fetched a paper, not when it was published. 33,600 were added in the last 24 hours by a library refresh, and papers carry only a year. "New papers today" would be misleading. Research heat already shows the honest yearly trend.
