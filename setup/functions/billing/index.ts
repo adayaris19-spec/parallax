@@ -5,21 +5,24 @@
 // details only ever go to Stripe's own pages.
 //
 // Request: POST {"action": "checkout" | "portal" | "status" | "delete_account"} with the person's access token.
-// Answer:  {"url": "..."} for checkout and portal; {"status": "...", "price": "$15/month"} for status.
+// Answer:  {"url": "..."} for checkout and portal; {"status": "...", "price": "$12/month"} for status.
+// Checkout plans: "month" ($12), "year" ($96) and "founding" ($60/year while fewer than 200 members are paying).
 //
 // The Terminal's product and price are created in Stripe on first use (lookup key
 // `parallax_terminal_monthly`), so there is nothing to set up in Stripe by hand
 // except the webhook (see setup/README-feed.md).
 //
 // Secrets: STRIPE_SECRET_KEY (sk_test_... while testing, sk_live_... when live).
-// Optional: TERMINAL_PRICE_CENTS (default 1500 = $15/month; the one plan, shown as Parallax Plus), PLUS_PRICE_CENTS (default 1200 = $12/month), SITE_URL.
+// Optional: TERMINAL_PRICE_CENTS (default 1200 = $12/month; the one plan, shown as Parallax Plus), TERMINAL_YEAR_PRICE_CENTS
+// (default 9600 = $96/year), FOUNDING_YEAR_CENTS (default 6000) and FOUNDING_SEATS (default 200), SITE_URL.
+// PLUS_PRICE_CENTS and PLUS_YEAR_PRICE_CENTS belong to the old Plus-only plan, which is no longer sold.
 
 import Stripe from "npm:stripe@22.6.2";
 
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const SITE = Deno.env.get("SITE_URL") ?? "https://adayaris19-spec.github.io/parallax/";
-const CENTS = Number(Deno.env.get("TERMINAL_PRICE_CENTS") ?? "1500");
+const CENTS = Number(Deno.env.get("TERMINAL_PRICE_CENTS") ?? "1200"); // owner, Dec 28: $12/month
 const LOOKUP = "parallax_terminal_monthly";
 
 // Made on first use: the library refuses to start without a key, and the key may not be set yet.
@@ -56,15 +59,24 @@ async function userFrom(req: Request): Promise<{ id: string; email: string } | n
 
 export const priceLabel = (cents: number) => `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}/month`;
 
-// Yearly plan: 10 months' price for 12 (two months free).
-const YEAR_CENTS = Number(Deno.env.get("TERMINAL_YEAR_PRICE_CENTS") ?? String(CENTS * 10));
+// Yearly plan: $96 (owner, Dec 28), eight months' price for twelve.
+const YEAR_CENTS = Number(Deno.env.get("TERMINAL_YEAR_PRICE_CENTS") ?? "9600");
+// Founding price (owner, Dec 28): $60/year for the first 200 members, kept for life while subscribed.
+// The subscription itself holds the price, so it never changes on renewal; cancelling gives it up.
+const FOUNDING_CENTS = Number(Deno.env.get("FOUNDING_YEAR_CENTS") ?? "6000");
+const FOUNDING_SEATS = Number(Deno.env.get("FOUNDING_SEATS") ?? "200");
+// Paying members right now (active, with a Stripe subscription; complimentary accounts don't count).
+export async function foundingLeft(): Promise<number> {
+  const rows = await db("subscriptions?status=eq.active&stripe_subscription_id=not.is.null&select=user_id&limit=1000").catch(() => null);
+  return Array.isArray(rows) ? Math.max(0, FOUNDING_SEATS - rows.length) : 0; // unknown: don't offer it
+}
 const LOOKUP_YEAR = "parallax_terminal_yearly";
 
-// Plus ($12/month, $120/year): the weekly video brief, what's coming, predictions. Pro includes it.
+// The old Plus-only plan ($12/month): no longer sold; kept so its old prices stay recognisable.
 const PLUS_CENTS = Number(Deno.env.get("PLUS_PRICE_CENTS") ?? "1200");
 // Pro: a free trial for first-time subscribers, card required, charged when it ends unless cancelled.
 const TRIAL_DAYS = Number(Deno.env.get("PRO_TRIAL_DAYS") ?? "0"); // off for now; set to 7 to bring it back
-const PLUS_YEAR_CENTS = Number(Deno.env.get("PLUS_YEAR_PRICE_CENTS") ?? String(PLUS_CENTS * 10));
+const PLUS_YEAR_CENTS = Number(Deno.env.get("PLUS_YEAR_PRICE_CENTS") ?? "9600");
 // The current price for a lookup key. When the configured amount changes, a new Stripe price takes the
 // lookup key; existing subscriptions keep the price they signed up at. Every price carries
 // metadata.tier, so the webhook knows Plus from Pro even for old prices without the lookup key.
@@ -135,7 +147,7 @@ Deno.serve(async (req) => {
       if (Deno.env.get("STRIPE_SECRET_KEY")) {
         try { await stripeApi().balance.retrieve(); stripe = "ok"; } catch (e) { stripe = stripeProblem(e); }
       }
-      return json({ status: row?.status ?? "none", plan: row?.plan ?? null, plus_price: priceLabel(PLUS_CENTS), plus_year_price: `$${(PLUS_YEAR_CENTS / 100).toFixed(0)}/year`, current_period_end: row?.current_period_end ?? null, trial_days: TRIAL_DAYS, price: priceLabel(CENTS), year_price: `$${(YEAR_CENTS / 100).toFixed(YEAR_CENTS % 100 ? 2 : 0)}/year`, stripe });
+      return json({ status: row?.status ?? "none", plan: row?.plan ?? null, plus_price: priceLabel(PLUS_CENTS), plus_year_price: `$${(PLUS_YEAR_CENTS / 100).toFixed(0)}/year`, current_period_end: row?.current_period_end ?? null, trial_days: TRIAL_DAYS, price: priceLabel(CENTS), year_price: `$${(YEAR_CENTS / 100).toFixed(YEAR_CENTS % 100 ? 2 : 0)}/year`, founding_price: `$${(FOUNDING_CENTS / 100).toFixed(0)}/year`, founding_left: await foundingLeft(), founding_seats: FOUNDING_SEATS, stripe });
     }
     if (!user) return json({ error: "Sign in first." }, 401);
 
@@ -157,7 +169,15 @@ Deno.serve(async (req) => {
       const row = (await db(`subscriptions?user_id=eq.${user.id}&select=status,plan,stripe_subscription_id`))?.[0];
       // One plan now (shown as Parallax Plus); the old Plus-only plan is no longer sold.
       if (row && ["active", "trialing", "comp"].includes(row.status)) return json({ already: true });
-      const [price, customer] = await Promise.all([terminalPrice(body.plan === "year" ? "year" : "month"), customerFor(user)]);
+      const founding = body.plan === "founding";
+      if (founding && (await foundingLeft()) <= 0) return json({ switch: true, error: `The founding places are taken. The yearly price is $${(YEAR_CENTS / 100).toFixed(0)}.` });
+      const [price, customer] = await Promise.all([terminalPrice(body.plan === "year" || founding ? "year" : "month"), customerFor(user)]);
+      // Founding: an inline yearly price on the same product, so it shows as Parallax Plus and stays on the
+      // subscription for as long as it runs. The webhook reads it as the one plan, like the others.
+      const product = founding ? String((await stripeApi().prices.retrieve(price)).product) : null;
+      const line = founding && product
+        ? { price_data: { currency: "usd", product, unit_amount: FOUNDING_CENTS, recurring: { interval: "year" as const } }, quantity: 1 }
+        : { price, quantity: 1 };
       // One Pro trial per person: only if they have never had a subscription (here or in Stripe).
       let trial = false;
       if (TRIAL_DAYS > 0 && !row?.stripe_subscription_id) trial = !(await stripeApi().subscriptions.list({ customer, status: "all", limit: 1 })).data.length;
@@ -165,9 +185,9 @@ Deno.serve(async (req) => {
         mode: "subscription",
         customer,
         client_reference_id: user.id,
-        line_items: [{ price, quantity: 1 }],
+        line_items: [line],
         payment_method_collection: "always", // a card upfront, also for the trial
-        subscription_data: { metadata: { user_id: user.id }, ...(trial ? { trial_period_days: TRIAL_DAYS, trial_settings: { end_behavior: { missing_payment_method: "cancel" } } } : {}) },
+        subscription_data: { metadata: { user_id: user.id, ...(founding ? { founding: "true" } : {}) }, ...(trial ? { trial_period_days: TRIAL_DAYS, trial_settings: { end_behavior: { missing_payment_method: "cancel" } } } : {}) },
         allow_promotion_codes: true,
         custom_text: { submit: { message: `Renews automatically until you cancel; cancel any time from Manage billing. By subscribing you accept the Parallax terms (${SITE}#/terms) and privacy policy (${SITE}#/privacy).` } },
         success_url: `${SITE}#/plus/welcome`,
