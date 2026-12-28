@@ -97,3 +97,40 @@ So a member with 3 goals sees about 0.6 new posts a day. Daily widgets must hand
 - **Streak:** a run of visits is a game mechanic, close to the standing "no points, levels or ranks" rule, so it's the owner's call. A gentler option that still changes daily is "Following Fusion for 27 days" (from `follows.created_at`), with nothing to lose.
 - **On this day:** posts only go back to Oct 25 2026, promises and papers carry a year but no day, and `records.published_at` has bad values (the earliest is "1500-01-01"). A day-accurate "on this day" would mean inventing dates.
 - **Today's paper count:** `papers.created_at` is when Parallax fetched a paper, not when it was published. 33,600 were added in the last 24 hours by a library refresh, and papers carry only a year. "New papers today" would be misleading. Research heat already shows the honest yearly trend.
+
+## Owner's verdicts on the daily widgets (Dec 28)
+
+| Verdict | Widgets |
+|---|---|
+| Yes | Overnight; Streak (gentle and private: no badges, no shaming, a missed day resets quietly) |
+| Try it | Number of the day |
+| No | Days since the last move, Problem of the day |
+
+Today's story isn't a widget: Your Parallax already opens to it when something moved.
+
+## Retention: a reason to come back
+
+**What exists today:**
+- **`push`:** sends moves on followed goals, watched problems, promise verdicts, catalysts and ripples (Plus), and resolved calls. It's capped per day.
+- **Email:** a weekly digest exists.
+- **On the site:** the feed has "Since you were last here", and `#/you` has Milestones.
+
+**The gap is reach and purpose, not pipes.** `push_subscriptions` has 1 row. Promise verdicts arrive in batches (16 this week, 1 the week before). Problem status changes are rare.
+
+| Rank | Mechanic | What brings them back | Data and trigger | Frequency | Cost | Annoyance risk |
+|---|---|---|---|---|---|---|
+| 1 | **Waiting on → Resolved** (in `#/you`) | A list of the open loops you chose, each with its expected date: watched promises (due year), tracked trials (completion month), watched problems, your calls. When one resolves, it moves to Resolved with its verdict, and Your Parallax opens on it | `promises` (status, checked_at, due_year), `trial_pipeline.completion`, `nodes.status` with `goal_snapshots`, `predictions`/`prediction_questions` | Resolutions are rare but real; the list shows "next expected: Jul 2027" | $0 | Low: only what you chose |
+| 2 | **Alerts that reach people** | The same `push`, offered at the moment it matters (just after Follow, Watch or a call), limited to big moves: verdicts, status changes, a date you track arriving. At most 3 a week by default. Email fallback: a "Resolved" line in the existing weekly email | `push_subscriptions`, `watch_alerts` (each sent once), existing `push` and digest | About 0–3 a week | $0 (web push; the existing email) | Medium if uncapped, so cap it and let members choose |
+| 3 | **Overnight + streak, as the opener** | One line, "Since yesterday: 2 new posts on your goals" or "Quiet since yesterday", next to a private visit streak | `posts`, `goal_snapshots`, `grant_awards`, local visit dates | Daily | $0 | Low: private, nothing to lose |
+| 4 | **Your calls** | Make a call on a dated question or promise ("kept by 2030?"). When it resolves you see it, and a push tells you. That's personal stakes without points | `prediction_questions` (57), `predictions` (1 call so far), push `res:` alerts exist | Rare resolutions | $0 | Low |
+| 5 | **Unread on your map** | "3 problems on your goals changed since you looked; 1 unread", with per-problem read marks | `posts` per `node_key`, local read state | A few a week | $0 | Medium: inbox anxiety |
+| 6 | **Number of the day** | A new sourced spending fact on your goals each day | `budget_facts` (1,213) | Daily | $0 | Low |
+| 7 | **Your idea or challenge got a response** | When an idea you judged gets costed, or a challenge you took is reviewed, you see the result | `ideas`, `challenge_takers`/`challenge_work` | Rare | $0 | Low |
+| 8 | **Date arrived** | On the day a trial completes or a promise year turns, a card: "Due now: no result in Parallax yet. See the trial record". Plus Calendar already has this logic | `node_evidence.extra.upcoming`, `promises.due_year` | Monthly at best | $0 | Low |
+
+**My honest top 3:**
+- **1 Waiting on → Resolved.** It's the purpose: you come back to see how things you chose turned out.
+- **2 Alerts that reach people.** The pipes exist, but only 1 device is subscribed. Asking at the right moment is the biggest lever.
+- **3 Overnight + streak.** It gives a reason on ordinary days, when nothing resolved.
+
+Rows 1 and 2 cover the rare big moments; row 3 covers every other day.
