@@ -151,3 +151,18 @@ A square widget you swipe through: the posts of one goal you follow, newest firs
 - **Data:** `posts` (goal_id, kind, plain_headline, created_at, sources[0].venue), newest first, up to 10.
 - **Volumes (30 days, live goals):** a median of 5 posts per goal; the range is 0 to 14. In total, goals have 1 to 28 posts; the newest goals have only a few, and one (a full wiring map of the human brain) has 1. A quiet goal shows its older posts with their real dates, never an empty square.
 - **Why it passes:** it's the goal's own news in one place, it costs $0, it isn't on the rejected list, and every goal has posts. For quiet or new goals it shows the honest dates and fewer cards.
+
+## Fresh batch, vetted (Dec 28)
+
+I vetted 17 new candidates against the owner's rule. Three pass, plus one line to add to an existing widget. The rest failed for one of four reasons:
+- already on the site (countries per goal, money by quarter, first-test costs, cost totals);
+- misleading at today's data (trial enrollment sums run into the millions because of registries; the most-cited "shared" papers are generic reviews; research shares come from broad search queries);
+- static after a month;
+- a rejected idea again (comparing goals).
+
+| Widget | What it shows | Data | Why it passes | Cost |
+|---|---|---|---|---|
+| **Back the problem** | A verified organisation working on a blocked or watched problem on your goals. For example, For All Moonkind and Open Lunar Foundation work on the Moon base's one blocked problem: international rules for lunar sites. Donate link included | `goal_orgs.problems` joined to `nodes` (blocked, or in your watches) | "How can I help with the part that's stuck?", answered exactly. 12 goals have an org on a blocked problem today. Not on the site in this form | $0 |
+| **Who gets the money** | The top US federal recipients on your goal in the last 12 months, and who's new or rising. For example, Fusion: General Atomics $109.3M, up from $33.2M the year before | `goal_money.recipients` (rank, prior_rank, amount, prior), 30 goals, updated weekly | Recipients aren't shown anywhere on the site today. It changes each quarter, and it answers "who's actually being paid to do this?" | $0 |
+| **Who leads the research** | The top institutions publishing on your goal in the last 3 years. For example, Moon base: Chinese Academy of Sciences 610 papers, NASA 466 | `goal_intel.institutions`, 29 goals | Countries are on the goal page, but institutions aren't. It answers "who are the labs to watch?", and it moves as papers accrue | $0 |
+| *Add to Trials to watch* | One line: how many of the goal's trials are industry-sponsored. For example, 25 of 208 on Early cancer detection | `trial_pipeline.sponsor_class` | A real signal of commercial interest, at no cost. A line, not a widget | $0 |
