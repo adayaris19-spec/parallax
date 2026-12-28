@@ -2750,7 +2750,7 @@ body.bfx-on{overflow:hidden}
 .sx-card.on{opacity:1;transform:scale(var(--ck,1));pointer-events:auto}
 .sx-card .pad{padding:16px}
 /* Site visuals as story cards (Dec 28): the goal's problem map, its last 12 weeks, and crossovers. All from Parallax's own data. */
-.sx-pm{display:grid;gap:6px;margin:4px 0 12px}.sx-pm .br{display:flex;gap:6px;align-items:center}.sx-pm .br b{flex:0 0 118px;font:500 10.5px/1.15 var(--f);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sx-pm{display:grid;gap:6px;margin:4px 0 12px}.sx-pm .br{display:flex;gap:6px;align-items:center}.sx-pm .br b{flex:0 0 118px;font:500 10.5px/1.15 var(--f);color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .sx-pm i{width:17px;height:17px;flex:0 0 auto;border-radius:50%;background:var(--faint);opacity:0;transform:scale(.4);transition:opacity .4s,transform .5s var(--e);transition-delay:calc(var(--d) * 22ms)}
 .sx-card.on .sx-pm i{opacity:1;transform:none}.sx-pm i.st-solved{background:var(--next)}.sx-pm i.st-in_progress{background:var(--a2)}.sx-pm i.st-blocked{background:var(--red)}
 .sx-pm i.fo{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink);transform:scale(1.15)}.sx-card.on .sx-pm i.fo{animation:sxfo 1.6s 1.2s ease-in-out 2}
@@ -7231,7 +7231,7 @@ function sxPlay(S, root, o = {}) {
   if (scene === 'counter') sceneHtml = `<div class="sx-ct" id="sxct"><div class="sx-num" id="sxn"></div><div class="lab" id="sxnl"></div></div>`;
   root.innerHTML = `<div class="sx-sc" id="sxsc">${sceneHtml}${cards}
     <div class="sx-prog" id="sxpg" style="grid-template-columns:repeat(${beats.length + 1},1fr)">${beats.map(() => '<i><b></b></i>').join('')}<i><b></b></i></div>
-    <a class="sx-who" href="#/g/${encodeURIComponent(g.slug)}">${avatar(g).replace('<a ', '<span ').replace('</a>', '</span>').replace(/ href="[^"]*"/, '')}@${esc(g.handle)}<span>Update</span></a>
+    <a class="sx-who" href="#/g/${encodeURIComponent(g.slug)}">${avatar(g).replace('<a ', '<span ').replace('</a>', '</span>').replace(/ href="[^"]*"/, '')}@${esc(g.handle)}<span>${S.archive ? 'From the archive' : 'Update'}</span></a>
     <button class="sx-btn sx-mute" id="sxmu" aria-label="Sound"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2.5 6h2.2L8 3.3v9.4L4.7 10H2.5z"/><path class="w" d="M10.6 5.6a3.3 3.3 0 0 1 0 4.8"/><path class="w" d="M12.4 3.9a5.8 5.8 0 0 1 0 8.2"/><path class="x" d="M10.5 5.5l4 5M14.5 5.5l-4 5"/></svg></button>
     <button class="sx-tap" id="sxtap" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 6h2.2L8 3.3v9.4L4.7 10H2.5z"/><path d="M10.6 5.6a3.3 3.3 0 0 1 0 4.8"/></svg>Sound on</button>
     ${o.review ? '' : '<a class="sx-btn sx-x" href="#/" id="sxx" aria-label="Close">✕</a>'}

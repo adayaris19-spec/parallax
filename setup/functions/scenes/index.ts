@@ -21,6 +21,9 @@
 //   POST {"slug":"x","force":true}           admin header: try one goal now ("notify":false: no email;
 //                                            "hold":true: save as 'draft', no gate, no email;
 //                                            "dry":true: save nothing, return the story it would save)
+//   POST {"archive":true}                    admin header: one archive story now (a past promise, where it
+//                                            stands; "slug", "dry", "hold" as above). The hourly run adds one
+//                                            itself when fewer than 4 stories are live (at most 2 a day).
 //   POST {"action":"notify","id"}            admin header: (re)send the review email, fresh link (returned)
 //   POST {"action":"gate_list"|"gate_result"} render header: the render gate
 //   POST {"action":"get","id","sig"}         a story, for the review page
@@ -48,6 +51,10 @@ const AUTO = Deno.env.get("SCENES_AUTO") === "1";
 const RENDER = Deno.env.get("RENDER_TOKEN") ?? "";
 const claude = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
 const DAY = 86400_000, LIFE_DAYS = 7, WINDOW_DAYS = 14, PER_RUN = 4;
+// archive stories (Dec 28): when fewer than ARCHIVE_BELOW stories are live, one past promise a run, at most ARCHIVE_PER_DAY a day
+const ARCHIVE_BELOW = 4, ARCHIVE_PER_DAY = 2, ARCHIVE_REPEAT_DAYS = 60;
+const PRIORITY_AREAS = ["space", "frontier_science", "future_tech", "energy_climate"]; // the owner's priorities (Dec 27); health goals still come, later
+const PSTATUS: Record<string, string> = { kept: "kept", partly: "partly kept", broken: "still not met" };
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-parallax-admin", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -315,7 +322,7 @@ export function labTerms(text: string) {
   return out;
 }
 const nums = (s: string) => (String(s).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => x.replace(/,/g, "")).filter((x) => x !== "");
-export function checkStory(st: Any, posts: Any[], evidence: string, scene: string, length = "full", visuals: Any = {}) {
+export function checkStory(st: Any, posts: Any[], evidence: string, scene: string, length = "full", visuals: Any = {}, archive = false) {
   const out: { check: string; ok: boolean; note: string }[] = [];
   const add = (check: string, ok: boolean, note = "") => out.push({ check, ok, note });
   // compare numbers by value, so 8.20 in an abstract matches 8.2 in the story (and 1,176 matches 1176)
@@ -352,6 +359,8 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   const noData = st.beats.filter((b: Any) => (b.card === "problems" && !(b.visual && visuals.problems)) || (b.card === "weeks" && !visuals.weeks) || (b.card === "ripple" && !visuals.ripples?.[b.post_id]));
   const twice = vis.some((x: boolean, i: number) => x && vis[i + 1]), many = vis.filter(Boolean).length > 2;
   add("visual cards have their data", noData.length === 0 && !twice && !many, [noData.length ? `${noData.map((b: Any) => b.card).join(", ")} without data` : "", twice ? "two visual cards in a row" : "", many ? "more than 2 visual cards" : ""].filter(Boolean).join("; "));
+  if (archive) { const news = st.beats.flatMap((b: Any, i: number) => [...`${b.headline} ${b.line}`.matchAll(/\b(just|today|this week|yesterday|breaking|latest|newly)\b/gi)].map((m) => `beat ${i + 1}: "${m[0]}"`));
+    add("an archive story doesn't read as news", news.length === 0, news.slice(0, 3).join(", ")); }
   add("the length fits", st.beats.length >= lo && st.beats.length <= hi, `${st.beats.length} beats for a ${quick ? "quick hit (2-3)" : "full story (4-6)"}`);
   // nothing blank on screen: a map, board or timeline stays on screen between beats, but a counter beat
   // needs its own number or a card with content (a text card needs its body)
@@ -411,7 +420,7 @@ async function notify(made: Any[]) {
 }
 
 // One goal: trigger, judge, writer, checks, save. Returns a summary line.
-async function makeFor(g: Any, force = false, retry = false, hold = false, dry = false) {
+async function makeFor(g: Any, force = false, retry = false, hold = false, dry = false, arc: Any = null) {
   const since = new Date(Date.now() - WINDOW_DAYS * DAY).toISOString();
   const [posts, recent, fails] = await Promise.all([
     db(`posts?goal_id=eq.${g.id}&kind=neq.mapped&created_at=gte.${since}&select=id,kind,node_key,headline,body,sources,media,meta,created_at&order=created_at.desc&limit=12`),
@@ -421,24 +430,26 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   // a dry run ({"dry":true}) writes nothing: no check time, no story; it returns the story it would save
   const dbg: Any = {}; // dry runs also return what the judge and the planner decided
   const mark = (result: string) => dry ? Promise.resolve({ slug: g.slug, result, ...dbg }) : db("goal_story_checks?on_conflict=goal_id", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: { goal_id: g.id, checked_at: new Date().toISOString(), result } }).then(() => ({ slug: g.slug, result }));
-  if (!force && recent.length) return mark("has a story this week");
+  if (!force && recent.length && !arc) return mark("has a story this week");
   // Two failed tries in a day are enough: stop and report instead of paying for more ({"retry": true} overrides).
   if (!retry && fails.length >= 2) return mark(`stopped after ${fails.length} failed tries today`);
-  const why = triggers(posts);
+  const why = arc ? ["archive"] : triggers(posts);
   if (!why.length) return mark("no trigger");
   // the recent mix of lengths, so quick hits and full stories come out about half and half over time
   const mixRows = (await db(`goal_stories?status=in.(pending,live)&created_at=gte.${new Date(Date.now() - 14 * DAY).toISOString()}&select=len:spec->>length`).catch(() => [])) as Any[];
   const nQuick = mixRows.filter((x: Any) => x.len === "quick").length, nFull = mixRows.length - nQuick;
   const mix = `\nRECENT MIX (14 days): ${nQuick} quick, ${nFull} full. Aim for about half of each over time: when the material fits both, pick the one that is behind (${nQuick < nFull ? "quick" : nFull < nQuick ? "full" : "either"}). Never stretch one fact into a full story or squeeze a race or a promise into a quick hit.`;
   const list = posts.map((p: Any) => `#${p.id} · ${dayLabel(p.created_at)} · ${p.kind}${p.meta?.made_year ? ` (promise made ${p.meta.made_year}, due ${p.meta.due_year})` : ""}\n${p.headline}\n${p.body ?? ""}`).join("\n\n");
-  const j = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 1500, output_config: { effort: "low", format: betaZodOutputFormat(Judge) },
+  // an archive story skips the judge: one past promise, told as a quick hit, with where it stands now
+  const j = arc ? { worthy: true, trigger: "promise", scene: "timeline", length: "quick", post_ids: [arc.post.id], reason: `From the archive: promised in ${arc.promise.made_year}, due ${arc.promise.due_year}, now ${PSTATUS[arc.promise.status] ?? arc.promise.status}` } as z.infer<typeof Judge> : (await claude.beta.messages.stream({ model: MODEL, max_tokens: 1500, output_config: { effort: "low", format: betaZodOutputFormat(Judge) },
     system: "You decide whether a goal on Parallax has an update story right now. Be strict: most weeks don't. A story needs an event worth telling now, tension, and something to watch next.",
     messages: [{ role: "user", content: `GOAL: ${g.name} (@${g.handle})\nTRIGGERS FOUND: ${why.join("; ")}${mix}\n\nLAST ${WINDOW_DAYS} DAYS OF POSTS:\n${list}` }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Judge> | null;
   if (dry && j) dbg.judge = { worthy: j.worthy, trigger: j.trigger, scene: j.scene, length: j.length, post_ids: j.post_ids, reason: j.reason };
   if (!j || !j.worthy) return mark(`judge: not now${j?.reason ? ` (${j.reason.slice(0, 120)})` : ""}`);
-  let chosen = j.post_ids.map((id) => posts.find((p: Any) => p.id === id)).filter(Boolean).slice(0, 5);
+  let chosen = arc ? [arc.post] : j.post_ids.map((id) => posts.find((p: Any) => p.id === id)).filter(Boolean).slice(0, 5);
   if (!chosen.length) return mark("judge picked no known posts");
   let srcs = chosen.flatMap((p: Any) => (p.sources || []).slice(0, 2).map((s: Any) => ({ ...s, post_id: p.id }))).slice(0, 6);
+  if (arc) srcs = [...srcs, ...(arc.promise.verdict_sources || []).slice(0, 4).map((s: Any) => ({ ...s, post_id: arc.post.id }))].filter((x, i, a) => a.findIndex((y) => y.url === x.url) === i).slice(0, 6);
   let abs = await Promise.all(srcs.map((s: Any) => abstract(s.url)));
   let material = buildMaterial(chosen, srcs, abs);
   const plan = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 2000, output_config: { effort: "low", format: betaZodOutputFormat(Plan) },
@@ -476,7 +487,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const others = (await db(`goal_stories?status=in.(pending,live)&goal_id=neq.${g.id}&created_at=gte.${new Date(Date.now() - WINDOW_DAYS * DAY).toISOString()}&select=scene,created_at,spec&order=created_at.desc&limit=3`).catch(() => [])) as Any[];
   const lastOpen = others[0] ? opening(others[0].spec) : "", lastAccent = others[0]?.spec?.beats?.[0]?.color ?? "";
   const variety = others.length ? `\nRECENT STORIES ON OTHER GOALS (this one must feel like the same series but clearly different): ${others.map((x: Any) => `"${x.spec?.title}" (${x.scene}, opens with ${opening(x.spec)})`).join("; ")}. Open with a different first card than "${lastOpen}", and don't reuse their title pattern or story shape.` : "";
-  const prompt = `GOAL: ${g.name} (@${g.handle})\nTRIGGER: ${j.trigger}\nLENGTH: ${j.length === "quick" ? "QUICK HIT: exactly 2 or 3 beats, about 10 to 15 seconds, all about the ONE event in the material: what happened (with its striking number), why it matters, what's next. A concrete title naming the event. 1 or 2 watch items" : "FULL: 4 to 6 beats"}\nSCENE: ${scene}\nSCENE PLAN (checked against the material; follow it): ${planText(scene, plan)}\nWHY NOW: ${j.reason}\nPHOTOS: ${photos.join("; ") || "none"}\nPLACES (map scene, use only these names): ${Object.keys(PLACES).join(", ")}\nVISUALS (Parallax's own data, optional cards; at most 2 in a story, never two in a row, and only where they add to the beat):\n${visualsText(visuals, chosen)}${variety}\n\nMATERIAL:\n${material}`;
+  const prompt = `GOAL: ${g.name} (@${g.handle})\nTRIGGER: ${j.trigger}\nLENGTH: ${j.length === "quick" ? "QUICK HIT: exactly 2 or 3 beats, about 10 to 15 seconds, all about the ONE event in the material: what happened (with its striking number), why it matters, what's next. A concrete title naming the event. 1 or 2 watch items" : "FULL: 4 to 6 beats"}\nSCENE: ${scene}\nSCENE PLAN (checked against the material; follow it): ${planText(scene, plan)}\nWHY NOW: ${j.reason}\nPHOTOS: ${photos.join("; ") || "none"}\nPLACES (map scene, use only these names): ${Object.keys(PLACES).join(", ")}${arc ? `\nARCHIVE STORY (not news): this promise was made in ${arc.promise.made_year} and due in ${arc.promise.due_year}. Write exactly 3 beats: 1) what was promised, by whom, for when; 2) the deadline and what happened; 3) where it stands now, from WHERE IT STANDS NOW and its sources (Parallax's verdict: ${PSTATUS[arc.promise.status] ?? arc.promise.status}). Never write it as fresh news: no 'just', 'today', 'this week' or 'latest'.` : ""}\nVISUALS (Parallax's own data, optional cards; at most 2 in a story, never two in a row, and only where they add to the beat):\n${visualsText(visuals, chosen)}${variety}\n\nMATERIAL:\n${material}`;
   const write = (extra = "") => claude.beta.messages.stream({ model: MODEL, max_tokens: 6000, output_config: { effort: "medium", format: betaZodOutputFormat(Story) }, system: SYSTEM,
     messages: [{ role: "user", content: prompt + extra }] }).finalMessage().then(track).then((m: Any) => m.parsed_output as z.infer<typeof Story> | null);
   let st = await write();
@@ -488,16 +499,16 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   // visual cards: the problem map rings the beat's own problem; a card without its data fails the check
   const fitVisuals = (s: Any) => { for (const b of s.beats || []) if (b.card === "problems") { const p = chosen.find((x: Any) => Number(x.id) === Number(b.post_id)); b.visual = p?.node_key && visuals.problems?.items?.[p.node_key] ? p.node_key : ""; } };
   fitVisuals(st);
-  let checks = checkStory(st, chosen, evidence, scene, j.length, visuals);
+  let checks = checkStory(st, chosen, evidence, scene, j.length, visuals, !!arc);
   // one structural retry: when the scene doesn't carry the story or a card doesn't match its beat,
   // the writer gets the failed checks and rewrites the whole story once
   const openCheck = () => { if (lastOpen && opening(st) === lastOpen) checks.push({ check: "opens differently from the latest story", ok: false, note: `both open with ${lastOpen}` }); };
   openCheck();
-  const STRUCT = new Set(["the scene carries the story", "each card matches its beat", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post", "every number is in the material", "visual cards have their data"]);
+  const STRUCT = new Set(["the scene carries the story", "each card matches its beat", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post", "every number is in the material", "visual cards have their data", "an archive story doesn't read as news"]);
   if (checks.some((c) => !c.ok && STRUCT.has(c.check))) {
     const failed = checks.filter((c) => !c.ok).map((c) => `- ${c.check}${c.note ? ` (${c.note})` : ""}`).join("\n");
     const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThis is a ${j.length === "quick" ? "QUICK HIT: 2 or 3 beats" : "FULL story: 4 to 6 beats"}. The ${scene} must carry at least ${j.length === "quick" ? (scene === "counter" ? 1 : 2) : scene === "counter" ? 2 : 3} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence. Every beat shows something: its scene change or a card with content (a text card needs card_label as its body). Every beat must change what you see: a new place, board, year or number, or a different kind of card than the beat before. No lab terms at all in headlines, card titles, card labels, chart labels or board rows. Remove or replace every number the checks did not find: copy numbers exactly from the material, and never compute new ones (no ratios, differences, sums or rounding).`);
-    if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); fitVisuals(st); checks = checkStory(st, chosen, evidence, scene, j.length, visuals); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
+    if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); fitVisuals(st); checks = checkStory(st, chosen, evidence, scene, j.length, visuals, !!arc); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
   }
   const bad = checks.filter((c) => !c.ok);
   const fixable = new Set(["text fits", "plain words (at most 2 lab terms in the lines)", "no lab terms in headlines or labels", "labels add no claims"]);
@@ -518,17 +529,23 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
         if (m[1] === "tracker" && st.tracker[i]) st.tracker[i].label = x.v;
         if (m[1] === "beat" && st.beats[i] && (m[3] === "headline" || m[3] === "line")) st.beats[i][m[3]] = x.v;
       }
-      checks = checkStory(st, chosen, evidence, scene, j.length, visuals); openCheck();
+      checks = checkStory(st, chosen, evidence, scene, j.length, visuals, !!arc); openCheck();
       checks.push({ check: "rewritten once", ok: true, note: `${items.length} line(s)` });
     }
   }
   if (redated) checks.push({ check: "dates set from the posts", ok: true, note: `${redated} beat(s) re-dated` });
   checks.unshift({ check: "the scene plan holds", ok: true, note: picked.tried.length ? `${scene} (fallback: ${picked.tried.join('; ')})`.slice(0, 200) : scene });
   const ok = checks.every((c) => c.ok);
+  if (arc) { // labelled in code so it is never mistaken for news: the original years, and "From the archive"
+    const P = arc.promise, n = st.beats.length;
+    st.beats.forEach((b: Any, i: number) => { b.date = i === 0 ? "From the archive" : i === n - 1 ? "Now" : `Due ${P.due_year}`; });
+    if (st.beats[0]) st.beats[0].kicker = `promised in ${P.made_year}`;
+    if (st.beats[n - 1]) st.beats[n - 1].kicker = PSTATUS[P.status] ?? P.status;
+  }
   const used = new Set(st.beats.map((b: Any) => b.card)), keep: Any = {};
   if (used.has("problems")) keep.problems = visuals.problems; if (used.has("weeks")) keep.weeks = visuals.weeks;
   if (used.has("ripple")) keep.ripples = Object.fromEntries(st.beats.filter((b: Any) => b.card === "ripple").map((b: Any) => [b.post_id, visuals.ripples?.[b.post_id]]));
-  const spec = { ...st, visuals: keep, goal: { slug: g.slug, handle: g.handle, name: g.name }, trigger: j.trigger, scene, length: j.length,
+  const spec = { ...st, visuals: keep, ...(arc ? { archive: { promise_id: arc.promise.id, made_year: arc.promise.made_year, due_year: arc.promise.due_year, status: arc.promise.status, checked_at: arc.promise.checked_at } } : {}), goal: { slug: g.slug, handle: g.handle, name: g.name }, trigger: j.trigger, scene, length: j.length,
     posts: chosen.map((p: Any) => ({ id: p.id, date: dayLabel(p.created_at), kind: p.kind, media: p.media?.url && !p.media.none && (p.media.score ?? 0) >= 7 ? { url: p.media.url, credit: p.media.credit, license: p.media.license, focal_y: p.media.focal_y } : null })),
     sources: srcs.map((s: Any) => ({ title: s.title, meta: [s.first_author ? `${String(s.first_author).trim().split(/\s+/).pop()} et al.` : "", s.venue, s.year].filter(Boolean).join(" · "), url: s.url, post_id: s.post_id })) };
   const now = new Date();
@@ -539,6 +556,41 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const [saved] = await db("goal_stories", { method: "POST", prefer: "return=representation", body: row });
   await mark(`${row.status}: ${j.trigger}/${scene}`);
   return { slug: g.slug, handle: g.handle, id: saved.id, status: row.status, title: st.title, trigger: j.trigger, scene, cost: row.cost_usd, failed: checks.filter((c) => !c.ok) };
+}
+
+// Pick a past promise for an archive story: resolved (kept, partly kept or still not met) with sources for
+// its verdict, on a goal with no story showing or waiting, not used in the last 60 days. Goals whose last
+// story is oldest come first, the owner's priority areas before the rest; within that, setbacks and partial
+// promises before kept ones.
+async function pickArchive(slug?: string) {
+  const [proms, active, used, last, goals] = await Promise.all([
+    db("promises?status=in.(broken,partly,kept)&select=id,goal_id,node_key,claim,quote,made_year,due_year,status,verdict,verdict_sources,source,checked_at"),
+    db(`goal_stories?or=(status.in.(pending,checking,draft),and(status.eq.live,ends_at.gt.${new Date().toISOString()}))&select=goal_id`),
+    db(`goal_stories?created_at=gte.${new Date(Date.now() - ARCHIVE_REPEAT_DAYS * DAY).toISOString()}&select=pid:spec->archive->>promise_id`),
+    db("goal_stories?select=goal_id,created_at&order=created_at.desc&limit=500"),
+    db(`goals?status=eq.ready&select=id,slug,handle,name,area${slug ? `&slug=eq.${encodeURIComponent(slug)}` : ""}`),
+  ]) as Any[][];
+  const busy = new Set(active.map((x) => x.goal_id)), done = new Set(used.map((x) => Number(x.pid)).filter(Boolean));
+  const lastAt = new Map<number, string>(); for (const x of last) if (!lastAt.has(x.goal_id)) lastAt.set(x.goal_id, x.created_at);
+  const gById = new Map(goals.map((x) => [x.id, x]));
+  const rank = { broken: 0, partly: 1, kept: 2 } as Record<string, number>, prio = (p: Any) => (PRIORITY_AREAS.includes(gById.get(p.goal_id)?.area) ? 0 : 1);
+  const cands = proms.filter((p) => gById.has(p.goal_id) && (slug || !busy.has(p.goal_id)) && !done.has(p.id) && (p.verdict_sources || []).length && p.verdict)
+    .sort((a, b) => prio(a) - prio(b) || String(lastAt.get(a.goal_id) ?? "").localeCompare(String(lastAt.get(b.goal_id) ?? "")) || rank[a.status] - rank[b.status] || Math.random() - .5);
+  for (const pr of cands) {
+    const posts = await db(`posts?goal_id=eq.${pr.goal_id}&kind=eq.promise&select=id,kind,node_key,headline,body,sources,media,meta,created_at`) as Any[];
+    const post = posts.find((x) => x.meta?.paper?.id && x.meta.paper.id === pr.source?.id);
+    if (!post) continue;
+    // where it stands now, from Parallax's promise check: part of the material, so the writer can only say what it says
+    post.body = `${post.body ?? ""}\n\nWHERE IT STANDS NOW (Parallax promise check, ${String(pr.checked_at ?? "").slice(0, 10)}): ${PSTATUS[pr.status] ?? pr.status}. ${pr.verdict}`;
+    return { g: gById.get(pr.goal_id), arc: { promise: pr, post } };
+  }
+  return null;
+}
+async function runArchive(body: Any) {
+  const pick = await pickArchive(typeof body.slug === "string" ? body.slug : undefined);
+  if (!pick) return { slug: body.slug ?? null, result: "archive: no past promise to tell" };
+  spent = 0;
+  return await makeFor(pick.g, true, body.retry === true, body.hold === true, body.dry === true, pick.arc);
 }
 
 if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
@@ -589,6 +641,8 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
     }
     const st = (await db("rpc/parallax_budget_status", { method: "POST", body: {} }).catch(() => null)) as Any;
     if (st && Number(st.left) < 4) return json({ skipped: "AI budget is low", left: st.left });
+    // {"archive":true}: one archive story now (a past promise and where it stands), any goal or {"slug"}
+    if (body.archive === true) { const r = await runArchive(body); if (body.notify !== false && r?.status === "pending") await notify([r]); return json({ ran: [r], mode: AUTO ? "auto" : "review" }); }
     const goals = await db(`goals?status=eq.ready&select=id,slug,handle,name${typeof body.slug === "string" ? `&slug=eq.${encodeURIComponent(body.slug)}` : ""}`);
     let todo = goals as Any[];
     if (typeof body.slug !== "string") {
@@ -600,6 +654,13 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
     }
     const out: Any[] = [];
     for (const g of todo.slice(0, PER_RUN)) { spent = 0; try { out.push(await makeFor(g, body.force === true, body.retry === true, body.hold === true, body.dry === true)); } catch (e) { out.push({ slug: g.slug, error: e instanceof Error ? e.message.slice(0, 160) : String(e) }); } }
+    // a quiet hour: when fewer than 4 stories are live and nothing new came out of this run, tell one past promise
+    // (at most 2 a day), so the circle row never looks empty
+    if (typeof body.slug !== "string" && !body.dry && !out.some((x) => ["checking", "pending", "live"].includes(x?.status))) {
+      const dayStart = new Date(Date.now() + 3600e3); dayStart.setUTCHours(0, 0, 0, 0); dayStart.setTime(dayStart.getTime() - 3600e3);
+      const [liveNow, arcToday] = await Promise.all([db(`goal_stories?status=eq.live&ends_at=gt.${new Date().toISOString()}&select=id`), db(`goal_stories?created_at=gte.${dayStart.toISOString()}&spec->archive=not.is.null&status=neq.failed&select=id`)]) as Any[][];
+      if (liveNow.length < ARCHIVE_BELOW && arcToday.length < ARCHIVE_PER_DAY) { try { out.push(await runArchive({})); } catch (e) { out.push({ archive: true, error: e instanceof Error ? e.message.slice(0, 160) : String(e) }); } }
+    }
     const made = out.filter((x) => x?.status === "pending");
     if (body.notify !== false) await notify(made); // {"notify":false}: a test run, no review email
     return json({ ran: out, mode: AUTO ? "auto" : "review" });
