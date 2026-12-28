@@ -151,7 +151,7 @@ const Story = z.object({
 
 const SYSTEM = `You write update stories for Parallax, a feed that follows humanity's biggest goals. A story is an UPDATE, not an introduction: lead with what just happened and its date, then the tension (why it matters now, what it threatens or changes), then the details, then what to watch next. One line of goal background at most.
 It plays as one continuous scene (a map, a race board, a promise timeline or a big counter) that changes beat by beat. Write the beats as data for that scene.
-Use ONLY the material given: posts and abstracts. Never invent numbers, names, places, dates or events; every number you write must appear in the material exactly. Never compute a number (no ratios, differences, sums, "x times" or rounding of your own); on a board use exactly the plan's row values. Prefer exact figures from the abstracts. Plain words; explain technical terms in a few words.
+Use ONLY the material given: posts and abstracts. Never invent numbers, names, places, dates or events; every number you write must appear in the material exactly. Never compute a number (no ratios, differences, sums, "x times" or rounding of your own); on a board use exactly the plan's row values. Labels and titles say only what the material says: never add "and counting", "so far", "still", "record" or "first" unless the material says it. Prefer exact figures from the abstracts. Plain words; explain technical terms in a few words.
 Tell ONE storyline. Use the scene in most beats (a board story shows the board in at least 3 beats, always ranking the same measure; a map story names a place in most beats). Write numbers the way a newspaper would (0.016%, 1 in 6,000, about twice), never scientific notation (×10^, e-4) and never symbols like Λ. Plain words for everyone: name genes, codes or methods only with a few words saying what they are, and skip lab details that don't change the story. Short and spoken. No hype words (revolutionary, game-changer, unlock, journey, imagine). No questions as headlines.`;
 
 // The material the writer gets and the checks compare against: the chosen posts, then their abstracts.
@@ -230,6 +230,7 @@ const JARGON_SRC = String.raw`\b(?!\d+-[a-z]+\b)(?=[A-Za-z-]*\d)(?=[\d-]*[A-Za-z
 // Lab codes and terms in a text, skipping ordinals, years and terms explained in the same sentence
 // ("the pfhrp2 gene", "R561H (a mutation)", "HRP2-based tests").
 const EXPLAINS = /^\s*(\(|genes?\b|mutations?\b|proteins?\b|drugs?\b|tests?\b|codes?\b|chips?\b|virus\b|strains?\b|vaccines?\b|deletions?\b)/i;
+const CLAIMS = /\b(and counting|so far|still|ever|all-time|record|first|already|never|unprecedented|breakthrough|historic|world's)\b/g;
 // Strict: every lab term counts, explained or not. Used for headlines and on-screen labels, which must have none.
 export function strictTerms(text: string) { return [...String(text).matchAll(new RegExp(JARGON_SRC, "g"))].map((m) => m[0]).filter((w) => !/^\d+(st|nd|rd|th|s)(-\w+)?$/i.test(w) && !/^(19|20)\d\ds?$/.test(w)); }
 // The texts that show big on screen: headlines, card titles and labels, chart labels, board rows, tracker, watch.
@@ -308,6 +309,11 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   add("plain words (at most 2 lab terms in the lines)", jargon.length <= 2, jargon.slice(0, 6).join(", "));
   const loud = labels(st).flatMap((x) => strictTerms(x.v).map((t) => `${x.k}: ${t}`));
   add("no lab terms in headlines or labels", loud.length === 0, loud.slice(0, 4).join(" | ").slice(0, 160));
+  // headlines and labels add no claims of their own: "and counting", "so far", "still", "record", "first"...
+  // only when the material says it too
+  const ev = evidence.toLowerCase();
+  const claims = labels(st).flatMap((x) => [...String(x.v).toLowerCase().matchAll(CLAIMS)].map((m) => m[0]).filter((w) => !ev.includes(w)).map((w) => `${x.k}: "${w}"`));
+  add("labels add no claims", claims.length === 0, claims.slice(0, 4).join(" | ").slice(0, 160));
   // every beat changes what you see: the scene moves (a new place, board, year or number) or a different
   // kind of card shows; a counter never shows two number cards in a row
   const state = (b: Any) => scene === "map" ? b.place || "*wide" : scene === "board" ? `${b.board_mode}|${(b.rows || []).map((r: Any) => `${r.name}=${r.value}`).join(",")}` : scene === "timeline" ? String(b.focus_year || "") : "";
@@ -326,7 +332,7 @@ export function retryItems(st: Any) {
       ...st.beats.flatMap((b: Any, i: number) => [b.headline.replace(/\[\[|\]\]/g, "").length > 90 || labTerms(b.headline).length > 0 ? { k: `beat ${i} headline`, max: 80, v: b.headline } : null, b.line.replace(/\*\*/g, "").length > 175 || labTerms(b.line).length > 0 ? { k: `beat ${i} line`, max: 160, v: b.line } : null]),
       ...st.watch.map((w: Any, i: number) => (`${w.bold} ${w.text}`.length > 90 || labTerms(w.text).length > 0 ? { k: `watch ${i}`, max: 65, v: w.text } : null)),
       ...st.tracker.map((x: Any, i: number) => (x.label.length > 12 ? { k: `tracker ${i}`, max: 10, v: x.label } : null)),
-      ...labels(st).filter((x) => !x.k.startsWith("tracker") && !x.k.endsWith("headline") && strictTerms(x.v).length).map((x) => ({ k: x.k, max: x.max, v: x.v })),
+      ...labels(st).filter((x) => !x.k.startsWith("tracker") && (strictTerms(x.v).length || (x.v.toLowerCase().match(CLAIMS) || []).length) && !(x.k.endsWith("headline") && labTerms(x.v).length)).map((x) => ({ k: x.k, max: x.max, v: x.v })),
   ].filter(Boolean) as { k: string; max: number; v: string }[];
 }
 
@@ -433,14 +439,14 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
     if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); checks = checkStory(st, chosen, evidence, scene, j.length); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
   }
   const bad = checks.filter((c) => !c.ok);
-  const fixable = new Set(["text fits", "plain words (at most 2 lab terms in the lines)", "no lab terms in headlines or labels"]);
+  const fixable = new Set(["text fits", "plain words (at most 2 lab terms in the lines)", "no lab terms in headlines or labels", "labels add no claims"]);
   if (bad.length && bad.every((c) => fixable.has(c.check))) {
     // one cheap retry: rewrite only the lines that are too long or use lab terms, keeping every fact and number
     const items = retryItems(st);
     if (items.length) {
       const Short = z.object({ items: z.array(z.object({ k: z.string(), v: z.string() })) });
       const fix = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 1200, output_config: { effort: "low", format: betaZodOutputFormat(Short) },
-        system: "Rewrite each text within its character limit, in plain words a 14-year-old understands: replace every lab code and term (gene names, mutation codes, code names like 4.8.8, code distances, gate and code types, technical measures) with a few plain words saying what it is or does, or leave it out. Headlines, titles and labels must have no lab terms at all. Keep every fact and every number exactly; keep [[brackets]] and **stars** markup. Return the same keys.",
+        system: "Rewrite each text within its character limit, in plain words a 14-year-old understands: replace every lab code and term (gene names, mutation codes, code names like 4.8.8, code distances, gate and code types, technical measures) with a few plain words saying what it is or does, or leave it out. Headlines, titles and labels must have no lab terms at all, and add no claim the facts don't make (no 'and counting', 'so far', 'still', 'record', 'first' unless the text itself says so). Keep every fact and every number exactly; keep [[brackets]] and **stars** markup. Return the same keys.",
         messages: [{ role: "user", content: items.map((x) => `${x.k} (max ${x.max} characters): ${x.v}`).join("\n") }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Short> | null;
       const L = new Map(labels(st).map((l) => [l.k, l]));
       for (const x of fix?.items ?? []) {
