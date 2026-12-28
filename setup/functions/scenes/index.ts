@@ -217,7 +217,14 @@ const SYSTEM = `You write update stories for Parallax, a feed that follows human
 It plays as one continuous scene (a map, a race board, a promise timeline or a big counter) that changes beat by beat. Write the beats as data for that scene.
 Use ONLY the material given: posts and abstracts. Never invent numbers, names, places, dates or events; every number you write must appear in the material exactly. Never compute a number (no ratios, differences, sums, "x times" or rounding of your own); on a board use exactly the plan's row values. Labels and titles say only what the material says: never add "and counting", "so far", "still", "record" or "first" unless the material says it. Prefer exact figures from the abstracts. Plain words; explain technical terms in a few words.
 Tell ONE storyline. Use the scene in most beats (a board story shows the board in at least 3 beats, always ranking the same measure; a map story names a place in most beats). Write numbers the way a newspaper would (0.016%, 1 in 6,000, about twice), never scientific notation (×10^, e-4) and never symbols like Λ. Plain words for everyone: name genes, codes or methods only with a few words saying what they are, and skip lab details that don't change the story. Short and spoken. No hype words (revolutionary, game-changer, unlock, journey, imagine). No questions as headlines.
-CLARITY COMES FIRST (Dec 28): write for a smart 14-year-old who has never seen Parallax. Beat 1 says in plain words what the goal is and why this news matters for it, before any number. One idea per beat. Every number has its unit and a comparison anyone gets, in words, built only from the material's own numbers ("more than half of the patients", "a third of the cost") and never a new number. Short: headlines under 70 characters, lines under 140.`;
+CLARITY COMES FIRST (Dec 28): write for a smart 14-year-old who has never seen Parallax. A reader will check every beat and reject the story if any beat fails these rules:
+- Beat 1 says in plain words what the goal is and why this news matters for it, before any number.
+- ONE idea per beat. If a beat needs "and" or a second sentence for a second fact, give that fact its own beat or leave it out.
+- Name a thing only with what it is: a device, study, chip, code, mission or place name the reader can't know (an implant's trial name, a chip's code, a spacecraft, an asteroid) comes with a few words saying what it is, or is left out. Prefer the plain description to the name.
+- Every number has its unit and a sense of scale in words, built only from the material's own numbers ("more than half of the patients", "about a thousand sentences, a short book's worth"), never a new number.
+- Never refer to earlier news the reader hasn't seen ("the 2021 promise", "the new record") without saying what it was.
+- Short: headlines under 70 characters, lines under 140.
+EXAMPLES OF THE STYLE (made-up facts, never use them): unclear "Helios halved T-gate errors at distance 5" / clear "Quantum computers make constant mistakes. This one made about half as many." Unclear "DART shifted Dimorphos's orbit" / clear "NASA crashed a spacecraft into a small asteroid to see if it could be pushed. It could."`;
 
 // The material the writer gets and the checks compare against: the chosen posts, then their abstracts.
 export function buildMaterial(chosen: Any[], srcs: Any[], abs: string[]) {
@@ -307,7 +314,8 @@ const EXPLAINS = /^\s*(\(|genes?\b|mutations?\b|proteins?\b|drugs?\b|tests?\b|co
 const NOTATION = /×\s*10|10\^|\^-?\d|\de-\d|Λ|λ/;
 const CLAIMS = /\b(and counting|so far|still|ever|all-time|record|first|already|never|unprecedented|breakthrough|historic|world's)\b/g;
 // Strict: every lab term counts, explained or not. Used for headlines and on-screen labels, which must have none.
-export function strictTerms(text: string) { return [...String(text).matchAll(new RegExp(JARGON_SRC, "g"))].map((m) => m[0]).filter((w) => !/^\d+(st|nd|rd|th|s)(-\w+)?$/i.test(w) && !/^(19|20)\d\ds?$/.test(w)); }
+const DATED = /^((mid|early|late|pre|post|end|start)-(19|20)\d\ds?|COVID-19)$/i; // "mid-2019" is a date and COVID-19 a household word, not lab terms
+export function strictTerms(text: string) { return [...String(text).matchAll(new RegExp(JARGON_SRC, "g"))].map((m) => m[0]).filter((w) => !/^\d+(st|nd|rd|th|s)(-\w+)?$/i.test(w) && !/^(19|20)\d\ds?$/.test(w) && !DATED.test(w)); }
 // The texts that show big on screen: headlines, card titles and labels, chart labels, board rows, tracker, watch.
 export function labels(st: Any) {
   const out: { k: string; max: number; v: string; set: (v: string) => void }[] = [];
@@ -330,7 +338,7 @@ export function labTerms(text: string) {
     const re = new RegExp(JARGON_SRC, "g"); let m: RegExpExecArray | null;
     while ((m = re.exec(sent))) {
       const w = m[0];
-      if (/^\d+(st|nd|rd|th|s)(-\w+)?$/i.test(w) || /^(19|20)\d\ds?$/.test(w)) continue;
+      if (/^\d+(st|nd|rd|th|s)(-\w+)?$/i.test(w) || /^(19|20)\d\ds?$/.test(w) || DATED.test(w)) continue;
       if (EXPLAINS.test(sent.slice(m.index + w.length))) continue;
       out.push(w);
     }
@@ -403,7 +411,7 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   // headlines and labels add no claims of their own: "and counting", "so far", "still", "record", "first"...
   // only when the material says it too
   const ev = evidence.toLowerCase();
-  const claims = labels(st).flatMap((x) => [...String(x.v).toLowerCase().matchAll(CLAIMS)].map((m) => m[0]).filter((w) => !ev.includes(w)).map((w) => `${x.k}: "${w}"`));
+  const claims = labels(st).flatMap((x) => [...String(x.v).toLowerCase().matchAll(CLAIMS)].map((m) => m[0]).filter((w) => !ev.includes(w) && !(/ (bar|row) \d/.test(x.k) && ["first", "only", "still"].includes(w))).map((w) => `${x.k}: "${w}"`));
   add("labels add no claims", claims.length === 0, claims.slice(0, 4).join(" | ").slice(0, 160));
   // every beat changes what you see: the scene moves (a new place, board, year or number) or a different
   // kind of card shows; a counter never shows two number cards in a row
@@ -577,7 +585,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
       system: READER, messages: [{ role: "user", content: `GOAL: ${g.name}\n\n${st.beats.map((b: Any, i: number) => `BEAT ${i + 1}\n${b.headline.replace(/\[\[|\]\]/g, "")}\n${b.line.replace(/\*\*/g, "")}${b.card_value ? `\n(card: ${b.card_value} ${b.card_label})` : ""}`).join("\n\n")}` }] }).finalMessage().then(track).then((m: Any) => m.parsed_output as z.infer<typeof Reader> | null);
     let r = await read(), rewrote = 0;
     const unclear = (x: typeof r) => (x?.beats ?? []).filter((b) => !b.clear && st.beats[b.beat - 1]);
-    if (r && (unclear(r).length || !r.goal_first)) {
+    for (let round = 0; round < 2 && r && (unclear(r).length || !r.goal_first); round++) { // up to two rewrites, each read again
       const todo = unclear(r).map((b) => b.beat - 1); if (!r.goal_first && !todo.includes(0)) todo.unshift(0);
       const keepNow = arc ? st.beats.length - 1 : -1; // an archive story's Now line is the verdict's own words: the rewrite leaves it
       const Short = z.object({ items: z.array(z.object({ k: z.string(), v: z.string() })) });
@@ -585,7 +593,8 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
         system: "Rewrite each beat so a smart 14-year-old who has never seen this site understands it. Keep every fact and every number exactly, and add no number. One idea per beat (move a second idea out or drop it); plain words; name anything unnamed using the material (which telescope, which drug, which country); each number with its unit and a comparison in words built only from the given numbers; never refer to earlier news the reader has not seen. Beat 1 says what the goal is and why the news matters. Headline under 70 characters, keeping its one [[highlight]]; line under 140, keeping **bold** around numbers. Return keys 'beat N headline' and 'beat N line'.",
         messages: [{ role: "user", content: `GOAL: ${g.name}\nMATERIAL (the only facts you may use):\n${material.slice(0, 6000)}\n\n${todo.map((i) => `beat ${i + 1} (unclear because: ${i === 0 && !r!.goal_first ? `${r!.why_goal} ` : ""}${r!.beats.find((b) => b.beat === i + 1)?.why ?? ""})\nbeat ${i + 1} headline: ${st.beats[i].headline}\nbeat ${i + 1} line: ${st.beats[i].line}`).join("\n\n")}` }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Short> | null;
       for (const x of fix?.items ?? []) { const m = x.k.match(/^beat (\d+) (headline|line)$/); if (m && st.beats[+m[1] - 1] && !(+m[1] - 1 === keepNow && m[2] === "line")) { (st.beats[+m[1] - 1] as Any)[m[2]] = x.v; rewrote++; } }
-      if (rewrote) { checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false); openCheck(); r = await read(); }
+      if (!fix?.items?.length) break;
+      checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false); openCheck(); r = await read();
     }
     const still = unclear(r);
     checks.push({ check: "a 14-year-old understands every beat", ok: !!r && !still.length && r.goal_first, note: !r ? "reader returned nothing" : [still.map((b) => `beat ${b.beat}: ${b.why}`).join("; "), r.goal_first ? "" : `beat 1: ${r.why_goal}`, rewrote ? `(${rewrote} line(s) rewritten)` : ""].filter(Boolean).join(" ").slice(0, 300) });
