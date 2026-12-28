@@ -858,6 +858,8 @@ table.gindex td .sub{display:block;font-size:12px;color:var(--muted);max-width:2
 .ans b{font-family:var(--m);font-weight:500}
 .hchip{display:inline-block;font-size:12px;font-weight:500;padding:1px 7px;border-radius:999px;background:var(--sunk);color:var(--ink2);white-space:nowrap}
 .bfilter{display:flex;flex-wrap:wrap;gap:6px;padding:12px 18px;border-bottom:1px solid var(--line)}
+/* the calendar's goal filter: one row that scrolls sideways, at every width */
+.tl .bfilter{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.tl .bfilter::-webkit-scrollbar{display:none}.tl .bfilter .chip3{flex:none}
 .bfilter .chip3{cursor:pointer;font:inherit;font-size:12.5px}
 .brows{padding:4px 18px 12px}
 .bsec{padding-top:10px}
@@ -5483,7 +5485,7 @@ function oppPanel(t) {
 }
 
 // ---- Pro-only market views: money flows, the race, the pipeline. Data the free site never shows.
-const termSel = { money: '', race: '', pipe: '', phase: '', moneyAll: false, pipeAll: false, web: '', keyAll: false, ripAll: false };
+const termSel = { money: '', race: '', pipe: '', phase: '', moneyAll: false, pipeAll: false, web: '', keyAll: false, ripAll: false, cal: (() => { try { return localStorage.getItem('px.cal') || ''; } catch { return ''; } })() };
 const selChips = (key, items, cur, allLabel) => `<div class="bfilter" role="group">${allLabel ? `<button type="button" class="chip3${cur ? '' : ' on'}" data-tsel="${key}" data-v="">${allLabel}</button>` : ''}${items.map(([v, label]) => `<button type="button" class="chip3${cur === v ? ' on' : ''}" data-tsel="${key}" data-v="${esc(v)}">${esc(label)}</button>`).join('')}</div>`;
 const extLink = (url, text) => { const u = safeUrl(url); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${text}</a>` : text; };
 const goalChip = (x) => `<a class="hchip" href="#/g/${encodeURIComponent(x.slug)}">@${esc(x.goal)}</a>`;
@@ -6287,12 +6289,23 @@ function standings(t) {
 
 // Calendar: a timeline.
 function timeline(t) {
+  // A goal filter (Dec 28): all goals, the watchlist, or one goal; remembered on this device.
+  const all = t.catalysts || [], wl = wlState.goals || [], n = new Map();
+  for (const c of all) n.set(c.slug, (n.get(c.slug) || 0) + 1);
+  let f = termSel.cal; if ((f === 'watch' && !wl.length) || (f && f !== 'watch' && !n.has(f))) f = '';
+  const list = f === 'watch' ? all.filter((c) => wl.includes(c.slug)) : f ? all.filter((c) => c.slug === f) : all;
+  const handle = (sl) => all.find((c) => c.slug === sl)?.goal || sl;
+  const opts = [...(wl.length ? [['watch', 'My watchlist']] : []), ...[...n].sort((a, b) => b[1] - a[1]).map(([sl, k]) => [sl, `@${esc(handle(sl))} ${k}`])];
+  const filter = n.size > 1 ? selChips('cal', opts, f, 'All') : '';
+  const nx = list[0], due = (d) => (/^\d{4}-\d{2}$/.test(d) ? monthLabel(d, true) : d);
+  const lede = !f ? firstLine(t.answers?.calendar) : nx ? `Next up: ${nx.title.slice(0, 90)} (@${nx.goal}), due ${due(nx.date)}.` : '';
+  const empty = f ? `<p class="gnote">Nothing due for ${f === 'watch' ? 'your watchlist' : `@${esc(handle(f))}`} in the next 18 months.</p>` : '<p class="gnote">Nothing due yet.</p>';
   const groups = [];
-  for (const c of t.catalysts || []) { const l = monthLabel(c.date, true); if (!groups.length || groups[groups.length - 1].l !== l) groups.push({ l, items: [] }); groups[groups.length - 1].items.push(c); }
+  for (const c of list) { const l = monthLabel(c.date, true); if (!groups.length || groups[groups.length - 1].l !== l) groups.push({ l, items: [] }); groups[groups.length - 1].items.push(c); }
   const cols = groups.map((g, i) => `<div class="tl-col${i === 0 ? ' first' : ''}"><div class="tl-m"><span class="tl-dot"></span>${esc(g.l)}<small>${g.items.length}</small></div>${g.items.map((c) => { const u = safeUrl(c.url);
     return `<div class="tl-card ${c.kind}"><span class="sig ${c.kind === 'trial' ? 'advance' : 'promise'}">${c.kind === 'trial' ? 'Readout' : 'Promise'}</span><b>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)}</b><small><a href="#/g/${encodeURIComponent(c.slug)}">@${esc(c.goal)}</a> · ${esc(c.detail || '')}</small></div>`; }).join('')}</div>`).join('');
-  return `<div class="tl"><section class="tl-main"><div class="fp-ch"><h3>The next 18 months</h3><span>${esc(firstLine(t.answers?.calendar))}</span><span class="pstrip-a"><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="-1" aria-label="Earlier">‹</button><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="1" aria-label="Later">›</button></span></div>
-      <div class="tl-track">${cols || '<p class="gnote">Nothing due yet.</p>'}</div>${recentDue(t.catalysts_recent)}</section>
+  return `<div class="tl"><section class="tl-main"><div class="fp-ch"><h3>The next 18 months</h3><span>${esc(lede)}</span><span class="pstrip-a"><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="-1" aria-label="Earlier">‹</button><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="1" aria-label="Later">›</button></span></div>
+      ${filter}<div class="tl-track">${cols || empty}</div>${recentDue(t.catalysts_recent)}</section>
     <aside class="tl-side">${watchPanel(t)}</aside></div>`;
 }
 document.addEventListener('click', (e) => {
@@ -6346,6 +6359,7 @@ document.addEventListener('click', (e) => {
   if (k === 'money') termSel.moneyAll = false;
   if (k === 'pipe') { termSel.phase = ''; termSel.pipeAll = false; }
   if (k === 'phase') termSel.pipeAll = false;
+  if (k === 'cal') { try { localStorage.setItem('px.cal', v); } catch { /* storage blocked */ } }
   const pane = b.closest('[data-mp]'); if (!pane) return;
   if (k === 'wnode') { const side = pane.querySelector('.webside'); if (side) side.innerHTML = problemSide(term.crossovers); pane.querySelectorAll('.gn.prob').forEach((x) => x.classList.toggle('on', x.dataset.v === v)); return; }
   pane.innerHTML = SEC_BY_ID[pane.dataset.mp].body(term);
