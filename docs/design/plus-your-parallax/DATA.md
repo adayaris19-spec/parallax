@@ -45,7 +45,7 @@ There's nothing new to set up. Picks are what people already do:
 Keep the existing "neighbours avoid the same scene" swap.
 
 **Home, "Your goals today".** One row per picked goal:
-- `progress` from the goals list.
+- How close, as counts of the goal's problems: solved, moving (`in_progress`), blocked and barely started, drawn with the existing `statusBar()`, for example "0 of 26 solved". Not `goals.progress` as a percentage: the site retired "% of the way" because it counted moving problems as half done (agreed with Design · Polish v2, Dec 28).
 - 30-day counts of `posts.kind` advance and setback.
 - The latest post headline.
 
@@ -76,6 +76,7 @@ show       = top 5, each with the best `why` from links[a|b] (most shared_papers
 - **"Moved upstream this month":** `ripples` where `from.slug ∉ picks.goals` and some `affects[].slug ∈ picks.goals`.
 - **Feed:** these posts get bucket 2 and the reason "Upstream of G".
 - **Example (Moon base, Dec 28):** Reusable rockets 28, Mars 19, Planetary defense 12, Life beyond Earth 11, Clean orbits 9. 0 upstream moves; 32 posts rippled between other goals.
+- **Example (Moon base + Mars + Fusion, the design mockups):** 167 of 278 links touch the picks. Upstream across all three: Reusable rockets 50, Life beyond Earth 46, Planetary defense 23, Clean orbits 13. When there are several picks, sum the links into any pick.
 
 ## 6. Your keystones (add-on 2)
 
