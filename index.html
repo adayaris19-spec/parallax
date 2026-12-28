@@ -4377,7 +4377,7 @@ async function mapGoal(q) {
 // public, with Approve and Reject (setup/functions/goal-review). Drafts are hidden from everyone else.
 const reviewCall = (body) => fetch(`${SUPA_URL}/functions/v1/goal-review`, { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${SUPA_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   .then(async (r) => { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || `error ${r.status}`); return d; });
-async function reviewView(slug, sig) {
+async function reviewView(slug, sig, autoApprove = false) {
   view.innerHTML = `<div class="note"><span class="spin" style="display:inline-block"></span></div>`;
   let d;
   try { d = await reviewCall({ action: 'get', slug, sig }); } catch (e) { view.innerHTML = note('Review link not valid', esc(e.message)); return; }
@@ -4412,8 +4412,15 @@ async function reviewView(slug, sig) {
       document.querySelector('.rvw-a')?.remove();
       document.querySelector('.rvw-t span').textContent = state(r.review) || r.note || '';
       goalsCache = null; goalPages.delete(slug);
+      if (r.review === 'approved') toast(`Approved: ${open.goal.name} is public now`);
     } catch (e) { toast(e.message); document.querySelectorAll('[data-rvw]').forEach((x) => { x.disabled = false; }); }
   }));
+  // One tap: the email's Approve button opens #/review/<slug>/<sig>/approve. The page approves by itself
+  // once it is really on screen (a person's browser, not a mail scanner fetching the link), after a pause.
+  if (autoApprove && d.review === 'pending' && d.status === 'review') {
+    const go = () => setTimeout(() => { if (document.visibilityState === 'visible' && location.hash.startsWith(`#/review/${encodeURIComponent(slug)}`)) document.querySelector('[data-rvw="approve"]')?.click(); }, 1500);
+    if (document.visibilityState === 'visible') go(); else document.addEventListener('visibilitychange', function once() { if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', once); go(); } });
+  }
 }
 addEventListener('hashchange', () => { if (!location.hash.startsWith('#/review/')) document.querySelector('.rvw')?.remove(); });
 
@@ -7921,7 +7928,7 @@ function route() {
   if (parts[0] === 'branch') { location.replace('#/challenges'); return; } // Your branch became Challenges
   if (parts[0] === 'settings') return settingsView(parts[1] === 'welcome');
   if (parts[0] === 'search' && parts[1]) return searchView(parts.slice(1).join('/'));
-  if (parts[0] === 'review' && parts[1] && parts[2]) return reviewView(parts[1], parts[2]);
+  if (parts[0] === 'review' && parts[1] && parts[2]) return reviewView(parts[1], parts[2], parts[3] === 'approve');
   if (parts[0] === 'watch') return watchView(parts[1]);
   if (parts[0] === 'stories') return storiesRedirect(parts[1]); // old links
   if (parts[0] === 's' && parts[1]) return sceneView(parts[1]);
