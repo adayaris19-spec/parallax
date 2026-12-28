@@ -7865,7 +7865,35 @@ function sxPlay(S, root, o = {}) {
   // allows after a tap (silent mode included). Each element is primed inside the first tap.
   const FILES = ['fly', 'tick', 'hit', 'low', 'mark', 'tog', 'rise'], pool = {};
   const webOk = () => !!ac && ac.state === 'running';
-  const report = () => { window.SXSOUND = { webaudio: ac ? ac.state : 'none', fallback: !webOk() && htmlOk, wanted: music.wanted, tried }; console.info('[story sound]', JSON.stringify(window.SXSOUND)); soundUi();
+  // ---- story music (samples, Dec 28; only with ?music=1, or ?music=all for quick hits too): a soft bed under the
+  // clicks, made here with Web Audio (no files). The mood follows the story: an advance is brighter (major), a setback
+  // darker (minor), a promise check steady (open fifths). Each beat moves to the next chord, the end screen fades it
+  // out. It starts only once sound is on and running after a tap, and never with reduced motion.
+  const MQ = (/[?&]music=(1|all)\b/.exec(location.search + location.hash) || [])[1];
+  const bedFor = !!MQ && !matchMedia('(prefers-reduced-motion: reduce)').matches && (MQ === 'all' || S.length !== 'quick');
+  const kinds = (S.posts || []).map((p) => p.kind);
+  const mood = S.trigger === 'promise' || S.archive ? 'steady' : kinds.filter((k) => k === 'setback').length * 2 > kinds.length ? 'minor' : 'major';
+  const PROG = { major: [[0, 4, 7, 11], [9, 12, 16, 19], [5, 9, 12, 16], [7, 11, 14, 17]], minor: [[0, 3, 7, 10], [-4, 0, 3, 7], [5, 8, 12, 15], [-2, 2, 5, 9]], steady: [[0, 7, 14], [5, 12, 17], [-3, 4, 9], [2, 9, 14]] };
+  const ROOT = { major: 130.81, minor: 110, steady: 146.83 }, TONE = { major: 1500, minor: 650, steady: 950 };
+  const bed = { g: null, f: null, vs: [],
+    start() { if (!bedFor || this.g || !ac || ac.state !== 'running' || !music.wanted || !alive) return; const a = ac;
+      this.g = a.createGain(); this.g.gain.value = 0; this.f = a.createBiquadFilter(); this.f.type = 'lowpass'; this.f.frequency.value = TONE[mood]; this.f.Q.value = .4;
+      this.f.connect(this.g); this.g.connect(a.destination); this.g.gain.linearRampToValueAtTime(.11, a.currentTime + 2.5); if (at >= 0) this.chord(at); },
+    chord(i) { if (!this.g) return; const a = ac, t = a.currentTime, end = i >= beats.length;
+      // the old chord fades out while the new one fades in
+      this.vs.forEach(([o, v]) => { v.gain.cancelScheduledValues(t); v.gain.setValueAtTime(v.gain.value, t); v.gain.linearRampToValueAtTime(0, t + 1.6); o.stop(t + 1.7); }); this.vs = [];
+      if (end) { this.g.gain.cancelScheduledValues(t); this.g.gain.setValueAtTime(this.g.gain.value, t); this.g.gain.linearRampToValueAtTime(0, t + 4.5); }
+      const ch = PROG[mood][(end ? 0 : i) % 4], r = ROOT[mood];
+      ch.forEach((st, k) => [-6, 6].forEach((dt) => { const o = a.createOscillator(), v = a.createGain(); o.type = k === 0 ? 'triangle' : 'sine';
+        o.frequency.value = r * 2 ** (st / 12) * (k === 0 ? .5 : 1); o.detune.value = dt; v.gain.value = 0; v.gain.linearRampToValueAtTime((k === 0 ? .5 : .3) / ch.length, t + 1.8);
+        o.connect(v); v.connect(this.f); o.start(t); this.vs.push([o, v]); }));
+      if (mood === 'major' && !end) { const o = a.createOscillator(), v = a.createGain(); o.frequency.value = r * 2 ** ((ch[2] + 24) / 12); v.gain.value = 0; v.gain.linearRampToValueAtTime(.025, t + 2.5); o.connect(v); v.connect(this.g); o.start(t); this.vs.push([o, v]); }
+      // a slow breath in the filter, so the bed moves without a beat of its own
+      this.f.frequency.cancelScheduledValues(t); this.f.frequency.setValueAtTime(TONE[mood] * .8, t); this.f.frequency.linearRampToValueAtTime(TONE[mood] * 1.15, t + 3.5); },
+    stop(now) { if (!this.g) return; const t = ac.currentTime, g = this.g; g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + (now ? .05 : .8));
+      this.vs.forEach(([o]) => { try { o.stop(t + (now ? .1 : .9)); } catch { /* stopped */ } }); this.vs = []; this.g = null; },
+  };
+  const report = () => { bed.start(); window.SXSOUND = { webaudio: ac ? ac.state : 'none', fallback: !webOk() && htmlOk, wanted: music.wanted, tried }; console.info('[story sound]', JSON.stringify(window.SXSOUND)); soundUi();
     const dbg = $x('#sxdbg'); if (dbg) { dbg.textContent = `sound · wanted ${music.wanted ? 'yes' : 'no'} · tapped ${tried ? 'yes' : 'no'} · web audio ${ac ? ac.state : 'none'} · file fallback ${htmlOk ? 'ready' : 'no'} · played ${nPlay} · last ${lastSnd || '-'}${lastErr ? ` · error ${lastErr}` : ''}`;
       if (!dbg._h) dbg._h = setTimeout(() => dbg.classList.add('gone'), 8000); } };
   let lastSnd = '', lastErr = '', nPlay = 0;
@@ -7900,7 +7928,7 @@ function sxPlay(S, root, o = {}) {
   soundUi();
   if ($x('#sxdbg')) $x('#sxdbg').onclick = (e) => { e.stopPropagation(); e.currentTarget.classList.add('gone'); };
   $x('#sxtap').onclick = (e) => { e.stopPropagation(); unlock(); snd('tog'); }; // takes its own tap (it hides a moment later), so the tap never lands on what's under it
-  $x('#sxmu').onclick = (e) => { e.stopPropagation(); music.wanted = !music.wanted; if (music.wanted) { unlock(); snd('tog'); } report(); };
+  $x('#sxmu').onclick = (e) => { e.stopPropagation(); music.wanted = !music.wanted; if (music.wanted) { unlock(); snd('tog'); } else bed.stop(); report(); };
   // WebKit only counts some events as a gesture that may start audio: unlock on all of them, every time until it runs.
   const gest = () => { if (!webOk()) unlock(); };
   for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) root.addEventListener(ev, gest, { capture: true });
@@ -7991,7 +8019,7 @@ function sxPlay(S, root, o = {}) {
     if (!alive) return;
     if (i > beats.length) { o.next?.(); return; } // past the end screen: the next story
     if (i < 0) { o.prev?.(); return; } // before the first beat: the previous story
-    tms.forEach(clearTimeout); tms = []; const prev = at; at = i; paused = false; sheet = false; rem = D[i]; goOn();
+    tms.forEach(clearTimeout); tms = []; const prev = at; at = i; bed.chord(i); paused = false; sheet = false; rem = D[i]; goOn();
     $$x('.sx-tx').forEach((t) => { const k = +t.dataset.b; t.classList.toggle('out', k === prev && k !== i); t.classList.remove('on'); });
     later(prev < 0 ? 650 : 480, () => { $$x('.sx-tx').forEach((t) => t.classList.remove('out')); $x(`.sx-tx[data-b="${i}"]`)?.classList.add('on'); });
     $$x('.sx-card').forEach((c) => c.classList.remove('on')); $x('#sxld')?.classList.remove('on'); $x('#sxtl')?.classList.remove('lo');
@@ -8050,7 +8078,7 @@ function sxPlay(S, root, o = {}) {
   root.addEventListener('contextmenu', (e) => e.preventDefault());
   const key = (e) => { if (e.key === 'ArrowRight') beat(at + 1); if (e.key === 'ArrowLeft') beat(at - 1); if (e.key === 'Escape' && !o.review) location.hash = '#/'; };
   addEventListener('keydown', key);
-  sxRun = { stop() { alive = false; tms.forEach(clearTimeout); clearTimeout(adv); Object.values(pool).forEach((el) => { try { el.pause(); } catch { /* gone */ } }); cancelAnimationFrame(raf); removeEventListener('keydown', key); removeEventListener('resize', fit); window.visualViewport?.removeEventListener('resize', fit); try { ac?.close(); } catch { /* closed */ } document.getElementById('sxrv')?.remove(); }, beat, get at() { return at; } };
+  sxRun = { stop() { alive = false; bed.stop(true); tms.forEach(clearTimeout); clearTimeout(adv); Object.values(pool).forEach((el) => { try { el.pause(); } catch { /* gone */ } }); cancelAnimationFrame(raf); removeEventListener('keydown', key); removeEventListener('resize', fit); window.visualViewport?.removeEventListener('resize', fit); try { ac?.close(); } catch { /* closed */ } document.getElementById('sxrv')?.remove(); }, beat, get at() { return at; } };
   window.SXSTORY = sxRun;
   // first story ever: say how it works, once
   let seenHelp = false; try { seenHelp = localStorage.getItem('px.sxhelp') === '1'; localStorage.setItem('px.sxhelp', '1'); } catch { /* private mode */ }
