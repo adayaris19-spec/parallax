@@ -252,7 +252,7 @@ const Brief = z.object({ posts: z.array(z.object({
   now: z.string().describe("For a promise post with WHERE IT STANDS NOW: its current-status sentence copied word for word; else empty"),
 })) });
 export function checkBrief(brief: Any, material: string) {
-  const M = squash(material), have = new Set(nums(material).map((x) => String(parseFloat(x)))), ok = (t: string) => nums(t).every((x) => have.has(String(parseFloat(x))) || (Number.isInteger(+x) && +x <= 12));
+  const M = squash(material), have = new Set(nums(material).map((x) => String(parseFloat(x)))), ok = (t: string) => nums(t).every((x) => have.has(String(parseFloat(x))) || smallOk(t, x, material));
   const dropped: string[] = [];
   for (const p of brief?.posts ?? []) {
     p.numbers = (p.numbers || []).filter((n: Any) => { const k = !!nums(n.value).length && ok(n.value); if (!k) dropped.push(`number ${n.value}`); else if (!ok(n.scale)) { n.scale = ""; dropped.push(`scale of ${n.value}`); } return k; });
@@ -389,6 +389,12 @@ export function labTerms(text: string) {
   }
   return out;
 }
+// Small counts (<= 12) need no source ("two genes"), but a small span or multiple ("5 years", "3 times") does:
+// it must be in the material as a digit or a word, never our own arithmetic (Dec 28, the Manager)
+const WORDN = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const smallOk = (t: string, n: string, evidence: string) => { const v = parseFloat(n); if (!Number.isInteger(v) || v > 12) return false;
+  if (!new RegExp(`(?<![\\d.])${v}\\s*(?:-\\s*)?(?:years?|months?|weeks?|days?|decades?|hours?|times|fold|x\\b)`, "i").test(String(t))) return true;
+  return new RegExp(`\\b(?:${v}|${WORDN[v]})\\s*(?:-\\s*)?(?:years?|months?|weeks?|days?|decades?|hours?|times|fold)`, "i").test(evidence); };
 // digits inside a name (AGR-5/6/7, COVID-19, HPV16, E6) are not numbers: they can neither prove nor need a source
 const nums = (s: string) => (String(s).replace(/\b[A-Z][A-Za-z]*-\d[\d/]*|(?<=[A-Z])\d+/g, " ").match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => x.replace(/,/g, "")).filter((x) => x !== "");
 export function checkStory(st: Any, posts: Any[], evidence: string, scene: string, length = "full", visuals: Any = {}, archive: string | false = false, quals: { value: string; q: string }[] = [], perPost: Record<string, string> = {}) {
@@ -396,12 +402,12 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   const add = (check: string, ok: boolean, note = "") => out.push({ check, ok, note });
   // compare numbers by value, so 8.20 in an abstract matches 8.2 in the story (and 1,176 matches 1176)
   const have = new Set(nums(evidence).map((x) => String(parseFloat(x))));
-  // numbers written as words or derived counts are not checked; small counts (<= 12) are allowed
+  // numbers written as words are not checked; small counts (<= 12) are allowed, small spans only when sourced (smallOk)
   const unsourced: string[] = [];
   const texts: string[] = [st.title];
   for (const b of st.beats) texts.push(b.headline, b.line, b.card_title, b.card_value, b.card_label, b.card_quote, b.board_title, ...b.bars.flatMap((x: Any) => [x.label, String(x.value), x.note]), ...b.rows.flatMap((r: Any) => [r.name, r.sub, r.value == null ? "" : String(r.value), r.badge]));
   for (const w of st.watch) texts.push(w.bold, w.text);
-  for (const t of texts) for (const n of nums(t)) { const v = parseFloat(n); if (have.has(String(v)) || (Number.isInteger(v) && v <= 12)) continue; unsourced.push(n); }
+  for (const t of texts) for (const n of nums(t)) { const v = parseFloat(n); if (have.has(String(v)) || smallOk(t, n, evidence)) continue; unsourced.push(n); }
   add("every number is in the material", unsourced.length === 0, unsourced.length ? `not found: ${[...new Set(unsourced)].join(", ")}` : "");
   const ids = new Set(posts.map((p) => p.id));
   const badPost = st.beats.filter((b: Any) => !ids.has(b.post_id));
@@ -449,7 +455,7 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   const mismatch = st.beats.filter((b: Any) => { if (["problems", "weeks", "ripple"].includes(b.card)) return false;
     // Dec 28 (shorter stories): the card carries the number and the line need not repeat it; the card's numbers
     // must then come from the beat's own post and its sources
-    const own = perPost[String(b.post_id)]; if (own !== undefined) { const have = new Set(nums(own).map((x) => String(parseFloat(x)))); const cn = [...nums(b.card_value), ...(b.bars || []).flatMap((x: Any) => [String(x.value), ...nums(x.note)])].map((x) => String(parseFloat(x))); return cn.length > 0 && !cn.every((x) => have.has(x) || (Number.isInteger(+x) && +x <= 12)); }
+    const own = perPost[String(b.post_id)]; if (own !== undefined) { const have = new Set(nums(own).map((x) => String(parseFloat(x)))); const cn = [...nums(b.card_value), ...(b.bars || []).flatMap((x: Any) => [String(x.value), ...nums(x.note)])].map((x) => String(parseFloat(x))); return cn.length > 0 && !cn.every((x) => have.has(x) || smallOk(b.card_value, x, own)); }
     // a bars card shows only what its sentence says: every bar's value is in the headline or line
     if (b.card === "bars" && b.bars?.length) { const tn = new Set(nums(`${b.headline} ${b.line}`).map((x) => String(parseFloat(x)))); return !b.bars.every((x: Any) => tn.has(String(parseFloat(String(x.value))))); } const cn = [...nums(b.card_value), ...b.bars.flatMap((x: Any) => [String(x.value), ...nums(x.note)])].map((x) => String(parseFloat(x))); if (!cn.length || b.card === "none") return false; const tn = new Set(nums(`${b.headline} ${b.line}`).map((x) => String(parseFloat(x)))); return !cn.some((x) => tn.has(x)); });
   // a number keeps its qualifier from the brief (up to, on average, median...) wherever it appears, headlines included
