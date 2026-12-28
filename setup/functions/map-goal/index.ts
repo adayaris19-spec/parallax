@@ -139,6 +139,30 @@ const CLAIM_MODEL = Deno.env.get("CLAIMCHECK_MODEL") ?? "claude-sonnet-5-5";
 type Claim = { result: "ok" | "fixed" | "drop" | "unsure" | "error"; headline?: string | null; body?: string | null; note?: string | null };
 type ClaimSource = { title: string; year?: number | null; venue?: string | null; first_author?: string | null; abstract: string };
 const ClaimSchema = z.object({ result: z.enum(["ok", "fixed", "drop", "unsure"]), headline: z.string().nullable(), body: z.string().nullable(), note: z.string() });
+// The checker reads each cited paper's whole abstract. Records keep only the first 700 characters for
+// the writer, and a cut-off abstract made a third of the Dec 28 audit "unsure".
+async function fullAbstracts(ids: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const w = [...new Set(ids.filter((id) => /^W\d+$/.test(id)))];
+  for (let i = 0; i < w.length; i += 50) {
+    const params = new URLSearchParams({ filter: `openalex_id:${w.slice(i, i + 50).join("|")}`, "per-page": "50", select: "id,abstract_inverted_index" });
+    if (MAIL) params.set("mailto", MAIL);
+    if (OA_KEY) params.set("api_key", OA_KEY);
+    const r = await fetch(`https://api.openalex.org/works?${params}`).catch(() => null);
+    if (!r?.ok) continue;
+    // deno-lint-ignore no-explicit-any
+    for (const x of (await r.json()).results ?? []) {
+      const inv = x.abstract_inverted_index as Record<string, number[]> | null;
+      if (!inv) continue;
+      const words: string[] = [];
+      for (const [t, idx] of Object.entries(inv)) for (const j of idx) words[j] = t;
+      const a = words.filter(Boolean).join(" ").slice(0, 4000);
+      if (a) out.set(String(x.id).split("/").pop()!, a);
+    }
+  }
+  return out;
+}
+
 async function claimCheck(headline: string, body: string, sources: ClaimSource[]): Promise<Claim> {
   const list = sources.map((x, i) => `[${i + 1}] (${x.year ?? "n.d."}; ${x.venue || "unknown venue"}; ${x.first_author || "unknown author"}) ${x.title}\n${x.abstract.slice(0, 3000)}`).join("\n\n");
   // Structured output and room to answer: an 800-token cap cut a third of the first audit's replies short.
@@ -538,7 +562,8 @@ ${cited.map(recLine).join("\n")}
       const ids = p.source_ids.filter((id) => recs[id]);
       // Nothing reaches the feed that its abstracts don't say (claimCheck, added Dec 28).
       if (ids.length) {
-        const cc = await claimCheck(p.headline, p.body, ids.map((id) => recs[id])).catch(() => ({ result: "error" }) as Claim);
+        const full = await fullAbstracts(ids).catch(() => new Map<string, string>());
+        const cc = await claimCheck(p.headline, p.body, ids.map((id) => ({ ...recs[id], abstract: full.get(id) ?? recs[id].abstract }))).catch(() => ({ result: "error" }) as Claim);
         if (cc.result !== "ok" && cc.result !== "fixed") return null; // strict for new posts
 
         if (cc.result === "fixed" && cc.headline && cc.body) { p.headline = cc.headline.slice(0, 160); p.body = cc.body.slice(0, 400); }

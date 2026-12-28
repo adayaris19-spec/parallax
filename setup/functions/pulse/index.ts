@@ -93,6 +93,30 @@ function abstractFrom(inv: Record<string, number[]> | null | undefined): string 
   return words.filter(Boolean).join(" ").slice(0, 700);
 }
 
+// The checker reads each cited paper's whole abstract. Records keep only the first 700 characters for
+// the writer, and a cut-off abstract made a third of the Dec 28 audit "unsure".
+async function fullAbstracts(ids: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const w = [...new Set(ids.filter((id) => /^W\d+$/.test(id)))];
+  for (let i = 0; i < w.length; i += 50) {
+    const params = new URLSearchParams({ filter: `openalex_id:${w.slice(i, i + 50).join("|")}`, "per-page": "50", select: "id,abstract_inverted_index" });
+    if (MAIL) params.set("mailto", MAIL);
+    if (OA_KEY) params.set("api_key", OA_KEY);
+    const r = await fetch(`https://api.openalex.org/works?${params}`).catch(() => null);
+    if (!r?.ok) continue;
+    // deno-lint-ignore no-explicit-any
+    for (const x of (await r.json()).results ?? []) {
+      const inv = x.abstract_inverted_index as Record<string, number[]> | null;
+      if (!inv) continue;
+      const words: string[] = [];
+      for (const [t, idx] of Object.entries(inv)) for (const j of idx) words[j] = t;
+      const a = words.filter(Boolean).join(" ").slice(0, 4000);
+      if (a) out.set(String(x.id).split("/").pop()!, a);
+    }
+  }
+  return out;
+}
+
 async function openAlexSince(q: string, from: string): Promise<Rec[]> {
   const params = new URLSearchParams({
     search: q,
@@ -329,7 +353,8 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     const ids = c.source_ids.filter((id) => (byLeaf[c.node_key] ?? []).includes(id));
     if (ids.length === 0) { dropped.push({ node_key: c.node_key, why: "no source id from that leaf's new records", ids: c.source_ids.slice(0, 5) }); continue; } // every post must cite a real record
     // Nothing reaches the feed that its abstracts don't say (see claimCheck).
-    const cc = await claimCheck(c.headline, c.body, ids.map((id) => recs[id])).catch(() => ({ result: "error", note: "check failed" }) as Claim);
+    const full = await fullAbstracts(ids).catch(() => new Map<string, string>());
+    const cc = await claimCheck(c.headline, c.body, ids.map((id) => ({ ...recs[id], abstract: full.get(id) ?? recs[id].abstract }))).catch(() => ({ result: "error", note: "check failed" }) as Claim);
     // New posts are strict: anything but ok or fixed stays out of the feed (the writer saw these same abstracts).
     if (cc.result !== "ok" && cc.result !== "fixed") { dropped.push({ node_key: c.node_key, why: `claim check: ${cc.note ?? "not in the abstracts"}`, ids }); continue; }
     if (cc.result === "fixed" && cc.headline && cc.body) { c.headline = cc.headline.slice(0, 160); c.body = cc.body.slice(0, 400); }
@@ -397,16 +422,7 @@ async function claimAudit(limit: number) {
   const all: any[] = await db("posts?kind=in.(advance,setback,solved,forgotten,bottleneck)&select=id,headline,body,sources&order=id.asc&limit=2000");
   const todo = all.filter((p) => !done.has(p.id)).slice(0, limit);
   const wids = [...new Set(todo.flatMap((p) => (p.sources ?? []).map((s: { id?: string }) => String(s.id ?? "")).filter((id: string) => /^W\d+$/.test(id))))];
-  const abs = new Map<string, string>();
-  for (let i = 0; i < wids.length; i += 50) {
-    const params = new URLSearchParams({ filter: `openalex_id:${wids.slice(i, i + 50).join("|")}`, "per-page": "50", select: "id,title,abstract_inverted_index" });
-    if (MAIL) params.set("mailto", MAIL);
-    if (OA_KEY) params.set("api_key", OA_KEY);
-    const r = await fetch(`https://api.openalex.org/works?${params}`).catch(() => null);
-    if (!r?.ok) continue;
-    // deno-lint-ignore no-explicit-any
-    for (const w of (await r.json()).results ?? []) { const a = abstractFrom(w.abstract_inverted_index); if (a) abs.set(String(w.id).split("/").pop()!, a); }
-  }
+  const abs = await fullAbstracts(wids);
   const rows = await pool(todo, 5, async (p) => {
     // Each cited source with the year, venue and author the post's own record carries.
     const texts = (p.sources ?? []).filter((s: { id?: string }) => abs.has(String(s.id ?? ""))).map((s: { id: string; title?: string; year?: number; venue?: string; first_author?: string }) => ({ title: s.title ?? "", year: s.year ?? null, venue: s.venue ?? null, first_author: s.first_author ?? null, abstract: abs.get(s.id)! }));
