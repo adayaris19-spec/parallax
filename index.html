@@ -4105,8 +4105,11 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   // once, and how much rests on a cited figure. Falls back to the single total until a goal is scoped.
   const cs = leaves.filter((l) => l.status !== 'solved' && costs[l.key]?.scoped_at && costs[l.key].solve_high != null && !costs[l.key].not_costed);
   const scoped = cs.length >= 3;
-  const skip = new Set(); // of two problems that include each other's cost, count the larger once
-  for (const l of cs) for (const k of costs[l.key].overlap_keys || []) { const o = costs[k]; if (o && cs.some((x) => x.key === k) && !skip.has(l.key)) skip.add((o.solve_high || 0) <= (costs[l.key].solve_high || 0) ? k : l.key); }
+  const skip = new Set();
+  // overlap_keys = problems whose cost is already inside this row's total. Leave out a row only when
+  // another counted row includes it; if two rows claim each other, keep the larger.
+  const inc = (a, b) => (costs[a].overlap_keys || []).includes(b);
+  for (const l of cs) for (const m of cs) if (l.key !== m.key && inc(m.key, l.key) && (!inc(l.key, m.key) || (costs[l.key].solve_high || 0) < (costs[m.key].solve_high || 0))) skip.add(l.key);
   const use = cs.filter((l) => !skip.has(l.key));
   const part = (f) => use.reduce((a, l) => a + (costs[l.key][f] || 0), 0);
   const nOf = (f) => use.filter((l) => costs[l.key][f]).length;
@@ -6916,7 +6919,9 @@ function bgMedia(media, seed) {
   const h = hue(seed);
   const base = `background:radial-gradient(120% 80% at 70% 15%, hsl(${h} 45% 22%) 0%, #05060B 62%)`;
   if (!media || !media.url) return `<div class="sw-bg" style="${base}"></div>`;
-  if (media.kind === 'video') return `<div class="sw-bg" style="${base}"><video src="${esc(media.url)}" poster="${esc(media.poster || '')}" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video></div>`;
+  // A goal hero shows the clip's still frame, not the clip: the clips are 8-24 MB each and looped on every
+  // goal visit behind a dark overlay (QA, Dec 28). The videos play in Watch and in stories.
+  if (media.kind === 'video') return media.poster ? `<div class="sw-bg" style="${base}"><img src="${esc(media.poster)}" alt="" loading="lazy" onerror="this.remove()"></div>` : `<div class="sw-bg" style="${base}"></div>`;
   return `<div class="sw-bg" style="${base}"><img src="${esc(media.url)}" alt="" loading="lazy" onerror="this.remove()"></div>`;
 }
 
