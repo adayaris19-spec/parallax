@@ -1214,11 +1214,10 @@ body.home main{max-width:1080px}
 .hm{padding:8px 0 20px}
 .hm-hero{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center;padding:56px 0 40px}
 .hm-k{font:500 12px/1 var(--m);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
-.hm h1{font-size:clamp(38px,5.6vw,64px);line-height:1.02;letter-spacing:-.045em;margin:18px 0 0;font-weight:650;text-wrap:balance}
+.hm h1{font-size:clamp(38px,5.6vw,64px);line-height:1.02;letter-spacing:-.045em;margin:0;font-weight:650;text-wrap:balance}
 .hm-sub{font-size:clamp(16px,1.6vw,18.5px);line-height:1.55;color:var(--ink2);margin:20px 0 0;max-width:540px;text-wrap:pretty}
 .hm-cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px;align-items:center}
 .hm-cta .btn{height:46px;padding:0 22px;font-size:15.5px;border-radius:14px}
-.hm-free{font-size:13px;color:var(--muted);margin-top:14px}
 .hm-stack{position:relative;height:500px}
 .hm-gc{position:absolute;left:0;right:0;margin:0 auto;width:min(400px,100%);display:block;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px 20px;box-shadow:var(--shadow-lg);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .hm-gc:nth-child(1){top:0;transform:rotate(-3deg) translateX(-26px)}
@@ -2531,6 +2530,8 @@ details.ws-fold[open]>summary{margin-bottom:12px}
   .btn.primary{background:#F3F3F4;color:#0B0B0D;border-color:#F3F3F4}
   .bnav .on svg{background:rgba(255,255,255,.1)}
 }
+/* the account menu is solid, so page text never shows through its items (owner, Dec 28) */
+.menu{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}
 /* where glass can't render, or the user asks for less transparency: solid surfaces */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .top,.bnav,.suggest,.menu{background:rgba(250,250,252,.97)}
@@ -2722,9 +2723,6 @@ body.bfx-on{overflow:hidden}
 
 /* Plus teaser for visitors: real section names and counts, contents locked */
 .tz-lede{margin:8px 0 0;font-size:15px;line-height:1.5;color:var(--ink2)}
-.tz-rows{display:grid;gap:8px;margin:14px 0 4px}
-.tz-rows i{display:block;height:10px;border-radius:6px;background:linear-gradient(90deg,var(--sunk),color-mix(in srgb,var(--sunk) 40%,transparent));filter:blur(1.5px)}
-.tz-rows i:nth-child(2){width:84%}.tz-rows i:nth-child(3){width:66%}.tz-rows i:nth-child(4){width:74%}
 .tz-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px;font-size:12.5px;color:var(--muted)}
 .tz-f .oc-see{margin:0 0 0 auto}
 .tz-lock{width:10px;height:12px;border:1.5px solid currentColor;border-radius:2px;position:relative;margin-top:3px}
@@ -2915,7 +2913,7 @@ body.sxon{overflow:hidden}
 .mv-l a:hover{text-decoration:none;background:var(--accent-soft)}
 .mv-l img{width:24px;height:24px;border-radius:50%;object-fit:cover}
 .mv-l b{padding:1px 7px;border-radius:99px}.mv-l b.up{background:color-mix(in srgb,var(--solved) 14%,transparent)}.mv-l b.down{background:color-mix(in srgb,var(--blocked) 14%,transparent)}
-.hm-txt .movers,#hmMv+.movers,.movers:has(+#hmMv){margin-top:18px}
+.hm-txt .movers,#hmMv+.movers,.movers:has(+#hmMv){margin-top:24px}
 .rn-act{display:flex;flex-wrap:wrap;gap:8px}
 /* Share one number: the first big number says "Share", so people learn the icon */
 .ro-c:first-child .sn-btn{width:auto;padding:0 10px 0 8px;border-radius:99px;display:flex;gap:5px;opacity:.8}
@@ -2990,6 +2988,31 @@ body.sxon{overflow:hidden}
   .gstack .slides .post.compact.pc .post-f{border-top:0;padding-top:4px}
   .pc-img{max-height:130px}
 }
+/* Goal page polish (Dec 28), subtractive: same layout. Three text sizes (12.5/14.5/16) plus the 22/28/34
+   display steps, sentence-case labels instead of mono capitals, fewer greys, one card style, a lighter
+   scrim on the goal photo. Ref: docs/design/rdl-notes.md. */
+.goalpage h1,.goalpage h2,.goalpage h3{text-wrap:balance}
+.goalpage .ro-l,.goalpage .kick,.goalpage .gwhy-k,.goalpage .rn-qa dt,.goalpage .gv-k,.goalpage .ways-k,.goalpage .fx-lab,.goalpage .sig,.goalpage .conf i,.goalpage .wt-l{font-family:var(--f);font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none}
+.goalpage .fx-lab{font-weight:500}
+.goalpage .gx-built.mono{font-family:var(--f);line-height:18px}.goalpage .ro-l{line-height:17px}
+.goalpage .gx-built,.goalpage .gx-built a,.goalpage .gx-built small,.goalpage .pulse,.goalpage .ro-c small,.goalpage .followers,.goalpage .fx-legend span,.goalpage .gv-meta,.goalpage .way-none,.goalpage .ways-f,.goalpage .gv-main small,.goalpage .gv-main span,.goalpage .take-t small,.goalpage .row small,.goalpage time.mono,.goalpage .chip2,.goalpage .fs-ax,.goalpage .fs-ax span,.goalpage b.mono:not(.ro-c b),.goalpage main small:not([class]),.goalpage .way p,.goalpage .way li{font-size:12.5px}
+.goalpage .gx-act .btn,.goalpage .rn-act .btn,.goalpage .tab,.goalpage .more,.goalpage .gt-more summary,.goalpage .fs-cost b,.goalpage .glink span,.goalpage .glink b,.goalpage .conf,.goalpage .wt2 .next,.goalpage .lt-s,.goalpage .gv-main b,.goalpage .take-n,.goalpage .row .t,.goalpage .cap,.goalpage .rn-cost .mono,.goalpage .handle,.goalpage .gwhy-c li,.goalpage .rn-qa dd,.goalpage .rn-cost b,.goalpage .take-t b,.goalpage .lt-r b,.goalpage .gv-logo,.goalpage .way .btn,.goalpage .way b,.goalpage .gv-org .btn,.goalpage .gv-list .linkish,.goalpage .seg button,.goalpage .fs-act .btn,.goalpage .ro-c b em,.goalpage .fx-sel p{font-size:14.5px}
+.goalpage .fs-cost p,.goalpage .fs-cost p span,.goalpage .fs-cost span{font-size:14.5px!important}
+.goalpage .gx .sum,.goalpage .rn-lede,.goalpage .gwhy-t,.goalpage .wt2 .row b{font-size:16px}
+.goalpage .gv-num span,.goalpage .fx-sel h3,.goalpage .rn-t{font-size:22px}
+.goalpage .gwhy{gap:8px}.goalpage .kick{margin-bottom:8px}.goalpage .rn{padding:22px 22px 20px}
+/* fewer text colours: two greys in the hero, ink and muted in the body (status and accent stay) */
+.goalpage .kick,.goalpage .kick.red,.goalpage .gwhy-k,.goalpage .rn-qa dt,.goalpage .gv-k,.goalpage .ways-k,.goalpage .wt-l,.goalpage .sig,.goalpage .lt-s,.goalpage .fs-ax,.goalpage .fs-ax span{color:var(--muted)}
+.goalpage .gx .sum{color:rgba(255,255,255,.86)}
+.goalpage .followers,.goalpage .ro-l,.goalpage .ro-c small,.goalpage .ro-c b em,.goalpage .pulse,.goalpage .gx-built,.goalpage .gx-built a{color:rgba(255,255,255,.62)}
+.goalpage .rn-lede,.goalpage .way p,.goalpage .gv-main span,.goalpage .fx-sel p,.goalpage .fs-cost p,.goalpage .gv-logo{color:var(--ink)}
+/* one card style: hairline border, 20 px radius, no drop shadow; inner blocks 14 px */
+.goalpage .rn,.goalpage .gv,.goalpage .ro,.goalpage .fx-map,.goalpage .fx-sel,.goalpage .iday{border-radius:20px;box-shadow:none}
+/* the hero readout: clip its frosted cells to the rounded corner (the blur layer escaped overflow:hidden) */
+.goalpage .ro{clip-path:inset(0 round 20px)}
+.goalpage .rn-cost,.goalpage .way,.goalpage .glink,.goalpage .conf,.goalpage .wt2 .row{border-radius:14px}
+/* the goal photo, less dimmed on the right where no text sits */
+.goalpage .gx-bg::after{background:linear-gradient(90deg,rgba(14,16,34,.84) 0%,rgba(14,16,34,.36) 55%,rgba(14,16,34,0) 100%),linear-gradient(0deg,rgba(14,16,34,.82) 0%,rgba(14,16,34,0) 46%)}
 /* Ideas lab list (Dec 28), made visual. Refs: Swish (glass data over a real photo), Geotab (one big
    light numeral), Ledgerix (dense rows on hairlines, mono meta). No green. */
 .ifeats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
@@ -3496,7 +3519,6 @@ function toggleMenu(force) {
   m.innerHTML = `<div class="who2">Signed in as <b>@${esc(h)}</b></div>
     ${h ? `<a href="#/u/${encodeURIComponent(h)}" role="menuitem">Your profile</a>` : ''}
     <a href="#/you" role="menuitem">Your Parallax</a>
-    <a href="#/following" role="menuitem">Goals you follow</a>
     <a href="#/plus" role="menuitem">Parallax Plus</a>
     <a href="#/settings" role="menuitem">Settings</a>
     <button type="button" id="signOut" role="menuitem">Sign out</button>`;
@@ -3858,11 +3880,10 @@ const markIntroSeen = () => { try { localStorage.setItem('px.intro', '1'); } cat
 async function homeView() {
   document.body.classList.add('home');
   view.innerHTML = `<div class="hm"><section class="hm-hero"><div>
-      <div class="hm-k">The feed of human progress</div>
       <h1>How close is humanity to its biggest goals?</h1>
-      <p class="hm-sub">Parallax follows the goals that would change everything, from curing Alzheimer’s to fusion power. It maps what stands in the way of each one, reads the new research every day, and links every claim to its papers.</p>
+      <p class="hm-sub">Parallax follows the goals that would change everything, from a base on the Moon to fusion power, and links every claim to its papers.</p>
       <div class="hm-cta"><a class="btn primary" href="#/" data-home-go>Start exploring</a></div>
-      <div class="hm-free">Free to read. No account needed.</div><div id="hmMv"></div>
+      <div id="hmMv"></div>
     </div><div class="hm-stack" id="hmStack"></div></section>
     <div class="hm-stats" id="hmStats"><div><b>·</b><span>goals tracked</span></div><div><b>·</b><span>problems mapped</span></div><div><b>·</b><span>problems solved</span></div><div><b>·</b><span>papers read</span></div></div>
     <section class="hm-sec"><div class="hm-k">What you see</div><h2>Not hype. Not doom. Where things actually stand.</h2>
@@ -3895,7 +3916,7 @@ async function homeView() {
     .map(([n, t]) => `<div><b>${fmt(n)}</b><span>${t}</span></div>`).join('');
   moversStrip($('#hmMv') || $('#hmStats').nextElementSibling);
   // Three goal cards: well-known goals with a bottleneck post, so each card says what's in the way.
-  const pref = ['fusion', 'end-alzheimers', 'moon-base', 'mars', 'end-malaria', 'cure-hiv'];
+  const pref = ['moon-base', 'mars', 'fusion', 'end-alzheimers', 'end-malaria', 'cure-hiv']; // space and frontier first (owner, Dec 28)
   const pick = [...list].filter((g) => by[g.id]?.total && bottleneck.has(g.id)).sort((a, b) => ((pref.indexOf(a.slug) + 1 || 99) - (pref.indexOf(b.slug) + 1 || 99))).slice(0, 3);
   const av = (g) => avatar(g).replace('<a ', '<span ').replace('</a>', '</span>').replace(/ href="[^"]*"/, '');
   $('#hmStack').innerHTML = pick.map((g) => { const c = by[g.id]; const bn = bottleneck.get(g.id);
@@ -4757,18 +4778,15 @@ async function impactRoute() {
 
 async function profileView(handle, toImpact = false) {
   view.innerHTML = `<div class="note"><span class="spin" style="display:inline-block"></span></div>`;
-  let p, rows, list, steps;
+  let p, list, steps;
   try {
     p = (await rest(`profiles?handle=eq.${encodeURIComponent(handle)}&select=${PROFILE_COLS}`))[0];
     if (!p) { view.innerHTML = note('No one here', 'There is no Parallax profile with this name.'); return; }
-    [rows, list, steps] = await Promise.all([
-      rest(`follows?user_id=eq.${p.id}&select=goal_id`),
+    [list, steps] = await Promise.all([
       goals(),
       rest(`contributions?user_id=eq.${p.id}&select=id,goal_id,node_key,node_title,step,note,created_at,work_url,review_status,review,post_id&order=created_at.desc&limit=100`).catch(() => []),
     ]);
   } catch (e) { view.innerHTML = failNote(e, 'route()'); return; }
-  const ids = new Set(rows.map((r) => r.goal_id));
-  const mine = list.filter((g) => ids.has(g.id));
   await authReady;
   const own = me && me.id === p.id;
   const joined = new Date(p.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
@@ -4779,9 +4797,6 @@ async function profileView(handle, toImpact = false) {
       <div class="followers">Joined ${esc(joined)}</div>
       <div class="act">${own ? '<a class="btn primary" href="#/challenges">Challenges for you</a><a class="btn" href="#/settings">Edit profile</a>' : ''}<button class="btn" data-share="/u/${esc(p.handle)}" data-title="${esc(p.display_name || p.handle)} on Parallax">Share</button></div>
     </div></div>
-    <div class="prom-h">Following ${mine.length} ${mine.length === 1 ? 'goal' : 'goals'}</div>
-    ${mine.length ? `<div class="grid" style="margin-top:6px">${mine.map((g) => `<a class="gcard" href="#/g/${encodeURIComponent(g.slug)}"><span class="t"><b>@${esc(g.handle)}</b><small>${esc(g.name)}</small></span></a>`).join('')}</div>`
-      : `<p style="color:var(--muted)">${own ? 'Follow goals and they will show here.' : 'Not following any goals yet.'}</p>`}
     <div class="prom-h" id="impact">Impact</div>${impactHtml(steps, list, own)}`;
   if (toImpact) requestAnimationFrame(() => $('#impact')?.scrollIntoView({ block: 'start' }));
   wireWork(view);
@@ -5666,7 +5681,10 @@ function initWebSim() {
   order.forEach((g, k) => { const a = -Math.PI / 2 + k * 2 * Math.PI / order.length, r = deg[nodes.indexOf(g)] ? 150 : 235; g.x = cx + r * Math.cos(a); g.y = cy + r * Math.sin(a); });
   nodes.forEach((n, i) => { if (n.kind === 'problem') { const g = goals.find((x) => x.slug === n.slug), a = i * 2.399963; n.x = g.x + 30 * Math.cos(a); n.y = g.y + 30 * Math.sin(a); } n.vx = 0; n.vy = 0; });
   // Settle it before it is shown: run the physics off screen, then draw once. Nothing moves on open.
-  for (let it = 0, alpha = 1; it < 420; it++, alpha *= 0.99) {
+  // The settled layout is kept per graph (localStorage), and the first settle runs in slices after the
+  // tab has painted: it blocked the main thread ~0.7 s on a slow iPad before anything showed (QA, Dec 28).
+  const simKey = `px.wsim.${nodes.length}.${edges.length}.${nodes.map((n) => `${n.kind}${n.slug || ''}${n.key || ''}`).join('|').length}`;
+  const step = (alpha) => {
     for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
       const p = nodes[i], q = nodes[j]; let dx = q.x - p.x, dy = q.y - p.y; const d2 = dx * dx + dy * dy + 0.01, d = Math.sqrt(d2);
       const big = (p.kind === 'goal' ? 2.2 : 1) * (q.kind === 'goal' ? 2.2 : 1), f = Math.min(9, (1500 * big) / d2) * alpha;
@@ -5677,38 +5695,65 @@ function initWebSim() {
       p.vx += (dx / d) * f; p.vy += (dy / d) * f; q.vx -= (dx / d) * f; q.vy -= (dy / d) * f;
     }
     nodes.forEach((n, i) => { const pull = deg[i] ? 0.008 : 0.003; n.vx += (cx - n.x) * pull * alpha; n.vy += (cy - n.y) * pull * alpha; n.vx *= 0.82; n.vy *= 0.82; const m = n.kind === 'goal' ? 80 : 20; n.x = Math.max(m, Math.min(W - m, n.x + n.vx)); n.y = Math.max(30, Math.min(H - 40, n.y + n.vy)); });
-  }
-  const els = [...svg.querySelectorAll('.gn')], lines = [...svg.querySelectorAll('.ge')];
-  const draw = () => {
-    els.forEach((el) => { const n = nodes[+el.dataset.n]; el.setAttribute('transform', `translate(${n.x.toFixed(1)},${n.y.toFixed(1)})`); });
-    lines.forEach((ln) => { const p = nodes[+ln.dataset.s], q = nodes[+ln.dataset.t]; ln.setAttribute('x1', p.x.toFixed(1)); ln.setAttribute('y1', p.y.toFixed(1)); ln.setAttribute('x2', q.x.toFixed(1)); ln.setAttribute('y2', q.y.toFixed(1)); });
   };
-  draw();
-  // Drag a dot to move it (only that dot; nothing else shifts).
-  const pt = (e) => { const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
-  svg.addEventListener('pointerdown', (e) => {
-    const g = e.target.closest('.gn'); if (!g) return;
-    const n = nodes[+g.dataset.n], start = pt(e); let moved = false;
-    const move = (ev) => { const p = pt(ev); if (Math.hypot(p.x - start.x, p.y - start.y) > 4) moved = true; if (moved) { n.x = Math.max(20, Math.min(W - 20, p.x)); n.y = Math.max(20, Math.min(H - 20, p.y)); draw(); } };
-    const up = () => { if (moved) svg.addEventListener('click', (ev) => ev.stopPropagation(), { capture: true, once: true }); removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
-    addEventListener('pointermove', move); addEventListener('pointerup', up);
-  });
-  // Hover: light up a dot's neighbours.
-  svg.addEventListener('mouseover', (e) => {
-    const g = e.target.closest('.gn'); svg.classList.toggle('focus', !!g); if (!g) return;
-    const i = +g.dataset.n, near = new Set([i]);
-    for (const ed of edges) { if (ed.s === i) near.add(ed.t); if (ed.t === i) near.add(ed.s); }
-    els.forEach((el) => el.classList.toggle('hl', near.has(+el.dataset.n)));
-    lines.forEach((ln) => ln.classList.toggle('hl', +ln.dataset.s === i || +ln.dataset.t === i));
-  });
-  svg.addEventListener('mouseleave', () => svg.classList.remove('focus'));
+  const finish = () => {
+    const els = [...svg.querySelectorAll('.gn')], lines = [...svg.querySelectorAll('.ge')];
+    const draw = () => {
+      els.forEach((el) => { const n = nodes[+el.dataset.n]; el.setAttribute('transform', `translate(${n.x.toFixed(1)},${n.y.toFixed(1)})`); });
+      lines.forEach((ln) => { const p = nodes[+ln.dataset.s], q = nodes[+ln.dataset.t]; ln.setAttribute('x1', p.x.toFixed(1)); ln.setAttribute('y1', p.y.toFixed(1)); ln.setAttribute('x2', q.x.toFixed(1)); ln.setAttribute('y2', q.y.toFixed(1)); });
+    };
+    draw();
+    // Drag a dot to move it (only that dot; nothing else shifts).
+    const pt = (e) => { const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
+    svg.addEventListener('pointerdown', (e) => {
+      const g = e.target.closest('.gn'); if (!g) return;
+      const n = nodes[+g.dataset.n], start = pt(e); let moved = false;
+      const move = (ev) => { const p = pt(ev); if (Math.hypot(p.x - start.x, p.y - start.y) > 4) moved = true; if (moved) { n.x = Math.max(20, Math.min(W - 20, p.x)); n.y = Math.max(20, Math.min(H - 20, p.y)); draw(); } };
+      const up = () => { if (moved) svg.addEventListener('click', (ev) => ev.stopPropagation(), { capture: true, once: true }); removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+    });
+    // Hover: light up a dot's neighbours.
+    svg.addEventListener('mouseover', (e) => {
+      const g = e.target.closest('.gn'); svg.classList.toggle('focus', !!g); if (!g) return;
+      const i = +g.dataset.n, near = new Set([i]);
+      for (const ed of edges) { if (ed.s === i) near.add(ed.t); if (ed.t === i) near.add(ed.s); }
+      els.forEach((el) => el.classList.toggle('hl', near.has(+el.dataset.n)));
+      lines.forEach((ln) => ln.classList.toggle('hl', +ln.dataset.s === i || +ln.dataset.t === i));
+    });
+    svg.addEventListener('mouseleave', () => svg.classList.remove('focus'));
+  };
+  let cached = null; try { cached = JSON.parse(localStorage.getItem(simKey) || 'null'); } catch { /* storage blocked */ }
+  if (Array.isArray(cached) && cached.length === nodes.length) { nodes.forEach((n, i) => { n.x = cached[i][0]; n.y = cached[i][1]; }); finish(); return; }
+  svg.style.visibility = 'hidden';
+  let it = 0, alpha = 1;
+  const slice = () => {
+    if (!svg.isConnected) return;
+    for (const stop = Math.min(420, it + 35); it < stop; it++, alpha *= 0.99) step(alpha);
+    if (it < 420) { setTimeout(slice, 0); return; }
+    try { localStorage.setItem(simKey, JSON.stringify(nodes.map((n) => [+n.x.toFixed(1), +n.y.toFixed(1)]))); } catch { /* storage full */ }
+    svg.style.visibility = '';
+    finish();
+  };
+  setTimeout(slice, 0);
 }
 
 // ---- The goal globe: goals as points on a sphere, links as arcs over its surface. Drag to spin; it
 // turns slowly on its own until you touch it. Ink only: a faint graticule, goal pictures as points.
 const globeRot = { yaw: -0.6, pitch: 0.35, auto: true, flat: false, k: 0 }; // k: 0 = globe, 1 = flat
 let globeAnim = 0;
+const globeLayoutMemo = new Map();
 function globeLayout(web) {
+  const key = `${web.goals.map((g) => g.slug).join(',')}|${web.edges.map((e) => `${e.a}~${e.b}~${e.n}`).join(',')}`;
+  if (!globeLayoutMemo.has(key)) {
+    // Same goals and links give the same layout, so keep it between visits too.
+    const sk = `px.glob.${key.length}.${[...key].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0)}`;
+    let lay = null; try { lay = JSON.parse(localStorage.getItem(sk) || 'null'); } catch { /* storage blocked */ }
+    if (!lay?.order || !lay.P || lay.order.some((s) => !lay.P[s])) { lay = computeGlobeLayout(web); try { localStorage.setItem(sk, JSON.stringify(lay)); } catch { /* storage full */ } }
+    if (globeLayoutMemo.size > 4) globeLayoutMemo.clear(); globeLayoutMemo.set(key, lay);
+  }
+  return globeLayoutMemo.get(key);
+}
+function computeGlobeLayout(web) {
   const order = [], seen = new Set();
   for (const e of web.edges) for (const s of [e.a, e.b]) if (!seen.has(s)) { seen.add(s); order.push(s); }
   for (const g of web.goals) if (!seen.has(g.slug)) order.push(g.slug);
@@ -5770,39 +5815,51 @@ function initGlobe() {
   for (let lon = 0; lon < 180; lon += 30) lines.push(Array.from({ length: 73 }, (_, i) => { const la = (i * 5 - 180) * Math.PI / 180, lo = lon * Math.PI / 180; return [Math.cos(la) * Math.cos(lo), Math.sin(la), Math.cos(la) * Math.sin(lo)]; }));
   grid.innerHTML = lines.map(() => '<path/>').join('');
   const gpaths = [...grid.children];
+  // Every frame writes only what changed: SVG layout, not the maths, is what a frame costs.
+  const set = (el, a, v) => { v = String(v); if (el.getAttribute(a) !== v) el.setAttribute(a, v); };
+  const cls = (el, c, on) => { if (el.classList.contains(c) !== on) el.classList.toggle(c, on); };
+  const show = (el, on) => { const v = on ? '' : 'none'; if (el.style.display !== v) el.style.display = v; };
+  const sphere = svg.querySelector('.gl-sphere'), layer = svg.querySelector('.gl-nodes'), gap = inward ? 24 : 18; // phones: labels point into the globe so the edges don't cut them
+  const E = edges.map((el) => { const [a, b] = el.dataset.ends.split(' '); el.querySelector('.wn text').setAttribute('y', '3.8'); return { el, a, b, paths: [...el.querySelectorAll('path')], wn: el.querySelector('.wn') }; });
+  const N = nodes.map((el) => { const t = el.querySelector('text'), img = el.querySelector('image'); if (t) t.setAttribute('y', 4.5); if (img) { img.setAttribute('x', -10); img.setAttribute('y', -10); } return { el, s: el.dataset.node, t, z: 0 }; });
+  let gridOn = true;
   const draw = () => {
     const k = globeRot.k;
-    svg.classList.toggle('flat', k > 0.5);
-    grid.style.opacity = String(1 - k); svg.querySelector('.gl-sphere').style.opacity = String(1 - k);
-    lines.forEach((ln, i) => gpaths[i].setAttribute('d', k >= 1 ? '' : pathOf(ln.map((v) => proj(v)))));
-    for (const el of edges) {
-      const [a, b] = el.dataset.ends.split(' '), fc = k > 0 ? flatCurve(a, b) : null;
-      const pts = Array.from({ length: 25 }, (_, i) => { const t = i / 24, g = proj(slerp(P[a], P[b], t), 1 + 0.12 * Math.sin(Math.PI * t)); return k > 0 ? mix(g, fc[i], k) : g; });
-      const d = pathOf(pts); el.querySelectorAll('path').forEach((p) => p.setAttribute('d', d));
-      const m = pts[12]; el.querySelector('.wn').setAttribute('transform', `translate(${f(m[0])},${f(m[1])})`); el.querySelector('.wn').style.display = m[2] < 0 ? 'none' : '';
-      el.querySelector('text').setAttribute('y', '3.8');
-      el.classList.toggle('back', !d);
+    cls(svg, 'flat', k > 0.5);
+    const op = String(1 - k); if (grid.style.opacity !== op) { grid.style.opacity = op; sphere.style.opacity = op; }
+    if (k < 1 || gridOn) { lines.forEach((ln, i) => set(gpaths[i], 'd', k >= 1 ? '' : pathOf(ln.map((v) => proj(v))))); gridOn = k < 1; }
+    for (const e of E) {
+      const fc = k > 0 ? flatCurve(e.a, e.b) : null;
+      const pts = Array.from({ length: 25 }, (_, i) => { const t = i / 24, g = proj(slerp(P[e.a], P[e.b], t), 1 + 0.12 * Math.sin(Math.PI * t)); return k > 0 ? mix(g, fc[i], k) : g; });
+      const d = pathOf(pts), m = pts[12];
+      e.paths.forEach((p) => set(p, 'd', d));
+      if (d) { set(e.wn, 'transform', `translate(${f(m[0])},${f(m[1])})`); show(e.wn, m[2] >= 0); }
+      cls(e.el, 'back', !d);
     }
-    for (const el of nodes) {
-      const g = proj(P[el.dataset.node]), [x, y, z] = k > 0 ? mix(g, [...flatAt[el.dataset.node], 1], k) : g, front = z >= 0, sc = (0.7 + 0.45 * Math.max(0, g[2])) * (1 - k) + k;
-      el.setAttribute('transform', `translate(${f(x)},${f(y)}) scale(${sc.toFixed(3)})`);
-      el.classList.toggle('back', !front);
-      const right = inward ? x < cx : x >= cx, gap = inward ? 24 : 18; // phones: labels point into the globe so the edges don't cut them
-      const t = el.querySelector('text'); t.setAttribute('x', right ? gap : -gap); t.setAttribute('y', 4.5); t.setAttribute('text-anchor', right ? 'start' : 'end');
-      const img = el.querySelector('image'); if (img) { img.setAttribute('x', -10); img.setAttribute('y', -10); }
+    for (const n of N) {
+      const g = proj(P[n.s]), [x, y, z] = k > 0 ? mix(g, [...flatAt[n.s], 1], k) : g, front = z >= 0, sc = (0.7 + 0.45 * Math.max(0, g[2])) * (1 - k) + k;
+      n.z = g[2];
+      set(n.el, 'transform', `translate(${f(x)},${f(y)}) scale(${sc.toFixed(2)})`);
+      cls(n.el, 'back', !front);
+      if (n.t && (front || k > 0.5)) { const right = inward ? x < cx : x >= cx; set(n.t, 'x', right ? gap : -gap); set(n.t, 'text-anchor', right ? 'start' : 'end'); }
     }
-    // Front nodes on top.
-    const layer = svg.querySelector('.gl-nodes');
-    [...nodes].sort((a, b) => rot(P[a.dataset.node])[2] - rot(P[b.dataset.node])[2]).forEach((n) => layer.appendChild(n));
+    // Front nodes on top: move them in the DOM only when the depth order actually changes.
+    const sorted = [...N].sort((a, b) => a.z - b.z);
+    if (sorted.some((n, i) => layer.children[i] !== n.el)) sorted.forEach((n) => layer.appendChild(n.el));
   };
   draw();
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let hover = false, drag = null;
+  let hover = false, drag = null, seen = true, lastT = 0;
+  // Spin only while the globe is on screen, at most ~30 frames a second (a frame cost ~90 ms on a slow iPad).
+  if ('IntersectionObserver' in window) new IntersectionObserver((es) => { seen = es[0].isIntersecting; }).observe(svg);
   const tick = () => {
     if (!svg.isConnected) return;
     const want = globeRot.flat ? 1 : 0;
     if (globeRot.k !== want) { globeRot.k = still ? want : Math.abs(want - globeRot.k) < 0.02 ? want : globeRot.k + (want - globeRot.k) * 0.12; draw(); }
-    else if (globeRot.auto && !globeRot.flat && !hover && !drag && !still && !document.hidden) { globeRot.yaw += 0.0035; draw(); }
+    else if (globeRot.auto && !globeRot.flat && !hover && !drag && !still && !document.hidden && seen) {
+      const now = performance.now();
+      if (now - lastT >= 33) { globeRot.yaw += 0.0035 * Math.min(4, (now - (lastT || now - 16)) / 16); lastT = now; draw(); }
+    }
     globeAnim = requestAnimationFrame(tick);
   };
   globeAnim = requestAnimationFrame(tick);
@@ -5908,6 +5965,13 @@ function keystoneCards(list) {
     <div class="kmeta"><span><b class="mono">${k.goals}</b> goals</span><span><b class="mono">${k.members.length}</b> linked problems</span>${k.funding ? `<span><b class="mono">${usdShort(k.funding)}</b> federal grants</span>` : ''}${k.papers_last ? `<span><b class="mono">${k.papers_last.toLocaleString()}</b> papers last year</span>` : ''}<span><b class="mono">${k.moves30}</b> moves in 30 days</span></div>
     <details><summary>How they connect</summary>${linkRows(k.links)}</details></div>`).join('');
 }
+// The three Crossovers sections each take one part of the same panel: build it once per render.
+let crossMemo = { t: null, k: '', html: '' };
+function crossPart(t, n) {
+  const k = `${JSON.stringify(termSel)}|${lastSeen}|${matchMedia('(max-width:760px)').matches}`;
+  if (crossMemo.t !== t || crossMemo.k !== k) crossMemo = { t, k, html: crossPanel(t) };
+  return part(crossMemo.html, n);
+}
 function crossPanel(t) {
   const full = t.access === 'full', tot = t.crossover_totals || {};
   const head = (h, sub) => `<div class="panel-h"><h2>${h}</h2><span class="lbl">${sub}</span></div>`;
@@ -5957,9 +6021,9 @@ const SECS = {
     { id: 'next', w: 2, h: 300, title: 'Up next', take: (t) => { const c = (t.access === 'full' ? t.catalysts : t.preview?.catalysts || [])[0]; return c ? esc(`${c.title.slice(0, 90)} · @${c.goal}`) : 'Trial readouts and promises coming due'; }, body: (t) => upNext(t) },
   ],
   crossovers: [
-    { id: 'web', w: 2, h: 0, title: 'The goal web', take: (t) => `${t.crossover_totals?.links || 0} links between goals’ problems`, body: (t) => part(crossPanel(t), 0) },
-    { id: 'keystones', h: 440, title: 'Keystone problems', take: (t) => { const k = t.crossovers?.keystones?.[0]; return `${t.crossover_totals?.keystones || 0} problems that move several goals${k ? ` · top: ${esc(k.title)}` : ''}`; }, body: (t) => part(crossPanel(t), 1), full: true },
-    { id: 'rips', h: 440, title: 'Ripples', take: (t) => { const r = t.crossovers?.ripples || []; const f = r.filter((x) => lastSeen && new Date(x.at).getTime() > lastSeen).length; return `${t.crossover_totals?.ripples || 0} in 30 days${f ? ` · ${f} new since your last visit` : ''}`; }, body: (t) => part(crossPanel(t), 2), full: true },
+    { id: 'web', w: 2, h: 0, title: 'The goal web', take: (t) => `${t.crossover_totals?.links || 0} links between goals’ problems`, body: (t) => crossPart(t, 0) },
+    { id: 'keystones', h: 440, title: 'Keystone problems', take: (t) => { const k = t.crossovers?.keystones?.[0]; return `${t.crossover_totals?.keystones || 0} problems that move several goals${k ? ` · top: ${esc(k.title)}` : ''}`; }, body: (t) => crossPart(t, 1), full: true },
+    { id: 'rips', h: 440, title: 'Ripples', take: (t) => { const r = t.crossovers?.ripples || []; const f = r.filter((x) => lastSeen && new Date(x.at).getTime() > lastSeen).length; return `${t.crossover_totals?.ripples || 0} in 30 days${f ? ` · ${f} new since your last visit` : ''}`; }, body: (t) => crossPart(t, 2), full: true },
   ],
   money: [
     { id: 'bygoal', h: 480, title: 'Funding by goal', take: (t) => esc(firstLine((t.answers?.money || []).filter((x) => /Funding up/.test(x))) || 'Federal grant money per goal, by quarter'), body: (t) => part(moneyPanel(t), 0) },
@@ -6019,10 +6083,9 @@ const catLocked = (c) => `<span class="locked">${c.kind === 'trial' ? 'A Phase 2
 function teaserOverview(t, kstrip) {
   const pv = t.preview || {}, b = pv.brief || {}, tot = t.crossover_totals || {}, nx = (pv.catalysts || [])[0];
   const items = (b.moved_total || 0) + (b.watch_total || 0) + (b.money_total || 0);
-  const rows = (n) => `<div class="tz-rows" aria-hidden="true">${'<i></i>'.repeat(n)}</div>`;
   const card = (title, fig, figLab, line, n, more = '') => `<section class="oc tz"><span class="lbl">${title}</span>
     ${fig ? `<div class="oc-n"><b class="mono oc-fig">${esc(String(fig))}</b><span>${esc(figLab)}</span></div>` : ''}${line ? `<p>${esc(line)}</p>` : ''}
-    ${rows(n)}<div class="tz-f"><span class="tz-lock" aria-hidden="true"></span><span>Included with Plus</span>${more}</div></section>`;
+    <div class="tz-f"><span class="tz-lock" aria-hidden="true"></span><span>Included with Plus</span>${more}</div></section>`;
   const wk = b.week ? new Date(b.week).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Etc/GMT-1' }) : '';
   return `<section class="o30"><span class="lbl">What’s inside Plus${wk ? ` · week of ${esc(wk)}` : ''}</span>
       <p class="tz-lede">Every goal at once, in a few minutes a week. Below is what each part holds, with this week’s real counts. The contents open with Plus.</p></section>
@@ -6133,7 +6196,7 @@ function frontPage(t, kstrip) {
 // Crossovers: the map room.
 function mapRoom(t) {
   const c = t.crossovers;
-  const web = part(crossPanel(t), 0).replace(xSearchBox(), '');
+  const web = crossPart(t, 0).replace(xSearchBox(), '');
   const keys = c.keystones.map((k) => `<article class="mr-key" data-x="${esc([k.title, ...k.handles, ...k.members.map((m) => m.title), ...k.links.map((l) => l.why)].join(' ').toLowerCase())}"><div class="mr-kh">${k.handles.map((h) => `<span class="hchip">@${esc(h)}</span>`).join('')}</div><b>${esc(k.title)}</b>
       <p>${esc(k.links[0]?.why || '')}</p>${(() => { const ideas = k.members.flatMap((m) => (term?.fixes?.[`${m.slug}/${m.key}`]?.ideas || []).map((i) => ({ ...i, m }))).filter((i) => i.test_low).sort((a, b) => a.test_low - b.test_low); const i = ideas[0]; return i ? `<span class="mr-idea">Cheapest first test: <b class="mono">${usdShort(i.test_low)}</b> · <a href="#/g/${encodeURIComponent(i.m.slug)}/tree/${encodeURIComponent(i.m.key)}">fund it</a></span>` : ''; })()}<small>${k.goals} goals · ${k.members.length} problems${k.funding ? ` · ${usdShort(k.funding)} grants` : ''}</small></article>`).join('');
   return `<div class="mr">${xSearchBox()}<div class="mr-map">${web}</div>
@@ -6479,7 +6542,8 @@ function renderTerminal(box, tab = 'overview') {
   box.innerHTML = `<div class="tm">${head}<div class="tpane">${panes[tab]()}</div>${offer}${next}</div>`;
   // Centre the active tab inside the strip only (scrollIntoView would also scroll the page on phones).
   const on = box.querySelector('.ttabs [aria-selected=true]'), strip = on?.parentElement;
-  if (on && strip) strip.scrollLeft = on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2;
+  // Read the layout in the next frame, so it joins the browser's own layout pass instead of forcing an extra one.
+  if (on && strip) requestAnimationFrame(() => { strip.scrollLeft = on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2; });
   box.querySelectorAll('[data-sub]').forEach((b) => { b.onclick = () => subscribe(b); });
   if (tab === 'calendar') { wireWatch(box); loadEmailPref(); }
   const bill = box.querySelector('#tBill');
