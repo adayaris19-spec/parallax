@@ -1971,7 +1971,11 @@ svg.gl .wedge.back{display:none}
 .fix small{display:block;font-size:11.5px;color:var(--muted)}
 .fix-cost{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;margin:8px 0 10px}
 .fix-cost b{display:block;font-size:13px;font-weight:500;line-height:1.4;margin:2px 0}
-.fix-cost .mono{font-size:13px}.fix-cost .mono.big{display:block;font-size:20px;font-weight:600;margin:2px 0}
+.fix-cost .mono{font-size:13px}
+.tl-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.al-card{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0 14px;padding:12px 14px;border:1px solid var(--accent-line);border-radius:14px;background:var(--accent-soft)}
+.al-card p{margin:0;font-size:14px;line-height:1.45;flex:1 1 220px}
+.tl-act .btn{min-height:36px}.fix-cost .mono.big{display:block;font-size:20px;font-weight:600;margin:2px 0}
 .fix-ideas{display:grid;gap:8px;margin:4px 0 12px}
 .fix-idea{padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
 .fix-idea b{font-size:13.5px;line-height:1.35}.fix-idea p{margin:4px 0;font-size:12.5px;line-height:1.45;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -4930,6 +4934,7 @@ async function youView() {
       return `<a class="yp-row" href="${g ? `#/g/${encodeURIComponent(g.slug)}/promises` : '#/you'}"><span class="yp-t"><b>“${esc(p.claim)}”</b><small>Promise${g ? ` · @${esc(g.handle)}` : ''}${left != null && left > 0 ? ` · ${left} days left` : ''}</small></span><span class="yp-tag${p.status !== 'pending' ? ' on' : ''}">${esc(p.status === 'pending' ? 'Not due yet' : `Checked: ${PSTATUS[p.status] || p.status}`)}</span></a>`; })].join('')
     || '<p class="yp-empty">Nothing watched yet. Tap “Watch” on a problem or “Remind me” on a promise.</p>';
   view.innerHTML = `<div class="yp"><h1 class="page-h">Your Parallax</h1><p class="yp-sub">${me ? 'What moved on what you care about.' : 'Kept on this device. Sign in to keep it everywhere.'}</p><span class="yp-lock">Only you can see this page</span>
+    ${alertCard('When a promise you watch gets its verdict, a problem moves, or a date on your waiting list arrives.')}
     <section class="yp-sec"><span class="lbl">Milestones</span>${mileHtml}</section>
     <section class="yp-sec"><span class="lbl">Your goals</span>${goalRows}</section>
     <section class="yp-sec"><span class="lbl">Watching</span>${watchRows}</section>
@@ -5501,7 +5506,7 @@ function qBars(qs) {
 }
 function moneyPanel(t) {
   const full = t.access === 'full', tot = t.market_totals || {};
-  const head = `<div class="panel-h"><h2>Money flows ${full ? `<small>${tot.awards}</small>` : ''}</h2><span class="lbl">US federal grants on each goal · USAspending.gov</span></div>`;
+  const head = `<div class="panel-h"><h2>Money flows ${full ? `<small>${tot.awards}</small>` : ''}</h2><span class="lbl">US federal grants on each goal, and new NASA and DOE contracts · USAspending.gov</span></div>`;
   if (!full) {
     const a = t.preview?.money?.award;
     return `<section class="panel">${head}${answerBox(t.answers?.money)}${a ? `<div class="mrows"><span class="lbl" style="padding:12px 18px 0;display:block">Largest new grant · sample</span>${awardRows([a])}</div>` : ''}
@@ -5518,7 +5523,7 @@ function moneyPanel(t) {
   const shown = termSel.moneyAll ? list : list.slice(0, 8);
   return `<section class="panel">${head}${answerBox(t.answers?.money)}${table}
     <p class="radar-note" style="padding:8px 18px 14px">Grants matched to each goal by the search phrases checked for its problems. Quarters are US federal fiscal quarters (FY starts in October); negative amounts are money taken back.</p></section>
-    <section class="panel" id="mAwards"><div class="panel-h"><h2>New grants of $1M+ <small>${list.length}</small></h2><span class="lbl">Last 90 days, largest first</span></div>
+    <section class="panel" id="mAwards"><div class="panel-h"><h2>New awards of $1M+ <small>${list.length}</small></h2><span class="lbl">Last 90 days, largest first</span></div>
     ${selChips('money', goalsWith, termSel.money, `All ${m.awards.length}`)}
     <div class="mrows">${awardRows(shown) || '<div class="pad" style="color:var(--muted)">None in the last 90 days.</div>'}</div>
     ${list.length > shown.length ? `<p style="padding:12px 18px;margin:0;border-top:1px solid var(--line)"><button class="btn" type="button" data-tsel="moneyAll" data-v="1">Show all ${list.length}</button></p>` : ''}</section>`;
@@ -5591,7 +5596,7 @@ function markTermSeen() { // called when Pro opens
     lastSeen = prev > 1 ? prev : 0;
   } catch { /* storage blocked: no "new" flags */ }
 }
-const RIP_KIND = { advance: ['Advance', 'advance'], setback: ['Setback', 'setback'], solved: ['Solved', 'solved'], bottleneck: ['Bottleneck', 'bottleneck'], grant: ['Big grant', 'promise'] };
+const RIP_KIND = { advance: ['Advance', 'advance'], setback: ['Setback', 'setback'], solved: ['Solved', 'solved'], bottleneck: ['Bottleneck', 'bottleneck'], grant: ['Big award', 'promise'], due: ['Came due', 'promise'] };
 const stDot = (s) => `<i class="xdot st-${s === 'in_progress' ? 'progress' : s}" title="${esc(STATUS_LABEL[s] || s)}"></i>`;
 const xref = (n) => (!n ? '' : `<a href="#/g/${encodeURIComponent(n.slug)}/tree/${encodeURIComponent(n.key)}">${stDot(n.status)}<span class="hchip">@${esc(n.goal)}</span> ${esc(n.title)}</a>`);
 function rippleRows(list) {
@@ -6114,8 +6119,8 @@ function freshTerm(t) {
 function recentDue(list) {
   if (!list || !list.length) return '';
   return `<details class="recent"><summary>Recently due <small>${list.length}</small></summary>${list.map((c) => { const u = safeUrl(c.url), title = c.title ? esc(c.title) : catLocked(c);
-    return `<div class="cal-i"><span class="sig ${c.kind === 'trial' ? 'advance' : 'promise'}">${c.kind === 'trial' ? 'Readout date passed' : 'Promise due'}</span><div><div class="cal-t">${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${title}</a>` : title}</div>
-      <div class="cal-m"><a href="#/g/${encodeURIComponent(c.slug)}${c.key ? `/tree/${encodeURIComponent(c.key)}` : ''}">@${esc(c.goal)}</a> · ${esc(/^\d{4}-\d{2}$/.test(c.date) ? monthLabel(c.date, true) : c.date)}${c.title ? ` · ${c.kind === 'trial' ? 'No result in Parallax yet: see the trial record' : 'Waiting to be judged'}` : ''}</div></div></div>`; }).join('')}</details>`;
+    return `<div class="cal-i"><span class="sig ${c.kind === 'promise' ? 'promise' : 'advance'}">${{ trial: 'Readout date passed', launch: 'Launch date passed', flyby: 'Date passed' }[c.kind] || 'Promise due'}</span><div><div class="cal-t">${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${title}</a>` : title}</div>
+      <div class="cal-m"><a href="#/g/${encodeURIComponent(c.slug)}${c.key ? `/tree/${encodeURIComponent(c.key)}` : ''}">@${esc(c.goal)}</a> · ${esc(/^\d{4}-\d{2}$/.test(c.date) ? monthLabel(c.date, true) : c.date)}${c.title ? ` · ${c.kind === 'trial' ? 'No result in Parallax yet: see the trial record' : c.kind === 'promise' ? 'Waiting to be judged' : 'See the source for what happened'}` : ''}</div></div></div>`; }).join('')}</details>`;
 }
 
 // ---- Overview: the week in 30 seconds, the key figures, then one calm card per section.
@@ -6300,24 +6305,52 @@ function standings(t) {
 }
 
 // Calendar: a timeline.
+// Alerts, offered up front (owner, Dec 28): a visible card wherever alerts matter, only while they can still
+// be turned on in this browser. Big moves only; the push job caps how many arrive a day.
+// `alerts` is declared after the first route() call, so read it defensively.
+const canAskAlerts = () => { try { return alerts.canAsk(); } catch { return false; } };
+const alertCard = (why) => (canAskAlerts() ? `<div class="al-card"><p><b>Get an alert</b> ${esc(why)} At most a few a day.</p><button class="btn primary sm" type="button" data-al-card>Turn on alerts</button></div>` : '');
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-al-card]'); if (!b) return;
+  b.disabled = true;
+  let on = false; try { on = await alerts.enable(); } catch {}
+  document.querySelectorAll('.al-card').forEach((x) => x.remove());
+  toast(on ? 'Alerts are on.' : 'Alerts are off. You can allow them in your browser settings.');
+});
+// Calendar item kinds: trial readouts, promises, launches (Launch Library 2), arrivals and flybys (JPL).
+const CAL_KIND = { trial: ['Readout', 'advance'], promise: ['Promise', 'promise'], launch: ['Launch', 'advance'], flyby: ['Arrival', 'advance'] };
+const dayLabel = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+// Resolved (owner, Dec 28): promises judged in the last 90 days, with the verdict. Open when it's your waiting list.
+const VERDICT = { kept: ['Kept', 'advance'], partly: ['Partly kept', 'promise'], broken: ['Broken', 'setback'], unclear: ['Unclear', 'promise'] };
+function resolvedBlock(list, open) {
+  if (!list || !list.length) return '';
+  return `<details class="recent"${open ? ' open' : ''}><summary>Resolved <small>${list.length}</small></summary>${list.map((r) => { const [w, cls] = VERDICT[r.status] || [r.status, 'promise'];
+    return `<div class="cal-i"><span class="sig ${cls}">${esc(w)}</span><div><div class="cal-t">${esc(r.title)}</div>
+      <div class="cal-m"><a href="#/g/${encodeURIComponent(r.slug)}/promises">@${esc(r.goal)}</a> · due ${esc(r.date)} · checked ${esc(dayLabel(String(r.checked_at).slice(0, 10)))}${r.verdict ? ` · ${esc(String(r.verdict).slice(0, 220))}` : ''}</div></div></div>`; }).join('')}</details>`;
+}
 function timeline(t) {
   // A goal filter (Dec 28): all goals, the watchlist, or one goal; remembered on this device.
   const all = t.catalysts || [], wl = wlState.goals || [], n = new Map();
   for (const c of all) n.set(c.slug, (n.get(c.slug) || 0) + 1);
-  let f = termSel.cal; if ((f === 'watch' && !wl.length) || (f && f !== 'watch' && !n.has(f))) f = '';
-  const list = f === 'watch' ? all.filter((c) => wl.includes(c.slug)) : f ? all.filter((c) => c.slug === f) : all;
+  // Waiting list (owner, Dec 28): calendar items a member chose to wait for, kept on this device.
+  const wk = new Set(localWatches.get()), waiting = all.filter((c) => c.id && wk.has(c.id));
+  const res = t.catalysts_resolved || [], resMine = res.filter((r) => wk.has(r.id));
+  let f = termSel.cal; if ((f === 'watch' && !wl.length) || (f === 'waiting' && !waiting.length && !resMine.length) || (f && !['watch', 'waiting'].includes(f) && !n.has(f))) f = '';
+  const list = f === 'waiting' ? waiting : f === 'watch' ? all.filter((c) => wl.includes(c.slug)) : f ? all.filter((c) => c.slug === f) : all;
+  const resShown = f === 'waiting' ? resMine : f === 'watch' ? res.filter((r) => wl.includes(r.slug)) : f ? res.filter((r) => r.slug === f) : res;
   const handle = (sl) => all.find((c) => c.slug === sl)?.goal || sl;
-  const opts = [...(wl.length ? [['watch', 'My watchlist']] : []), ...[...n].sort((a, b) => b[1] - a[1]).map(([sl, k]) => [sl, `@${esc(handle(sl))} ${k}`])];
-  const filter = n.size > 1 ? selChips('cal', opts, f, 'All') : '';
+  const opts = [...(waiting.length || resMine.length ? [['waiting', `Waiting list ${waiting.length}`]] : []), ...(wl.length ? [['watch', 'My watchlist']] : []), ...[...n].sort((a, b) => b[1] - a[1]).map(([sl, k]) => [sl, `@${esc(handle(sl))} ${k}`])];
+  const filter = n.size > 1 || opts.length > n.size ? selChips('cal', opts, f, 'All') : '';
   const nx = list[0], due = (d) => (/^\d{4}-\d{2}$/.test(d) ? monthLabel(d, true) : d);
   const lede = !f ? firstLine(t.answers?.calendar) : nx ? `Next up: ${nx.title.slice(0, 90)} (@${nx.goal}), due ${due(nx.date)}.` : '';
-  const empty = f ? `<p class="gnote">Nothing due for ${f === 'watch' ? 'your watchlist' : `@${esc(handle(f))}`} in the next 18 months.</p>` : '<p class="gnote">Nothing due yet.</p>';
+  const empty = f ? `<p class="gnote">${f === 'waiting' ? 'Nothing on your waiting list is still to come.' : `Nothing coming up for ${f === 'watch' ? 'your watchlist' : `@${esc(handle(f))}`}.`}</p>` : '<p class="gnote">Nothing due yet.</p>';
   const groups = [];
   for (const c of list) { const l = monthLabel(c.date, true); if (!groups.length || groups[groups.length - 1].l !== l) groups.push({ l, items: [] }); groups[groups.length - 1].items.push(c); }
   const cols = groups.map((g, i) => `<div class="tl-col${i === 0 ? ' first' : ''}"><div class="tl-m"><span class="tl-dot"></span>${esc(g.l)}<small>${g.items.length}</small></div>${g.items.map((c) => { const u = safeUrl(c.url);
-    return `<div class="tl-card ${c.kind}"><span class="sig ${c.kind === 'trial' ? 'advance' : 'promise'}">${c.kind === 'trial' ? 'Readout' : 'Promise'}</span><b>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)}</b><small><a href="#/g/${encodeURIComponent(c.slug)}">@${esc(c.goal)}</a> · ${esc(c.detail || '')}</small></div>`; }).join('')}</div>`).join('');
-  return `<div class="tl"><section class="tl-main"><div class="fp-ch"><h3>The next 18 months</h3><span>${esc(lede)}</span><span class="pstrip-a"><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="-1" aria-label="Earlier">‹</button><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="1" aria-label="Later">›</button></span></div>
-      ${filter}<div class="tl-track">${cols || empty}</div>${recentDue(t.catalysts_recent)}</section>
+    const [lab, cls] = CAL_KIND[c.kind] || [c.kind, 'promise'];
+    return `<div class="tl-card ${esc(c.kind)}"><span class="sig ${cls}">${lab}</span><b>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)}</b><small><a href="#/g/${encodeURIComponent(c.slug)}">@${esc(c.goal)}</a>${c.day ? ` · ${esc(dayLabel(c.day))}` : ''} · ${esc(c.detail || '')}</small>${c.id ? `<div class="tl-act">${watchBtn(c.id, 'Add to waiting list', 'On your waiting list').replace('<button ', '<button data-quiet="1" ')}<button class="btn sm" type="button" data-alertme="${esc(c.id)}">Alert me</button></div>` : ''}</div>`; }).join('')}</div>`).join('');
+  return `<div class="tl"><section class="tl-main"><div class="fp-ch"><h3>Coming up</h3><span>${esc(lede)}</span><span class="pstrip-a"><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="-1" aria-label="Earlier">‹</button><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="1" aria-label="Later">›</button></span></div>
+      ${alertCard('When a date on your waiting list arrives or a promise on it is judged.')}${filter}<div class="tl-track">${cols || empty}</div>${resolvedBlock(resShown, f === 'waiting')}${recentDue(t.catalysts_recent)}</section>
     <aside class="tl-side">${watchPanel(t)}</aside></div>`;
 }
 document.addEventListener('click', (e) => {
@@ -8407,10 +8440,21 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-watch]'); if (!b) return;
   const on = localWatches.toggle(b.dataset.watch);
   document.querySelectorAll(`[data-watch="${CSS.escape(b.dataset.watch)}"]`).forEach((x) => { x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.textContent = on ? x.dataset.on : x.dataset.off; });
-  if (!on) { alerts.sync(); toast('Stopped watching'); return; }
+  if (!on) { alerts.sync(); toast(b.dataset.quiet ? 'Taken off your waiting list' : 'Stopped watching'); return; }
+  if (b.dataset.quiet) { alerts.sync(); toast('On your waiting list. It shows in Calendar → Waiting list.'); return; }
   let pushed = false;
   try { if (alerts.supported() && Notification.permission === 'granted') { await alerts.sync(); pushed = true; } else if (alerts.supported() && Notification.permission === 'default') pushed = await alerts.enable(); } catch {}
   toast(pushed ? 'Watching. You’ll get an alert when it moves.' : 'Watching on this device. It shows under “Since you were last here”.');
+});
+// Calendar "Alert me" (owner, Dec 28): puts the item on the waiting list and turns on alerts for it.
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-alertme]'); if (!b) return;
+  const k = b.dataset.alertme;
+  if (!localWatches.has(k)) { localWatches.toggle(k); document.querySelectorAll(`[data-watch="${CSS.escape(k)}"]`).forEach((x) => { x.classList.add('on'); x.setAttribute('aria-pressed', true); x.textContent = x.dataset.on; }); }
+  let on = false;
+  try { if (alerts.supported() && Notification.permission === 'granted') { await alerts.sync(); on = true; } else if (alerts.supported() && Notification.permission === 'default') on = await alerts.enable(); } catch {}
+  if (on) { b.textContent = 'Alerts on'; b.disabled = true; }
+  toast(on ? 'You’ll get an alert when this is due or resolved.' : alerts.supported() ? 'Alerts are blocked in this browser’s settings. It stays on your waiting list.' : 'Alerts need the installed app (Add to Home Screen). It stays on your waiting list.');
 });
 
 // 1. Live pulse: when Parallax last updated this goal, and what it posted today. The dot glows only

@@ -1,6 +1,8 @@
 // PARALLAX market — Supabase Edge Function named `market`. Pro-only information the free site never
 // shows, from USAspending.gov (no AI):
 //   - money flows: each goal's federal grant funding by quarter, and new grants of $1M+ (last 90 days)
+//   - new NASA and DOE contracts of $1M+ (last 90 days), on the same phrases: space and energy money mostly
+//     moves as contracts, not grants (owner, Dec 28). Their award_id starts with CONT_, grants' with ASST_.
 //   - the race: who receives the most federal grant money on each goal, recent year vs the one before
 // A goal's searches are the phrases already validated for its problems (node_evidence grants terms),
 // searched together, so each award counts once. One goal per run, refreshed weekly.
@@ -12,6 +14,9 @@ const ADMIN = Deno.env.get("ADMIN_TOKEN") ?? "";
 const DAY = 86_400_000;
 const USA = "https://api.usaspending.gov/api/v2";
 const GRANTS = ["02", "03", "04", "05"];
+const CONTRACTS = ["A", "B", "C", "D"];
+const CONTRACT_AGENCIES = ["National Aeronautics and Space Administration", "Department of Energy"].map((name) => ({ type: "awarding", tier: "toptier", name }));
+const AWARD_FIELDS = ["Award ID", "Recipient Name", "Award Amount", "Awarding Agency", "Description", "Start Date", "generated_internal_id"];
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 async function db(path: string, init: { method?: string; body?: unknown; prefer?: string } = {}) {
@@ -59,19 +64,22 @@ async function gather(goalId: number, goalName: string) {
   if (!phrases.length) return null;
   const now = Date.now(), Y = new Date().getUTCFullYear();
   const base = { keywords: phrases, award_type_codes: GRANTS };
-  const [quarters, fresh, recent, prior] = await Promise.all([
+  const [quarters, fresh, recent, prior, contracts] = await Promise.all([
     post("/search/spending_over_time/", { group: "quarter", filters: { ...base, time_period: [{ start_date: `${Y - 3}-01-01`, end_date: iso(now) }] } }),
     post("/search/spending_by_award/", { filters: { ...base, time_period: [{ start_date: iso(now - 90 * DAY), end_date: iso(now) }], award_amounts: [{ lower_bound: 1_000_000 }] },
       fields: ["Award ID", "Recipient Name", "Award Amount", "Awarding Agency", "Description", "Start Date", "generated_internal_id"], sort: "Award Amount", order: "desc", limit: 60, page: 1 }),
     post("/search/spending_by_category/recipient/", { filters: { ...base, time_period: [{ start_date: iso(now - 365 * DAY), end_date: iso(now) }] }, limit: 25, page: 1 }),
     post("/search/spending_by_category/recipient/", { filters: { ...base, time_period: [{ start_date: iso(now - 730 * DAY), end_date: iso(now - 365 * DAY) }] }, limit: 50, page: 1 }),
+    // Contracts can't share a search with grants (USAspending keeps the two award groups apart).
+    post("/search/spending_by_award/", { filters: { keywords: phrases, award_type_codes: CONTRACTS, agencies: CONTRACT_AGENCIES, time_period: [{ start_date: iso(now - 90 * DAY), end_date: iso(now) }], award_amounts: [{ lower_bound: 1_000_000 }] },
+      fields: AWARD_FIELDS, sort: "Award Amount", order: "desc", limit: 40, page: 1 }).catch(() => ({ results: [] })),
   ]);
   // Which problem each new grant belongs to: the phrase its description contains.
   const nodeOf = (desc: string) => ev.find((e: { extra: { terms?: string } }) => e.extra?.terms && phrases.includes(e.extra.terms) && desc.toLowerCase().includes(e.extra.terms.toLowerCase()))?.node_key ?? null;
   // On topic: a phrase anywhere, and the subject in the opening words (the award's title).
   const onTopic = (desc: string) => phrases.some((p) => desc.toLowerCase().includes(p.toLowerCase())) && words(desc.slice(0, 250)).some((w) => subj.some((a) => w.startsWith(a)));
   // deno-lint-ignore no-explicit-any
-  const awards = (fresh.results ?? []).map((x: any) => ({
+  const awards = [...(fresh.results ?? []), ...(contracts.results ?? [])].map((x: any) => ({
     award_id: String(x["generated_internal_id"] ?? x["Award ID"]), recipient: titleCase(clean(x["Recipient Name"], 120)), agency: clean(x["Awarding Agency"], 80),
     amount: Math.round(Number(x["Award Amount"]) || 0), start_date: x["Start Date"] ?? null, description: clean(x["Description"], 300),
     node_key: nodeOf(String(x["Description"] ?? "")), url: `https://www.usaspending.gov/award/${encodeURIComponent(x.generated_internal_id)}`,
