@@ -44,3 +44,17 @@ The owner: visitors should see what Plus holds, not the real content.
   The full data therefore can't be read from the network either. Like the calendar fix, this needs a deploy (Management API) after the owner's OK.
 - **Page:** the visitor overview is now "What's inside Plus": the public key figures, then four locked cards (the weekly brief, Crossovers, Calendar and the goal index). Each card has its real count and one line, with blurred placeholder rows and "Included with Plus", followed by the existing $15/month offer. The Calendar tab shows "A Phase 2–3 trial readout · details with Plus" in place of titles. Subscribers see the calm overview described above.
 - **Screenshots:** `teaser-phone.png` and `teaser-desktop.png` compare the visitor view before, the visitor view after, and the Plus view. The visitor view is rendered from the real response, trimmed exactly as the new server code trims it.
+
+## Pricing: $12/month, $96/year, founding $60/year (Dec 28 2026)
+
+Owner's prices, via the Manager. Branch `claude/plus-pricing`, cache px-v154. Not merged or deployed: billing and terminal deploys wait for the owner's OK.
+
+- **What checkout really charges:** `billing` sells one plan through `terminalPrice()`, reading `TERMINAL_PRICE_CENTS` and `TERMINAL_YEAR_PRICE_CENTS`. `PLUS_*` is the old Plus-only plan and isn't sold. No price or trial secret is set in Supabase, so the code defaults apply: today $15/month and $150/year.
+- **New defaults** (in code, no secret needed): `TERMINAL_PRICE_CENTS` 1200 and `TERMINAL_YEAR_PRICE_CENTS` 9600. `PLUS_YEAR_PRICE_CENTS` is also 9600, for consistency. Stripe prices are found by lookup key. When the amount changes, a new price takes the key and existing subscriptions keep theirs (`currentPrice()`), so existing subscribers keep their price.
+- **Founding:** checkout plan `founding` while `foundingLeft() > 0`.
+  - The count is `FOUNDING_SEATS` (200) minus paying members now (`subscriptions` with status `active` and a Stripe subscription; complimentary accounts don't count).
+  - Founding uses an inline Stripe `price_data` of $60/year on the same product, and `subscription_data.metadata.founding = "true"`. The subscription holds that price on every renewal.
+  - Once the places are taken, checkout answers "The founding places are taken" and the yearly price is $96.
+- **Page:** the Plus offer adds "Founding member: N of 200 left" with a button, using the terminal's `founding_left`. "Two months free" became a computed figure: four months free. Terms now give the new prices, the founding rule, and "If you subscribed earlier at a different price, you keep the price you signed up at."
+- **Trial:** `PRO_TRIAL_DAYS` isn't set, so it's 0 (off). Unchanged.
+- **Shot:** `pricing-390.png` (the price block at 390 px; mock terminal answer with today's real count, 1 paying member, so 199 left).

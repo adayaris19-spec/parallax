@@ -10,7 +10,7 @@
 
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const CENTS = Number(Deno.env.get("TERMINAL_PRICE_CENTS") ?? "1500");
+const CENTS = Number(Deno.env.get("TERMINAL_PRICE_CENTS") ?? "1200"); // owner, Dec 28: $12/month, $96/year
 const DAY = 86_400_000;
 
 const CORS = {
@@ -544,7 +544,12 @@ async function build(full: boolean) {
     status,
     price: `$${(CENTS / 100).toFixed(CENTS % 100 ? 2 : 0)}/month`,
     trial_days: Number(Deno.env.get("PRO_TRIAL_DAYS") ?? "0"), // the free trial is off for now
-    year_price: `$${(Number(Deno.env.get("TERMINAL_YEAR_PRICE_CENTS") ?? String(CENTS * 10)) / 100).toFixed(0)}/year`,
+    year_price: `$${(Number(Deno.env.get("TERMINAL_YEAR_PRICE_CENTS") ?? "9600") / 100).toFixed(0)}/year`,
+    // Founding: $60/year while fewer than 200 members pay (the same count the billing function checks).
+    founding_price: `$${(Number(Deno.env.get("FOUNDING_YEAR_CENTS") ?? "6000") / 100).toFixed(0)}/year`,
+    founding_seats: Number(Deno.env.get("FOUNDING_SEATS") ?? "200"),
+    founding_left: await db("subscriptions?status=eq.active&stripe_subscription_id=not.is.null&select=user_id&limit=1000")
+      .then((r: unknown[]) => Math.max(0, Number(Deno.env.get("FOUNDING_SEATS") ?? "200") - r.length)).catch(() => 0),
     generated_at: new Date().toISOString(),
     kpis,
     blockers: Object.entries(blockers).map(([kind, count]) => ({ kind, count })).sort((a, b) => b.count - a.count),

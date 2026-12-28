@@ -10,7 +10,7 @@ Live at https://adayaris19-spec.github.io/parallax (a custom domain, parallaxpro
 - **Watch:** a vertical feed of short videos per goal, unseen first. This is the short-form section; all video work is documented in `docs/shorts/`.
 - **Ideas and Challenges:** separate tabs. Ideas are proposals; challenges are tasks people can do from home.
 - **Goal pages:** Why it matters → Right now → What it would take → Support → Field → Latest → ideas link.
-- **Parallax Plus:** $15/month. Its copy never says "for professionals".
+- **Parallax Plus:** $12/month or $96/year; founding price $60/year for the first 200 members, kept while subscribed (owner, Dec 28). Existing subscribers keep their price. Its copy never says "for professionals".
 - **Support:** donations via Every.org. There is also a weekly email digest.
 
 ## Stack and where things live
