@@ -257,6 +257,11 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   const used = st.beats.filter((b: Any) => scene === "map" ? !!b.place : scene === "board" ? b.board_mode !== "none" && b.rows.length >= 2 : scene === "timeline" ? b.focus_year > 0 : !!b.card_value).length;
   const need = scene === "counter" ? 2 : 3;
   add("the scene carries the story", used >= need, `${scene} used in ${used} of ${st.beats.length} beats (needs ${need})`);
+  // nothing blank on screen: a map, board or timeline stays on screen between beats, but a counter beat
+  // needs its own number or a card with content (a text card needs its body)
+  const shows = (b: Any) => scene !== "counter" || !!b.card_value || (b.card === "stat" && !!b.card_value) || (b.card === "bars" && b.bars.length > 0) || (b.card === "quote" && !!b.card_quote) || (b.card === "text" && !!b.card_label) || b.card === "photo";
+  const blank = st.beats.filter((b: Any) => !shows(b));
+  add("every beat shows something", blank.length === 0, blank.map((b: Any) => `${b.date} ${b.kicker}`).join(", ").slice(0, 120));
   // a card shows what its own sentence says: at least one of its numbers appears in the beat's text
   const mismatch = st.beats.filter((b: Any) => { const cn = [...nums(b.card_value), ...b.bars.flatMap((x: Any) => [String(x.value), ...nums(x.note)])].map((x) => String(parseFloat(x))); if (!cn.length || b.card === "none") return false; const tn = new Set(nums(`${b.headline} ${b.line}`).map((x) => String(parseFloat(x)))); return !cn.some((x) => tn.has(x)); });
   add("each card matches its beat", mismatch.length === 0, mismatch.map((b: Any) => b.date).join(", "));
@@ -344,10 +349,10 @@ async function makeFor(g: Any, force = false, retry = false) {
   // the writer gets the failed checks and rewrites the whole story once
   const openCheck = () => { if (lastOpen && opening(st) === lastOpen) checks.push({ check: "opens differently from the latest story", ok: false, note: `both open with ${lastOpen}` }); };
   openCheck();
-  const STRUCT = new Set(["the scene carries the story", "each card matches its beat", "opens differently from the latest story"]);
+  const STRUCT = new Set(["the scene carries the story", "each card matches its beat", "opens differently from the latest story", "every beat shows something"]);
   if (checks.some((c) => !c.ok && STRUCT.has(c.check))) {
     const failed = checks.filter((c) => !c.ok).map((c) => `- ${c.check}${c.note ? ` (${c.note})` : ""}`).join("\n");
-    const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThe ${scene} must carry at least ${scene === "counter" ? 2 : 3} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence.`);
+    const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThe ${scene} must carry at least ${scene === "counter" ? 2 : 3} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence. Every beat shows something: its scene change or a card with content (a text card needs card_label as its body).`);
     if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); checks = checkStory(st, chosen, evidence, scene); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
   }
   const bad = checks.filter((c) => !c.ok);
