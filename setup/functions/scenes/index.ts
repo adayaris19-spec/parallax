@@ -110,6 +110,58 @@ export async function abstract(doiUrl: string) {
   } catch { return ""; }
 }
 
+// ---- 1b. visuals: the goal's own Parallax data as story cards (Dec 28). Code, not AI: the problem map,
+// the last 12 weeks of posts, and crossovers to other goals' problems.
+const weekOf = (t: string | number) => { const d = new Date(new Date(t).getTime() + 3600e3); const w = (d.getUTCDay() + 6) % 7; return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - w); };
+export function buildVisuals(nodes: Any[], posts: Any[], cross: Any[], goals: Any[], chosen: Any[], goalId: number, now = Date.now()) {
+  const v: Any = {};
+  const sub = nodes.filter((n) => n.parent_key), top = nodes.filter((n) => !n.parent_key).sort((a, b) => String(a.key).localeCompare(String(b.key), undefined, { numeric: true }));
+  if (sub.length) {
+    const n = (k: string) => sub.filter((x) => (x.status || "open") === k).length;
+    v.problems = { total: sub.length, solved: n("solved"), moving: n("in_progress"), blocked: n("blocked"), open: n("open"),
+      branches: top.map((b) => ({ title: b.title, items: sub.filter((x) => x.parent_key === b.key).sort((a, c) => String(a.key).localeCompare(String(c.key), undefined, { numeric: true })).map((x) => ({ key: x.key, status: x.status || "open" })) })).filter((b) => b.items.length),
+      items: Object.fromEntries(sub.map((x) => [x.key, { title: x.title, status: x.status || "open" }])) };
+  }
+  const cur = weekOf(now), weeks = Array.from({ length: 12 }, (_, i) => cur - (11 - i) * 7 * DAY), mine = new Set(chosen.map((p) => weekOf(p.created_at)));
+  const W = weeks.map((w) => { const ps = posts.filter((p) => weekOf(p.created_at) === w); return { w: new Date(w).toISOString().slice(0, 10), label: new Date(w).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }), a: ps.filter((p) => p.kind === "advance" || p.kind === "solved").length, s: ps.filter((p) => p.kind === "setback").length, hl: mine.has(w) }; });
+  if (W.reduce((t, x) => t + x.a + x.s, 0) >= 3) v.weeks = W;
+  const gname = new Map(goals.map((x) => [Number(x.id), x])), title = (gid: number, key: string) => (gid === goalId ? v.problems?.items?.[key]?.title : null);
+  const ripples: Any = {};
+  for (const p of chosen) {
+    if (!p.node_key) continue;
+    const to = cross.flatMap((c) => Number(c.goal_a) === goalId && c.key_a === p.node_key ? [[c.goal_b, c.key_b, c.title_b]] : Number(c.goal_b) === goalId && c.key_b === p.node_key ? [[c.goal_a, c.key_a, c.title_a]] : [])
+      .filter(([gid, , t]) => gname.has(Number(gid)) && t).map(([gid, , t]) => ({ handle: gname.get(Number(gid)).handle, goal: gname.get(Number(gid)).name, title: t }));
+    const uniq = [...new Map(to.map((x) => [x.handle, x])).values()].slice(0, 3);
+    if (uniq.length && title(goalId, p.node_key)) ripples[p.id] = { from: { title: title(goalId, p.node_key) }, to: uniq };
+  }
+  if (Object.keys(ripples).length) v.ripples = ripples;
+  return v;
+}
+// The writer's view of the visuals: what each card would show, and for which posts.
+export function visualsText(v: Any, chosen: Any[]) {
+  const out: string[] = [];
+  if (v.problems) out.push(`problems: the goal's ${v.problems.total} problems (${v.problems.solved} solved, ${v.problems.moving} moving, ${v.problems.blocked} blocked), ringing the beat's own problem: ${chosen.filter((p) => v.problems.items[p.node_key]).map((p) => `post #${p.id} = "${v.problems.items[p.node_key].title}"`).join("; ")}`);
+  if (v.weeks) out.push(`weeks: posts in the last 12 weeks, ${v.weeks.reduce((t: number, x: Any) => t + x.a, 0)} advances and ${v.weeks.reduce((t: number, x: Any) => t + x.s, 0)} setbacks, this story's weeks lit`);
+  for (const [id, r] of Object.entries(v.ripples || {}) as Any) out.push(`ripple (post #${id} only): "${r.from.title}" is shared with ${r.to.map((x: Any) => `@${x.handle} ("${x.title}")`).join(", ")}`);
+  return out.length ? out.join("\n") : "none";
+}
+async function loadVisuals(g: Any, chosen: Any[]) {
+  const since = new Date(Date.now() - 84 * DAY).toISOString(), keys = [...new Set(chosen.map((p) => p.node_key).filter(Boolean))];
+  const [nodes, posts, cross, goals] = await Promise.all([
+    db(`nodes?goal_id=eq.${g.id}&select=key,parent_key,title:plain_title,raw:title,status`),
+    db(`posts?goal_id=eq.${g.id}&kind=neq.mapped&created_at=gte.${since}&select=id,kind,created_at&limit=1000`),
+    keys.length ? db(`crossovers?source=neq.rejected&or=(and(goal_a.eq.${g.id},key_a.in.(${keys.map((k) => `"${k}"`).join(",")})),and(goal_b.eq.${g.id},key_b.in.(${keys.map((k) => `"${k}"`).join(",")})))&select=goal_a,key_a,goal_b,key_b`) : Promise.resolve([]),
+    db("goals?status=eq.ready&select=id,handle,name"),
+  ]) as Any[][];
+  for (const n of nodes) n.title = n.title || n.raw;
+  // the other side's problem titles
+  const other = cross.map((c) => (Number(c.goal_a) === g.id ? [c.goal_b, c.key_b] : [c.goal_a, c.key_a]));
+  const names = other.length ? await db(`nodes?or=(${other.map(([gid, k]) => `and(goal_id.eq.${gid},key.eq."${k}")`).join(",")})&select=goal_id,key,title:plain_title,raw:title`).catch(() => []) as Any[] : [];
+  const nm = new Map(names.map((x) => [`${x.goal_id}|${x.key}`, x.title || x.raw]));
+  for (const c of cross) { c.title_a = nm.get(`${c.goal_a}|${c.key_a}`); c.title_b = nm.get(`${c.goal_b}|${c.key_b}`); }
+  return buildVisuals(nodes, posts, cross, goals, chosen, g.id);
+}
+
 // ---- 2. judge
 const Judge = z.object({
   worthy: z.boolean().describe("true only if these posts carry a real update story: an event people would want to hear about now, with tension and a next step. Separate lab findings are not a story together; but if ONE of them stands out on its own (a record, a first, a big number from a strong source), that one post is worthy as a quick hit: worthy true, length quick, post_ids just that post."),
@@ -132,7 +184,7 @@ const Beat = z.object({
   color: z.enum(["a1", "a2", "a3", "a4", "ink", "red"]).describe("The accent of the player or place this beat is about; red for the opening"),
   tracker_on: z.array(z.number()).describe("Indexes of tracker items lit by now (cumulative); empty if no tracker"),
   place: z.string().describe("map scene: one name from the PLACES list for this beat, or empty for a wide view"),
-  card: z.enum(["none", "stat", "bars", "quote", "photo", "text"]).describe("What appears in the scene for this beat"),
+  card: z.enum(["none", "stat", "bars", "quote", "photo", "text", "problems", "weeks", "ripple"]).describe("What appears in the scene for this beat. problems, weeks and ripple are Parallax's own visuals (see VISUALS); use one only where VISUALS offers it, with a short card_title and empty card_value"),
   card_title: z.string(), card_value: z.string().describe("A number exactly as in the material, e.g. 1,176 or 87%. It must also appear in this beat's headline or line: the card shows what the sentence says."), card_label: z.string(),
   card_quote: z.string().describe("An exact quote from the material, or empty"), card_by: z.string(),
   bars: z.array(Bar).describe("card 'bars': 2-4 bars with values from the material; the same comparison the beat's line talks about"),
@@ -263,7 +315,7 @@ export function labTerms(text: string) {
   return out;
 }
 const nums = (s: string) => (String(s).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => x.replace(/,/g, "")).filter((x) => x !== "");
-export function checkStory(st: Any, posts: Any[], evidence: string, scene: string, length = "full") {
+export function checkStory(st: Any, posts: Any[], evidence: string, scene: string, length = "full", visuals: Any = {}) {
   const out: { check: string; ok: boolean; note: string }[] = [];
   const add = (check: string, ok: boolean, note = "") => out.push({ check, ok, note });
   // compare numbers by value, so 8.20 in an abstract matches 8.2 in the story (and 1,176 matches 1176)
@@ -295,10 +347,15 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   // the length the judge chose: a quick hit is 2 or 3 beats, a full story 4 to 6
   const [lo, hi] = quick ? [2, 3] : [4, 6];
   if (quick) { const ids = new Set(st.beats.map((b: Any) => Number(b.post_id))); add("a quick hit is one event from one post", ids.size === 1, ids.size === 1 ? "" : `beats use ${ids.size} posts`); }
+  // Parallax's own visuals: each card has its data (a ripple only on a post with crossovers), at most 2, never two in a row
+  const vis = st.beats.map((b: Any) => ["problems", "weeks", "ripple"].includes(b.card));
+  const noData = st.beats.filter((b: Any) => (b.card === "problems" && !(b.visual && visuals.problems)) || (b.card === "weeks" && !visuals.weeks) || (b.card === "ripple" && !visuals.ripples?.[b.post_id]));
+  const twice = vis.some((x: boolean, i: number) => x && vis[i + 1]), many = vis.filter(Boolean).length > 2;
+  add("visual cards have their data", noData.length === 0 && !twice && !many, [noData.length ? `${noData.map((b: Any) => b.card).join(", ")} without data` : "", twice ? "two visual cards in a row" : "", many ? "more than 2 visual cards" : ""].filter(Boolean).join("; "));
   add("the length fits", st.beats.length >= lo && st.beats.length <= hi, `${st.beats.length} beats for a ${quick ? "quick hit (2-3)" : "full story (4-6)"}`);
   // nothing blank on screen: a map, board or timeline stays on screen between beats, but a counter beat
   // needs its own number or a card with content (a text card needs its body)
-  const shows = (b: Any) => scene !== "counter" || !!b.card_value || (b.card === "stat" && !!b.card_value) || (b.card === "bars" && b.bars.length > 0) || (b.card === "quote" && !!b.card_quote) || (b.card === "text" && !!b.card_label) || b.card === "photo";
+  const shows = (b: Any) => scene !== "counter" || !!b.card_value || ["problems", "weeks", "ripple"].includes(b.card) || (b.card === "stat" && !!b.card_value) || (b.card === "bars" && b.bars.length > 0) || (b.card === "quote" && !!b.card_quote) || (b.card === "text" && !!b.card_label) || b.card === "photo";
   const blank = st.beats.filter((b: Any) => !shows(b));
   add("every beat shows something", blank.length === 0, blank.map((b: Any) => `${b.date} ${b.kicker}`).join(", ").slice(0, 120));
   // a card shows what its own sentence says: at least one of its numbers appears in the beat's text
@@ -414,11 +471,12 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
     if (!again.scene) return mark(`not now: no single strong event for a quick hit (${again.tried.join("; ").slice(0, 140)})`);
     scene = again.scene;
   }
+  const visuals = await loadVisuals(g, chosen).catch(() => ({} as Any));
   const photos = chosen.filter((p: Any) => p.media?.url && !p.media.none && (p.media.score ?? 0) >= 7).map((p: Any) => `#${p.id}: ${p.media.shot ?? "photo"}, ${p.media.credit ?? ""}`);
   const others = (await db(`goal_stories?status=in.(pending,live)&goal_id=neq.${g.id}&created_at=gte.${new Date(Date.now() - WINDOW_DAYS * DAY).toISOString()}&select=scene,created_at,spec&order=created_at.desc&limit=3`).catch(() => [])) as Any[];
   const lastOpen = others[0] ? opening(others[0].spec) : "", lastAccent = others[0]?.spec?.beats?.[0]?.color ?? "";
   const variety = others.length ? `\nRECENT STORIES ON OTHER GOALS (this one must feel like the same series but clearly different): ${others.map((x: Any) => `"${x.spec?.title}" (${x.scene}, opens with ${opening(x.spec)})`).join("; ")}. Open with a different first card than "${lastOpen}", and don't reuse their title pattern or story shape.` : "";
-  const prompt = `GOAL: ${g.name} (@${g.handle})\nTRIGGER: ${j.trigger}\nLENGTH: ${j.length === "quick" ? "QUICK HIT: exactly 2 or 3 beats, about 10 to 15 seconds, all about the ONE event in the material: what happened (with its striking number), why it matters, what's next. A concrete title naming the event. 1 or 2 watch items" : "FULL: 4 to 6 beats"}\nSCENE: ${scene}\nSCENE PLAN (checked against the material; follow it): ${planText(scene, plan)}\nWHY NOW: ${j.reason}\nPHOTOS: ${photos.join("; ") || "none"}\nPLACES (map scene, use only these names): ${Object.keys(PLACES).join(", ")}${variety}\n\nMATERIAL:\n${material}`;
+  const prompt = `GOAL: ${g.name} (@${g.handle})\nTRIGGER: ${j.trigger}\nLENGTH: ${j.length === "quick" ? "QUICK HIT: exactly 2 or 3 beats, about 10 to 15 seconds, all about the ONE event in the material: what happened (with its striking number), why it matters, what's next. A concrete title naming the event. 1 or 2 watch items" : "FULL: 4 to 6 beats"}\nSCENE: ${scene}\nSCENE PLAN (checked against the material; follow it): ${planText(scene, plan)}\nWHY NOW: ${j.reason}\nPHOTOS: ${photos.join("; ") || "none"}\nPLACES (map scene, use only these names): ${Object.keys(PLACES).join(", ")}\nVISUALS (Parallax's own data, optional cards; at most 2 in a story, never two in a row, and only where they add to the beat):\n${visualsText(visuals, chosen)}${variety}\n\nMATERIAL:\n${material}`;
   const write = (extra = "") => claude.beta.messages.stream({ model: MODEL, max_tokens: 6000, output_config: { effort: "medium", format: betaZodOutputFormat(Story) }, system: SYSTEM,
     messages: [{ role: "user", content: prompt + extra }] }).finalMessage().then(track).then((m: Any) => m.parsed_output as z.infer<typeof Story> | null);
   let st = await write();
@@ -426,17 +484,20 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   let redated = fixDates(st, chosen);
   const vary = (s: Any) => { if (lastAccent && lastAccent !== "red" && lastAccent !== "ink") for (let k = 0; k < 3 && s.beats?.[0]?.color === lastAccent; k++) rotateAccents(s); };
   vary(st);
-  const evidence = `${material} ${chosen.map((p: Any) => dayLabel(p.created_at)).join(" ")}`;
-  let checks = checkStory(st, chosen, evidence, scene, j.length);
+  const evidence = `${material} ${chosen.map((p: Any) => dayLabel(p.created_at)).join(" ")} ${visualsText(visuals, chosen)}`;
+  // visual cards: the problem map rings the beat's own problem; a card without its data fails the check
+  const fitVisuals = (s: Any) => { for (const b of s.beats || []) if (b.card === "problems") { const p = chosen.find((x: Any) => Number(x.id) === Number(b.post_id)); b.visual = p?.node_key && visuals.problems?.items?.[p.node_key] ? p.node_key : ""; } };
+  fitVisuals(st);
+  let checks = checkStory(st, chosen, evidence, scene, j.length, visuals);
   // one structural retry: when the scene doesn't carry the story or a card doesn't match its beat,
   // the writer gets the failed checks and rewrites the whole story once
   const openCheck = () => { if (lastOpen && opening(st) === lastOpen) checks.push({ check: "opens differently from the latest story", ok: false, note: `both open with ${lastOpen}` }); };
   openCheck();
-  const STRUCT = new Set(["the scene carries the story", "each card matches its beat", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post", "every number is in the material"]);
+  const STRUCT = new Set(["the scene carries the story", "each card matches its beat", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post", "every number is in the material", "visual cards have their data"]);
   if (checks.some((c) => !c.ok && STRUCT.has(c.check))) {
     const failed = checks.filter((c) => !c.ok).map((c) => `- ${c.check}${c.note ? ` (${c.note})` : ""}`).join("\n");
     const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThis is a ${j.length === "quick" ? "QUICK HIT: 2 or 3 beats" : "FULL story: 4 to 6 beats"}. The ${scene} must carry at least ${j.length === "quick" ? (scene === "counter" ? 1 : 2) : scene === "counter" ? 2 : 3} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence. Every beat shows something: its scene change or a card with content (a text card needs card_label as its body). Every beat must change what you see: a new place, board, year or number, or a different kind of card than the beat before. No lab terms at all in headlines, card titles, card labels, chart labels or board rows. Remove or replace every number the checks did not find: copy numbers exactly from the material, and never compute new ones (no ratios, differences, sums or rounding).`);
-    if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); checks = checkStory(st, chosen, evidence, scene, j.length); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
+    if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); fitVisuals(st); checks = checkStory(st, chosen, evidence, scene, j.length, visuals); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
   }
   const bad = checks.filter((c) => !c.ok);
   const fixable = new Set(["text fits", "plain words (at most 2 lab terms in the lines)", "no lab terms in headlines or labels", "labels add no claims"]);
@@ -457,14 +518,17 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
         if (m[1] === "tracker" && st.tracker[i]) st.tracker[i].label = x.v;
         if (m[1] === "beat" && st.beats[i] && (m[3] === "headline" || m[3] === "line")) st.beats[i][m[3]] = x.v;
       }
-      checks = checkStory(st, chosen, evidence, scene, j.length); openCheck();
+      checks = checkStory(st, chosen, evidence, scene, j.length, visuals); openCheck();
       checks.push({ check: "rewritten once", ok: true, note: `${items.length} line(s)` });
     }
   }
   if (redated) checks.push({ check: "dates set from the posts", ok: true, note: `${redated} beat(s) re-dated` });
   checks.unshift({ check: "the scene plan holds", ok: true, note: picked.tried.length ? `${scene} (fallback: ${picked.tried.join('; ')})`.slice(0, 200) : scene });
   const ok = checks.every((c) => c.ok);
-  const spec = { ...st, goal: { slug: g.slug, handle: g.handle, name: g.name }, trigger: j.trigger, scene, length: j.length,
+  const used = new Set(st.beats.map((b: Any) => b.card)), keep: Any = {};
+  if (used.has("problems")) keep.problems = visuals.problems; if (used.has("weeks")) keep.weeks = visuals.weeks;
+  if (used.has("ripple")) keep.ripples = Object.fromEntries(st.beats.filter((b: Any) => b.card === "ripple").map((b: Any) => [b.post_id, visuals.ripples?.[b.post_id]]));
+  const spec = { ...st, visuals: keep, goal: { slug: g.slug, handle: g.handle, name: g.name }, trigger: j.trigger, scene, length: j.length,
     posts: chosen.map((p: Any) => ({ id: p.id, date: dayLabel(p.created_at), kind: p.kind, media: p.media?.url && !p.media.none && (p.media.score ?? 0) >= 7 ? { url: p.media.url, credit: p.media.credit, license: p.media.license, focal_y: p.media.focal_y } : null })),
     sources: srcs.map((s: Any) => ({ title: s.title, meta: [s.first_author ? `${String(s.first_author).trim().split(/\s+/).pop()} et al.` : "", s.venue, s.year].filter(Boolean).join(" · "), url: s.url, post_id: s.post_id })) };
   const now = new Date();
