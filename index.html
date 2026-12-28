@@ -2715,6 +2715,9 @@ body.bfx-on{overflow:hidden}
 .ago b{display:block;margin:4px 0 6px;font-weight:600;line-height:1.35}
 .ago-now{font-size:13px;color:var(--muted)}
 /* ---- Goal stories (#/s/<slug>): one living scene per story, from the approved prototypes ---- */
+.sxw.in-r .sx{animation:sxinr .32s var(--e,ease-out)}.sxw.in-l .sx{animation:sxinl .32s ease-out}.sxw.out-l .sx{transform:translateX(-14%);opacity:0;transition:transform .18s ease-in,opacity .18s}.sxw.out-r .sx{transform:translateX(14%);opacity:0;transition:transform .18s ease-in,opacity .18s}
+@keyframes sxinr{from{transform:translateX(14%);opacity:0}}@keyframes sxinl{from{transform:translateX(-14%);opacity:0}}
+@media (prefers-reduced-motion:reduce){.sxw .sx{animation:none!important;transition:none!important}}
 .sxw{position:fixed;left:0;top:0;width:100%;height:var(--sxvh,100dvh);z-index:90;background:#E9EBEF;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden;touch-action:manipulation}
 .sx{--bg:#F5F6F8;--ink:#0B1220;--mut:#687084;--faint:#A3AAB8;--hair:rgba(11,18,32,.13);--red:#D3382A;--link:#2B55E6;--a1:#2F6FDB;--a2:#C27A12;--a3:#7357D1;--a4:#12897A;--next:#1E9A57;--ink2:#3C4458;--card:#fff;--glass:rgba(255,255,255,.92);--dots:#BCC3CE;--e:cubic-bezier(.16,1,.3,1);
   position:relative;width:min(100%,calc((var(--sxvh,100dvh) - var(--sxrvh,0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom))*390/844));aspect-ratio:390/844;max-height:100%;overflow:hidden;background:var(--bg);color:var(--ink);user-select:none;font-family:var(--f);font-feature-settings:'cv11','ss01'}
@@ -7118,15 +7121,20 @@ const storyUnseen = (r) => r.created_at > storySeen.get(r.spec.goal.slug);
 
 // The circles at the top of the feed: only goals with a live story. Bright ring = a story you haven't
 // seen; thin grey ring = seen. Followed goals' new stories first; neighbours avoid the same scene type.
-function storiesRow(list, stories = []) {
-  const byId = new Map(list.map((g) => [g.id, g]));
-  const items = stories.map((s) => ({ s, g: byId.get(s.goal_id) })).filter((x) => x.g);
+// The circle row's order, which the player also follows from story to story: followed unseen, other
+// unseen, then seen, newest first; neighbours avoid the same scene.
+function orderStories(items) {
   const rank = (x) => (storyUnseen(x.s) ? (follows.has(x.g.slug) ? 0 : 1) : 2);
   items.sort((a, b) => rank(a) - rank(b) || b.s.created_at.localeCompare(a.s.created_at));
   for (let i = 1; i < items.length; i++) if (items[i].s.scene === items[i - 1].s.scene) {
     const j = items.findIndex((x, k) => k > i && rank(x) === rank(items[i]) && x.s.scene !== items[i - 1].s.scene);
     if (j > 0) [items[i], items[j]] = [items[j], items[i]];
   }
+  return items;
+}
+function storiesRow(list, stories = []) {
+  const byId = new Map(list.map((g) => [g.id, g]));
+  const items = orderStories(stories.map((s) => ({ s, g: byId.get(s.goal_id) })).filter((x) => x.g));
   const orbOf = (g) => avatar(g).replace('<a ', '<span ').replace('</a>', '</span>').replace(/ href="[^"]*"/, '');
   return `<div class="stories" aria-label="Goal updates">
     <button class="story" type="button" id="storyNew"><span class="plus" aria-hidden="true">+</span><span>Any goal</span></button>
@@ -7145,14 +7153,26 @@ async function storiesRedirect(slug) {
 let sxRun = null; // the story playing now: { stop() }
 function sxStop() { if (sxRun) { sxRun.stop(); sxRun = null; } document.body.classList.remove('sxon'); }
 
+// From story to story like phone stories: the order is fixed when a run of stories starts (opening one marks
+// it seen, which would reorder the row), the end or a tap past the last beat goes on, a tap before the first
+// beat goes back, a swipe switches; after the last story, back to the feed.
+let sxQueue = null, sxDir = 0;
 async function sceneView(slug) {
   document.body.classList.add('sxon');
-  view.innerHTML = `<div class="sxw"><div class="sx" id="sx"><div class="sx-sc"><div class="sx-tx on" style="top:400px"><span class="spin" style="display:inline-block"></span></div></div></div></div>`;
+  view.innerHTML = `<div class="sxw${sxDir ? (sxDir > 0 ? ' in-r' : ' in-l') : ''}"><div class="sx" id="sx"><div class="sx-sc"><div class="sx-tx on" style="top:400px"><span class="spin" style="display:inline-block"></span></div></div></div></div>`;
   const row = (await goalStories()).find((r) => r.spec?.goal?.slug === slug);
   if (!$('#sx')) return;
   if (!row) { location.replace(`#/g/${encodeURIComponent(slug)}`); return; }
-  storySeen.mark(slug);
-  sxPlay(row.spec, $('#sx'));
+  const all = await goalStories();
+  if (!sxQueue || !sxQueue.includes(slug)) sxQueue = orderStories(all.map((s) => ({ s, g: { slug: s.spec.goal.slug } }))).map((x) => x.g.slug);
+  storySeen.mark(slug); sxDir = 0;
+  const k = sxQueue.indexOf(slug), go = (d) => {
+    const to = sxQueue[k + d];
+    if (d < 0 && !to) { sxRun?.beat(0); return; } // before the first story: start it again
+    const w = document.querySelector('.sxw'); if (w) w.classList.add(d > 0 ? 'out-l' : 'out-r');
+    setTimeout(() => { if (to) { sxDir = d; location.replace(`#/s/${encodeURIComponent(to)}`); } else { sxQueue = null; location.hash = '#/'; } }, 180);
+  };
+  sxPlay(row.spec, $('#sx'), { next: () => go(1), prev: () => go(-1) });
 }
 
 // The owner's review page (from the review email): the story exactly as it would go live, then Approve or Reject.
@@ -7303,7 +7323,7 @@ function sxPlay(S, root, o = {}) {
   const quick = S.length === 'quick';
   const D = [...beats.map((b) => (quick ? 3200 : 6400) + Math.min(quick ? 1800 : 2600, (b.line.length + b.headline.length) * (quick ? 8 : 12)) + (b.card === 'bars' ? (quick ? 900 : 1200) : 0)), quick ? 4500 : 6000];
   let adv = 0, rem = 0, run0 = 0, paused = false, sheet = false;
-  const goOn = () => { run0 = performance.now(); clearTimeout(adv); if (at < beats.length) adv = setTimeout(() => alive && beat(at + 1), rem); };
+  const goOn = () => { run0 = performance.now(); clearTimeout(adv); if (at < beats.length || o.next) adv = setTimeout(() => alive && beat(at + 1), rem); };
   const pause = () => { if (paused) return; paused = true; clearTimeout(adv); rem -= performance.now() - run0; };
   const resume = () => { if (!paused || sheet) return; paused = false; goOn(); };
   const elapsed = () => (at < 0 ? 0 : D[at] - rem + (paused ? 0 : performance.now() - run0));
@@ -7378,7 +7398,9 @@ function sxPlay(S, root, o = {}) {
   if (tlOn) { const t = $x('#sxtl'); t.style.transition = 'none'; tlCam(beats.find((b) => b.focus_year)?.focus_year || tl.end); void t.offsetWidth; t.style.transition = ''; }
   // ---- beats ----
   function beat(i) {
-    if (i < 0 || i > beats.length || !alive) return;
+    if (!alive) return;
+    if (i > beats.length) { o.next?.(); return; } // past the end screen: the next story
+    if (i < 0) { o.prev?.(); return; } // before the first beat: the previous story
     tms.forEach(clearTimeout); tms = []; const prev = at; at = i; paused = false; sheet = false; rem = D[i]; goOn();
     $$x('.sx-tx').forEach((t) => { const k = +t.dataset.b; t.classList.toggle('out', k === prev && k !== i); t.classList.remove('on'); });
     later(prev < 0 ? 650 : 480, () => { $$x('.sx-tx').forEach((t) => t.classList.remove('out')); $x(`.sx-tx[data-b="${i}"]`)?.classList.add('on'); });
@@ -7423,7 +7445,10 @@ function sxPlay(S, root, o = {}) {
   });
   // hold to pause: a press longer than a quarter second pauses until release, and is not a tap
   let holdT = 0, wasHold = false;
-  root.addEventListener('pointerdown', (e) => { if (e.target.closest('button,a,.sx-sheet,#sxscrim')) return; wasHold = false; clearTimeout(holdT); holdT = setTimeout(() => { wasHold = true; pause(); }, 250); });
+  let px0 = 0, py0 = 0;
+  root.addEventListener('pointerdown', (e) => { if (e.target.closest('button,a,.sx-sheet,#sxscrim')) return; px0 = e.clientX; py0 = e.clientY; wasHold = false; clearTimeout(holdT); holdT = setTimeout(() => { wasHold = true; pause(); }, 250); });
+  // a sideways swipe switches stories (it is not a tap or a hold)
+  root.addEventListener('pointerup', (e) => { const dx = e.clientX - px0, dy = e.clientY - py0; if (px0 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && (o.next || o.prev)) { clearTimeout(holdT); if (wasHold) resume(); wasHold = true; (dx < 0 ? o.next : o.prev)?.(); } px0 = 0; });
   const release = () => { clearTimeout(holdT); if (wasHold) resume(); };
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(ev, release);
   root.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -8043,6 +8068,7 @@ function route() {
   if (parts[0] === 'review' && parts[1] && parts[2]) return reviewView(parts[1], parts[2], parts[3] === 'approve');
   if (parts[0] === 'watch') return watchView(parts[1]);
   if (parts[0] === 'stories') return storiesRedirect(parts[1]); // old links
+  if (parts[0] !== 's') { sxQueue = null; sxDir = 0; } // leaving the stories ends the run: next time the order starts afresh
   if (parts[0] === 's' && parts[1]) return sceneView(parts[1]);
   if (parts[0] === 'review-story' && parts[1] && parts[2]) return sceneReview(Number(parts[1]), parts[2]);
   if (parts[0] === 'lab') return labView(parts[1], query === 'new' ? 'new' : 'top');
