@@ -181,7 +181,7 @@ const Judge = z.object({
   length: z.enum(["quick", "full"]).describe("quick: ONE striking event from ONE post (a record, a first, a big number, a sharp setback) told in 2 or 3 beats, about 10 to 15 seconds: what happened, why it matters, what's next. Never a bundle of unrelated findings; if there is no single strong event and no real cluster, race or promise, the goal is not worthy now. full: a cluster, a race or a promise that needs 4 to 6 beats. Let the material decide."),
   post_ids: z.array(z.number()).describe("1 to 5 post ids that tell ONE storyline (one race, one promise, one place story or one setback), the lead post first. Leave out posts that are a different thread, even if interesting."),
   reason: z.string().describe("One sentence: why this is (or is not) a story now."),
-  spotlight_post_id: z.number().describe("Only when worthy is false: the ONE post that could still stand alone as a short, striking quick hit (a record, a first, a big number, a sharp setback, from a real study), or 0 if none does. Never a background piece, a review or an old retrospective."),
+  spotlight_post_id: z.number().describe("Only when worthy is false: the ONE post that could still stand alone as a short, striking quick hit (a record, a first, a big number, a sharp setback, from a real study), or 0 if none does. Prefer a post a non-expert grasps without lab terms (what it means for people, a clear number); never a background piece, a review, an old retrospective, or a finding that only makes sense in technical terms."),
 });
 
 // ---- 3. writer: the story as data. Highlights in headlines go in [[double brackets]]; bold in **stars**.
@@ -304,6 +304,7 @@ const JARGON_SRC = String.raw`\b(?!\d+-[a-z]+\b)(?=[A-Za-z-]*\d)(?=[\d-]*[A-Za-z
 // Lab codes and terms in a text, skipping ordinals, years and terms explained in the same sentence
 // ("the pfhrp2 gene", "R561H (a mutation)", "HRP2-based tests").
 const EXPLAINS = /^\s*(\(|genes?\b|mutations?\b|proteins?\b|drugs?\b|tests?\b|codes?\b|chips?\b|virus\b|strains?\b|vaccines?\b|deletions?\b)/i;
+const NOTATION = /×\s*10|10\^|\^-?\d|\de-\d|Λ|λ/;
 const CLAIMS = /\b(and counting|so far|still|ever|all-time|record|first|already|never|unprecedented|breakthrough|historic|world's)\b/g;
 // Strict: every lab term counts, explained or not. Used for headlines and on-screen labels, which must have none.
 export function strictTerms(text: string) { return [...String(text).matchAll(new RegExp(JARGON_SRC, "g"))].map((m) => m[0]).filter((w) => !/^\d+(st|nd|rd|th|s)(-\w+)?$/i.test(w) && !/^(19|20)\d\ds?$/.test(w)); }
@@ -419,10 +420,10 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
 // The lines the one-time retry rewrites: too long, or with lab terms that aren't explained.
 export function retryItems(st: Any) {
   return [
-      ...st.beats.flatMap((b: Any, i: number) => [b.headline.replace(/\[\[|\]\]/g, "").length > 75 || labTerms(b.headline).length > 0 ? { k: `beat ${i} headline`, max: 70, v: b.headline } : null, b.line.replace(/\*\*/g, "").length > 150 || labTerms(b.line).length > 0 ? { k: `beat ${i} line`, max: 140, v: b.line } : null]),
+      ...st.beats.flatMap((b: Any, i: number) => [b.headline.replace(/\[\[|\]\]/g, "").length > 75 || labTerms(b.headline).length > 0 ? { k: `beat ${i} headline`, max: 70, v: b.headline } : null, b.line.replace(/\*\*/g, "").length > 150 || labTerms(b.line).length > 0 || NOTATION.test(b.line) ? { k: `beat ${i} line`, max: 140, v: b.line } : null]),
       ...st.watch.map((w: Any, i: number) => (`${w.bold} ${w.text}`.length > 90 || labTerms(w.text).length > 0 ? { k: `watch ${i}`, max: 65, v: w.text } : null)),
       ...st.tracker.map((x: Any, i: number) => (x.label.length > 12 ? { k: `tracker ${i}`, max: 10, v: x.label } : null)),
-      ...labels(st).filter((x) => !x.k.startsWith("tracker") && (strictTerms(x.v).length || (x.v.toLowerCase().match(CLAIMS) || []).length) && !(x.k.endsWith("headline") && labTerms(x.v).length)).map((x) => ({ k: x.k, max: x.max, v: x.v })),
+      ...labels(st).filter((x) => !x.k.startsWith("tracker") && (strictTerms(x.v).length || (x.v.toLowerCase().match(CLAIMS) || []).length || NOTATION.test(x.v)) && !(x.k.endsWith("headline") && labTerms(x.v).length)).map((x) => ({ k: x.k, max: x.max, v: x.v })),
   ].filter(Boolean) as { k: string; max: number; v: string }[];
 }
 
@@ -536,7 +537,9 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   let checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false);
   // one structural retry: when the scene doesn't carry the story or a card doesn't match its beat,
   // the writer gets the failed checks and rewrites the whole story once
-  const openCheck = () => { if (lastOpen && opening(st) === lastOpen) checks.push({ check: "opens differently from the latest story", ok: false, note: `both open with ${lastOpen}` }); };
+  // a full story opens differently from the latest story; a quick hit (often a number) only when the last two both opened that way
+  const prevOpen = others[1] ? opening(others[1].spec) : "";
+  const openCheck = () => { const o = opening(st); if (lastOpen && o === lastOpen && (j.length !== "quick" || o === prevOpen)) checks.push({ check: "opens differently from the latest story", ok: false, note: j.length === "quick" ? `the last two stories also open with ${o}` : `both open with ${lastOpen}` }); };
   openCheck();
   const STRUCT = new Set(["the scene carries the story", "each card matches its beat", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post", "every number is in the material", "visual cards have their data", "an archive story doesn't read as news", "an archive story keeps the verdict's time qualifiers", "the Now beat follows the verdict"]);
   if (checks.some((c) => !c.ok && STRUCT.has(c.check))) {
@@ -545,7 +548,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
     if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); fitVisuals(st); checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
   }
   const bad = checks.filter((c) => !c.ok);
-  const fixable = new Set(["text fits", "plain words (at most 2 lab terms in the lines)", "no lab terms in headlines or labels", "labels add no claims"]);
+  const fixable = new Set(["text fits", "plain words (at most 2 lab terms in the lines)", "no lab terms in headlines or labels", "labels add no claims", "plain numbers (no scientific notation or symbols)"]);
   if (bad.length && bad.every((c) => fixable.has(c.check))) {
     // one cheap retry: rewrite only the lines that are too long or use lab terms, keeping every fact and number
     const items = retryItems(st);
@@ -576,11 +579,12 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
     const unclear = (x: typeof r) => (x?.beats ?? []).filter((b) => !b.clear && st.beats[b.beat - 1]);
     if (r && (unclear(r).length || !r.goal_first)) {
       const todo = unclear(r).map((b) => b.beat - 1); if (!r.goal_first && !todo.includes(0)) todo.unshift(0);
+      const keepNow = arc ? st.beats.length - 1 : -1; // an archive story's Now line is the verdict's own words: the rewrite leaves it
       const Short = z.object({ items: z.array(z.object({ k: z.string(), v: z.string() })) });
       const fix = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 1500, output_config: { effort: "low", format: betaZodOutputFormat(Short) },
-        system: "Rewrite each beat so a smart 14-year-old who has never seen this site understands it. Keep every fact and every number exactly, and add no number. One idea per beat; plain words; each number with its unit and a comparison in words built only from the given numbers. Beat 1 says what the goal is and why the news matters. Headline under 70 characters, keeping its one [[highlight]]; line under 140, keeping **bold** around numbers. Return keys 'beat N headline' and 'beat N line'.",
+        system: "Rewrite each beat so a smart 14-year-old who has never seen this site understands it. Keep every fact and every number exactly, and add no number. One idea per beat (move a second idea out or drop it); plain words; name anything unnamed using the material (which telescope, which drug, which country); each number with its unit and a comparison in words built only from the given numbers; never refer to earlier news the reader has not seen. Beat 1 says what the goal is and why the news matters. Headline under 70 characters, keeping its one [[highlight]]; line under 140, keeping **bold** around numbers. Return keys 'beat N headline' and 'beat N line'.",
         messages: [{ role: "user", content: `GOAL: ${g.name}\nMATERIAL (the only facts you may use):\n${material.slice(0, 6000)}\n\n${todo.map((i) => `beat ${i + 1} (unclear because: ${i === 0 && !r!.goal_first ? `${r!.why_goal} ` : ""}${r!.beats.find((b) => b.beat === i + 1)?.why ?? ""})\nbeat ${i + 1} headline: ${st.beats[i].headline}\nbeat ${i + 1} line: ${st.beats[i].line}`).join("\n\n")}` }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Short> | null;
-      for (const x of fix?.items ?? []) { const m = x.k.match(/^beat (\d+) (headline|line)$/); if (m && st.beats[+m[1] - 1]) { (st.beats[+m[1] - 1] as Any)[m[2]] = x.v; rewrote++; } }
+      for (const x of fix?.items ?? []) { const m = x.k.match(/^beat (\d+) (headline|line)$/); if (m && st.beats[+m[1] - 1] && !(+m[1] - 1 === keepNow && m[2] === "line")) { (st.beats[+m[1] - 1] as Any)[m[2]] = x.v; rewrote++; } }
       if (rewrote) { checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false); openCheck(); r = await read(); }
     }
     const still = unclear(r);
@@ -605,7 +609,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const row = { goal_id: g.id, trigger: j.trigger, scene, spec, post_ids: chosen.map((p: Any) => p.id), checks, cost_usd: Number(spent.toFixed(4)),
     status: !ok ? "failed" : hold ? "draft" : RENDER ? "checking" : AUTO ? "live" : "pending" };
   if (row.status === "live") Object.assign(row, { starts_at: now.toISOString(), ends_at: new Date(now.getTime() + LIFE_DAYS * DAY).toISOString() });
-  if (dry) return { slug: g.slug, dry: true, would_be: row.status, scene, length: j.length, cost: row.cost_usd, checks, spec };
+  if (dry) return { slug: g.slug, dry: true, would_be: row.status, scene, length: j.length, cost: row.cost_usd, checks, spec, ...dbg };
   const [saved] = await db("goal_stories", { method: "POST", prefer: "return=representation", body: row });
   await mark(`${row.status}: ${j.trigger}/${scene}`);
   return { slug: g.slug, handle: g.handle, id: saved.id, status: row.status, title: st.title, trigger: j.trigger, scene, cost: row.cost_usd, failed: checks.filter((c) => !c.ok) };
