@@ -6011,7 +6011,8 @@ function recentDue(list) {
 
 // ---- Overview: the week in 30 seconds, the key figures, then one calm card per section.
 const catLocked = (c) => `<span class="locked">${c.kind === 'trial' ? 'A Phase 2–3 trial readout' : 'A dated promise from a paper'} · details with Plus</span>`;
-// Visitors: what each section holds, with this week's real counts, and the content locked.
+// Visitors: what each section holds, with this week's real counts, and the content locked. No lede card:
+// the page subtitle already says what Plus is (Dec 28).
 function teaserOverview(t, kstrip) {
   const pv = t.preview || {}, b = pv.brief || {}, tot = t.crossover_totals || {}, nx = (pv.catalysts || [])[0];
   const items = (b.moved_total || 0) + (b.watch_total || 0) + (b.money_total || 0);
@@ -6019,10 +6020,7 @@ function teaserOverview(t, kstrip) {
   const card = (title, fig, figLab, line, n, more = '') => `<section class="oc tz"><span class="lbl">${title}</span>
     ${fig ? `<div class="oc-n"><b class="mono oc-fig">${esc(String(fig))}</b><span>${esc(figLab)}</span></div>` : ''}${line ? `<p>${esc(line)}</p>` : ''}
     ${rows(n)}<div class="tz-f"><span class="tz-lock" aria-hidden="true"></span><span>Included with Plus</span>${more}</div></section>`;
-  const wk = b.week ? new Date(b.week).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Etc/GMT-1' }) : '';
-  return `<section class="o30"><span class="lbl">What’s inside Plus${wk ? ` · week of ${esc(wk)}` : ''}</span>
-      <p class="tz-lede">Every goal at once, in a few minutes a week. Below is what each part holds, with this week’s real counts. The contents open with Plus.</p></section>
-    ${kstrip}<div class="ocards">
+  return `${kstrip}<div class="ocards">
     ${card('The weekly brief', items || null, 'items this week', b.headline ? `This week’s lead: ${b.headline}` : 'What moved across every goal, every Monday.', 3)}
     ${card('Crossovers', tot.links || null, 'links between goals', `${tot.keystones || 0} keystone problems that move several goals · ${tot.ripples || 0} ripples in the last 30 days`, 3, '<a class="oc-see" href="#/plus/crossovers">Preview the goal web →</a>')}
     ${card('Calendar', t.catalysts_total || null, 'trial readouts and promises ahead', nx ? `Next: a ${nx.kind === 'trial' ? 'trial readout' : 'promise'} for @${nx.goal}, due ${/^\d{4}-\d{2}$/.test(nx.date) ? monthLabel(nx.date, true) : nx.date}.` : '', 3, '<a class="oc-see" href="#/plus/calendar">See when →</a>')}
