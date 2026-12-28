@@ -112,7 +112,7 @@ export async function abstract(doiUrl: string) {
 
 // ---- 2. judge
 const Judge = z.object({
-  worthy: z.boolean().describe("true only if these posts carry a real update story: an event people would want to hear about now, with tension and a next step. Most single lab findings are not."),
+  worthy: z.boolean().describe("true only if these posts carry a real update story: an event people would want to hear about now, with tension and a next step. Separate lab findings are not a story together; but if ONE of them stands out on its own (a record, a first, a big number from a strong source), that one post is worthy as a quick hit: worthy true, length quick, post_ids just that post."),
   trigger: z.enum(["promise", "cluster", "race", "milestone", "setback", "beforeafter"]),
   scene: z.enum(["map", "board", "timeline", "counter"]).describe("map: events in several named places. board: rivals or methods compared on one measure, or a lead changing. timeline: a promise or deadline. counter: only for a QUICK hit about one big number; never for a race, a cluster or a promise."),
   length: z.enum(["quick", "full"]).describe("quick: ONE striking event from ONE post (a record, a first, a big number, a sharp setback) told in 2 or 3 beats, about 10 to 15 seconds: what happened, why it matters, what's next. Never a bundle of unrelated findings; if there is no single strong event and no real cluster, race or promise, the goal is not worthy now. full: a cluster, a race or a promise that needs 4 to 6 beats. Let the material decide."),
@@ -151,7 +151,7 @@ const Story = z.object({
 
 const SYSTEM = `You write update stories for Parallax, a feed that follows humanity's biggest goals. A story is an UPDATE, not an introduction: lead with what just happened and its date, then the tension (why it matters now, what it threatens or changes), then the details, then what to watch next. One line of goal background at most.
 It plays as one continuous scene (a map, a race board, a promise timeline or a big counter) that changes beat by beat. Write the beats as data for that scene.
-Use ONLY the material given: posts and abstracts. Never invent numbers, names, places, dates or events; every number you write must appear in the material exactly. Prefer exact figures from the abstracts. Plain words; explain technical terms in a few words.
+Use ONLY the material given: posts and abstracts. Never invent numbers, names, places, dates or events; every number you write must appear in the material exactly. Never compute a number (no ratios, differences, sums, "x times" or rounding of your own); on a board use exactly the plan's row values. Prefer exact figures from the abstracts. Plain words; explain technical terms in a few words.
 Tell ONE storyline. Use the scene in most beats (a board story shows the board in at least 3 beats, always ranking the same measure; a map story names a place in most beats). Write numbers the way a newspaper would (0.016%, 1 in 6,000, about twice), never scientific notation (×10^, e-4) and never symbols like Λ. Plain words for everyone: name genes, codes or methods only with a few words saying what they are, and skip lab details that don't change the story. Short and spoken. No hype words (revolutionary, game-changer, unlock, journey, imagine). No questions as headlines.`;
 
 // The material the writer gets and the checks compare against: the chosen posts, then their abstracts.
@@ -387,10 +387,20 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   if (!picked.scene) return mark(`not now: no scene fits (${picked.tried.join("; ").slice(0, 160)})`);
   if (picked.length !== j.length) { picked.tried.push(`full story became a quick hit`); j.length = picked.length as "quick" | "full"; }
   let scene = picked.scene;
+  // one storyline: a board or map story is told from the posts its rows or places come from, not padded
+  // with other threads; when that is a single post, it is a quick hit on that scene
+  const own = new Set((scene === "board" ? plan.board.rows : scene === "map" ? plan.map.places : []).map((x: Any) => Number(x.post_id)));
+  const mine = chosen.filter((p: Any) => own.has(Number(p.id)));
+  if (mine.length && mine.length < chosen.length) {
+    const keep = srcs.map((x: Any, i: number) => [x, abs[i]] as const).filter(([x]) => own.has(Number(x.post_id)));
+    chosen = mine; srcs = keep.map(([x]) => x); abs = keep.map(([, a]) => a); material = buildMaterial(chosen, srcs, abs);
+    picked.tried.push(`kept the ${scene}'s own posts: ${mine.map((p: Any) => p.id).join(", ")}`);
+  }
+  if (mine.length === 1 && j.length === "full") { j.length = "quick"; picked.tried.push(`one post carries the ${scene}: a quick hit`); }
   if (j.length === "quick") {
     // a quick hit is ONE event from ONE post: the post with the striking number (else the judge's lead post),
     // told from that post and its own sources only; if its scene doesn't hold on that post alone, not now
-    const lead = chosen.find((p: Any) => Number(p.id) === Number(plan.counter?.post_id)) ?? chosen[0];
+    const lead = (mine.length === 1 ? mine[0] : null) ?? chosen.find((p: Any) => Number(p.id) === Number(plan.counter?.post_id)) ?? chosen[0];
     const keep = srcs.map((x: Any, i: number) => [x, abs[i]] as const).filter(([x]) => Number(x.post_id) === Number(lead.id));
     chosen = [lead]; srcs = keep.map(([x]) => x); abs = keep.map(([, a]) => a); material = buildMaterial(chosen, srcs, abs);
     const again = pickScene(scene, plan, material, "quick");
@@ -416,10 +426,10 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   // the writer gets the failed checks and rewrites the whole story once
   const openCheck = () => { if (lastOpen && opening(st) === lastOpen) checks.push({ check: "opens differently from the latest story", ok: false, note: `both open with ${lastOpen}` }); };
   openCheck();
-  const STRUCT = new Set(["the scene carries the story", "each card matches its beat", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post"]);
+  const STRUCT = new Set(["the scene carries the story", "each card matches its beat", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post", "every number is in the material"]);
   if (checks.some((c) => !c.ok && STRUCT.has(c.check))) {
     const failed = checks.filter((c) => !c.ok).map((c) => `- ${c.check}${c.note ? ` (${c.note})` : ""}`).join("\n");
-    const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThis is a ${j.length === "quick" ? "QUICK HIT: 2 or 3 beats" : "FULL story: 4 to 6 beats"}. The ${scene} must carry at least ${j.length === "quick" ? (scene === "counter" ? 1 : 2) : scene === "counter" ? 2 : 3} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence. Every beat shows something: its scene change or a card with content (a text card needs card_label as its body). Every beat must change what you see: a new place, board, year or number, or a different kind of card than the beat before. No lab terms at all in headlines, card titles, card labels, chart labels or board rows.`);
+    const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThis is a ${j.length === "quick" ? "QUICK HIT: 2 or 3 beats" : "FULL story: 4 to 6 beats"}. The ${scene} must carry at least ${j.length === "quick" ? (scene === "counter" ? 1 : 2) : scene === "counter" ? 2 : 3} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence. Every beat shows something: its scene change or a card with content (a text card needs card_label as its body). Every beat must change what you see: a new place, board, year or number, or a different kind of card than the beat before. No lab terms at all in headlines, card titles, card labels, chart labels or board rows. Remove or replace every number the checks did not find: copy numbers exactly from the material, and never compute new ones (no ratios, differences, sums or rounding).`);
     if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); checks = checkStory(st, chosen, evidence, scene, j.length); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
   }
   const bad = checks.filter((c) => !c.ok);
