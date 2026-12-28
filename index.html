@@ -2976,6 +2976,16 @@ body.sxon{overflow:hidden}
   .gstack .slides .post.compact.pc .post-f{border-top:0;padding-top:4px}
   .pc-img{max-height:130px}
 }
+/* Polish (Dec 28): same look, sharper. One radius per level (cards 20 px, inner blocks 14 px), headlines
+   balanced so they don't end on one word, a little air above inline labels, no card inside a card. */
+h1,h2,h3,.rn-h,.pc h3,.cover h3{text-wrap:balance}
+p,.rn-lede,.pc-l,.gv-meta{text-wrap:pretty}
+.rn,.gv,.ro,.fx-map,.fx-sel,.iday,.post,.since-all,.movers,.ptl,.pst,.pr,.oc,.kstrip{border-radius:20px}
+.rn-cost,.way,.row,.glink,.conf,.pc-img,.pr-v,.pr-due,.fix,.split{border-radius:14px}
+.post.compact.pc{border-radius:16px}
+.rn-qa{margin-top:14px}.rn-qa dt{margin-bottom:3px}
+.gv .way{background:var(--sunk);border-color:transparent;box-shadow:none}
+.gv .ways-g{gap:10px}
 /* Two ways to help (Dec 28) */
 .ways{margin:0;padding:18px 26px;border-top:1px solid var(--line)}.sh .ways,.sheet .ways{padding:16px 0 0;margin-top:16px}
 .ways-k{font:500 11px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
