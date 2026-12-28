@@ -115,7 +115,7 @@ const Judge = z.object({
   worthy: z.boolean().describe("true only if these posts carry a real update story: an event people would want to hear about now, with tension and a next step. Most single lab findings are not."),
   trigger: z.enum(["promise", "cluster", "race", "milestone", "setback", "beforeafter"]),
   scene: z.enum(["map", "board", "timeline", "counter"]).describe("map: events in several named places. board: rivals or methods compared on one measure, or a lead changing. timeline: a promise or deadline. counter: only for a QUICK hit about one big number; never for a race, a cluster or a promise."),
-  length: z.enum(["quick", "full"]).describe("quick: ONE striking event (a record, a first, a big number, a sharp setback) told in 2 or 3 beats, about 10 to 15 seconds. full: a cluster, a race or a promise that needs 4 to 6 beats. Let the material decide."),
+  length: z.enum(["quick", "full"]).describe("quick: ONE striking event from ONE post (a record, a first, a big number, a sharp setback) told in 2 or 3 beats, about 10 to 15 seconds: what happened, why it matters, what's next. Never a bundle of unrelated findings; if there is no single strong event and no real cluster, race or promise, the goal is not worthy now. full: a cluster, a race or a promise that needs 4 to 6 beats. Let the material decide."),
   post_ids: z.array(z.number()).describe("1 to 5 post ids that tell ONE storyline (one race, one promise, one place story or one setback), the lead post first. Leave out posts that are a different thread, even if interesting."),
   reason: z.string().describe("One sentence: why this is (or is not) a story now."),
 });
@@ -170,7 +170,7 @@ const Plan = z.object({
   }).describe("Rivals or methods on the same measure. Leave rows empty if the material has no such comparison."),
   map: z.object({ places: z.array(z.object({ name: z.string().describe("A name from the PLACES list"), post_id: z.number() })) }).describe("Places this story happens in; empty if none"),
   timeline: z.object({ promise_year: z.number(), deadline: z.number(), snippet: z.string().describe("An exact passage with the promise and its deadline") }).describe("Zeros and empty if there is no promise with a deadline"),
-  counter: z.object({ value: z.string().describe("One striking number exactly as in the material"), label: z.string(), snippet: z.string().describe("An exact passage containing it") }).describe("Empty if none"),
+  counter: z.object({ value: z.string().describe("One striking number exactly as in the material"), label: z.string(), snippet: z.string().describe("An exact passage containing it"), post_id: z.number().describe("The post this number and event belong to") }).describe("Empty if none"),
 });
 type PlanT = z.infer<typeof Plan>;
 const squash = (s: string) => String(s).toLowerCase().replace(/[“”"]/g, "").replace(/\s+/g, " ").trim();
@@ -293,6 +293,7 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   add("the scene carries the story", used >= need, `${scene} used in ${used} of ${st.beats.length} beats (needs ${need})`);
   // the length the judge chose: a quick hit is 2 or 3 beats, a full story 4 to 6
   const [lo, hi] = quick ? [2, 3] : [4, 6];
+  if (quick) { const ids = new Set(st.beats.map((b: Any) => Number(b.post_id))); add("a quick hit is one event from one post", ids.size === 1, ids.size === 1 ? "" : `beats use ${ids.size} posts`); }
   add("the length fits", st.beats.length >= lo && st.beats.length <= hi, `${st.beats.length} beats for a ${quick ? "quick hit (2-3)" : "full story (4-6)"}`);
   // nothing blank on screen: a map, board or timeline stays on screen between beats, but a counter beat
   // needs its own number or a card with content (a text card needs its body)
@@ -315,7 +316,7 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   add("every beat changes the scene", still.length === 0, still.map(([a, b, n]: Any) => `beat ${n} repeats beat ${n - 1} (${b.card})`).join(", ").slice(0, 160));
   const long = st.beats.filter((b: Any) => b.headline.replace(/\[\[|\]\]/g, "").length > 90 || b.line.replace(/\*\*/g, "").length > 175);
   const longWatch = [...st.watch.filter((w: Any) => `${w.bold} ${w.text}`.length > 90), ...st.tracker.filter((x: Any) => x.label.length > 12)];
-  add("text fits", long.length === 0 && longWatch.length === 0 && st.beats.length >= 4 && st.beats.length <= 6 && st.watch.length >= 2 && st.watch.length <= 4, long.length || longWatch.length ? `${long.length} beat(s), ${longWatch.length} watch item(s) too long` : `${st.beats.length} beats, ${st.watch.length} watch items`);
+  add("text fits", long.length === 0 && longWatch.length === 0 && st.watch.length >= (quick ? 1 : 2) && st.watch.length <= (quick ? 2 : 4), long.length || longWatch.length ? `${long.length} beat(s), ${longWatch.length} watch item(s) too long` : `${st.beats.length} beats, ${st.watch.length} watch items`);
   return out;
 }
 
@@ -372,11 +373,11 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
     messages: [{ role: "user", content: `GOAL: ${g.name} (@${g.handle})\nTRIGGERS FOUND: ${why.join("; ")}${mix}\n\nLAST ${WINDOW_DAYS} DAYS OF POSTS:\n${list}` }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Judge> | null;
   if (dry && j) dbg.judge = { worthy: j.worthy, trigger: j.trigger, scene: j.scene, length: j.length, post_ids: j.post_ids, reason: j.reason };
   if (!j || !j.worthy) return mark(`judge: not now${j?.reason ? ` (${j.reason.slice(0, 120)})` : ""}`);
-  const chosen = j.post_ids.map((id) => posts.find((p: Any) => p.id === id)).filter(Boolean).slice(0, 5);
+  let chosen = j.post_ids.map((id) => posts.find((p: Any) => p.id === id)).filter(Boolean).slice(0, 5);
   if (!chosen.length) return mark("judge picked no known posts");
-  const srcs = chosen.flatMap((p: Any) => (p.sources || []).slice(0, 2).map((s: Any) => ({ ...s, post_id: p.id }))).slice(0, 6);
-  const abs = await Promise.all(srcs.map((s: Any) => abstract(s.url)));
-  const material = buildMaterial(chosen, srcs, abs);
+  let srcs = chosen.flatMap((p: Any) => (p.sources || []).slice(0, 2).map((s: Any) => ({ ...s, post_id: p.id }))).slice(0, 6);
+  let abs = await Promise.all(srcs.map((s: Any) => abstract(s.url)));
+  let material = buildMaterial(chosen, srcs, abs);
   const plan = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 2000, output_config: { effort: "low", format: betaZodOutputFormat(Plan) },
     system: "You plan how a short update story could be shown. Use ONLY the material; snippets must be copied exactly. A board compares rivals on ONE measure; if the material has no such comparison, leave its rows empty.",
     messages: [{ role: "user", content: `PLACES list: ${Object.keys(PLACES).join(", ")}\n\nMATERIAL:\n${material}` }] }).finalMessage().then(track)).parsed_output as PlanT | null;
@@ -385,12 +386,23 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   if (dry) Object.assign(dbg, { plan, tried: picked.tried });
   if (!picked.scene) return mark(`not now: no scene fits (${picked.tried.join("; ").slice(0, 160)})`);
   if (picked.length !== j.length) { picked.tried.push(`full story became a quick hit`); j.length = picked.length as "quick" | "full"; }
-  const scene = picked.scene;
+  let scene = picked.scene;
+  if (j.length === "quick") {
+    // a quick hit is ONE event from ONE post: the post with the striking number (else the judge's lead post),
+    // told from that post and its own sources only; if its scene doesn't hold on that post alone, not now
+    const lead = chosen.find((p: Any) => Number(p.id) === Number(plan.counter?.post_id)) ?? chosen[0];
+    const keep = srcs.map((x: Any, i: number) => [x, abs[i]] as const).filter(([x]) => Number(x.post_id) === Number(lead.id));
+    chosen = [lead]; srcs = keep.map(([x]) => x); abs = keep.map(([, a]) => a); material = buildMaterial(chosen, srcs, abs);
+    const again = pickScene(scene, plan, material, "quick");
+    if (dry) Object.assign(dbg, { quick_post: lead.id, quick_tried: again.tried });
+    if (!again.scene) return mark(`not now: no single strong event for a quick hit (${again.tried.join("; ").slice(0, 140)})`);
+    scene = again.scene;
+  }
   const photos = chosen.filter((p: Any) => p.media?.url && !p.media.none && (p.media.score ?? 0) >= 7).map((p: Any) => `#${p.id}: ${p.media.shot ?? "photo"}, ${p.media.credit ?? ""}`);
   const others = (await db(`goal_stories?status=in.(pending,live)&goal_id=neq.${g.id}&created_at=gte.${new Date(Date.now() - WINDOW_DAYS * DAY).toISOString()}&select=scene,created_at,spec&order=created_at.desc&limit=3`).catch(() => [])) as Any[];
   const lastOpen = others[0] ? opening(others[0].spec) : "", lastAccent = others[0]?.spec?.beats?.[0]?.color ?? "";
   const variety = others.length ? `\nRECENT STORIES ON OTHER GOALS (this one must feel like the same series but clearly different): ${others.map((x: Any) => `"${x.spec?.title}" (${x.scene}, opens with ${opening(x.spec)})`).join("; ")}. Open with a different first card than "${lastOpen}", and don't reuse their title pattern or story shape.` : "";
-  const prompt = `GOAL: ${g.name} (@${g.handle})\nTRIGGER: ${j.trigger}\nLENGTH: ${j.length === "quick" ? "QUICK HIT: exactly 2 or 3 beats, about 10 to 15 seconds. One striking fact, told fast and exciting but exact; 1 or 2 watch items" : "FULL: 4 to 6 beats"}\nSCENE: ${scene}\nSCENE PLAN (checked against the material; follow it): ${planText(scene, plan)}\nWHY NOW: ${j.reason}\nPHOTOS: ${photos.join("; ") || "none"}\nPLACES (map scene, use only these names): ${Object.keys(PLACES).join(", ")}${variety}\n\nMATERIAL:\n${material}`;
+  const prompt = `GOAL: ${g.name} (@${g.handle})\nTRIGGER: ${j.trigger}\nLENGTH: ${j.length === "quick" ? "QUICK HIT: exactly 2 or 3 beats, about 10 to 15 seconds, all about the ONE event in the material: what happened (with its striking number), why it matters, what's next. A concrete title naming the event. 1 or 2 watch items" : "FULL: 4 to 6 beats"}\nSCENE: ${scene}\nSCENE PLAN (checked against the material; follow it): ${planText(scene, plan)}\nWHY NOW: ${j.reason}\nPHOTOS: ${photos.join("; ") || "none"}\nPLACES (map scene, use only these names): ${Object.keys(PLACES).join(", ")}${variety}\n\nMATERIAL:\n${material}`;
   const write = (extra = "") => claude.beta.messages.stream({ model: MODEL, max_tokens: 6000, output_config: { effort: "medium", format: betaZodOutputFormat(Story) }, system: SYSTEM,
     messages: [{ role: "user", content: prompt + extra }] }).finalMessage().then(track).then((m: Any) => m.parsed_output as z.infer<typeof Story> | null);
   let st = await write();
@@ -404,14 +416,14 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   // the writer gets the failed checks and rewrites the whole story once
   const openCheck = () => { if (lastOpen && opening(st) === lastOpen) checks.push({ check: "opens differently from the latest story", ok: false, note: `both open with ${lastOpen}` }); };
   openCheck();
-  const STRUCT = new Set(["the scene carries the story", "each card matches its beat", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene"]);
+  const STRUCT = new Set(["the scene carries the story", "each card matches its beat", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post"]);
   if (checks.some((c) => !c.ok && STRUCT.has(c.check))) {
     const failed = checks.filter((c) => !c.ok).map((c) => `- ${c.check}${c.note ? ` (${c.note})` : ""}`).join("\n");
     const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThis is a ${j.length === "quick" ? "QUICK HIT: 2 or 3 beats" : "FULL story: 4 to 6 beats"}. The ${scene} must carry at least ${j.length === "quick" ? (scene === "counter" ? 1 : 2) : scene === "counter" ? 2 : 3} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence. Every beat shows something: its scene change or a card with content (a text card needs card_label as its body). Every beat must change what you see: a new place, board, year or number, or a different kind of card than the beat before. No lab terms at all in headlines, card titles, card labels, chart labels or board rows.`);
     if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); checks = checkStory(st, chosen, evidence, scene, j.length); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
   }
   const bad = checks.filter((c) => !c.ok);
-  const fixable = new Set(["text fits", "plain words (at most 3 lab terms)"]);
+  const fixable = new Set(["text fits", "plain words (at most 2 lab terms in the lines)", "no lab terms in headlines or labels"]);
   if (bad.length && bad.every((c) => fixable.has(c.check))) {
     // one cheap retry: rewrite only the lines that are too long or use lab terms, keeping every fact and number
     const items = retryItems(st);
