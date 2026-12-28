@@ -2475,6 +2475,30 @@ details.ws-fold[open]>summary{margin-bottom:12px}
 .cl .err{color:#C2410C;font-size:13.5px}
 .cl-done{display:flex;gap:12px;align-items:center}.cl-ok{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:20px;flex:none}
 .cl-kv{display:grid;grid-template-columns:9em minmax(0,1fr);gap:6px 12px;font-size:14px;margin:0}.cl-kv dt{color:var(--muted)}.cl-kv dd{margin:0;overflow-wrap:anywhere}
+/* Claim polish (Dec 28): a step rail with the big step count and what happens next, a soft pastel per
+   step (blue, yellow, pink, peach; no green), chips on the profile card, a big-number status. */
+.cl{--p1:#DCE6FE;--p2:#FFF1C2;--p3:#F7D6DF;--p4:#FFE0D6;--pi:#111214}
+@media (prefers-color-scheme:dark){.cl{--p1:rgba(139,149,255,.22);--p2:rgba(255,214,102,.18);--p3:rgba(230,154,174,.2);--p4:rgba(255,179,158,.2);--pi:#F3F3F4}}
+.cl-card{border-radius:28px}
+.cl-rail{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 20px;align-items:center;border-radius:28px;padding:18px 22px;margin-bottom:16px;background:var(--pc,var(--p1))}
+.cl-rail .big{font:600 44px/1 var(--m);letter-spacing:-.05em;color:var(--pi)}.cl-rail .big small{font-size:18px;color:var(--muted);letter-spacing:0}
+.cl-rail h2{font-size:20px;font-weight:600;letter-spacing:-.015em;margin:0;color:var(--pi)}
+.cl-rail ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink2)}
+.cl-rail ul li::before{content:"·";margin-right:6px;color:var(--muted)}.cl-rail ul li:first-child::before{content:none}
+.cl-rail ol{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;list-style:none;margin:10px 0 0;padding:0}
+.cl-rail ol li{height:6px;border-radius:999px;background:rgba(17,18,20,.10)}.cl-rail ol li.done,.cl-rail ol li.on{background:var(--pi)}.cl-rail ol li.on{opacity:.45}
+.cl-chips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 14px}
+.cl-chip{font-size:12.5px;padding:5px 11px;border-radius:999px;background:var(--sunk);color:var(--ink2);white-space:nowrap}
+.cl-chip.p1{background:var(--p1)}.cl-chip.p2{background:var(--p2)}.cl-chip.p3{background:var(--p3)}.cl-chip.p4{background:var(--p4)}
+.cl-stat{display:flex;align-items:baseline;gap:12px;margin:14px 0 16px}.cl-stat b{font:600 56px/1 var(--m);letter-spacing:-.05em}.cl-stat span{color:var(--muted);font-size:14px}
+.cl-list{display:grid;gap:8px}
+.cl-item{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;background:var(--sunk);font-size:14px}
+.cl-item i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;background:var(--line2);color:var(--ink2)}
+.cl-item.ok i{background:var(--pi);color:var(--bg)}.cl-item.wait i{background:var(--p2);color:#7A5600}.cl-item.no i{background:var(--p3);color:#8A1F3A}
+.cl-item small{display:block;color:var(--muted);font-size:12.5px}.cl-item em{font-style:normal;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.cl-steps li.done{color:var(--ink)}
+.cl-dot.ok{background:var(--pi)}
+.sn.ok{background:var(--ink);color:var(--bg)}
 @media (max-width:760px){.cl h1{font-size:25px}.cl-g,.cl-two{grid-template-columns:minmax(0,1fr)}.cl-card{padding:16px;border-radius:18px}.cl-kv{grid-template-columns:minmax(0,1fr)}.cl-kv dt{margin-top:6px}}
 
 /* ============================================================
@@ -7079,6 +7103,12 @@ async function teamView(sub, rest_) {
 // about 5 minutes: you and your team, Stripe payouts, problems, terms. Step 1 saves a draft claim; accepting
 // the terms sends it to the owner, who approves it on #/claim-review/<id>/<sig>. Not linked from the app yet.
 const CLAIM_STEPS = [['who', 'You and your team'], ['pay', 'Payouts'], ['pick', 'Problems'], ['terms', 'Terms']];
+const CLAIM_WHAT = {
+  who: ['Your name and role', 'Your team’s legal name', 'A quick check by a person'],
+  pay: ['Stripe checks who you are', 'Add a bank account', 'About 5 minutes, or later'],
+  pick: ['Pick the problems', 'Say what the money does', 'Add a target if you like'],
+  terms: [`${100 - FEE_PCT}% to your team`, `${FEE_PCT}% to Parallax`, 'Stop any time'],
+};
 const CLAIM_KIND = { nonprofit: 'Nonprofit', fro: 'Focused research organisation', open_science: 'Open-science project', company: 'Company', lab: 'Lab or university', individual: 'Independent researcher' };
 const KIND_NOTE = { nonprofit: 'Nonprofit', fro: 'Focused research organisation', open_science: 'Open-science project', company: 'Company' };
 const initials = (n) => String(n).replace(/\(.*?\)|\[|\]/g, '').split(/\s+/).filter((w) => /^[A-Z0-9]/.test(w)).slice(0, 3).map((w) => w[0]).join('') || '·';
@@ -7107,7 +7137,12 @@ async function claimView(key, step) {
   const claim = mine.claim && mine.claim.claim_key === key ? mine.claim : null;
   const ours = !!claim;
   const go = (s) => { location.hash = `#/claim/${encodeURIComponent(key)}${s ? `/${s}` : ''}`; };
-  const steps = (on) => `<ol class="cl-steps">${CLAIM_STEPS.map(([k, t], i) => { const at = CLAIM_STEPS.findIndex(([x]) => x === on); return `<li class="${k === on ? 'on' : i < at ? 'done' : ''}">${i + 1} · ${t}</li>`; }).join('')}</ol>`;
+  const steps = (on) => {
+    const at = CLAIM_STEPS.findIndex(([x]) => x === on), [, title] = CLAIM_STEPS[at];
+    return `<div class="cl-rail" style="--pc:var(--p${at + 1})"><div class="big">${at + 1}<small>/${CLAIM_STEPS.length}</small></div>
+      <div><h2>${esc(title)}</h2><ul>${CLAIM_WHAT[on].map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+      <ol aria-label="Step ${at + 1} of ${CLAIM_STEPS.length}">${CLAIM_STEPS.map(([k], i) => `<li class="${i < at ? 'done' : i === at ? 'on' : ''}"></li>`).join('')}</ol></div>`;
+  };
   if (claim && claim.status !== 'draft') step = 'done';
   if (!step || (!ours && step !== 'who')) step = step === 'who' ? 'who' : 'found';
 
@@ -7117,11 +7152,13 @@ async function claimView(key, step) {
     const grants = v.grants.length ? v.grants.map((a) => `<div class="cl-grant">${a.amount ? `<div class="n">${usd(a.amount)}</div>` : ''}<p>${esc(a.agency)}${a.start_date ? `, from ${esc(monthYear(a.start_date))}` : ''}. The award’s full description is on USAspending.</p><p class="cl-src">${safeUrl(a.url) ? `<a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener">USAspending.gov</a>` : 'USAspending.gov'} · award ${esc(String(a.award_id).replace(/^ASST_NON_|_\d+$/g, ''))}</p></div>`).join('')
       : '<p class="cl-gap" style="margin-top:0">We haven’t found a public grant for your team in the federal data we read.</p>';
     const goalNames = [...new Set(v.problems.map((x) => x.goal))];
+    const handles = [...new Set(v.problems.map((x) => x.handle))];
     box.innerHTML = `<p class="kick">Claim your team</p>
       <h1>${esc(p.name)} is already on Parallax</h1>
       <p class="cl-sub">Parallax follows ${goalNames.length === 1 ? `the goal <b>${esc(goalNames[0])}</b>` : `${goalNames.length} goals your work touches`}. Here is what we show about your work today. Claim it to correct it, and to let people back your team directly on the problems you work on.</p>
       <div class="cl-g"><div class="cl-card">
         <div class="cl-org"><div class="cl-logo">${esc(initials(p.name))}</div><div><b>${esc(p.name)}</b><span>${site ? `<a href="${esc(p.website)}" target="_blank" rel="noopener">${esc(site)}</a> · ` : ''}${esc(KIND_NOTE[p.kind] || '')}</span></div></div>
+        <div class="cl-chips">${handles.map((h, i) => i < 2 ? `<span class="cl-chip ${i ? 'p1' : 'p2'}">@${esc(h)}</span>` : '').join('')}${handles.length > 2 ? `<span class="cl-chip">+${handles.length - 2}</span>` : ''}<span class="cl-chip p3">${v.problems.length} problem${v.problems.length === 1 ? '' : 's'}</span>${v.grants.length ? `<span class="cl-chip p4">${v.grants.length} public grant${v.grants.length === 1 ? '' : 's'}</span>` : ''}</div>
         ${p.summary ? `<p style="margin:0 0 12px;color:var(--ink2)">“${esc(p.summary)}”<br><span class="cl-src">Parallax’s summary</span></p>` : ''}
         <h3>Problems we link to your work</h3>${probs || '<p class="cl-gap">None yet. You can add them when you claim.</p>'}
       </div><div>
@@ -7147,7 +7184,7 @@ async function claimView(key, step) {
     }
     const c = claim || {}, t = mine.team || {};
     const email = (sb && (await sb.auth.getUser()).data?.user?.email) || '';
-    box.innerHTML = steps('who') + `<div class="cl-g"><div class="cl-card"><h2>You and your team</h2>
+    box.innerHTML = steps('who') + `<div class="cl-g"><div class="cl-card">
       <div class="cl-two"><label class="field"><span>Your name</span><input id="clName" maxlength="80" autocomplete="name" value="${esc(c.person_name || '')}" placeholder="First and last name"></label>
         <label class="field"><span>Your role</span><input id="clRole" maxlength="80" value="${esc(c.person_role || '')}" placeholder="e.g. Executive Director"></label></div>
       <label class="field"><span>Signed in as</span><input value="${esc(email)}" disabled><small>${site ? `An address at ${esc(site)} is the fastest way to be approved.` : ''} To use another address, sign out and back in.</small></label>
@@ -7174,7 +7211,7 @@ async function claimView(key, step) {
 
   if (step === 'pay') {
     const t = mine.team || {};
-    box.innerHTML = steps('pay') + `<div class="cl-g"><div class="cl-card"><h2>Set up payouts with Stripe</h2>
+    box.innerHTML = steps('pay') + `<div class="cl-g"><div class="cl-card">
       <p style="margin:0 0 14px;color:var(--ink2)">Backers pay by card. The money goes straight to your team’s Stripe account and on to your bank. Parallax never holds it.</p>
       ${t.payouts_ready ? sig('ok', 'Stripe has verified your team. Payouts are ready.') : `<p style="margin:0 0 14px;font-size:14px;color:var(--ink2)">Stripe asks for your organisation’s details, a representative’s identity and a bank account. It takes about 5 minutes.</p>`}
       <div class="cl-row">${t.payouts_ready ? '<button class="btn primary" type="button" id="clSkip">Continue</button>' : `<button class="btn primary" type="button" id="clStripe">${t.has_stripe ? 'Finish setting up payouts' : 'Continue to Stripe'}</button><button class="btn" type="button" id="clSkip">Do this later</button>`}</div>
@@ -7194,7 +7231,7 @@ async function claimView(key, step) {
     const rows = v.problems.map((x, i) => { const l = listed[`${goalIds[x.slug]}:${x.node_key}`]; return `<label class="cl-check"><input type="checkbox" data-i="${i}"${l ? ' checked' : ''}><div><b>${esc(x.node_key)} · ${esc(x.title)}</b><small>@${esc(x.handle)} · ${x.source === 'grant' ? 'from your grant' : 'we link this to your work'}</small></div></label>
       <div class="cl-plan" id="clP${i}"${l ? '' : ' hidden'}><label class="field"><span>What the money will do</span><textarea id="clPl${i}" rows="2" maxlength="800" placeholder="What you will build, test or measure, and roughly when">${esc(l?.plan || '')}</textarea><small>20–800 characters.</small></label>
       <label class="field" style="max-width:220px"><span>Target in USD <small style="display:inline;font-weight:400">(optional)</small></span><input id="clT${i}" inputmode="numeric" value="${l?.target_cents ? l.target_cents / 100 : ''}" placeholder="20000"></label></div>`; }).join('');
-    box.innerHTML = steps('pick') + `<div class="cl-card"><h2>Which problems do you raise for?</h2>
+    box.innerHTML = steps('pick') + `<div class="cl-card">
       <p style="margin:0 0 14px;color:var(--ink2)">Backers see your team on each problem you pick. Say what the money will do there.</p>${rows || '<p class="cl-gap">We don’t link any problems to your team yet.</p>'}
       <p class="cl-fine">More problems, from any goal, can be added later on <a href="#/team">your team page</a>.</p>
       <div class="cl-row"><button class="btn primary" type="button" id="clNext">Continue</button><a class="btn" href="#/claim/${esc(key)}/pay">Back</a><span class="err" id="clErr"></span></div></div>`;
@@ -7216,7 +7253,7 @@ async function claimView(key, step) {
   }
 
   if (step === 'terms') {
-    box.innerHTML = steps('terms') + `<div class="cl-g"><div class="cl-card"><h2>The terms, in short</h2>
+    box.innerHTML = steps('terms') + `<div class="cl-g"><div class="cl-card">
       <div class="cl-split"><b>${100 - pct}%</b><span>to your team</span><b>${pct}%</b><span>to Parallax</span></div>
       <div class="cl-terms">${claimTerms(pct)}</div>
       <label class="cl-check"><input type="checkbox" id="clOk"><div>I can act for ${esc(p.name)}, and I accept these terms.</div></label>
@@ -7237,11 +7274,19 @@ async function claimView(key, step) {
   const fresh = me && sb ? await callFn('fund', { action: 'team_get' }).catch(() => mine) : mine;
   if (!box.isConnected) return;
   const c = fresh.claim || claim || {}, t = fresh.team || {}, n = (fresh.listings || []).filter((l) => l.status === 'active').length;
-  const st = { pending: ['wait', 'Parallax review · waiting'], approved: ['ok', 'Parallax review · approved'], rejected: ['no', 'Parallax review · not approved'] }[c.status] || ['', 'Parallax review · not sent yet'];
-  box.innerHTML = `<div class="cl-card" style="max-width:640px"><div class="cl-done"><div class="cl-ok">✓</div><div><h2 style="margin:0">${c.status === 'approved' ? 'Your team is approved' : c.status === 'rejected' ? 'We couldn’t approve this claim' : 'Sent for review'}</h2><span style="color:var(--muted);font-size:13.5px">${c.status === 'pending' ? 'We usually reply within a few days.' : ''}</span></div></div>
-    <div style="margin-top:16px">${sig('ok', `Claim sent · ${esc(p.name)}`)}${sig(t.payouts_ready ? 'ok' : t.has_stripe ? 'wait' : '', t.payouts_ready ? 'Stripe payouts · ready' : t.has_stripe ? 'Stripe payouts · checking' : 'Stripe payouts · not set up yet')}${sig(st[0], st[1])}
-      ${sig(t.approved && t.payouts_ready ? 'ok' : '', `${n} problem${n === 1 ? '' : 's'} · ${t.approved && t.payouts_ready ? 'public' : 'go public when both are approved'}`)}</div>
-    <div class="cl-row"><a class="btn" href="#/team">Your team page</a>${t.payouts_ready ? '' : `<a class="btn" href="#/claim/${esc(key)}/pay">Set up payouts</a>`}</div></div>`;
+  const live = t.approved && t.payouts_ready;
+  const rows = [
+    ['ok', 'Claim sent', esc(p.name), c.submitted_at ? esc(String(c.submitted_at).slice(0, 10)) : ''],
+    [t.payouts_ready ? 'ok' : t.has_stripe ? 'wait' : '', 'Stripe payouts', t.payouts_ready ? 'Ready' : t.has_stripe ? 'Stripe is checking your details' : 'Not set up yet', ''],
+    [c.status === 'approved' ? 'ok' : c.status === 'rejected' ? 'no' : c.status === 'pending' ? 'wait' : '', 'Review by Parallax', c.status === 'approved' ? 'Approved' : c.status === 'rejected' ? 'Not approved' : 'Usually within a few days', ''],
+    [live ? 'ok' : '', `${n} problem${n === 1 ? '' : 's'}`, live ? 'Public: backers can see you' : 'Go public when both are approved', ''],
+  ];
+  const doneN = rows.filter((r) => r[0] === 'ok').length;
+  box.innerHTML = `<div class="cl-card" style="max-width:640px"><p class="kick">${c.status === 'approved' ? 'Approved' : c.status === 'rejected' ? 'Not approved' : 'Sent for review'}</p>
+    <h2 style="margin:0;font-size:24px;font-weight:600">${c.status === 'approved' ? `${esc(p.name)} is approved` : c.status === 'rejected' ? 'We couldn’t approve this claim' : `Thanks. Your claim for ${esc(p.name)} is in.`}</h2>
+    <div class="cl-stat"><b>${doneN}</b><span>of ${rows.length} done${live ? '' : ' · your listings go public at 4'}</span></div>
+    <div class="cl-list">${rows.map(([k, a, b2, d]) => `<div class="cl-item ${k}"><i aria-hidden="true">${k === 'ok' ? '✓' : k === 'no' ? '×' : k === 'wait' ? '…' : ''}</i><div><b>${a}</b><small>${b2}</small></div><em>${d}</em></div>`).join('')}</div>
+    <div class="cl-row"><a class="btn" href="#/team">Your team page</a>${t.payouts_ready ? '' : `<a class="btn primary" href="#/claim/${esc(key)}/pay">Set up payouts</a>`}</div></div>`;
 }
 
 // The owner's review of one claim (link from the claim email). The page, not the link, approves.
