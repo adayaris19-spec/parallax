@@ -2948,7 +2948,7 @@ body.sxon{overflow:hidden}
 .pc h3{font-size:16px;line-height:1.32;letter-spacing:-.012em;font-weight:600;margin:0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .pc-l{margin:0;font-size:13.5px;line-height:1.45;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pc .big{font-size:26px;margin:2px 0}.pc .pic-credit{margin-top:4px}
-.pc .post-f{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.pc details.more>summary{font-size:12.5px;white-space:nowrap}
+.pc .post-f{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.post.pc:not(.compact) .pc-a{margin-top:12px}.pc details.more>summary{font-size:12.5px;white-space:nowrap}
 .gstack-more{display:none}
 @media (min-width:761px){
   .gstack .slides{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;overflow:visible;margin:0;padding:0 0 4px;-webkit-mask-image:none;mask-image:none}
@@ -3731,9 +3731,15 @@ function postCard(p, g, compact = false, { recap = true } = {}) {
     <div class="post-f">${more || '<span></span>'}<span class="spacer"></span><time class="when" datetime="${esc(p.created_at)}">${esc(ago(p.created_at))}</time>${shareBtn}</div>
   </article>`;
   }
-  return `<article class="post">
-    <div class="post-h">${avatar(g)}<div class="who"><a class="h" href="#/g/${encodeURIComponent(g.slug)}">@${esc(g.handle)}</a><span class="n">${esc(g.name)}</span></div><time class="when" datetime="${esc(p.created_at)}">${esc(ago(p.created_at))}</time></div>
-    <a class="${coverCls}" href="${target}" style="${coverStyle}">${kindLabel}${edMark}${big}<h3>${esc(p.headline)}</h3></a>${credit}
+  // The big cover only when there's a real photo (owner, Dec 28). Without one, the dense row: kind and
+  // date as small type, the headline, one line on what it means. No empty gradient box.
+  const whenT = `<time class="when" datetime="${esc(p.created_at)}">${esc(ago(p.created_at))}</time>`;
+  const line = pic ? '' : firstSentenceOf(p.plain_body || p.body || '');
+  const body = pic ? `<a class="${coverCls}" href="${target}" style="${coverStyle}">${kindLabel}${edMark}${big}<h3>${esc(p.headline)}</h3></a>${credit}`
+    : `<a class="pc-a" href="${target}"><span class="pc-k">${kindLabel}${whenT}</span>${big}<h3>${esc(p.plain_headline || p.headline)}</h3>${line && line !== (p.plain_headline || p.headline) ? `<p class="pc-l">${esc(line)}</p>` : ''}</a>`;
+  return `<article class="post${pic ? '' : ' pc'}">
+    <div class="post-h">${avatar(g)}<div class="who"><a class="h" href="#/g/${encodeURIComponent(g.slug)}">@${esc(g.handle)}</a><span class="n">${esc(g.name)}</span></div>${pic ? whenT : ''}</div>
+    ${body}
     ${alsoLine}${more}
     <div class="post-f">${check}${followBtn(g.slug)}<button class="btn icon" data-share="/g/${esc(g.slug)}" data-title="${esc(p.headline)}" aria-label="Share" title="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button></div>
   </article>`;
