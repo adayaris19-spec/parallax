@@ -1373,6 +1373,16 @@ body.labpage main{max-width:1080px}
 .gwhy-c li::before{content:'✓';position:absolute;left:0;color:var(--accent,#5b5bd6);font-weight:600}
 .gt-n{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}.gt-n div{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
 .gt-n b{font-size:clamp(19px,3vw,24px);letter-spacing:-.02em}.gt-n span{font-size:13.5px;color:var(--muted);line-height:1.35}
+.wt2{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.wt2 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.wt2 .row b{font-family:var(--m);font-size:clamp(19px,5vw,24px);letter-spacing:-.02em;color:var(--ink);grid-column:2;grid-row:1}
+.wt2 .row .t{font-weight:600;font-size:15px;color:var(--ink);grid-column:1;grid-row:1}
+.wt2 .row small{grid-column:1/-1;font-size:13px;color:var(--muted);line-height:1.4}
+.wt2 .row.yr b{font-size:clamp(16px,4.4vw,19px)}
+.wt2 .conf{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:1px dashed var(--line);font-size:13.5px;line-height:1.45;color:var(--muted)}
+.wt2 .conf i{flex:none;font-style:normal;font-family:var(--m);font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:var(--sunk);color:var(--ink)}
+.wt2 .conf a{color:inherit}
+.wt2 .next{font-size:13.5px;color:var(--muted);margin:2px 0 0}.wt2 .next b{color:var(--ink);font-weight:600}
 .gt-more{margin-top:12px}.gt-more>summary{cursor:pointer;font-size:14px;color:var(--muted)}.gt-more .take{margin-top:10px}
 .lt{display:grid;gap:2px;margin-top:8px}.lt-r{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;padding:14px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
 .lt-r .sig{grid-row:1;grid-column:1;justify-self:start}.lt-r time{grid-row:1;grid-column:3;color:var(--muted);font-size:12px}
@@ -3879,7 +3889,7 @@ function howView(section) {
     ${sec('status', 'Solved, moving, blocked, barely started', `<ul><li><b>Solved</b>: done and demonstrated, not just proposed. Parallax only allows this when at least two papers from different research groups support it; the code checks this, not the AI.</li><li><b>Moving</b>: being actively worked on, with real results.</li><li><b>Blocked</b>: cannot move until something specific changes (the reason is shown: knowledge, materials, instruments, funding or attention).</li><li><b>Barely started</b>: little real work yet.</li></ul><p>Statuses are re-checked as new research appears (daily for followed goals, weekly for the rest). Parallax deliberately shows counts instead of a single “% complete”: no honest formula turns these into one number.</p>`)}
     ${sec('time', 'Time to go', `<p>A range in years for when the goal could plausibly be reached <i>at today’s pace of work</i>, judged by the AI from the map and the research. It is an estimate, shown as a wide range on purpose, and it changes when the pace changes.</p>`)}
     ${sec('research', 'Research per year', `<p>The number of papers published each year that match each problem’s search, counted across all of OpenAlex (not just Parallax’s library). “Heating up” and “Going quiet” compare the last four years with the four before, relative to the goal as a whole. Counts depend on the wording of the search, so compare a problem with itself over time rather than with other problems.</p>`)}
-    ${sec('cost', 'What it would take', `<p>For each problem the AI searches the web for real budgets, grants and contracts, then estimates the cost of the next concrete step and of solving it for this goal, as ranges with a confidence level. Sources are only pages the search actually returned, and are listed under “How we estimated this”. These are Parallax estimates, not quotes.</p>`)}
+    ${sec('cost', 'What it would take', `<p>For each problem the AI searches the web for real budgets, grants and contracts, then estimates the cost of the next concrete step and of solving it for this goal, split into what it takes to crack it (research, pilots, a first working version) and to roll it out worldwide, with yearly running costs kept apart, as ranges with a confidence level. Where no published figure fits, the estimate is Parallax’s own judgement, and the goal page counts how many figures are which. Sources are only pages the search actually returned, and are listed under “How we estimated this”. These are Parallax estimates, not quotes.</p>`)}
     ${sec('funding', 'Public funding and clinical trials', `<p><b>Funding</b>: US federal grants from the last three years, from <a href="https://www.usaspending.gov" target="_blank" rel="noopener">USAspending.gov</a> (NIH, NSF, Energy, NASA and more), matching the problem’s key words. A match only counts if the grants are actually about the topic. Private, philanthropic and non-US funding is not included, so the real total is higher.</p><p><b>Trials</b>: active or recruiting studies from <a href="https://clinicaltrials.gov" target="_blank" rel="noopener">ClinicalTrials.gov</a>, for health goals only.</p><p>No AI is involved in either: the numbers come straight from the government databases, and each section shows the exact search used.</p>`)}
     ${sec('posts', 'Posts and videos', `<p>Posts (advances, setbacks, bottlenecks, forgotten ideas, promise checks) are written by the AI from new papers. Each links its papers and shows whether at least two independent research groups back it. Videos are made from those posts; the footage is stock (Pixabay, Unsplash, NASA, Wikimedia), chosen to fit the words, and credited on screen.</p>`)}
     ${sec('ideas', 'Ideas to try', `<p>The AI proposes ideas for a problem from its research library, each with a cheap first test, then checks OpenAlex for prior work and marks it new, partly explored or already tried. They are suggestions for people to judge, not findings.</p>`)}
@@ -4089,11 +4099,30 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   const priced = leaves.filter((l) => costs[l.key] && l.status !== 'solved' && costs[l.key].next_high);
   const sumOf = (f) => priced.reduce((a, l) => a + (costs[l.key][f] || 0), 0);
   const cheap = [...priced].sort((a, b) => costs[a.key].next_high - costs[b.key].next_high).slice(0, 5);
+  // Split totals (QA audit, Dec 28): to crack it vs to roll it out, yearly costs apart, overlaps counted
+  // once, and how much rests on a cited figure. Falls back to the single total until a goal is scoped.
+  const cs = leaves.filter((l) => l.status !== 'solved' && costs[l.key]?.scoped_at && costs[l.key].solve_high != null && !costs[l.key].not_costed);
+  const scoped = cs.length >= 3;
+  const skip = new Set(); // of two problems that include each other's cost, count the larger once
+  for (const l of cs) for (const k of costs[l.key].overlap_keys || []) { const o = costs[k]; if (o && cs.some((x) => x.key === k) && !skip.has(l.key)) skip.add((o.solve_high || 0) <= (costs[l.key].solve_high || 0) ? k : l.key); }
+  const use = cs.filter((l) => !skip.has(l.key));
+  const part = (f) => use.reduce((a, l) => a + (costs[l.key][f] || 0), 0);
+  const nOf = (f) => use.filter((l) => costs[l.key][f]).length;
+  const nSrc = cs.filter((l) => costs[l.key].sourced).length;
+  const unknown = leaves.filter((l) => l.status !== 'solved' && (!costs[l.key]?.solve_high || costs[l.key].not_costed)).length; // not costed: no cited figure and a 10x range
+  const share = nSrc / Math.max(1, cs.length), conf = share >= 2 / 3 ? 'Sourced' : share >= 0.4 ? 'Mixed' : 'Rough';
+  const pl = (n, w) => `${n} problem${n === 1 ? '' : 's'}${w ? ` ${w}` : ''}`;
+  const split = scoped ? `<div class="wt2">
+        ${part('research_high') ? `<div class="row"><span class="t">To crack it</span><b>${esc(usdRange(part('research_low'), part('research_high')))}</b><small>Research, pilots and first working versions, across ${pl(nOf('research_high'))}</small></div>` : ''}
+        ${part('deploy_high') ? `<div class="row"><span class="t">To roll it out worldwide</span><b>${esc(usdRange(part('deploy_low'), part('deploy_high')))}</b><small>Building it out at scale, across ${pl(nOf('deploy_high'))}</small></div>` : ''}
+        ${part('yearly_high') ? `<div class="row yr"><span class="t">Plus, every year</span><b>${esc(usdRange(part('yearly_low'), part('yearly_high')))}</b><small>Running costs once it works, across ${pl(nOf('yearly_high'))}. Not added to the totals above</small></div>` : ''}
+        <div class="conf"><i>${conf}</i><span>${nSrc} of ${cs.length} figures build on a published budget or contract; ${cs.length - nSrc === 1 ? 'the other is' : `the other ${cs.length - nSrc} are`} Parallax's own judgement.${skip.size ? ` ${pl(skip.size)} counted inside others, not twice.` : ''}${unknown ? ` ${pl(unknown)} not costed.` : ''} <a href="#/how/cost">How we estimated this</a></span></div>
+        <p class="next">The next step on ${priced.length === leaves.length ? 'every problem' : pl(priced.length)}: <b class="mono">${esc(usdRange(sumOf('next_low'), sumOf('next_high')))}</b></p></div>` : '';
   const take = priced.length >= 3 ? `<section class="gs gtake" id="take"><div class="kick">What it would take</div>
-      <div class="gt-n"><div><b class="mono">${esc(usdRange(sumOf('next_low'), sumOf('next_high')))}</b><span>funds the next step on ${priced.length === leaves.length ? 'every problem' : `${priced.length} of ${leaves.length} problems`}</span></div><div><b class="mono">${esc(usdRange(sumOf('solve_low'), sumOf('solve_high')))}</b><span>to solve them all</span></div></div>
+      ${split || `<div class="gt-n"><div><b class="mono">${esc(usdRange(sumOf('next_low'), sumOf('next_high')))}</b><span>funds the next step on ${priced.length === leaves.length ? 'every problem' : `${priced.length} of ${leaves.length} problems`}</span></div><div><b class="mono">${esc(usdRange(sumOf('solve_low'), sumOf('solve_high')))}</b><span>to solve them all${unknown ? ` (${pl(unknown)} not costed)` : ''}</span></div></div>`}
       <details class="gt-more"><summary>Where a little money goes far</summary>
       <div class="take">${cheap.map((l) => { const c = costs[l.key]; return `<button type="button" class="take-row" data-pick="${esc(l.key)}"><span class="take-t"><b>${esc(c.next_step)}</b><small>${esc(l.title)}</small></span><span class="take-n mono">${esc(usdRange(c.next_low, c.next_high))}</span></button>`; }).join('')}</div>
-      <p class="cap">Every figure is a range built from public budgets and contracts, with its sources.</p></details></section>` : '';
+      <p class="cap">Parallax estimates: ranges built on public budgets and contracts where we found them, and on our own judgement where we didn't. Each problem says which.</p></details></section>` : '';
 
   // What changed lately: the latest few moves, one line each (all of them are under Posts).
   const recent = posts.filter((p) => !['mapped', 'promise'].includes(p.kind)).slice(0, 3);
@@ -4219,7 +4248,7 @@ function fieldPanel(key) {
     <div class="fs-res"><div class="fs-rh"><span class="kick">Research per year</span>${total >= 6 ? `<b class="mono ${word === 'Heating up' ? 'up' : word === 'Going quiet' ? 'down' : ''}">${word} · ×${m.toFixed(1)}</b>` : ''}</div>
       <div class="fs-cols" aria-hidden="true">${vals.map((v, i) => `<i style="height:${Math.max(3, v / vmax * 100).toFixed(0)}%"${i >= 8 ? ' class="on"' : ''}></i>`).join('')}</div>
       <div class="fs-ax mono"><span>${years[0]}</span><span>${F.real && total ? `${(F.yrs[l.key]?.[F.Y1] || 0).toLocaleString()} papers published in ${F.Y1}` : total ? `${total.toLocaleString()} papers in the library` : F.any ? 'No papers found for this problem yet' : 'Building the research library…'}</span><span>${years[years.length - 1]}</span></div></div>
-    ${(() => { const c = goalCtx.costs?.[l.key]; return c ? `<div class="fs-cost"><span class="kick">What it would take</span><p><b>Next step:</b> ${esc(c.next_step)}</p><div class="fs-cn"><span><small>Next step</small><b class="mono">${esc(usdRange(c.next_low, c.next_high))}</b></span>${l.status !== 'solved' && (c.solve_low || c.solve_high) ? `<span><small>To solve it</small><b class="mono">${esc(usdRange(c.solve_low, c.solve_high))}</b></span>` : ''}<span><small>Confidence</small><b>${esc((c.confidence || 'low').replace(/^./, (x) => x.toUpperCase()))}</b></span></div></div>` : l.status === 'solved' ? '' : `<div class="fs-cost"><span class="kick">What it would take</span><p class="muted">Parallax is researching the cost of the next step and of solving it. Estimates appear here within a few hours.</p></div>`; })()}
+    ${(() => { const c = goalCtx.costs?.[l.key]; return c ? `<div class="fs-cost"><span class="kick">What it would take</span><p><b>Next step:</b> ${esc(c.next_step)}</p><div class="fs-cn"><span><small>Next step</small><b class="mono">${esc(usdRange(c.next_low, c.next_high))}</b></span>${l.status !== 'solved' && c.not_costed ? '<span><small>To solve it</small><b>Not costed</b></span>' : l.status !== 'solved' && (c.solve_low || c.solve_high) ? `<span><small>To solve it</small><b class="mono">${esc(usdRange(c.solve_low, c.solve_high))}</b></span>` : ''}<span><small>Confidence</small><b>${esc((c.confidence || 'low').replace(/^./, (x) => x.toUpperCase()))}</b></span></div></div>` : l.status === 'solved' ? '' : `<div class="fs-cost"><span class="kick">What it would take</span><p class="muted">Parallax is researching the cost of the next step and of solving it. Estimates appear here within a few hours.</p></div>`; })()}
     ${evidenceBrief(goalCtx.evidence?.[l.key])}
     ${linked.length ? `<div class="fs-links"><span class="kick">Shares research with</span>${linked.map((x) => `<button type="button" data-pick="${esc(x.k)}"><span>${esc(x.l.title)}</span><b class="mono">${x.n} papers</b></button>`).join('')}</div>` : ''}
     ${fundingPanel(g, l, { compact: true })}
@@ -6458,12 +6487,13 @@ async function ideaView(id) {
 
 // ------------------------------------------------------------ what it would take
 // Cost estimates per problem (Parallax's research with public figures). Always shown as ranges.
-const usdShort = (n) => n == null ? '?' : n >= 1e9 ? `$${+(n / 1e9).toFixed(n >= 1e10 ? 0 : 1)}B` : n >= 1e6 ? `$${+(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}K` : `$${n}`;
+const usdShort = (n) => n == null ? '?' : n >= 1e12 ? `$${+(n / 1e12).toFixed(n >= 1e13 ? 0 : 1)}T` : n >= 1e9 ? `$${+(n / 1e9).toFixed(n >= 1e10 ? 0 : 1)}B` : n >= 1e6 ? `$${+(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}K` : `$${n}`;
 function usdRange(lo, hi) {
   if (lo == null && hi == null) return '';
   if (lo == null || hi == null || lo === hi) return usdShort(lo ?? hi);
+  if (hi >= 1e12 && lo >= 1e11) return `$${+(lo / 1e12).toFixed(1)}–${+(hi / 1e12).toFixed(hi >= 1e13 ? 0 : 1)}T`; // $0.6–3.7T, not $610–3725B
   const a = usdShort(lo), b = usdShort(hi), ua = a.slice(-1), ub = b.slice(-1);
-  return ua === ub && /[KMB]/.test(ua) ? `${a.slice(0, -1)}–${b.slice(1)}` : `${a}–${b}`;
+  return ua === ub && /[KMBT]/.test(ua) ? `${a.slice(0, -1)}–${b.slice(1)}` : `${a}–${b}`;
 }
 // Real funding and trials (evidence function): federal grants from USAspending.gov, active studies
 // from ClinicalTrials.gov.
@@ -6523,11 +6553,11 @@ function costBlock(c, l) {
   const src = (c.sources || []).map((x) => { const u = safeUrl(x.url); return u ? `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title || u)}</a></li>` : ''; }).join('');
   return `<div class="wt"><div class="kick">What it would take</div>
     <div class="wt-next"><span class="wt-l">Next step</span><b>${esc(c.next_step)}</b><span class="wt-n mono">${esc(usdRange(c.next_low, c.next_high))}${c.next_time ? ` · ${esc(c.next_time)}` : ''}</span></div>
-    ${l?.status !== 'solved' && (c.solve_low || c.solve_high) ? `<div class="wt-solve"><span class="wt-l">To solve it for this goal</span><span class="wt-n mono">${esc(usdRange(c.solve_low, c.solve_high))}</span></div>` : ''}
+    ${l?.status !== 'solved' && c.not_costed ? '<div class="wt-solve"><span class="wt-l">To solve it for this goal</span><span class="wt-n">Not costed: no published figure fits, and our own range is too wide to show</span></div>' : l?.status !== 'solved' && (c.solve_low || c.solve_high) ? `<div class="wt-solve"><span class="wt-l">To solve it for this goal</span><span class="wt-n mono">${esc(usdRange(c.solve_low, c.solve_high))}</span></div>` : ''}
     ${c.funders ? `<p class="wt-who"><span class="wt-l">Paid for today by</span>${esc(c.funders)}</p>` : ''}
     <details class="wt-how"><summary>How we estimated this · <span class="conf ${esc(c.confidence || 'low')}">${esc(CONF[c.confidence] || 'Low confidence')}</span></summary>
       ${c.basis ? `<p>${esc(c.basis)}</p>` : ''}${src ? `<ul class="srcs">${src}</ul>` : ''}
-      <p class="wt-note">Parallax estimate from public budgets and contracts, updated monthly. Treat it as a rough range, not a quote.</p></details></div>`;
+      <p class="wt-note">${c.scoped_at ? (c.sourced ? 'Built on a published budget or contract. ' : 'Mostly Parallax’s own judgement: no published figure for this exact work was found. ') : ''}Parallax estimate, redone when the problem’s status changes. Treat it as a rough range, not a quote.</p></details></div>`;
 }
 
 // ------------------------------------------------------------ giving
