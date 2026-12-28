@@ -381,12 +381,47 @@ async function restartStuck() {
   return stuck.map((g) => g.slug);
 }
 
+// ---------------------------------------------------------------- one-off claim audit (Dec 28)
+// {"action":"claim_audit","limit":30}: runs claimCheck on existing research posts against their cited
+// abstracts. Read-only on posts: results go to post_claim_checks (private, schema-claim-checks.sql),
+// from which a reviewed SQL file applies the corrections. Resumable: posts already checked are skipped.
+async function claimAudit(limit: number) {
+  const st = await db("rpc/parallax_budget_status", { method: "POST", body: {} }).catch(() => null);
+  if (st && Number(st.left) < 4) return { skipped: "AI budget is low", left: st.left };
+  const done = new Set(((await db("post_claim_checks?select=post_id&limit=5000")) as { post_id: number }[]).map((r) => r.post_id));
+  // deno-lint-ignore no-explicit-any
+  const all: any[] = await db("posts?kind=in.(advance,setback,solved,forgotten,bottleneck)&select=id,headline,body,sources&order=id.asc&limit=2000");
+  const todo = all.filter((p) => !done.has(p.id)).slice(0, limit);
+  const wids = [...new Set(todo.flatMap((p) => (p.sources ?? []).map((s: { id?: string }) => String(s.id ?? "")).filter((id: string) => /^W\d+$/.test(id))))];
+  const abs = new Map<string, string>();
+  for (let i = 0; i < wids.length; i += 50) {
+    const params = new URLSearchParams({ filter: `openalex_id:${wids.slice(i, i + 50).join("|")}`, "per-page": "50", select: "id,title,abstract_inverted_index" });
+    if (MAIL) params.set("mailto", MAIL);
+    if (OA_KEY) params.set("api_key", OA_KEY);
+    const r = await fetch(`https://api.openalex.org/works?${params}`).catch(() => null);
+    if (!r?.ok) continue;
+    // deno-lint-ignore no-explicit-any
+    for (const w of (await r.json()).results ?? []) { const a = abstractFrom(w.abstract_inverted_index); if (a) abs.set(String(w.id).split("/").pop()!, `${w.title}. ${a}`); }
+  }
+  const rows = await pool(todo, 5, async (p) => {
+    const texts = (p.sources ?? []).map((s: { id?: string }) => abs.get(String(s.id ?? ""))).filter(Boolean) as string[];
+    if (!texts.length) return { post_id: p.id, result: "no_abstract", note: "no cited abstract on OpenAlex" };
+    const c = await claimCheck(p.headline, p.body ?? "", texts).catch((e) => ({ result: "error", note: String(e).slice(0, 200) }) as unknown as Claim);
+    return { post_id: p.id, result: c.result, headline: c.headline ?? null, body: c.body ?? null, note: c.note ?? null, abstracts: texts.length };
+  });
+  if (rows.length) await db("post_claim_checks", { method: "POST", body: rows, prefer: "return=minimal" });
+  const tally: Record<string, number> = {};
+  for (const r of rows) tally[r.result] = (tally[r.result] ?? 0) + 1;
+  return { checked: rows.length, tally, left: all.length - done.size - rows.length };
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (!ADMIN || req.headers.get("x-parallax-admin") !== ADMIN) return json({ error: "not allowed" }, 403);
   try {
     // deno-lint-ignore no-explicit-any
     const body: any = await req.json().catch(() => ({}));
+    if (body.action === "claim_audit") return json(await claimAudit(Math.min(Math.max(Number(body.limit) || 30, 1), 40)));
     const restarted = await restartStuck();
     const collected = await collect().catch((e) => [{ error: String(e).slice(0, 120) }]);
     const cols = "id,slug,name,handle,pulsed_at,mapped_at,bottleneck_key,area";
