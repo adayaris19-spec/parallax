@@ -2957,6 +2957,25 @@ body.sxon{overflow:hidden}
 .story .plus{flex:none;box-sizing:border-box;width:60px;height:60px;aspect-ratio:1}
 .story .av,.story.fol .av,.story.st .ring .av,.story.st.seen .ring .av{box-shadow:0 0 0 2px var(--bg)!important}
 .story:not(.st) .av{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--line2)!important}.story.fol:not(.st) .av{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent)!important}
+/* Feed rows, lifted (Dec 28, from the Ron Design Lab study): dot kickers, light numerals, a firmer
+   headline, hairlines instead of boxes on wide screens. */
+.pc-k .kind{font:500 10.5px/1 var(--m);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);gap:7px}
+.pc-k .kind::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+.pc-k .kind.advance::before,.pc-k .kind.solved::before{background:var(--solved)}.pc-k .kind.setback::before,.pc-k .kind.bottleneck::before{background:var(--blocked)}
+.pc-k .kind>i,.pc-k .kind .dot{display:none}
+.pc h3{font-size:17px;font-weight:600;letter-spacing:-.022em;line-height:1.28}
+.pc .big{font-family:var(--f);font-weight:300;letter-spacing:-.05em;font-size:34px;line-height:1}
+.pc-l{color:var(--muted)}
+.gstack-h .gs-num{font-family:var(--f);font-weight:300;font-size:1.25em;letter-spacing:-.04em;color:var(--ink)}
+.post.compact.pc{background:var(--card);border:1px solid var(--line)}
+@media (min-width:761px){
+  .gstack .slides{gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .gstack .slides .post.compact.pc{background:none;border:0;border-left:1px solid var(--line);border-radius:0;padding:16px 18px 10px}
+  .gstack .slides .post.compact.pc:first-child{border-left:0;padding-left:0}
+  .gstack .slides .post.compact.pc:nth-child(3){padding-right:0}
+  .gstack .slides .post.compact.pc .post-f{border-top:0;padding-top:4px}
+  .pc-img{max-height:130px}
+}
 /* Two ways to help (Dec 28) */
 .ways{margin:0;padding:18px 26px;border-top:1px solid var(--line)}.sh .ways,.sheet .ways{padding:16px 0 0;margin-top:16px}
 .ways-k{font:500 11px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
@@ -3734,7 +3753,7 @@ function goalRow(g, posts) {
   if (posts.length === 1) return postCard(posts[0], g);
   const id = `row-${g.id}-${Math.random().toString(36).slice(2, 7)}`;
   return `<section class="gstack" aria-label="@${esc(g.handle)}">
-    <div class="gstack-h">${avatar(g)}<div class="who"><a class="h" href="#/g/${encodeURIComponent(g.slug)}">@${esc(g.handle)}</a><span class="n">${posts.length} new · ${esc(g.name)}</span></div>
+    <div class="gstack-h">${avatar(g)}<div class="who"><a class="h" href="#/g/${encodeURIComponent(g.slug)}">@${esc(g.handle)}</a><span class="n"><b class="gs-num">${posts.length}</b> new · ${esc(g.name)}</span></div>
       <span class="spacer"></span>
       <button class="btn icon sbtn" type="button" data-slide="${id}" data-dir="-1" aria-label="Previous">‹</button><button class="btn icon sbtn" type="button" data-slide="${id}" data-dir="1" aria-label="Next">›</button>
       ${followBtn(g.slug)}</div>
