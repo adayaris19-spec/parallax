@@ -71,8 +71,8 @@ const SCOPE_FIELDS = {
   deploy_high_usd: z.number().describe("High end of that deployment part."),
   yearly_low_usd: z.number().describe("A running cost per year once it works (purchases, operation, subsidies), low end; 0 if none. Never also counted in the parts above."),
   yearly_high_usd: z.number().describe("High end of that yearly cost."),
-  overlaps: z.array(z.string()).describe("Keys of other problems whose cost this one already includes, or that include this one. Empty if none."),
-  sourced: z.boolean().describe("true only if the total rests mainly on a figure from a cited source about this kind of work; false if it is mostly our own judgement or an analogy from another field."),
+  overlaps: z.array(z.string()).describe("Keys of other problems whose cost is already inside THIS problem's total, only where the basis says this total includes them (e.g. 'includes costs of b4.1-b4.4'). Not related or similar problems. Empty if none."),
+  sourced: z.boolean().describe("true if the total is built from a cited figure about this same work, even when the arithmetic is ours (a cited yearly funding gap times the years, a cited unit cost times a cited quantity); false if it is mostly our own judgement, an unverified or recalled figure, or an analogy from another field."),
 };
 const Estimate = z.object({
   key: z.string().describe("The problem's key, exactly as given."),
@@ -353,10 +353,11 @@ async function run(slug?: string, fresh = false) {
 // model only divides each saved range using its own basis text. One goal per call, unscoped goals first.
 // POST {"action":"scope"} or {"action":"scope","slug":"carbon-removal"}.
 const ScopeSchema = z.object({ items: z.array(z.object({ key: z.string(), ...SCOPE_FIELDS })) });
-async function scopeExisting(slug?: string) {
+async function scopeExisting(slug?: string, before?: string) {
   const st = await db("rpc/parallax_budget_status", { method: "POST", body: {} }).catch(() => null);
   if (st && Number(st.left) < 4) return { skipped: "AI budget is low", left: st.left };
-  const todo = await db(`node_costs?scoped_at=is.null&select=goal_id&limit=2000`);
+  // {"before": ISO time} redoes estimates split before then (Dec 28: overlaps were first recorded both ways).
+  const todo = await db(`node_costs?${before ? `or=(scoped_at.is.null,scoped_at.lt.${encodeURIComponent(before)})` : "scoped_at=is.null"}&select=goal_id&limit=2000`);
   const goalId = slug ? (await db(`goals?slug=eq.${encodeURIComponent(slug)}&select=id`))?.[0]?.id : todo[0]?.goal_id;
   if (!goalId) return { note: "every estimate is scoped" };
   const [rows, nodes] = await Promise.all([
@@ -368,7 +369,7 @@ async function scopeExisting(slug?: string) {
   const msg = await claude.beta.messages.stream({
     model: RESEARCH_MODEL, max_tokens: 16000, output_config: { effort: "low", format: betaZodOutputFormat(ScopeSchema) },
     messages: [{ role: "user", content: `Each line is a saved cost estimate for one problem of a goal: key, problem, status, total range, and the basis it was built on, with the titles of its cited sources.
-Split each total into its parts without inventing numbers: research (studies, pilots, the first working version), deploy (building it out at scale) and yearly (a running cost per year; never also inside research or deploy). Use only the figures and reasoning in the basis. If the basis does not say, put the whole range where the work clearly belongs. research plus deploy should come close to the total, unless part of it is yearly or overlaps. overlaps: keys of other problems in this list whose cost this one includes, or that include this one, as the basis says. sourced: true only if the total rests mainly on a cited figure about this same kind of work, not on "our estimate" or an analogy from another field (a battery survey for air capture, say). If the total is unknown, give 0 for every part.
+Split each total into its parts without inventing numbers: research (studies, pilots, the first working version), deploy (building it out at scale) and yearly (a running cost per year; never also inside research or deploy). Use only the figures and reasoning in the basis. If the basis does not say, put the whole range where the work clearly belongs. research plus deploy should come close to the total, unless part of it is yearly or overlaps. overlaps: keys of other problems in this list whose cost is already inside this one's total, only where the basis says so; never merely related problems. sourced: true if the total is built from a cited figure about this same work, even when the arithmetic is ours (a cited yearly gap times the years); false if it rests mostly on "our estimate", an unverified or recalled figure, or an analogy from another field (a battery survey for air capture, say). If the total is unknown, give 0 for every part.
 
 ${(rows as { node_key: string; solve_low: number | null; solve_high: number | null; basis: string | null; sources: { title: string }[] | null }[]).map((r) => { const n = byKey.get(r.node_key); return `[${r.node_key}] ${n?.plain_title || n?.title || ""} (status: ${n?.status ?? "?"}) total ${b(r.solve_low)} to ${b(r.solve_high)}. Basis: ${r.basis ?? "none"} Sources: ${(r.sources ?? []).map((s) => s.title).join("; ") || "none"}`; }).join("\n")}` }],
   // deno-lint-ignore no-explicit-any
@@ -394,7 +395,7 @@ Deno.serve(async (req) => {
       return json(await Promise.all(jobs.map(async (j: { batch_id: string; goal_id: number; created_at: string }) => { const b = await claude.messages.batches.retrieve(j.batch_id); return { goal_id: j.goal_id, created_at: j.created_at, status: b.processing_status, counts: b.request_counts }; })));
     }
     if (body.action === "backfill") return json(await backfill());
-    if (body.action === "scope") return json(await scopeExisting(typeof body.slug === "string" ? body.slug : undefined));
+    if (body.action === "scope") return json(await scopeExisting(typeof body.slug === "string" ? body.slug : undefined, typeof body.before === "string" ? body.before : undefined));
     // Start a goal's estimates now: drop its queued batch and run again (a new goal runs direct).
     if (typeof body.rush === "string") {
       const [g] = await db(`goals?slug=eq.${encodeURIComponent(body.rush)}&select=id`);
