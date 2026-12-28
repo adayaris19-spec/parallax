@@ -509,6 +509,24 @@ export function qualNear(text: string, value: string, q: string) {
 // A preprint is said to be one, in code: the first beat that uses a post whose source is a preprint gets
 // "not yet peer-reviewed" in its kicker (shown on screen above the headline).
 const PREPRINT = /medrxiv|biorxiv|arxiv|ssrn|research ?square|preprints\.org|chemrxiv|\bpreprint/i;
+// Dec 28 (the owner): the source chip names the source the beat's claim comes from. Among the beat's own post's
+// sources, the one whose title and abstract share the most of the beat's numbers and words wins; a tie keeps the
+// post's first source. A reviewer's beat.source_idx is kept when it names one of the post's sources.
+export function pickSources(st: Any, srcs: Any[], abs: string[]) {
+  const toks = (t: string) => new Set((String(t).replace(/\[\[|\]\]|\*\*/g, "").match(/\d[\d,.]*\d|\d|[A-Za-z][A-Za-z-]{3,}/g) || []).map((x) => x.toLowerCase().replace(/,/g, "")).filter((x) => !STOPW.has(x)));
+  // indexes are into the story's own source list (what the player shows); abstracts are found by url
+  const list: Any[] = st.sources?.length ? st.sources : srcs, absOf = (x: Any) => abs[srcs.findIndex((y: Any) => y.url === x.url)] || "";
+  for (const b of st.beats || []) {
+    const own = list.map((x, i) => [x, i]).filter(([x]: Any) => Number(x.post_id) === Number(b.post_id));
+    if (Number.isInteger(b.source_idx) && own.some(([, i]: Any) => i === b.source_idx)) continue;
+    delete b.source_idx; if (own.length < 2) continue;
+    const want = toks(`${b.headline} ${b.line} ${b.card_title} ${b.card_value} ${b.card_label} ${b.card_quote}`);
+    const score = own.map(([x, i]: Any) => { const have = toks(`${x.title} ${absOf(x)}`); return [[...want].filter((w) => have.has(w)).length, i]; });
+    const best = score.reduce((a: Any, c: Any) => (c[0] > a[0] ? c : a));
+    if (best[1] !== own[0][1] && best[0] > score[0][0]) b.source_idx = best[1];
+  }
+}
+const STOPW = new Set(["that", "this", "with", "from", "were", "have", "than", "they", "their", "into", "about", "after", "before", "more", "most", "only", "over", "some", "such", "when", "which", "while", "would", "could", "years", "year", "what", "been", "will", "also"]);
 export function labelPreprints(st: Any, srcs: Any[]) {
   const pre = new Set(srcs.filter((x) => PREPRINT.test(`${x.venue ?? ""} ${x.url ?? ""} ${x.title ?? ""}`)).map((x) => Number(x.post_id))), seen = new Set<number>();
   for (const b of st.beats ?? []) { const id = Number(b.post_id); if (pre.has(id) && !seen.has(id)) { seen.add(id); if (!/peer-review/i.test(b.kicker)) b.kicker = b.kicker ? `${b.kicker} · not yet peer-reviewed` : "not yet peer-reviewed"; } }
@@ -731,7 +749,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   if (redated) checks.push({ check: "dates set from the posts", ok: true, note: `${redated} beat(s) re-dated` });
   checks.unshift({ check: "the scene plan holds", ok: true, note: picked.tried.length ? `${scene} (fallback: ${picked.tried.join('; ')})`.slice(0, 200) : scene });
   const ok = checks.every((c) => c.ok);
-  labelPreprints(st, srcs);
+  labelPreprints(st, srcs); pickSources(st, srcs, abs);
   if (st.beats[0] && !String(st.beats[0].kicker).startsWith("@")) st.beats[0].kicker = `@${g.handle}${st.beats[0].kicker ? ` · ${st.beats[0].kicker}` : ""}`; // the goal, named where the story starts
   if (arc) { // labelled in code so it is never mistaken for news: the original years, and "From the archive"
     const P = arc.promise, n = st.beats.length;
@@ -853,7 +871,7 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
       const abs = await Promise.all(srcs.map((x: Any) => abstract(x.url)));
       const material = buildMaterial(ps, srcs, abs), evidence = `${material} ${ps.map((p: Any) => dayLabel(p.created_at)).join(" ")}`;
       const st = structuredClone(body.spec), scene = st.scene || old.scene, length = st.length || old.spec?.length || "full";
-      labelPreprints(st, srcs);
+      labelPreprints(st, srcs); pickSources(st, srcs, abs);
       const checks = checkStory(st, ps, evidence, scene, length, st.visuals || {}, st.archive ? String((await db(`promises?id=eq.${Number(st.archive.promise_id)}&select=verdict`))?.[0]?.verdict ?? "") : false, [], postTexts(ps, srcs, abs));
       checks.push({ check: "edited by the reviewer", ok: true, note: old.id ? `from story ${old.id}` : "a new story, edited from a dry run" });
       const bad = checks.filter((c) => !c.ok);
