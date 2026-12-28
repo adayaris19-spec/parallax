@@ -322,7 +322,7 @@ export function labTerms(text: string) {
   return out;
 }
 const nums = (s: string) => (String(s).match(/\d[\d,]*(?:\.\d+)?/g) || []).map((x) => x.replace(/,/g, "")).filter((x) => x !== "");
-export function checkStory(st: Any, posts: Any[], evidence: string, scene: string, length = "full", visuals: Any = {}, archive = false) {
+export function checkStory(st: Any, posts: Any[], evidence: string, scene: string, length = "full", visuals: Any = {}, archive: string | false = false) {
   const out: { check: string; ok: boolean; note: string }[] = [];
   const add = (check: string, ok: boolean, note = "") => out.push({ check, ok, note });
   // compare numbers by value, so 8.20 in an abstract matches 8.2 in the story (and 1,176 matches 1176)
@@ -360,7 +360,16 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   const twice = vis.some((x: boolean, i: number) => x && vis[i + 1]), many = vis.filter(Boolean).length > 2;
   add("visual cards have their data", noData.length === 0 && !twice && !many, [noData.length ? `${noData.map((b: Any) => b.card).join(", ")} without data` : "", twice ? "two visual cards in a row" : "", many ? "more than 2 visual cards" : ""].filter(Boolean).join("; "));
   if (archive) { const news = st.beats.flatMap((b: Any, i: number) => [...`${b.headline} ${b.line}`.matchAll(/\b(just|today|this week|yesterday|breaking|latest|newly)\b/gi)].map((m) => `beat ${i + 1}: "${m[0]}"`));
-    add("an archive story doesn't read as news", news.length === 0, news.slice(0, 3).join(", ")); }
+    add("an archive story doesn't read as news", news.length === 0, news.slice(0, 3).join(", "));
+    // keep the verdict's time qualifiers: a dated finding ("no landing by 2020") never becomes a present-tense
+    // absolute ("no one has returned yet") unless the verdict itself says so
+    const V = archive.toLowerCase(), ABS = /\b(yet|still|ever|never|to date|so far|no one has|nobody has|has not been|have not been|remains? un\w+)\b/gi;
+    const wider = st.beats.flatMap((b: Any, i: number) => [...`${b.headline} ${b.line}`.replace(/still not met|partly kept/gi, "").matchAll(ABS)].map((m) => m[0]).filter((w) => !V.includes(w.toLowerCase())).map((w) => `beat ${i + 1}: "${w}"`));
+    add("an archive story keeps the verdict's time qualifiers", wider.length === 0, wider.slice(0, 3).join(", "));
+    // the last beat (Now) says what the verdict says about today, close to word for word
+    const words = (x: string) => (x.toLowerCase().match(/[a-z0-9]{4,}/g) || []), last = st.beats[st.beats.length - 1];
+    const lw = words(`${last?.line ?? ""}`), best = Math.max(0, ...archive.split(/(?<=[.!?])\s+/).map((sent) => { const sw = new Set(words(sent)); return lw.length ? lw.filter((w) => sw.has(w)).length / lw.length : 0; }));
+    add("the Now beat follows the verdict", best >= 0.6, `${Math.round(best * 100)}% of its words come from one verdict sentence (needs 60%)`); }
   add("the length fits", st.beats.length >= lo && st.beats.length <= hi, `${st.beats.length} beats for a ${quick ? "quick hit (2-3)" : "full story (4-6)"}`);
   // nothing blank on screen: a map, board or timeline stays on screen between beats, but a counter beat
   // needs its own number or a card with content (a text card needs its body)
@@ -487,7 +496,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const others = (await db(`goal_stories?status=in.(pending,live)&goal_id=neq.${g.id}&created_at=gte.${new Date(Date.now() - WINDOW_DAYS * DAY).toISOString()}&select=scene,created_at,spec&order=created_at.desc&limit=3`).catch(() => [])) as Any[];
   const lastOpen = others[0] ? opening(others[0].spec) : "", lastAccent = others[0]?.spec?.beats?.[0]?.color ?? "";
   const variety = others.length ? `\nRECENT STORIES ON OTHER GOALS (this one must feel like the same series but clearly different): ${others.map((x: Any) => `"${x.spec?.title}" (${x.scene}, opens with ${opening(x.spec)})`).join("; ")}. Open with a different first card than "${lastOpen}", and don't reuse their title pattern or story shape.` : "";
-  const prompt = `GOAL: ${g.name} (@${g.handle})\nTRIGGER: ${j.trigger}\nLENGTH: ${j.length === "quick" ? "QUICK HIT: exactly 2 or 3 beats, about 10 to 15 seconds, all about the ONE event in the material: what happened (with its striking number), why it matters, what's next. A concrete title naming the event. 1 or 2 watch items" : "FULL: 4 to 6 beats"}\nSCENE: ${scene}\nSCENE PLAN (checked against the material; follow it): ${planText(scene, plan)}\nWHY NOW: ${j.reason}\nPHOTOS: ${photos.join("; ") || "none"}\nPLACES (map scene, use only these names): ${Object.keys(PLACES).join(", ")}${arc ? `\nARCHIVE STORY (not news): this promise was made in ${arc.promise.made_year} and due in ${arc.promise.due_year}. Write exactly 3 beats: 1) what was promised, by whom, for when; 2) the deadline and what happened; 3) where it stands now, from WHERE IT STANDS NOW and its sources (Parallax's verdict: ${PSTATUS[arc.promise.status] ?? arc.promise.status}). Never write it as fresh news: no 'just', 'today', 'this week' or 'latest'.` : ""}\nVISUALS (Parallax's own data, optional cards; at most 2 in a story, never two in a row, and only where they add to the beat):\n${visualsText(visuals, chosen)}${variety}\n\nMATERIAL:\n${material}`;
+  const prompt = `GOAL: ${g.name} (@${g.handle})\nTRIGGER: ${j.trigger}\nLENGTH: ${j.length === "quick" ? "QUICK HIT: exactly 2 or 3 beats, about 10 to 15 seconds, all about the ONE event in the material: what happened (with its striking number), why it matters, what's next. A concrete title naming the event. 1 or 2 watch items" : "FULL: 4 to 6 beats"}\nSCENE: ${scene}\nSCENE PLAN (checked against the material; follow it): ${planText(scene, plan)}\nWHY NOW: ${j.reason}\nPHOTOS: ${photos.join("; ") || "none"}\nPLACES (map scene, use only these names): ${Object.keys(PLACES).join(", ")}${arc ? `\nARCHIVE STORY (not news): this promise was made in ${arc.promise.made_year} and due in ${arc.promise.due_year}. Write exactly 3 beats: 1) what was promised, by whom, for when; 2) the deadline and what happened; 3) where it stands now, from WHERE IT STANDS NOW and its sources (Parallax's verdict: ${PSTATUS[arc.promise.status] ?? arc.promise.status}). Never write it as fresh news: no 'just', 'today', 'this week' or 'latest'. Keep every time qualifier the verdict uses ('by 2020', 'as of 2025', 'no landing so far'): never turn a dated finding into a present-tense absolute ('yet', 'still', 'ever', 'never', 'no one has') unless the verdict itself says it that way. Beat 3's line is the verdict's own sentence about where things stand now, close to word for word.` : ""}\nVISUALS (Parallax's own data, optional cards; at most 2 in a story, never two in a row, and only where they add to the beat):\n${visualsText(visuals, chosen)}${variety}\n\nMATERIAL:\n${material}`;
   const write = (extra = "") => claude.beta.messages.stream({ model: MODEL, max_tokens: 6000, output_config: { effort: "medium", format: betaZodOutputFormat(Story) }, system: SYSTEM,
     messages: [{ role: "user", content: prompt + extra }] }).finalMessage().then(track).then((m: Any) => m.parsed_output as z.infer<typeof Story> | null);
   let st = await write();
@@ -499,16 +508,16 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   // visual cards: the problem map rings the beat's own problem; a card without its data fails the check
   const fitVisuals = (s: Any) => { for (const b of s.beats || []) if (b.card === "problems") { const p = chosen.find((x: Any) => Number(x.id) === Number(b.post_id)); b.visual = p?.node_key && visuals.problems?.items?.[p.node_key] ? p.node_key : ""; } };
   fitVisuals(st);
-  let checks = checkStory(st, chosen, evidence, scene, j.length, visuals, !!arc);
+  let checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false);
   // one structural retry: when the scene doesn't carry the story or a card doesn't match its beat,
   // the writer gets the failed checks and rewrites the whole story once
   const openCheck = () => { if (lastOpen && opening(st) === lastOpen) checks.push({ check: "opens differently from the latest story", ok: false, note: `both open with ${lastOpen}` }); };
   openCheck();
-  const STRUCT = new Set(["the scene carries the story", "each card matches its beat", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post", "every number is in the material", "visual cards have their data", "an archive story doesn't read as news"]);
+  const STRUCT = new Set(["the scene carries the story", "each card matches its beat", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post", "every number is in the material", "visual cards have their data", "an archive story doesn't read as news", "an archive story keeps the verdict's time qualifiers", "the Now beat follows the verdict"]);
   if (checks.some((c) => !c.ok && STRUCT.has(c.check))) {
     const failed = checks.filter((c) => !c.ok).map((c) => `- ${c.check}${c.note ? ` (${c.note})` : ""}`).join("\n");
     const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThis is a ${j.length === "quick" ? "QUICK HIT: 2 or 3 beats" : "FULL story: 4 to 6 beats"}. The ${scene} must carry at least ${j.length === "quick" ? (scene === "counter" ? 1 : 2) : scene === "counter" ? 2 : 3} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence. Every beat shows something: its scene change or a card with content (a text card needs card_label as its body). Every beat must change what you see: a new place, board, year or number, or a different kind of card than the beat before. No lab terms at all in headlines, card titles, card labels, chart labels or board rows. Remove or replace every number the checks did not find: copy numbers exactly from the material, and never compute new ones (no ratios, differences, sums or rounding).`);
-    if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); fitVisuals(st); checks = checkStory(st, chosen, evidence, scene, j.length, visuals, !!arc); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
+    if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); fitVisuals(st); checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
   }
   const bad = checks.filter((c) => !c.ok);
   const fixable = new Set(["text fits", "plain words (at most 2 lab terms in the lines)", "no lab terms in headlines or labels", "labels add no claims"]);
@@ -529,7 +538,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
         if (m[1] === "tracker" && st.tracker[i]) st.tracker[i].label = x.v;
         if (m[1] === "beat" && st.beats[i] && (m[3] === "headline" || m[3] === "line")) st.beats[i][m[3]] = x.v;
       }
-      checks = checkStory(st, chosen, evidence, scene, j.length, visuals, !!arc); openCheck();
+      checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false); openCheck();
       checks.push({ check: "rewritten once", ok: true, note: `${items.length} line(s)` });
     }
   }
