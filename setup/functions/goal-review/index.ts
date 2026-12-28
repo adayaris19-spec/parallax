@@ -87,8 +87,9 @@ ${h("2 · Why it matters")}${w ? `<div style="font-size:30px;font-weight:700;fon
 ${h("Why it matters (goal page)")}${why ? p(`${esc(why.today)}<br>Source: ${a(why.url, why.source)}<br>If it’s solved: ${(why.changes ?? []).map(esc).join(" · ")}`) : p("<i>No sourced line passed the check; the section stays empty.</i>")}
 ${h("5 · What’s being done about it")}${eff.length ? `<ul style="padding-left:18px;margin:0 0 12px;color:#3C3F45;line-height:1.5">${eff.map((x: Any) => `<li><b>${esc(x.name)}</b>: ${esc(x.what)} ${a(x.url, host(x.url))}</li>`).join("")}</ul>` : p("<b>No funded effort targets this yet</b>")}
 ${h("Link checks")}<ul style="padding-left:18px;margin:0 0 12px;color:#3C3F45;font-size:13px;line-height:1.5">${checks.map((c) => `<li>${c.ok ? "✓" : "✗ dropped:"} ${esc(c.for)}: ${esc(host(c.url))} (${esc(c.how)})</li>`).join("") || "<li>none</li>"}</ul>
-<p style="margin:22px 0 8px"><a href="${esc(link)}" style="display:inline-block;background:#3D4BF2;color:#fff;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600">Open the draft · Approve or reject</a></p>
-${p(`<span style="font-size:12px">It stays hidden until you approve it. Anyone with this link can approve or reject, so don’t forward it.</span>`)}
+<p style="margin:22px 0 8px"><a href="${esc(link)}/approve" style="display:inline-block;background:#3D4BF2;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600">Approve</a>
+<a href="${esc(link)}" style="display:inline-block;margin-left:8px;color:#3D4BF2;text-decoration:none;padding:12px 14px;font-weight:600">Look first, or reject</a></p>
+${p(`<span style="font-size:12px">Approve opens the draft and makes it public in one tap. It stays hidden until then. Anyone with these links can approve or reject, so don’t forward this email.</span>`)}
 </td></tr></table></td></tr></table></body></html>`;
 }
 
