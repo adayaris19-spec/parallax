@@ -410,6 +410,24 @@ Deno.serve(async (req) => {
     const body: any = await req.json().catch(() => ({}));
     // One-off: fact-check promise posts already in the feed (up to 6 per call, unchecked first).
     // ok: kept · fixed: text corrected · wrong/unsure: removed from the feed (the promise goes back to unclear).
+    // Review only (QA, Dec 28): fact-check every promise post with the current prompt and save the result to
+    // the private post_claim_checks table for a hand-reviewed SQL. Writes nothing to posts or promises.
+    // {"action":"recheck_review","limit":10}: posts not reviewed since 2026-12-28 first; resumable.
+    if (body.action === "recheck_review") {
+      const limit = Math.min(Math.max(Number(body.limit) || 10, 1), 10);
+      const done = new Set(((await db("post_claim_checks?checked_at=gte.2026-12-28T16:00:00Z&select=post_id&limit=5000")) as { post_id: number }[]).map((r) => r.post_id));
+      const all = await db(`posts?kind=eq.promise&select=id,headline,body,meta&order=id.asc`);
+      const todo = all.filter((x: { id: number }) => !done.has(x.id)).slice(0, limit);
+      const rows = await Promise.all(todo.map(async (x: { id: number; headline: string; body: string; meta: { made_year?: number; due_year?: number; quote?: string } }) => {
+        let fc: Check;
+        try { fc = await factCheck(x.headline, x.body, `In ${x.meta.made_year}, a paper promised: "${x.meta.quote ?? ""}" Due by ${x.meta.due_year}.`); }
+        catch (e) { return { post_id: x.id, result: "error", note: String(e).slice(0, 200), checked_at: new Date().toISOString() }; }
+        const src = (fc.sources ?? []).map((w) => w.url).join(" ");
+        return { post_id: x.id, result: fc.result, headline: fc.headline ?? null, body: fc.verdict ?? null, note: `${fc.note ?? ""}${src ? ` | sources: ${src}` : ""}`.slice(0, 1500), abstracts: (fc.sources ?? []).length, checked_at: new Date().toISOString() };
+      }));
+      if (rows.length) await db("post_claim_checks?on_conflict=post_id", { method: "POST", body: rows, prefer: "resolution=merge-duplicates,return=minimal" });
+      return json({ checked: rows.length, results: rows.map((r) => `${r.post_id}:${r.result}`), left: all.length - done.size - rows.length });
+    }
     if (body.action === "recheck_posts") {
       const posts = (await db(`posts?kind=eq.promise&select=id,headline,body,meta&order=id.asc`)).filter((x: { meta: { fact_check?: unknown } }) => !x.meta?.fact_check).slice(0, 6);
       const out = await Promise.all(posts.map(async (x: { id: number; headline: string; body: string; meta: Record<string, unknown> & { made_year?: number; due_year?: number; quote?: string; promise_id?: number } }) => {
