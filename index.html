@@ -2749,6 +2749,26 @@ body.bfx-on{overflow:hidden}
 .sx-card{position:absolute;z-index:12;background:var(--card);border:1px solid var(--hair);border-radius:16px;box-shadow:0 14px 40px rgba(11,18,32,.1);opacity:0;transform:scale(.3);pointer-events:none;transition:opacity .5s var(--e),transform .8s var(--e);overflow:hidden}
 .sx-card.on{opacity:1;transform:scale(var(--ck,1));pointer-events:auto}
 .sx-card .pad{padding:16px}
+/* Site visuals as story cards (Dec 28): the goal's problem map, its last 12 weeks, and crossovers. All from Parallax's own data. */
+.sx-pm{display:grid;gap:6px;margin:4px 0 12px}.sx-pm .br{display:flex;gap:6px;align-items:center}.sx-pm .br b{flex:0 0 118px;font:500 10.5px/1.15 var(--f);color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sx-pm i{width:17px;height:17px;flex:0 0 auto;border-radius:50%;background:var(--faint);opacity:0;transform:scale(.4);transition:opacity .4s,transform .5s var(--e);transition-delay:calc(var(--d) * 22ms)}
+.sx-card.on .sx-pm i{opacity:1;transform:none}.sx-pm i.st-solved{background:var(--next)}.sx-pm i.st-in_progress{background:var(--a2)}.sx-pm i.st-blocked{background:var(--red)}
+.sx-pm i.fo{box-shadow:0 0 0 3px var(--card),0 0 0 5px var(--ink);transform:scale(1.15)}.sx-card.on .sx-pm i.fo{animation:sxfo 1.6s 1.2s ease-in-out 2}
+@keyframes sxfo{50%{box-shadow:0 0 0 3px var(--card),0 0 0 9px rgba(11,18,32,.25)}}
+.sx-stb{display:flex;height:6px;border-radius:3px;overflow:hidden;gap:2px;margin:4px 0 8px}.sx-stb i{display:block}.sx-stb .st-solved{background:var(--next)}.sx-stb .st-in_progress{background:var(--a2)}.sx-stb .st-blocked{background:var(--red)}.sx-stb .st-open{background:var(--faint)}
+.sx-fo{font:600 14px/1.3 var(--f);color:var(--ink)}.sx-fo small{display:block;font:400 11.5px/1.35 var(--f);color:var(--mut);margin-top:3px}
+.sx-wk{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;height:112px;margin:4px 0 6px;align-items:center}
+.sx-wk div{display:grid;grid-template-rows:1fr 1px 1fr;height:100%;gap:2px}.sx-wk div::before{content:'';grid-row:2;background:var(--hair)}
+.sx-wk .a,.sx-wk .s{border-radius:3px;transform:scaleY(0);transition:transform .7s var(--e);transition-delay:calc(var(--d) * 50ms)}
+.sx-wk .a{grid-row:1;align-self:end;background:var(--next);transform-origin:50% 100%}.sx-wk .s{grid-row:3;align-self:start;background:var(--red);transform-origin:50% 0}
+.sx-card.on .sx-wk .a,.sx-card.on .sx-wk .s{transform:none}.sx-wk div:not(.hl){opacity:.45}.sx-wk .hl{opacity:1}
+.sx-wkh{display:flex;justify-content:space-between;font:600 12px/1 var(--f);color:var(--mut)}.sx-wkh b{font-feature-settings:'tnum';color:var(--ink)}.sx-wkh .u{color:var(--next)}.sx-wkh .d{color:var(--red)}
+.sx-wka{display:flex;justify-content:space-between;font:400 10.5px/1 var(--f);color:var(--faint)}
+.sx-rp{position:relative;height:176px;margin:2px 0 4px}.sx-rp svg{position:absolute;inset:0;overflow:visible}.sx-rp path{fill:none;stroke:var(--faint);stroke-width:1.5;stroke-dasharray:240;stroke-dashoffset:240;transition:stroke-dashoffset 1s var(--e);transition-delay:calc(.4s + var(--d) * .25s)}
+.sx-card.on .sx-rp path{stroke-dashoffset:0}
+.sx-rp .c{position:absolute;left:0;top:50%;transform:translateY(-50%);width:106px;box-sizing:border-box;padding:8px 10px;border-radius:12px;background:var(--c);color:#fff;font:600 12px/1.25 var(--f)}
+.sx-rp .g{position:absolute;right:0;width:134px;box-sizing:border-box;padding:7px 9px;border-radius:12px;border:1px solid var(--hair);background:var(--card);font:600 11.5px/1.25 var(--f);opacity:0;transform:translateX(10px);transition:opacity .5s,transform .6s var(--e);transition-delay:calc(.9s + var(--d) * .25s)}
+.sx-rp .g small{display:block;font:400 10.5px/1.3 var(--f);color:var(--mut);margin-top:2px}.sx-card.on .sx-rp .g{opacity:1;transform:none}
 .sx-card .k{font:600 12px/1.2 var(--f);color:var(--c,var(--mut));margin-bottom:8px;display:flex;gap:7px;align-items:center}.sx-card .k i{width:6px;height:6px;border-radius:50%;background:var(--c,var(--mut))}
 .sx-card img{display:block;width:100%;height:190px;object-fit:cover}
 .sx-card .cr{font:400 10px/1.3 var(--f);color:var(--faint);padding:7px 12px 10px}
@@ -7177,9 +7197,25 @@ function sxPlay(S, root, o = {}) {
     if (kind === 'bars' && b.bars?.length) { const mx = Math.max(...b.bars.map((x) => +x.value || 0)) || 1; return `<div class="pad">${k}${b.card_label ? `<div class="sx-cap">${esc(b.card_label)}</div>` : ''}${b.bars.slice(0, 4).map((x) => `<div class="sx-bar${+x.value === mx ? ' hi' : ''}"><div class="t"><span>${esc(x.label)}</span><b>${esc(x.note || String(x.value))}</b></div><div class="tr"><i data-w="${Math.max(2, (+x.value || 0) / mx * 100)}"></i></div></div>`).join('')}</div>`; }
     if (kind === 'quote' && b.card_quote) return `<div class="pad">${k}<q>${esc(b.card_quote.replace(/^["“]|["”]$/g, ''))}</q>${b.card_by ? `<div class="by">${esc(b.card_by)}</div>` : ''}</div>`;
     if (kind === 'text' && b.card_label) return `<div class="pad">${k}<div class="sx-p" style="margin:0">${esc(b.card_label)}</div></div>`;
+    const V = S.visuals || {};
+    if (kind === 'problems' && V.problems?.branches?.length) { // the goal's problem map, the story's problem ringed
+      const P = V.problems, fo = b.visual || P.focus?.key, f = P.items?.[fo]; let d = 0;
+      const head = `<div class="k"><i></i>${esc(b.card_title || `${S.goal?.name ? 'This goal' : 'The goal'}'s ${P.total} problems`)}</div>`;
+      const rows = P.branches.map((br) => `<div class="br"><b>${esc(br.title)}</b>${br.items.map((x) => `<i class="st-${esc(x.status || 'open')}${x.key === fo ? ' fo' : ''}" style="--d:${d++}"></i>`).join('')}</div>`).join('');
+      const bar = [['solved', P.solved], ['in_progress', P.moving], ['blocked', P.blocked], ['open', P.open]].map(([c, n]) => (n ? `<i class="st-${c}" style="flex:${n}"></i>` : '')).join('');
+      return `<div class="pad">${head}<div class="sx-pm">${rows}</div><div class="sx-stb">${bar}</div>${f ? `<div class="sx-fo">${esc(f.title)}<small>${esc(b.card_label || `${P.solved} of ${P.total} solved · ${P.moving} moving${P.blocked ? ` · ${P.blocked} blocked` : ''}`)}</small></div>` : ''}</div>`; }
+    if (kind === 'weeks' && V.weeks?.length) { // the last 12 weeks of posts: advances up, setbacks down, this story's weeks lit
+      const W = V.weeks.slice(-12), mx = Math.max(1, ...W.map((x) => Math.max(x.a, x.s))), ta = W.reduce((t, x) => t + x.a, 0), ts = W.reduce((t, x) => t + x.s, 0);
+      return `<div class="pad"><div class="k"><i></i>${esc(b.card_title || 'Last 12 weeks')}</div><div class="sx-wkh"><span>Posts per week</span><span><b class="u">+${ta}</b> <b class="d">−${ts}</b></span></div>
+        <div class="sx-wk">${W.map((x, j) => `<div class="${x.hl ? 'hl' : ''}"><span class="a" style="--d:${j};height:${x.a / mx * 100}%"></span><span class="s" style="--d:${j};height:${x.s / mx * 100}%"></span></div>`).join('')}</div>
+        <div class="sx-wka"><span>${esc(W[0].label || '')}</span><span>This week</span></div>${b.card_label ? `<div class="sx-cap" style="margin-top:8px">${esc(b.card_label)}</div>` : ''}</div>`; }
+    if (kind === 'ripple' && V.ripple?.to?.length) { // crossovers: this problem is shared with other goals
+      const R = V.ripple, to = R.to.slice(0, 3), ys = to.map((_, j) => (to.length === 1 ? 88 : 30 + j * (116 / (to.length - 1))));
+      return `<div class="pad"><div class="k"><i></i>${esc(b.card_title || 'Shared with other goals')}</div><div class="sx-rp"><svg width="100%" height="176" viewBox="0 0 268 176" preserveAspectRatio="none">${ys.map((y, j) => `<path style="--d:${j}" vector-effect="non-scaling-stroke" d="M106 88 C 122 88, 118 ${y}, 134 ${y}"/>`).join('')}</svg>
+        <div class="c">${esc(R.from.title)}</div>${to.map((x, j) => `<div class="g" style="--d:${j};top:${ys[j] - 26}px">@${esc(x.handle)}<small>${esc(x.title)}</small></div>`).join('')}</div>${b.card_label ? `<div class="sx-cap" style="margin-top:6px">${esc(b.card_label)}</div>` : ''}</div>`; }
     return '';
   };
-  const cards = beats.map((b, i) => { const h = cardOf(b, i); return h ? `<div class="sx-card" id="sxc${i}" style="width:${h.startsWith('<img') ? 300 : 280}px;--c:${sxCol(b.color)}">${h}</div>` : ''; }).join('');
+  const cards = beats.map((b, i) => { const h = cardOf(b, i); return h ? `<div class="sx-card" id="sxc${i}" style="width:${h.startsWith('<img') || ['problems', 'weeks', 'ripple'].includes(b.card) ? 300 : 280}px;--c:${sxCol(b.color)}">${h}</div>` : ''; }).join('');
   // ---- scene layer ----
   const places = [...new Set(beats.map((b) => b.place).filter((p) => SX_PLACES[p]))];
   const tl = S.timeline || {}, tlOn = scene === 'timeline' && tl.end > tl.start, X = (y) => 60 + (y - tl.start) * 120;
