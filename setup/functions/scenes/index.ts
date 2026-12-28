@@ -26,7 +26,7 @@
 //                                            itself when fewer than 4 stories are live (at most 2 a day).
 //   POST {"refresh":id}                      admin header: a new version of story id from the same posts
 //                                            and facts, under today's rules ("dry"/"hold" to look first)
-//   POST {"action":"save_edit","refresh":id,"spec"}  admin: a reviewer's edited story, all hard checks, no AI
+//   POST {"action":"save_edit","refresh":id|"slug":goal,"spec"}  admin: a reviewer's edited story, all hard checks, no AI
 //   POST {"action":"notify","id"}            admin header: (re)send the review email, fresh link (returned)
 //   POST {"action":"gate_list"|"gate_result"} render header: the render gate
 //   POST {"action":"get","id","sig"}         a story, for the review page
@@ -820,8 +820,10 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
     // against that story's posts and sources with every hard check, saved as pending only if all pass. No AI.
     if (body.action === "save_edit") {
       if (!admin) return json({ error: "not allowed" }, 403);
-      const old = (await db(`goal_stories?id=eq.${Number(body.refresh)}&select=id,goal_id,trigger,scene,post_ids,spec`))?.[0];
-      if (!old || !body.spec?.beats?.length) return json({ error: "Needs refresh (a story id) and spec." }, 400);
+      // an edit of story id ("refresh"), or a new story for a goal ("slug", e.g. an edited dry run)
+      let old = body.refresh ? (await db(`goal_stories?id=eq.${Number(body.refresh)}&select=id,goal_id,trigger,scene,post_ids,spec`))?.[0] : null;
+      if (!old && typeof body.slug === "string") { const g = (await db(`goals?slug=eq.${encodeURIComponent(body.slug)}&select=id`))?.[0]; if (g) old = { id: null, goal_id: g.id, trigger: body.spec?.trigger ?? "milestone", scene: body.spec?.scene, spec: body.spec }; }
+      if (!old || !body.spec?.beats?.length) return json({ error: "Needs spec, and refresh (a story id) or slug (a goal)." }, 400);
       const ids = [...new Set(body.spec.beats.map((b: Any) => Number(b.post_id)))] as number[];
       const ps = await db(`posts?id=in.(${ids.join(",")})&select=id,kind,node_key,headline,body,sources,media,meta,created_at`) as Any[];
       const srcs = ps.flatMap((p: Any) => (p.sources || []).slice(0, 2).map((x: Any) => ({ ...x, post_id: p.id }))).slice(0, 6);
@@ -830,7 +832,7 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
       const st = structuredClone(body.spec), scene = st.scene || old.scene, length = st.length || old.spec?.length || "full";
       labelPreprints(st, srcs);
       const checks = checkStory(st, ps, evidence, scene, length, st.visuals || {}, st.archive ? String((await db(`promises?id=eq.${Number(st.archive.promise_id)}&select=verdict`))?.[0]?.verdict ?? "") : false);
-      checks.push({ check: "edited by the reviewer", ok: true, note: `from story ${old.id}` });
+      checks.push({ check: "edited by the reviewer", ok: true, note: old.id ? `from story ${old.id}` : "a new story, edited from a dry run" });
       const bad = checks.filter((c) => !c.ok);
       if (bad.length || body.dry) return json({ saved: false, would_be: bad.length ? "failed" : "pending", checks, spec: st });
       const [saved] = await db("goal_stories", { method: "POST", prefer: "return=representation", body: { goal_id: old.goal_id, trigger: old.trigger, scene, spec: st, post_ids: ids, checks, cost_usd: 0, status: "pending" } });
