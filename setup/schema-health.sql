@@ -55,7 +55,10 @@ begin
       case when g.counts_at is null then 'research counts' end,
       case when not exists (select 1 from goal_orgs o where o.goal_id = g.id) then 'charities (money box)' end,
       case when not exists (select 1 from node_costs c where c.goal_id = g.id) then 'cost estimates' end,
-      case when not exists (select 1 from ideas i where i.goal_id = g.id) then 'ideas' end,
+      -- A goal whose every idea request the model declined (safety refusals, e.g. end-superbugs) has no
+      -- ideas by design; that is not a missing piece (QA audit, Dec 28).
+      case when not exists (select 1 from ideas i where i.goal_id = g.id)
+        and not exists (select 1 from idea_jobs j where j.goal_id = g.id and j.note ~ 'refusal') then 'ideas' end,
       case when not exists (select 1 from reels v where v.goal_id = g.id) then 'videos' end,
       case when g.evidence_at is null then 'funding and trials' end
     ], null) as missing

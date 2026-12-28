@@ -30,3 +30,7 @@ grant select (meta) on posts to anon, authenticated;
 
 -- When each goal's literature was last searched for promises (not public).
 alter table goals add column if not exists promises_checked_at timestamptz;
+
+-- Dec 28 (QA audit): the fact checker's working note moves out of the public verdict.
+-- A held-back verdict is now stored as verdict = null with the note here; the site never shows it.
+alter table promises add column if not exists check_note text;

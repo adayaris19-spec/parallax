@@ -296,14 +296,17 @@ async function notify(made: Any[]) {
 }
 
 // One goal: trigger, judge, writer, checks, save. Returns a summary line.
-async function makeFor(g: Any, force = false) {
+async function makeFor(g: Any, force = false, retry = false) {
   const since = new Date(Date.now() - WINDOW_DAYS * DAY).toISOString();
-  const [posts, recent] = await Promise.all([
+  const [posts, recent, fails] = await Promise.all([
     db(`posts?goal_id=eq.${g.id}&kind=neq.mapped&created_at=gte.${since}&select=id,kind,node_key,headline,body,sources,media,meta,created_at&order=created_at.desc&limit=12`),
     db(`goal_stories?goal_id=eq.${g.id}&status=in.(pending,live)&created_at=gte.${new Date(Date.now() - LIFE_DAYS * DAY).toISOString()}&select=id&limit=1`),
+    db(`goal_stories?goal_id=eq.${g.id}&status=eq.failed&created_at=gte.${new Date(Date.now() - DAY).toISOString()}&select=id`),
   ]);
   const mark = (result: string) => db("goal_story_checks?on_conflict=goal_id", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: { goal_id: g.id, checked_at: new Date().toISOString(), result } }).then(() => ({ slug: g.slug, result }));
   if (!force && recent.length) return mark("has a story this week");
+  // Two failed tries in a day are enough: stop and report instead of paying for more ({"retry": true} overrides).
+  if (!retry && fails.length >= 2) return mark(`stopped after ${fails.length} failed tries today`);
   const why = triggers(posts);
   if (!why.length) return mark("no trigger");
   const list = posts.map((p: Any) => `#${p.id} · ${dayLabel(p.created_at)} · ${p.kind}${p.meta?.made_year ? ` (promise made ${p.meta.made_year}, due ${p.meta.due_year})` : ""}\n${p.headline}\n${p.body ?? ""}`).join("\n\n");
@@ -415,7 +418,7 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
       todo = todo.filter((g) => fresh.has(g.id) && (!last.has(g.id) || fresh.get(g.id)! > last.get(g.id)!)).sort((a, b) => fresh.get(b.id)!.localeCompare(fresh.get(a.id)!));
     }
     const out: Any[] = [];
-    for (const g of todo.slice(0, PER_RUN)) { spent = 0; try { out.push(await makeFor(g, body.force === true)); } catch (e) { out.push({ slug: g.slug, error: e instanceof Error ? e.message.slice(0, 160) : String(e) }); } }
+    for (const g of todo.slice(0, PER_RUN)) { spent = 0; try { out.push(await makeFor(g, body.force === true, body.retry === true)); } catch (e) { out.push({ slug: g.slug, error: e instanceof Error ? e.message.slice(0, 160) : String(e) }); } }
     const made = out.filter((x) => x?.status === "pending");
     if (body.notify !== false) await notify(made); // {"notify":false}: a test run, no review email
     return json({ ran: out, mode: AUTO ? "auto" : "review" });

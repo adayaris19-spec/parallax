@@ -132,6 +132,28 @@ type Rec = {
   abstract: string;
 };
 
+// ---------------------------------------------------------------- claim check
+// A second reader compares each opening post with the abstracts it cites; anything they don't state
+// is removed ("fixed") or the post is dropped. Same rule as pulse (added Dec 28 after the QA audit).
+const CLAIM_MODEL = Deno.env.get("CLAIMCHECK_MODEL") ?? "claude-sonnet-5-5";
+type Claim = { result: "ok" | "fixed" | "drop"; headline?: string; body?: string; note?: string };
+async function claimCheck(headline: string, body: string, abstracts: string[]): Promise<Claim> {
+  const m = await claude.messages.create({
+    model: CLAIM_MODEL, max_tokens: 800,
+    system: `You check one short post for Parallax, a public feed about scientific progress, against the abstracts it cites. Strict rule: every fact, number, place, date, scale and comparison in the post must be stated in the abstracts. The second sentence may say why the result matters for the goal, but it must not add facts (no history, no prices, no other programmes, nothing about "no one has ever"). Check scope: animals vs people, one site vs national, a model or design vs a demonstration, a preprint vs peer reviewed, association vs cause, and a "times stronger" needs what it is compared with.
+Reply with only a JSON object: {"result": "ok" | "fixed" | "drop", "headline": "...", "body": "...", "note": "..."}.
+ok: everything is in the abstracts. fixed: remove or narrow the unsupported parts (same style, headline at most 12 words, body at most 2 short sentences); never add anything. drop: the main claim is not in the abstracts. note: one short sentence on what you changed.`,
+    messages: [{ role: "user", content: `ABSTRACTS:\n${abstracts.map((a, i) => `[${i + 1}] ${a.slice(0, 2500)}`).join("\n\n")}\n\nHEADLINE: ${headline}\nPOST: ${body}` }],
+  }).then(track("map-goal-check"));
+  // deno-lint-ignore no-explicit-any
+  const text = (m.content as any[]).filter((c) => c.type === "text").map((c) => c.text).join("");
+  try {
+    const j = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+    if (["ok", "fixed", "drop"].includes(j.result)) return j;
+  } catch { /* unreadable */ }
+  return { result: "drop", note: "check unreadable" };
+}
+
 function abstractFrom(inv: Record<string, number[]> | null | undefined): string {
   if (!inv) return "";
   const words: string[] = [];
@@ -463,7 +485,9 @@ ${cited.map(recLine).join("\n")}
    exaggeration. body: at most 2 short sentences (under 45 words) a teenager could follow, the second
    saying why it matters for the goal. source_ids: the ids of the records
    the post rests on (at least one, from the list above). Do not state anything the records
-   and the tree do not support.`,
+   and the tree do not support: no background from memory (history, other programmes, dates,
+   prices, countries), and keep each record's scope (mice are not people, one site is not a
+   country, a design or calculation is not a demonstration, a comparison names its baseline).`,
     "high",
   );
 
@@ -507,8 +531,14 @@ ${cited.map(recLine).join("\n")}
         `${solved} ${solved === 1 ? "is" : "are"} solved. The biggest bottleneck: ${bn.title.charAt(0).toLowerCase() + bn.title.slice(1)}.`,
       sources: [], independent_sources: 0,
     },
-    ...out.posts.map((p) => {
+    ...(await Promise.all(out.posts.map(async (p) => {
       const ids = p.source_ids.filter((id) => recs[id]);
+      // Nothing reaches the feed that its abstracts don't say (claimCheck, added Dec 28).
+      if (ids.length) {
+        const cc = await claimCheck(p.headline, p.body, ids.map((id) => `${recs[id].title}. ${recs[id].abstract}`)).catch(() => ({ result: "drop" }) as Claim);
+        if (cc.result === "drop") return null;
+        if (cc.result === "fixed" && cc.headline && cc.body) { p.headline = cc.headline.slice(0, 160); p.body = cc.body.slice(0, 400); }
+      }
       return {
         goal_id: goal.id,
         node_key: leafKeys.has(p.node_key) ? p.node_key : null,
@@ -518,7 +548,7 @@ ${cited.map(recLine).join("\n")}
         sources: ids.map(pub).filter(Boolean),
         independent_sources: independentCount(ids, recs),
       };
-    }).filter((p) => p.sources.length > 0), // every post must cite a real record
+    }))).filter((p) => p && p.sources.length > 0), // every post must cite a real record
   ];
   const fields = {
     progress, bottleneck_key: bottleneck,
