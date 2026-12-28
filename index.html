@@ -2530,6 +2530,8 @@ details.ws-fold[open]>summary{margin-bottom:12px}
   .btn.primary{background:#F3F3F4;color:#0B0B0D;border-color:#F3F3F4}
   .bnav .on svg{background:rgba(255,255,255,.1)}
 }
+/* the account menu is solid, so page text never shows through its items (owner, Dec 28) */
+.menu{background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none}
 /* where glass can't render, or the user asks for less transparency: solid surfaces */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .top,.bnav,.suggest,.menu{background:rgba(250,250,252,.97)}
