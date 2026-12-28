@@ -2437,6 +2437,46 @@ details.ws-fold[open]>summary{margin-bottom:12px}
 .ws-side .ip-people{padding:14px 16px}
 @media (max-width:760px){.ip-h{font-size:24px}.ip-hero{padding:18px 16px}}
 
+/* Claim your team (#/claim/<key>, Dec 2026). Not linked from the app yet. */
+.cl{max-width:980px;margin:0 auto;padding-top:18px}
+.cl .kick{margin-bottom:8px}
+.cl h1{font-size:30px;letter-spacing:-.025em;line-height:1.15;margin:0 0 8px}
+.cl-sub{color:var(--ink2);margin:0 0 22px;max-width:640px}
+.cl-card{border-radius:20px;padding:20px;margin-bottom:16px;background:var(--card);border:1px solid var(--line)}
+.cl-card h2{font-size:18px;letter-spacing:-.01em;margin:0 0 10px}.cl-card h3{font-size:15px;margin:6px 0 8px}
+.cl-g{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.cl-org{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.cl-logo{width:52px;height:52px;border-radius:14px;background:linear-gradient(160deg,rgba(28,32,62,.9),rgba(14,16,34,.85));color:#fff;display:grid;place-items:center;font-weight:600;font-size:17px;flex:none}
+.cl-org b{display:block;font-size:18px;letter-spacing:-.01em}.cl-org span{color:var(--muted);font-size:13px}
+.cl-src{font:12px var(--m);color:var(--faint)}
+.cl-prob{display:flex;gap:10px;padding:11px 0;border-top:1px solid var(--line)}.cl-prob:first-of-type{border-top:0}
+.cl-key{font:12px var(--m);color:var(--muted);min-width:34px;padding-top:2px}
+.cl-prob b{font-weight:500}.cl-prob small{display:block;color:var(--muted);font-size:12.5px}
+.cl-grant{background:var(--sunk);border-radius:14px;padding:14px;margin-top:8px}
+.cl-grant .n{font:500 24px var(--m);letter-spacing:-.03em}.cl-grant p{margin:4px 0 0;color:var(--ink2);font-size:13.5px}
+.cl-gap{color:var(--muted);font-size:13px;margin:10px 0 0}
+.cl-side ol{margin:0;padding-left:20px;color:var(--ink2);font-size:14px}.cl-side li{margin-bottom:6px}
+.cl-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.cl-steps{display:flex;gap:6px;margin:0 0 18px;padding:0;list-style:none;flex-wrap:wrap}
+.cl-steps li{font-size:12.5px;padding:6px 12px;border-radius:999px;background:var(--sunk);color:var(--muted)}
+.cl-steps li.on{background:var(--ink);color:var(--bg)}.cl-steps li.done{color:var(--ok,#1F7A4D)}.cl-steps li.done::before{content:"✓ "}
+.cl-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}
+.cl-check{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--sunk);margin-bottom:8px;font-size:14px;cursor:pointer}
+.cl-check input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--ink)}
+.cl-check:has(input:checked){box-shadow:0 0 0 1.5px var(--accent-line);background:var(--accent-soft)}
+.cl-check small{display:block;color:var(--muted);font-size:12.5px}
+.cl-plan{margin:2px 0 14px 28px}.cl-plan[hidden]{display:none}
+.cl-sig{display:flex;gap:8px;align-items:center;font-size:13.5px;padding:10px 12px;border-radius:12px;background:var(--sunk);margin:0 0 8px}
+.cl-dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}.cl-dot.ok{background:#1F7A4D}.cl-dot.wait{background:#C58A00}.cl-dot.no{background:#C2410C}
+.cl-split{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:14px;border-radius:14px;background:var(--sunk);margin:4px 0 14px}
+.cl-split b{font:500 26px var(--m);letter-spacing:-.03em}.cl-split span{color:var(--muted);font-size:13px}
+.cl-terms{max-height:260px;overflow:auto;font-size:13.5px;color:var(--ink2);padding:14px;border-radius:14px;background:var(--sunk);margin-bottom:12px}.cl-terms p{margin:0 0 8px}
+.cl-fine{color:var(--muted);font-size:12.5px;margin:12px 0 0}
+.cl .err{color:#C2410C;font-size:13.5px}
+.cl-done{display:flex;gap:12px;align-items:center}.cl-ok{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:20px;flex:none}
+.cl-kv{display:grid;grid-template-columns:9em minmax(0,1fr);gap:6px 12px;font-size:14px;margin:0}.cl-kv dt{color:var(--muted)}.cl-kv dd{margin:0;overflow-wrap:anywhere}
+@media (max-width:760px){.cl h1{font-size:25px}.cl-g,.cl-two{grid-template-columns:minmax(0,1fr)}.cl-card{padding:16px;border-radius:18px}.cl-kv{grid-template-columns:minmax(0,1fr)}.cl-kv dt{margin-top:6px}}
+
 /* ============================================================
    Adaptive glass (Dec 2026, owner's pick "5A"). The original look, with
    Liquid-Glass-style chrome and cards, smoked-glass goal panels, and glass
@@ -2455,14 +2495,14 @@ details.ws-fold[open]>summary{margin-bottom:12px}
   :root{--navh:calc(84px + env(safe-area-inset-bottom))}
 }
 /* glass cards with a light-catching top edge */
-.post,.gcard,.hm-gc,.metrics,.bneck,.hm-f,.itile,.chal{background:rgba(255,255,255,.62);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);
+.post,.gcard,.hm-gc,.metrics,.bneck,.hm-f,.itile,.chal,.cl-card{background:rgba(255,255,255,.62);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);
   border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(16,17,40,.07),0 22px 44px -26px rgba(40,45,120,.32)}
 .chip,.seg{background:rgba(255,255,255,.6);box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(16,17,40,.08)}
 /* capsule buttons that press in */
 .btn{border-radius:999px;background:rgba(255,255,255,.7);border-color:rgba(16,17,40,.10);box-shadow:inset 0 1px 0 #fff}
 .btn.primary{background:#111214;color:#fff;border-color:#111214;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 20px -10px rgba(16,17,40,.6)}
 @media (prefers-reduced-motion:no-preference){
-  .btn,.chip,.post,.gcard,.itile,.chal{transition:transform .2s var(--gl-ease),box-shadow .28s var(--gl-ease),background .2s}
+  .btn,.chip,.post,.gcard,.itile,.chal,.cl-card{transition:transform .2s var(--gl-ease),box-shadow .28s var(--gl-ease),background .2s}
   .btn:active,.chip:active{transform:scale(.97)}
 }
 @media (hover:hover) and (prefers-reduced-motion:no-preference){.post:hover,.gcard:hover,.itile:hover,.chal:hover{transform:translateY(-2px)}}
@@ -2485,7 +2525,7 @@ details.ws-fold[open]>summary{margin-bottom:12px}
   .top,.bnav{background:rgba(20,20,28,.55);border-color:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 18px 40px -16px rgba(0,0,0,.6)}
   .search input{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.08);box-shadow:none}
   .suggest,.menu{background:rgba(28,28,38,.85);border-color:rgba(255,255,255,.08);box-shadow:0 24px 50px -24px rgba(0,0,0,.7)}
-  .post,.gcard,.hm-gc,.metrics,.bneck,.hm-f,.itile,.chal{background:rgba(28,28,38,.6);border-color:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 22px 44px -26px rgba(0,0,0,.7)}
+  .post,.gcard,.hm-gc,.metrics,.bneck,.hm-f,.itile,.chal,.cl-card{background:rgba(28,28,38,.6);border-color:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 22px 44px -26px rgba(0,0,0,.7)}
   .chip,.seg{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08)}
   .btn{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12);color:#F3F3F4;box-shadow:none}
   .btn.primary{background:#F3F3F4;color:#0B0B0D;border-color:#F3F3F4}
@@ -2494,12 +2534,12 @@ details.ws-fold[open]>summary{margin-bottom:12px}
 /* where glass can't render, or the user asks for less transparency: solid surfaces */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .top,.bnav,.suggest,.menu{background:rgba(250,250,252,.97)}
-  .post,.gcard,.hm-gc,.metrics,.bneck,.hm-f,.itile,.chal{background:#fff}
+  .post,.gcard,.hm-gc,.metrics,.bneck,.hm-f,.itile,.chal,.cl-card{background:#fff}
 }
 @media (prefers-reduced-transparency:reduce){
   *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   .top,.bnav,.suggest,.menu{background:var(--bg)}
-  .post,.gcard,.hm-gc,.metrics,.bneck,.hm-f,.itile,.chal{background:var(--card)}
+  .post,.gcard,.hm-gc,.metrics,.bneck,.hm-f,.itile,.chal,.cl-card{background:var(--card)}
 }
 /* light-mode text contrast (WCAG AA): muted and faint greys and the blocked red, a touch darker */
 @media not (prefers-color-scheme: dark){:root{--muted:#62656D;--faint:#6B6E76;--blocked:#B83B3A;--progress:#8F6C2C}}
@@ -6279,7 +6319,7 @@ async function terminalView(tab = 'overview') {
 const FEE_PCT = 5;
 const money = (c) => `$${(c / 100).toLocaleString(undefined, { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const coverFor = (c) => Math.ceil(c * 0.029 + 30);
-const TEAM_KIND = { lab: 'Lab or university', nonprofit: 'Nonprofit', company: 'Company', individual: 'Independent researcher' };
+const TEAM_KIND = { lab: 'Lab or university', nonprofit: 'Nonprofit', fro: 'Focused research organisation', open_science: 'Open-science project', company: 'Company', individual: 'Independent researcher' };
 let fundState = { goal: null, listings: [], perNode: {}, perListing: {} };
 
 async function loadFunding(g, pre) {
@@ -6926,6 +6966,206 @@ async function teamView(sub, rest_) {
     toast('Added. Backers will see it once your team is approved.'); location.hash = '#/team';
   };
   if (sub === 'ready') toast(t.payouts_ready ? 'Payouts are set up' : 'Stripe still needs a few details');
+}
+
+// ------------------------------------------------------------ claim your team (#/claim/<key>/<step>)
+// A team Parallax already shows (claim_profiles, schema-team-claims.sql) sees what we show and claims it in
+// about 5 minutes: you and your team, Stripe payouts, problems, terms. Step 1 saves a draft claim; accepting
+// the terms sends it to the owner, who approves it on #/claim-review/<id>/<sig>. Not linked from the app yet.
+const CLAIM_STEPS = [['who', 'You and your team'], ['pay', 'Payouts'], ['pick', 'Problems'], ['terms', 'Terms']];
+const CLAIM_KIND = { nonprofit: 'Nonprofit', fro: 'Focused research organisation', open_science: 'Open-science project', company: 'Company', lab: 'Lab or university', individual: 'Independent researcher' };
+const KIND_NOTE = { nonprofit: 'Nonprofit', fro: 'Focused research organisation', open_science: 'Open-science project', company: 'Company' };
+const initials = (n) => String(n).replace(/\(.*?\)|\[|\]/g, '').split(/\s+/).filter((w) => /^[A-Z0-9]/.test(w)).slice(0, 3).map((w) => w[0]).join('') || '·';
+const hostOf = (u) => { try { return new URL(u).host.replace(/^www\./, ''); } catch { return ''; } };
+const usd = (n) => `$${Number(n).toLocaleString('en-US')}`;
+const monthYear = (d) => { const [y, m] = String(d || '').split('-').map(Number); return y ? new Date(Date.UTC(y, (m || 1) - 1, 15)).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''; };
+const claimTerms = (pct) => `<p><b>Fee.</b> Parallax keeps ${pct}% of each backing as a Stripe application fee. Backers can add card fees on top so you get the full ${100 - pct}%.</p>
+  <p><b>Money.</b> Payments go to your team’s Stripe account. Parallax never holds them. Refunds and disputes follow Stripe’s rules.</p>
+  <p><b>Use.</b> Money raised on a problem goes to the work you describe there. You post a short update at least every six months.</p>
+  <p><b>Accuracy.</b> What you list must be true and yours. Parallax can pause a listing that isn’t.</p>
+  <p><b>Tax.</b> Backings are tax-deductible only if your team is a registered charity and says so. You handle your own tax.</p>
+  <p><b>Leaving.</b> You can stop raising on any problem at any time.</p>`;
+const sig = (cls, text) => `<div class="cl-sig"><span class="cl-dot ${cls}"></span>${text}</div>`;
+
+async function claimView(key, step) {
+  view.innerHTML = '<div class="cl" id="cl"><div class="note"><span class="spin" style="display:inline-block"></span></div></div>';
+  const box = $('#cl');
+  const [v] = await Promise.all([callFn('fund', { action: 'claim_view', key }).catch((e) => ({ error: e.message })), authReady]);
+  if (!box.isConnected) return;
+  if (v.error) { box.innerHTML = note('We couldn’t find that team', esc(v.error)); return; }
+  const p = v.profile, pct = v.fee_percent ?? FEE_PCT, site = hostOf(p.website);
+  document.title = `Claim ${p.name} · Parallax`;
+  // Signed in: the team and claim this account already has, if any.
+  const mine = me && sb ? await callFn('fund', { action: 'team_get' }).catch(() => ({})) : {};
+  if (!box.isConnected) return;
+  const claim = mine.claim && mine.claim.claim_key === key ? mine.claim : null;
+  const ours = !!claim;
+  const go = (s) => { location.hash = `#/claim/${encodeURIComponent(key)}${s ? `/${s}` : ''}`; };
+  const steps = (on) => `<ol class="cl-steps">${CLAIM_STEPS.map(([k, t], i) => { const at = CLAIM_STEPS.findIndex(([x]) => x === on); return `<li class="${k === on ? 'on' : i < at ? 'done' : ''}">${i + 1} · ${t}</li>`; }).join('')}</ol>`;
+  if (claim && claim.status !== 'draft') step = 'done';
+  if (!step || (!ours && step !== 'who')) step = step === 'who' ? 'who' : 'found';
+
+  if (step === 'found') {
+    const taken = v.status !== 'open' && !ours;
+    const probs = v.problems.map((x) => `<div class="cl-prob"><span class="cl-key">${esc(x.node_key)}</span><div><b>${esc(x.title)}</b><small>@${esc(x.handle)} · ${esc(STATUS_LABEL[x.status] || x.status)}${x.source === 'grant' ? ' · from your grant' : x.source === 'web' ? ' · matched from your website' : ''}</small></div></div>`).join('');
+    const grants = v.grants.length ? v.grants.map((a) => `<div class="cl-grant">${a.amount ? `<div class="n">${usd(a.amount)}</div>` : ''}<p>${esc(a.agency)}${a.start_date ? `, from ${esc(monthYear(a.start_date))}` : ''}. The award’s full description is on USAspending.</p><p class="cl-src">${safeUrl(a.url) ? `<a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener">USAspending.gov</a>` : 'USAspending.gov'} · award ${esc(String(a.award_id).replace(/^ASST_NON_|_\d+$/g, ''))}</p></div>`).join('')
+      : '<p class="cl-gap" style="margin-top:0">We haven’t found a public grant for your team in the federal data we read.</p>';
+    const goalNames = [...new Set(v.problems.map((x) => x.goal))];
+    box.innerHTML = `<p class="kick">Claim your team</p>
+      <h1>${esc(p.name)} is already on Parallax</h1>
+      <p class="cl-sub">Parallax follows ${goalNames.length === 1 ? `the goal <b>${esc(goalNames[0])}</b>` : `${goalNames.length} goals your work touches`}. Here is what we show about your work today. Claim it to correct it, and to let people back your team directly on the problems you work on.</p>
+      <div class="cl-g"><div class="cl-card">
+        <div class="cl-org"><div class="cl-logo">${esc(initials(p.name))}</div><div><b>${esc(p.name)}</b><span>${site ? `<a href="${esc(p.website)}" target="_blank" rel="noopener">${esc(site)}</a> · ` : ''}${esc(KIND_NOTE[p.kind] || '')}</span></div></div>
+        ${p.summary ? `<p style="margin:0 0 12px;color:var(--ink2)">“${esc(p.summary)}”<br><span class="cl-src">Parallax’s summary</span></p>` : ''}
+        <h3>Problems we link to your work</h3>${probs || '<p class="cl-gap">None yet. You can add them when you claim.</p>'}
+      </div><div>
+        <div class="cl-card"><h3>Public grants we found</h3>${grants}
+          <p class="cl-gap">Papers: we don’t yet match papers to organisations, so none are shown here.</p></div>
+        <div class="cl-card cl-side"><h3>Claiming takes about 5 minutes</h3>
+          <ol><li>Show you work there (a work email does most of it)</li><li>Set up payouts with Stripe</li><li>Pick the problems you raise for</li><li>Accept the terms</li></ol>
+          ${taken ? `<p class="cl-gap">This team has already been claimed${v.status === 'pending' ? ' and is being reviewed' : ''}. If that’s wrong, tell us below.</p>` : `<div class="cl-row"><button class="btn primary wide" type="button" id="clGo">${ours ? 'Continue your claim' : 'Claim this team'}</button></div>`}
+          <p class="cl-fine">Something wrong? <a href="#/claim/${esc(key)}" data-clwrong>Tell us what to fix</a>.</p>
+        </div></div></div>`;
+    box.querySelector('#clGo')?.addEventListener('click', () => go(ours ? 'pay' : 'who'));
+    box.querySelector('[data-clwrong]').onclick = (e) => { e.preventDefault(); toast('Reply to the email we sent you, and we’ll fix it.'); };
+    return;
+  }
+
+  if (step === 'who') {
+    if (!me || !sb) {
+      box.innerHTML = steps('who') + `<div class="cl-card" style="max-width:640px"><h2>Sign in with your work email</h2>
+        <p style="margin:0 0 6px;color:var(--ink2)">Use an address at ${site ? `<b>${esc(site)}</b>` : 'your team’s own domain'} if you can. It’s the fastest way to be approved.</p>
+        <div class="cl-row"><button class="btn primary" type="button" id="clIn">Sign in</button><a class="btn" href="#/claim/${esc(key)}">Back</a></div></div>`;
+      box.querySelector('#clIn').onclick = () => openSignIn(`Sign in to claim ${p.name}. A work email at ${site || 'your team’s domain'} is fastest.`);
+      return;
+    }
+    const c = claim || {}, t = mine.team || {};
+    const email = (sb && (await sb.auth.getUser()).data?.user?.email) || '';
+    box.innerHTML = steps('who') + `<div class="cl-g"><div class="cl-card"><h2>You and your team</h2>
+      <div class="cl-two"><label class="field"><span>Your name</span><input id="clName" maxlength="80" autocomplete="name" value="${esc(c.person_name || '')}" placeholder="First and last name"></label>
+        <label class="field"><span>Your role</span><input id="clRole" maxlength="80" value="${esc(c.person_role || '')}" placeholder="e.g. Executive Director"></label></div>
+      <label class="field"><span>Signed in as</span><input value="${esc(email)}" disabled><small>${site ? `An address at ${esc(site)} is the fastest way to be approved.` : ''} To use another address, sign out and back in.</small></label>
+      <label class="field"><span>Team’s legal name</span><input id="clLegal" maxlength="120" value="${esc(c.legal_name || p.name)}"></label>
+      <div class="cl-two"><label class="field"><span>Kind of team</span><select id="clKind">${Object.entries(CLAIM_KIND).filter(([k]) => KIND_NOTE[k]).map(([k, l]) => `<option value="${k}"${(t.kind || p.kind) === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="field"><span>Tax ID (EIN or local number)</span><input id="clTax" maxlength="30" value="${esc(c.tax_id || '')}" placeholder="Optional"><small>Optional, but it speeds up the check.</small></label></div>
+      <label class="field"><span>Country your bank account is in</span><select id="clCountry"${t.has_stripe ? ' disabled' : ''}>${COUNTRIES.map((x) => `<option value="${x}"${(t.country || 'US') === x ? ' selected' : ''}>${esc(countryName(x))}</option>`).join('')}</select><small>This can’t change after payouts are set up.</small></label>
+      <label class="field"><span>A public page that names you <small style="display:inline;font-weight:400">(optional)</small></span><input id="clEv" maxlength="300" inputmode="url" value="${esc(c.evidence_url || '')}" placeholder="https:// your team page or a press release"></label>
+      <div class="cl-row"><button class="btn primary" type="button" id="clNext">Continue</button><span class="err" id="clErr"></span></div></div>
+      <div class="cl-card cl-side"><h3>How we check</h3><div id="clSigs">
+        ${sig(c.domain_match ? 'ok' : '', site ? `Email domain matches ${esc(site)}` : 'Email domain matches your website')}
+        ${p.ein ? sig(c.ein_match ? 'ok' : '', 'Tax ID matches the nonprofit we list') : ''}
+        ${sig('wait', 'Reviewed by a person at Parallax')}</div>
+        <p class="cl-fine">Every claim is reviewed before anything goes public, usually within a few days. Stripe checks identity separately when you set up payouts.</p></div></div>`;
+    $('#clNext').onclick = async (e) => {
+      e.target.disabled = true; $('#clErr').textContent = '';
+      const r = await callFn('fund', { action: 'claim_start', key, person_name: $('#clName').value, person_role: $('#clRole').value, legal_name: $('#clLegal').value, kind: $('#clKind').value, tax_id: $('#clTax').value, country: $('#clCountry').value, evidence_url: $('#clEv').value.trim() });
+      e.target.disabled = false;
+      if (r.error) { $('#clErr').textContent = r.error; return; }
+      go(r.status === 'draft' ? 'pay' : 'done');
+    };
+    return;
+  }
+
+  if (step === 'pay') {
+    const t = mine.team || {};
+    box.innerHTML = steps('pay') + `<div class="cl-g"><div class="cl-card"><h2>Set up payouts with Stripe</h2>
+      <p style="margin:0 0 14px;color:var(--ink2)">Backers pay by card. The money goes straight to your team’s Stripe account and on to your bank. Parallax never holds it.</p>
+      ${t.payouts_ready ? sig('ok', 'Stripe has verified your team. Payouts are ready.') : `<p style="margin:0 0 14px;font-size:14px;color:var(--ink2)">Stripe asks for your organisation’s details, a representative’s identity and a bank account. It takes about 5 minutes.</p>`}
+      <div class="cl-row">${t.payouts_ready ? '<button class="btn primary" type="button" id="clSkip">Continue</button>' : `<button class="btn primary" type="button" id="clStripe">${t.has_stripe ? 'Finish setting up payouts' : 'Continue to Stripe'}</button><button class="btn" type="button" id="clSkip">Do this later</button>`}</div>
+      <p class="cl-fine">You can finish the rest now and come back to Stripe. Your listings go public only when Stripe and Parallax have both approved your team.</p><div class="err" id="clErr"></div></div>
+      <div class="cl-card cl-side"><h3>After Stripe</h3>${sig(t.payouts_ready ? 'ok' : t.has_stripe ? 'wait' : '', t.payouts_ready ? 'Stripe: ready' : t.has_stripe ? 'Stripe: details submitted, checking' : 'Stripe: not started')}
+        <p class="cl-fine">You get a Stripe dashboard for payouts and tax forms. Parallax sees only whether payouts are ready, never your bank details.</p></div></div>`;
+    $('#clSkip').onclick = () => go('pick');
+    const s = $('#clStripe');
+    if (s) s.onclick = async () => { s.disabled = true; const r = await callFn('fund', { action: 'team_onboard', back: 'claim' }); if (r.url) { location.href = r.url; return; } s.disabled = false; $('#clErr').textContent = r.error || 'Could not reach Stripe. Try again, or do this later.'; };
+    return;
+  }
+
+  if (step === 'pick') {
+    const listed = Object.fromEntries((mine.listings || []).filter((l) => l.status === 'active').map((l) => [`${l.goal_id}:${l.node_key}`, l]));
+    const goalIds = Object.fromEntries((await goals()).map((g) => [g.slug, g.id]));
+    if (!box.isConnected) return;
+    const rows = v.problems.map((x, i) => { const l = listed[`${goalIds[x.slug]}:${x.node_key}`]; return `<label class="cl-check"><input type="checkbox" data-i="${i}"${l ? ' checked' : ''}><div><b>${esc(x.node_key)} · ${esc(x.title)}</b><small>@${esc(x.handle)} · ${x.source === 'grant' ? 'from your grant' : 'we link this to your work'}</small></div></label>
+      <div class="cl-plan" id="clP${i}"${l ? '' : ' hidden'}><label class="field"><span>What the money will do</span><textarea id="clPl${i}" rows="2" maxlength="800" placeholder="What you will build, test or measure, and roughly when">${esc(l?.plan || '')}</textarea><small>20–800 characters.</small></label>
+      <label class="field" style="max-width:220px"><span>Target in USD <small style="display:inline;font-weight:400">(optional)</small></span><input id="clT${i}" inputmode="numeric" value="${l?.target_cents ? l.target_cents / 100 : ''}" placeholder="20000"></label></div>`; }).join('');
+    box.innerHTML = steps('pick') + `<div class="cl-card"><h2>Which problems do you raise for?</h2>
+      <p style="margin:0 0 14px;color:var(--ink2)">Backers see your team on each problem you pick. Say what the money will do there.</p>${rows || '<p class="cl-gap">We don’t link any problems to your team yet.</p>'}
+      <p class="cl-fine">More problems, from any goal, can be added later on <a href="#/team">your team page</a>.</p>
+      <div class="cl-row"><button class="btn primary" type="button" id="clNext">Continue</button><a class="btn" href="#/claim/${esc(key)}/pay">Back</a><span class="err" id="clErr"></span></div></div>`;
+    box.querySelectorAll('[data-i]').forEach((c) => { c.onchange = () => { $(`#clP${c.dataset.i}`).hidden = !c.checked; }; });
+    $('#clNext').onclick = async (e) => {
+      e.target.disabled = true; $('#clErr').textContent = '';
+      for (const c of box.querySelectorAll('[data-i]')) {
+        const x = v.problems[c.dataset.i], l = listed[`${goalIds[x.slug]}:${x.node_key}`];
+        let r = null;
+        if (c.checked) {
+          const dollars = parseFloat(($(`#clT${c.dataset.i}`).value || '').replace(/[^0-9.]/g, ''));
+          r = await callFn('fund', { action: 'claim', slug: x.slug, node_key: x.node_key, plan: $(`#clPl${c.dataset.i}`).value, target_cents: Number.isFinite(dollars) ? Math.round(dollars * 100) : null });
+        } else if (l) r = await callFn('fund', { action: 'unclaim', id: l.id });
+        if (r?.error) { e.target.disabled = false; $('#clErr').textContent = `${x.node_key}: ${r.error}`; return; }
+      }
+      go('terms');
+    };
+    return;
+  }
+
+  if (step === 'terms') {
+    box.innerHTML = steps('terms') + `<div class="cl-g"><div class="cl-card"><h2>The terms, in short</h2>
+      <div class="cl-split"><b>${100 - pct}%</b><span>to your team</span><b>${pct}%</b><span>to Parallax</span></div>
+      <div class="cl-terms">${claimTerms(pct)}</div>
+      <label class="cl-check"><input type="checkbox" id="clOk"><div>I can act for ${esc(p.name)}, and I accept these terms.</div></label>
+      <div class="cl-row"><button class="btn primary" type="button" id="clSend" disabled>Send for review</button><a class="btn" href="#/claim/${esc(key)}/pick">Back</a><span class="err" id="clErr"></span></div>
+      <p class="cl-fine">Terms version ${esc(v.terms_version)}.</p></div>
+      <div class="cl-card cl-side"><h3>What backers see</h3><p style="margin:0;color:var(--ink2);font-size:14px">On each problem: your team’s name, what the money will do, how much has been raised, and a “Back this team” button. Next to it, the option to give to a charity instead.</p></div></div>`;
+    $('#clOk').onchange = (e) => { $('#clSend').disabled = !e.target.checked; };
+    $('#clSend').onclick = async (e) => {
+      e.target.disabled = true;
+      const r = await callFn('fund', { action: 'claim_submit', accept_terms: $('#clOk').checked, terms_version: v.terms_version });
+      if (r.error) { e.target.disabled = false; $('#clErr').textContent = r.error; return; }
+      claimView(key, 'done');
+    };
+    return;
+  }
+
+  // done: where the claim stands.
+  const fresh = me && sb ? await callFn('fund', { action: 'team_get' }).catch(() => mine) : mine;
+  if (!box.isConnected) return;
+  const c = fresh.claim || claim || {}, t = fresh.team || {}, n = (fresh.listings || []).filter((l) => l.status === 'active').length;
+  const st = { pending: ['wait', 'Parallax review · waiting'], approved: ['ok', 'Parallax review · approved'], rejected: ['no', 'Parallax review · not approved'] }[c.status] || ['', 'Parallax review · not sent yet'];
+  box.innerHTML = `<div class="cl-card" style="max-width:640px"><div class="cl-done"><div class="cl-ok">✓</div><div><h2 style="margin:0">${c.status === 'approved' ? 'Your team is approved' : c.status === 'rejected' ? 'We couldn’t approve this claim' : 'Sent for review'}</h2><span style="color:var(--muted);font-size:13.5px">${c.status === 'pending' ? 'We usually reply within a few days.' : ''}</span></div></div>
+    <div style="margin-top:16px">${sig('ok', `Claim sent · ${esc(p.name)}`)}${sig(t.payouts_ready ? 'ok' : t.has_stripe ? 'wait' : '', t.payouts_ready ? 'Stripe payouts · ready' : t.has_stripe ? 'Stripe payouts · checking' : 'Stripe payouts · not set up yet')}${sig(st[0], st[1])}
+      ${sig(t.approved && t.payouts_ready ? 'ok' : '', `${n} problem${n === 1 ? '' : 's'} · ${t.approved && t.payouts_ready ? 'public' : 'go public when both are approved'}`)}</div>
+    <div class="cl-row"><a class="btn" href="#/team">Your team page</a>${t.payouts_ready ? '' : `<a class="btn" href="#/claim/${esc(key)}/pay">Set up payouts</a>`}</div></div>`;
+}
+
+// The owner's review of one claim (link from the claim email). The page, not the link, approves.
+async function claimReviewView(id, s) {
+  view.innerHTML = '<div class="cl" id="cl"><div class="note"><span class="spin" style="display:inline-block"></span></div></div>';
+  const box = $('#cl');
+  const r = await callFn('fund', { action: 'claim_review', id: Number(id), sig: s }).catch((e) => ({ error: e.message }));
+  if (!box.isConnected) return;
+  if (r.error) { box.innerHTML = note('Can’t open this claim', esc(r.error)); return; }
+  const c = r.claim, sh = r.shown || {}, p = sh.profile || {};
+  const kv = (k, val) => `<dt>${k}</dt><dd>${val}</dd>`;
+  const ev = safeUrl(c.evidence_url);
+  box.innerHTML = `<p class="kick">Team claim · ${esc(c.status)}</p><h1>${esc(p.name || c.legal_name)}</h1>
+    <div class="cl-g"><div class="cl-card"><h2>Who claimed it</h2><dl class="cl-kv">
+      ${kv('Person', `${esc(c.person_name)}, ${esc(c.person_role)}`)}${kv('Email', esc(c.email))}${kv('Legal name', esc(c.legal_name))}
+      ${kv('Kind', esc(CLAIM_KIND[r.team?.kind] || ''))}${kv('Country', esc(countryName(r.team?.country || 'US')))}${kv('Tax ID', esc(c.tax_id || 'not given'))}
+      ${kv('Evidence', ev ? `<a href="${esc(ev)}" target="_blank" rel="noopener">${esc(c.evidence_url)}</a>` : 'none')}${kv('Sent', esc(String(c.submitted_at || c.created_at).slice(0, 16).replace('T', ' ')) + ' UTC')}</dl>
+      <div style="margin-top:14px">${sig(c.domain_match ? 'ok' : 'no', c.domain_match ? `Email domain matches ${esc(hostOf(p.website))}` : `Email domain does not match ${esc(hostOf(p.website))}`)}
+        ${p.ein ? sig(c.ein_match ? 'ok' : 'no', c.ein_match ? 'Tax ID matches our list' : 'Tax ID does not match our list') : ''}
+        ${sig(r.team?.payouts_ready ? 'ok' : 'wait', r.team?.payouts_ready ? 'Stripe has verified payouts' : 'Stripe payouts not ready yet')}</div></div>
+    <div class="cl-card"><h2>What they raise for</h2>${(r.listings || []).map((l) => `<div class="cl-prob"><div><b>${esc(l.node_title)}</b><small>${esc(l.plan)}${l.target_cents ? ` · target ${money(l.target_cents)}` : ''}</small></div></div>`).join('') || '<p class="cl-gap">No problems picked yet.</p>'}
+      <p class="cl-fine">Official site we checked: ${p.website ? `<a href="${esc(p.website)}" target="_blank" rel="noopener">${esc(p.website)}</a>` : '—'}</p></div></div>
+    ${c.status === 'pending' ? `<div class="cl-card" style="max-width:640px"><label class="field"><span>Note <small style="display:inline;font-weight:400">(optional, kept with the claim)</small></span><textarea id="crNote" rows="2" maxlength="500"></textarea></label>
+      <div class="cl-row"><button class="btn primary" type="button" data-v="approve">Approve</button><button class="btn" type="button" data-v="reject">Reject</button><span class="err" id="crErr"></span></div></div>` : `<p class="cl-gap">This claim was ${esc(c.status)}${c.reviewed_at ? ` on ${esc(String(c.reviewed_at).slice(0, 10))}` : ''}.</p>`}`;
+  box.querySelectorAll('[data-v]').forEach((b) => { b.onclick = async () => {
+    box.querySelectorAll('[data-v]').forEach((x) => { x.disabled = true; });
+    const a = await callFn('fund', { action: 'claim_review', id: Number(id), sig: s, verdict: b.dataset.v, note: $('#crNote').value });
+    if (a.error) { box.querySelectorAll('[data-v]').forEach((x) => { x.disabled = false; }); $('#crErr').textContent = a.error; return; }
+    toast(a.status === 'approved' ? 'Approved' : 'Rejected'); claimReviewView(id, s);
+  }; });
 }
 
 // ------------------------------------------------------------ full-screen views
@@ -8049,6 +8289,8 @@ function route() {
   if (parts[0] === 'idea' && parts[1]) return ideaView(parts[1]);
   if (parts[0] === 'p' && parts[1]) return postView(parts[1]);
   if (parts[0] === 'team') return teamView(parts[1], parts.slice(2));
+  if (parts[0] === 'claim' && parts[1]) return claimView(parts[1], parts[2]);
+  if (parts[0] === 'claim-review' && parts[1]) return claimReviewView(parts[1], parts[2] || '');
   if (parts[0] === 'g' && parts[4] === 'backed') { setTimeout(() => toast('Thank you for backing this problem. It shows here in a moment.'), 600); history.replaceState(null, '', location.pathname + `#/g/${encodeURIComponent(parts[1])}/tree/${encodeURIComponent(parts[3])}`); }
   if (parts[0] === 'g' && parts[1]) return goalView(parts[1], { posts: 'posts', promises: 'promises' }[parts[2]] || 'overview', parts[2] === 'tree' ? parts[3] : undefined, parts[2] === 'map');
   if (parts[0] === 'welcome') return homeView();

@@ -11,7 +11,11 @@
 //           customer.subscription.updated, customer.subscription.deleted, charge.refunded
 // Then copy the endpoint's signing secret into the Supabase secret STRIPE_WEBHOOK_SECRET.
 //
-// Secrets: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET.
+// Teams' payouts (Stripe Connect): add a second endpoint with the same URL that listens to events on
+// connected accounts, event account.updated, and put its signing secret in STRIPE_CONNECT_WEBHOOK_SECRET.
+// It keeps teams.payouts_ready current without waiting for the team page to load.
+//
+// Secrets: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET. Optional: STRIPE_CONNECT_WEBHOOK_SECRET.
 
 import Stripe from "npm:stripe@22.6.2";
 
@@ -66,12 +70,12 @@ Deno.serve(async (req) => {
   if (!Deno.env.get("STRIPE_SECRET_KEY") || !Deno.env.get("STRIPE_WEBHOOK_SECRET")) return new Response("not configured", { status: 503 });
   const sig = req.headers.get("stripe-signature") ?? "";
   const raw = await req.text();
-  let event: Stripe.Event;
-  try {
-    event = await stripeApi().webhooks.constructEventAsync(raw, sig, Deno.env.get("STRIPE_WEBHOOK_SECRET") ?? "", undefined, crypto);
-  } catch {
-    return new Response("bad signature", { status: 400 });
+  let event: Stripe.Event | null = null;
+  for (const secret of [Deno.env.get("STRIPE_WEBHOOK_SECRET"), Deno.env.get("STRIPE_CONNECT_WEBHOOK_SECRET")]) {
+    if (!secret || event) continue;
+    try { event = await stripeApi().webhooks.constructEventAsync(raw, sig, secret, undefined, crypto); } catch { /* try the next secret */ }
   }
+  if (!event) return new Response("bad signature", { status: 400 });
   try {
     let note = "ignored";
     if (event.type === "checkout.session.completed") {
@@ -94,6 +98,12 @@ Deno.serve(async (req) => {
       const c = event.data.object as Stripe.Charge;
       const pi = typeof c.payment_intent === "string" ? c.payment_intent : c.payment_intent?.id;
       if (pi && c.refunded) { await db(`backings?stripe_payment_intent=eq.${pi}`, { method: "PATCH", prefer: "return=minimal", body: { status: "refunded" } }); note = "backing refunded"; }
+    } else if (event.type === "account.updated") {
+      // A team's Stripe account changed: can it receive money now? (Same test as fund's refreshPayouts.)
+      const a = event.data.object as Stripe.Account;
+      const ready = !!a.details_submitted && a.capabilities?.transfers === "active";
+      await db(`teams?stripe_account_id=eq.${encodeURIComponent(a.id)}`, { method: "PATCH", prefer: "return=minimal", body: { payouts_ready: ready } });
+      note = `account ${ready ? "ready" : "not ready"}`;
     } else if (event.type.startsWith("customer.subscription.")) {
       note = await record(event.data.object);
     }
