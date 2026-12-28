@@ -2437,6 +2437,46 @@ details.ws-fold[open]>summary{margin-bottom:12px}
 .ws-side .ip-people{padding:14px 16px}
 @media (max-width:760px){.ip-h{font-size:24px}.ip-hero{padding:18px 16px}}
 
+/* Claim your team (#/claim/<key>, Dec 2026). Not linked from the app yet. */
+.cl{max-width:980px;margin:0 auto;padding-top:18px}
+.cl .kick{margin-bottom:8px}
+.cl h1{font-size:30px;letter-spacing:-.025em;line-height:1.15;margin:0 0 8px}
+.cl-sub{color:var(--ink2);margin:0 0 22px;max-width:640px}
+.cl-card{border-radius:20px;padding:20px;margin-bottom:16px;background:var(--card);border:1px solid var(--line)}
+.cl-card h2{font-size:18px;letter-spacing:-.01em;margin:0 0 10px}.cl-card h3{font-size:15px;margin:6px 0 8px}
+.cl-g{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+.cl-org{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.cl-logo{width:52px;height:52px;border-radius:14px;background:linear-gradient(160deg,rgba(28,32,62,.9),rgba(14,16,34,.85));color:#fff;display:grid;place-items:center;font-weight:600;font-size:17px;flex:none}
+.cl-org b{display:block;font-size:18px;letter-spacing:-.01em}.cl-org span{color:var(--muted);font-size:13px}
+.cl-src{font:12px var(--m);color:var(--faint)}
+.cl-prob{display:flex;gap:10px;padding:11px 0;border-top:1px solid var(--line)}.cl-prob:first-of-type{border-top:0}
+.cl-key{font:12px var(--m);color:var(--muted);min-width:34px;padding-top:2px}
+.cl-prob b{font-weight:500}.cl-prob small{display:block;color:var(--muted);font-size:12.5px}
+.cl-grant{background:var(--sunk);border-radius:14px;padding:14px;margin-top:8px}
+.cl-grant .n{font:500 24px var(--m);letter-spacing:-.03em}.cl-grant p{margin:4px 0 0;color:var(--ink2);font-size:13.5px}
+.cl-gap{color:var(--muted);font-size:13px;margin:10px 0 0}
+.cl-side ol{margin:0;padding-left:20px;color:var(--ink2);font-size:14px}.cl-side li{margin-bottom:6px}
+.cl-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.cl-steps{display:flex;gap:6px;margin:0 0 18px;padding:0;list-style:none;flex-wrap:wrap}
+.cl-steps li{font-size:12.5px;padding:6px 12px;border-radius:999px;background:var(--sunk);color:var(--muted)}
+.cl-steps li.on{background:var(--ink);color:var(--bg)}.cl-steps li.done{color:var(--ok,#1F7A4D)}.cl-steps li.done::before{content:"✓ "}
+.cl-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px}
+.cl-check{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--sunk);margin-bottom:8px;font-size:14px;cursor:pointer}
+.cl-check input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:var(--ink)}
+.cl-check:has(input:checked){box-shadow:0 0 0 1.5px var(--accent-line);background:var(--accent-soft)}
+.cl-check small{display:block;color:var(--muted);font-size:12.5px}
+.cl-plan{margin:2px 0 14px 28px}.cl-plan[hidden]{display:none}
+.cl-sig{display:flex;gap:8px;align-items:center;font-size:13.5px;padding:10px 12px;border-radius:12px;background:var(--sunk);margin:0 0 8px}
+.cl-dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}.cl-dot.ok{background:#1F7A4D}.cl-dot.wait{background:#C58A00}.cl-dot.no{background:#C2410C}
+.cl-split{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:14px;border-radius:14px;background:var(--sunk);margin:4px 0 14px}
+.cl-split b{font:500 26px var(--m);letter-spacing:-.03em}.cl-split span{color:var(--muted);font-size:13px}
+.cl-terms{max-height:260px;overflow:auto;font-size:13.5px;color:var(--ink2);padding:14px;border-radius:14px;background:var(--sunk);margin-bottom:12px}.cl-terms p{margin:0 0 8px}
+.cl-fine{color:var(--muted);font-size:12.5px;margin:12px 0 0}
+.cl .err{color:#C2410C;font-size:13.5px}
+.cl-done{display:flex;gap:12px;align-items:center}.cl-ok{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:20px;flex:none}
+.cl-kv{display:grid;grid-template-columns:9em minmax(0,1fr);gap:6px 12px;font-size:14px;margin:0}.cl-kv dt{color:var(--muted)}.cl-kv dd{margin:0;overflow-wrap:anywhere}
+@media (max-width:760px){.cl h1{font-size:25px}.cl-g,.cl-two{grid-template-columns:minmax(0,1fr)}.cl-card{padding:16px;border-radius:18px}.cl-kv{grid-template-columns:minmax(0,1fr)}.cl-kv dt{margin-top:6px}}
+
 /* ============================================================
    Adaptive glass (Dec 2026, owner's pick "5A"). The original look, with
    Liquid-Glass-style chrome and cards, smoked-glass goal panels, and glass
@@ -2455,14 +2495,14 @@ details.ws-fold[open]>summary{margin-bottom:12px}
   :root{--navh:calc(84px + env(safe-area-inset-bottom))}
 }
 /* glass cards with a light-catching top edge */
-.post,.gcard,.hm-gc,.metrics,.bneck,.hm-f,.itile,.chal{background:rgba(255,255,255,.62);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);
+.post,.gcard,.hm-gc,.metrics,.bneck,.hm-f,.itile,.chal,.cl-card{background:rgba(255,255,255,.62);backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7);
   border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(16,17,40,.07),0 22px 44px -26px rgba(40,45,120,.32)}
 .chip,.seg{background:rgba(255,255,255,.6);box-shadow:inset 0 1px 0 #fff,0 0 0 .5px rgba(16,17,40,.08)}
 /* capsule buttons that press in */
 .btn{border-radius:999px;background:rgba(255,255,255,.7);border-color:rgba(16,17,40,.10);box-shadow:inset 0 1px 0 #fff}
 .btn.primary{background:#111214;color:#fff;border-color:#111214;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 8px 20px -10px rgba(16,17,40,.6)}
 @media (prefers-reduced-motion:no-preference){
-  .btn,.chip,.post,.gcard,.itile,.chal{transition:transform .2s var(--gl-ease),box-shadow .28s var(--gl-ease),background .2s}
+  .btn,.chip,.post,.gcard,.itile,.chal,.cl-card{transition:transform .2s var(--gl-ease),box-shadow .28s var(--gl-ease),background .2s}
   .btn:active,.chip:active{transform:scale(.97)}
 }
 @media (hover:hover) and (prefers-reduced-motion:no-preference){.post:hover,.gcard:hover,.itile:hover,.chal:hover{transform:translateY(-2px)}}
@@ -2485,7 +2525,7 @@ details.ws-fold[open]>summary{margin-bottom:12px}
   .top,.bnav{background:rgba(20,20,28,.55);border-color:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 18px 40px -16px rgba(0,0,0,.6)}
   .search input{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.08);box-shadow:none}
   .suggest,.menu{background:rgba(28,28,38,.85);border-color:rgba(255,255,255,.08);box-shadow:0 24px 50px -24px rgba(0,0,0,.7)}
-  .post,.gcard,.hm-gc,.metrics,.bneck,.hm-f,.itile,.chal{background:rgba(28,28,38,.6);border-color:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 22px 44px -26px rgba(0,0,0,.7)}
+  .post,.gcard,.hm-gc,.metrics,.bneck,.hm-f,.itile,.chal,.cl-card{background:rgba(28,28,38,.6);border-color:rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 22px 44px -26px rgba(0,0,0,.7)}
   .chip,.seg{background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08)}
   .btn{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.12);color:#F3F3F4;box-shadow:none}
   .btn.primary{background:#F3F3F4;color:#0B0B0D;border-color:#F3F3F4}
@@ -2494,12 +2534,12 @@ details.ws-fold[open]>summary{margin-bottom:12px}
 /* where glass can't render, or the user asks for less transparency: solid surfaces */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .top,.bnav,.suggest,.menu{background:rgba(250,250,252,.97)}
-  .post,.gcard,.hm-gc,.metrics,.bneck,.hm-f,.itile,.chal{background:#fff}
+  .post,.gcard,.hm-gc,.metrics,.bneck,.hm-f,.itile,.chal,.cl-card{background:#fff}
 }
 @media (prefers-reduced-transparency:reduce){
   *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
   .top,.bnav,.suggest,.menu{background:var(--bg)}
-  .post,.gcard,.hm-gc,.metrics,.bneck,.hm-f,.itile,.chal{background:var(--card)}
+  .post,.gcard,.hm-gc,.metrics,.bneck,.hm-f,.itile,.chal,.cl-card{background:var(--card)}
 }
 /* light-mode text contrast (WCAG AA): muted and faint greys and the blocked red, a touch darker */
 @media not (prefers-color-scheme: dark){:root{--muted:#62656D;--faint:#6B6E76;--blocked:#B83B3A;--progress:#8F6C2C}}
@@ -2715,6 +2755,9 @@ body.bfx-on{overflow:hidden}
 .ago b{display:block;margin:4px 0 6px;font-weight:600;line-height:1.35}
 .ago-now{font-size:13px;color:var(--muted)}
 /* ---- Goal stories (#/s/<slug>): one living scene per story, from the approved prototypes ---- */
+.sxw.in-r .sx{animation:sxinr .32s var(--e,ease-out)}.sxw.in-l .sx{animation:sxinl .32s ease-out}.sxw.out-l .sx{transform:translateX(-14%);opacity:0;transition:transform .18s ease-in,opacity .18s}.sxw.out-r .sx{transform:translateX(14%);opacity:0;transition:transform .18s ease-in,opacity .18s}
+@keyframes sxinr{from{transform:translateX(14%);opacity:0}}@keyframes sxinl{from{transform:translateX(-14%);opacity:0}}
+@media (prefers-reduced-motion:reduce){.sxw .sx{animation:none!important;transition:none!important}}
 .sxw{position:fixed;left:0;top:0;width:100%;height:var(--sxvh,100dvh);z-index:90;background:#E9EBEF;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden;touch-action:manipulation}
 .sx{--bg:#F5F6F8;--ink:#0B1220;--mut:#687084;--faint:#A3AAB8;--hair:rgba(11,18,32,.13);--red:#D3382A;--link:#2B55E6;--a1:#2F6FDB;--a2:#C27A12;--a3:#7357D1;--a4:#12897A;--next:#1E9A57;--ink2:#3C4458;--card:#fff;--glass:rgba(255,255,255,.92);--dots:#BCC3CE;--e:cubic-bezier(.16,1,.3,1);
   position:relative;width:min(100%,calc((var(--sxvh,100dvh) - var(--sxrvh,0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom))*390/844));aspect-ratio:390/844;max-height:100%;overflow:hidden;background:var(--bg);color:var(--ink);user-select:none;font-family:var(--f);font-feature-settings:'cv11','ss01'}
@@ -2879,6 +2922,113 @@ body.sxon{overflow:hidden}
 .ro-c:first-child .sn-btn::before{content:"Share";font:600 12px var(--f);order:2}
 /* Narrow cells: the word would sit on the "Problems solved" label, so the pill is an icon like its neighbour */
 @media(max-width:560px){.ro-c:first-child .sn-btn{width:30px;padding:0;border-radius:50%;display:grid}.ro-c:first-child .sn-btn::before{content:none}}
+/* Your Parallax (Dec 28) */
+.since-more{display:inline-block;margin-top:8px;font-size:13px;font-weight:600;color:var(--accent);text-decoration:none;min-height:32px;line-height:32px}
+.yp{max-width:680px;margin:0 auto}.yp-sub{color:var(--muted);margin:2px 0 8px}
+.yp-lock{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);background:var(--sunk);border-radius:99px;padding:3px 10px}.yp-lock::before{content:"";width:8px;height:9px;border-radius:2px;border:1.5px solid currentColor;border-top-width:3px}
+.yp-sec{margin-top:24px}.yp-sec>.lbl{display:block;margin-bottom:8px}
+.yp-mile,.yp-row,.yp-give{display:block;margin-bottom:8px;padding:12px 14px;border-radius:16px;background:var(--glass,var(--card));border:1px solid var(--glass-edge,var(--line));text-decoration:none;color:inherit}
+.yp-mile{border-left:3px solid var(--accent)}.yp-mile b{display:block;font-size:14.5px}.yp-mile span{font-size:13px;color:var(--muted)}
+.yp-row{display:flex;align-items:center;gap:12px;min-height:44px}.yp-av{flex:none;width:36px;height:36px;border-radius:50%;overflow:hidden;background:var(--sunk);display:grid;place-items:center}.yp-av img{width:100%;height:100%;object-fit:cover}
+.yp-t{flex:1;min-width:0;display:flex;flex-direction:column}.yp-t b{font-size:14.5px;font-weight:600;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.yp-t small{font-size:12.5px;color:var(--muted)}
+.yp-n{display:flex;flex-direction:column;align-items:flex-end;font-size:12.5px;font-weight:600;white-space:nowrap}.yp-n .up{color:var(--solved)}.yp-n .down{color:var(--blocked)}
+.yp-tag{flex:none;font-size:12px;padding:3px 9px;border-radius:99px;background:var(--sunk);color:var(--ink2)}.yp-tag.on{background:var(--accent-soft);color:var(--accent)}
+.yp-empty{font-size:14px;color:var(--muted);margin:0 0 8px}
+.yp-gl{font-size:12.5px;color:var(--muted)}.yp-total{display:block;font-size:32px;font-weight:600;letter-spacing:-.02em;line-height:1.15}.yp-give>small{font-size:12.5px;color:var(--muted)}
+.yp-gifts{margin-top:10px}.yp-gift{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.yp-gift .mono{font-size:14px;font-weight:600}
+.yp-src{font-size:11.5px;padding:2px 8px;border-radius:99px;background:var(--sunk);color:var(--ink2);white-space:nowrap}.yp-src.ok{background:var(--accent-soft);color:var(--accent)}
+.yp-del{appearance:none;border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer;min-width:32px;min-height:32px}
+.yp-fine{font-size:12px;color:var(--muted);margin:10px 0}.yp-add summary{list-style:none;display:inline-flex}.yp-add summary::-webkit-details-marker{display:none}
+.yp-form{display:grid;gap:4px;margin-top:10px}.yp-form select{height:40px;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--ink);padding:0 10px;font:inherit}
+/* Support section (Dec 28): one column everywhere: header, Two ways to help, then the charities
+   (two columns of charity rows on wide screens). No tinted side box. */
+.gv{grid-template-columns:minmax(0,1fr)}
+.gv-top{background:none;border-right:0;padding:22px 26px 6px}
+.gv>.ways{border-top:0;padding-top:12px}
+.gv-list{border-top:1px solid var(--line)}
+@media (min-width:861px){.gv-list{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-items:start}.gv-list>.gv-k,.gv-list>.gv-more{grid-column:1/-1}}
+@media (max-width:640px){.gv-top{padding:18px 18px 4px}}
+/* Dense goal rows in the feed (Dec 28) */
+.post.compact.pc{padding:14px 14px 10px;box-shadow:none;border-radius:16px}
+.pc-a{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit;flex:1}
+.pc-img{display:block;aspect-ratio:16/9;max-height:150px;border-radius:10px;background:var(--sunk) var(--img) center var(--fy,40%)/cover no-repeat;margin-bottom:4px}
+.pc-k{display:flex;align-items:center;justify-content:space-between;gap:8px}.pc-k .kind{margin:0;font-size:11.5px}.pc-k time{font:500 11px var(--m);color:var(--muted)}
+.pc h3{font-size:16px;line-height:1.32;letter-spacing:-.012em;font-weight:600;margin:0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.pc-l{margin:0;font-size:13.5px;line-height:1.45;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pc .big{font-size:26px;margin:2px 0}.pc .pic-credit{margin-top:4px}
+.pc .post-f{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.pc details.more>summary{font-size:12.5px;white-space:nowrap}
+.gstack-more{display:none}
+@media (min-width:761px){
+  .gstack .slides{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;overflow:visible;margin:0;padding:0 0 4px;-webkit-mask-image:none;mask-image:none}
+  .gstack .slides .post{flex:none}.gstack .slides .post:nth-child(n+4){display:none}
+  .gstack .sbtn{display:none}
+  .gstack-more{display:inline-block;margin-top:8px;font-size:13.5px;font-weight:600;color:var(--accent);text-decoration:none}
+}
+.gstack{margin:16px 0 4px}.gstack-h{margin-bottom:10px}
+/* Story circles: the ring stretched into an oval under the picture (the "grey blob"); keep it a circle. */
+.story.st .ring{display:grid;place-items:center;width:60px;height:60px;box-sizing:border-box;line-height:0;flex:none}
+.story.st .ring .av{margin:0}
+.story .plus{flex:none;box-sizing:border-box;width:60px;height:60px;aspect-ratio:1}
+.story .av,.story.fol .av,.story.st .ring .av,.story.st.seen .ring .av{box-shadow:0 0 0 2px var(--bg)!important}
+.story:not(.st) .av{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--line2)!important}.story.fol:not(.st) .av{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--accent)!important}
+/* Feed rows, lifted (Dec 28, from the Ron Design Lab study): dot kickers, light numerals, a firmer
+   headline, hairlines instead of boxes on wide screens. */
+.pc-k .kind{font:500 10.5px/1 var(--m);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);gap:7px}
+.pc-k .kind::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+.pc-k .kind.advance::before,.pc-k .kind.solved::before{background:var(--solved)}.pc-k .kind.setback::before,.pc-k .kind.bottleneck::before{background:var(--blocked)}
+.pc-k .kind>i,.pc-k .kind .dot{display:none}
+.pc h3{font-size:17px;font-weight:600;letter-spacing:-.022em;line-height:1.28}
+.pc .big{font-family:var(--f);font-weight:300;letter-spacing:-.05em;font-size:34px;line-height:1}
+.pc-l{color:var(--muted)}
+.gstack-h .gs-num{font-family:var(--f);font-weight:300;font-size:1.25em;letter-spacing:-.04em;color:var(--ink)}
+.post.compact.pc{background:var(--card);border:1px solid var(--line)}
+@media (min-width:761px){
+  .gstack .slides{gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .gstack .slides .post.compact.pc{background:none;border:0;border-left:1px solid var(--line);border-radius:0;padding:16px 18px 10px}
+  .gstack .slides .post.compact.pc:first-child{border-left:0;padding-left:0}
+  .gstack .slides .post.compact.pc:nth-child(3){padding-right:0}
+  .gstack .slides .post.compact.pc .post-f{border-top:0;padding-top:4px}
+  .pc-img{max-height:130px}
+}
+/* Ideas lab list (Dec 28), made visual. Refs: Swish (glass data over a real photo), Geotab (one big
+   light numeral), Ledgerix (dense rows on hairlines, mono meta). No green. */
+.ifeats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+@media (max-width:760px){.ifeats{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:16px 0 0;padding:0 0 6px;scrollbar-width:none}.ifeats::-webkit-scrollbar{display:none}.ifeat{flex:0 0 84%;scroll-snap-align:start}}
+.ifeat{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:8px;min-height:250px;padding:18px 18px 16px;border-radius:20px;background:hsl(var(--gh) 30% 14%);color:#fff;text-decoration:none}
+.ifeat.ph::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--img) center/cover;filter:saturate(.85) contrast(1.05)}
+.ifeat::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(5,6,11,.35) 0%,rgba(5,6,11,.55) 45%,rgba(5,6,11,.92) 100%)}
+.ifeat-k{font:500 10.5px var(--m);letter-spacing:.09em;text-transform:uppercase;color:rgba(255,255,255,.75);display:flex;align-items:center;gap:7px}.ifeat-k::before{content:"";width:6px;height:6px;border-radius:50%;background:hsl(var(--gh) 80% 70%)}
+.ifeat-t{margin-top:auto;font-size:19px;font-weight:600;letter-spacing:-.02em;line-height:1.22;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.ifeat-p{font-size:12.5px;color:rgba(255,255,255,.7);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.ifeat-f{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:6px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.1);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.ifeat-cost{display:grid;gap:2px;min-width:0;flex:1}.ifeat-cost b{font-family:var(--f);font-weight:300;font-size:28px;letter-spacing:-.05em;line-height:1}.ifeat-cost small{font-size:11px;color:rgba(255,255,255,.65)}
+.ifeat .iscale{border-color:rgba(255,255,255,.25)}.ifeat .iscale i{background:#fff}
+.ifeat-go{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap}
+.ilist-note{margin:14px 0 0;font-size:13px;color:var(--muted)}
+.igrps{display:grid;gap:0;margin-top:14px;border-top:1px solid var(--line)}
+@media (min-width:900px){.igrps{grid-template-columns:1fr 1fr;column-gap:32px}}
+.igrp{position:relative;padding:16px 0 8px 14px;border-bottom:1px solid var(--line)}
+.igrp::before{content:"";position:absolute;left:0;top:18px;bottom:14px;width:3px;border-radius:3px;background:hsl(var(--gh) 70% 58%)}
+.igrp-h{display:flex;align-items:center;gap:12px;margin-bottom:4px}.igrp-h .av{flex:none}
+.igrp-img{flex:none;width:44px;height:44px;border-radius:12px;background:var(--sunk) center/cover;filter:saturate(.85) contrast(1.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.igrp-h>span:last-child{display:flex;flex-direction:column;min-width:0}.igrp-h b{font-size:11px;font-weight:500;letter-spacing:.04em;color:var(--muted)}.igrp-p{font-size:14px;font-weight:600;color:var(--ink);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.igrp-rows{display:grid}
+.irow{display:flex;flex-direction:column;gap:6px;padding:10px 0 10px 56px;border-top:1px dashed var(--line);text-decoration:none;color:inherit;min-height:44px}.irow:first-child{border-top:0}
+.irow b{font-size:14.5px;font-weight:600;line-height:1.35;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.irow:hover b{color:var(--accent)}
+.irow-m{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;font-size:12px;color:var(--muted)}.irow-cost{color:var(--ink2);font-size:12px;min-width:5.5em}
+.iscale{position:relative;display:block;height:6px;border-top:1px solid var(--line);margin-top:3px}.iscale i{position:absolute;top:-3.5px;height:6px;border-radius:99px;background:var(--accent)}
+.irow-v{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.iring{width:16px;height:16px}
+/* Challenges, visual (Dec 28). Refs as the lab list; meters after Vexto's status scale. */
+.cfeats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 6px}
+@media (max-width:760px){.cfeats{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:14px 0 6px;padding:0 0 6px;scrollbar-width:none}.cfeats::-webkit-scrollbar{display:none}.cfeat{flex:0 0 84%;scroll-snap-align:start}}
+.cfeat{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;gap:8px;min-height:220px;padding:18px 18px 16px;border-radius:20px;background:hsl(var(--gh) 30% 14%);color:#fff;text-decoration:none}
+.cfeat.ph::before{content:"";position:absolute;inset:0;z-index:-2;background:var(--img) center/cover;filter:saturate(.85) contrast(1.05)}
+.cfeat::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(5,6,11,.35) 0%,rgba(5,6,11,.6) 45%,rgba(5,6,11,.92) 100%)}
+.cfeat .ifeat-k{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}.cfeat .ifeat-k::before{display:none}
+.cfeat-m{display:inline-flex;align-items:center;gap:6px;font-size:12.5px}.cfeat-m svg{width:14px;height:14px}.cfeat .smeter i{background:rgba(255,255,255,.25)}.cfeat .smeter i.on{background:#fff}
+.chal-img{flex:none;width:28px;height:28px;border-radius:8px;background:var(--sunk) center/cover;filter:saturate(.85) contrast(1.05)}
+.smeter{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}.smeter i{width:5px;height:10px;border-radius:2px;background:var(--line2)}.smeter i.on{background:var(--accent)}
+.chal-n{font-family:var(--f);font-weight:300;font-size:1.35em;letter-spacing:-.04em;color:var(--ink);margin-right:2px}.cfeat .chal-n{color:#fff}
 /* Two ways to help (Dec 28) */
 .ways{margin:0;padding:18px 26px;border-top:1px solid var(--line)}.sh .ways,.sheet .ways{padding:16px 0 0;margin-top:16px}
 .ways-k{font:500 11px/1.3 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
@@ -3272,6 +3422,7 @@ const follows = {
     const before = localFollows.get();
     const on = !before.includes(slug);
     localFollows.set(on ? [...before, slug] : before.filter((x) => x !== slug));
+    try { const at = JSON.parse(localStorage.getItem('px.followAt') || '{}'); if (on) at[slug] = new Date().toISOString(); else delete at[slug]; localStorage.setItem('px.followAt', JSON.stringify(at)); } catch { /* storage blocked */ }
     if (me && sb) {
       const g = (await goals()).find((x) => x.slug === slug);
       if (g) {
@@ -3307,6 +3458,7 @@ async function setSession(session) {
   // Signed-in people go straight to the feed, never the first-visit homepage.
   if (document.body.classList.contains('home') && !/welcome/.test(location.hash)) { markIntroSeen(); route(); }
   await syncFollows().catch(() => {});
+  sb.rpc('my_giving_ref').then(({ data }) => { givingRef = typeof data === 'string' ? data : null; }, () => {});
 }
 
 function personAvatar(p, big = false) {
@@ -3343,6 +3495,7 @@ function toggleMenu(force) {
   const h = me.profile ? me.profile.handle : '';
   m.innerHTML = `<div class="who2">Signed in as <b>@${esc(h)}</b></div>
     ${h ? `<a href="#/u/${encodeURIComponent(h)}" role="menuitem">Your profile</a>` : ''}
+    <a href="#/you" role="menuitem">Your Parallax</a>
     <a href="#/following" role="menuitem">Goals you follow</a>
     <a href="#/plus" role="menuitem">Parallax Plus</a>
     <a href="#/settings" role="menuitem">Settings</a>
@@ -3548,7 +3701,15 @@ function postCard(p, g, compact = false, { recap = true } = {}) {
   const alsoLine = also.length ? `<div class="xalso"><span aria-hidden="true">↳</span> Also moves ${also.map((x) => { const og = (goalsCache || []).find((q) => q.id === x.gid); return og ? `<a href="#/g/${encodeURIComponent(og.slug)}/tree/${encodeURIComponent(x.key)}" title="${esc(x.why || '')}">@${esc(og.handle)}</a>` : ''; }).filter(Boolean).join(', ')}</div>` : '';
   const more = detail ? `<details class="more"><summary>Read more${p.kind === 'community' ? ' · their work' : nPapers ? ` · ${nPapers} ${nPapers === 1 ? 'paper' : 'papers'}` : ''}</summary>${detail}</details>` : '';
   if (compact) {
-    // Inside a goal's row or on its own page: the goal is already named above, so no header.
+    // Inside a goal's row (Dec 28): headline first, one line on what it means, kind and date as small
+    // type. A picture only when it's a real photo; no decorative gradient cover.
+    const line = firstSentenceOf(p.plain_body || p.body || '');
+    return `<article class="post compact pc${pic ? ' pc-pic' : ''}">
+    <a class="pc-a" href="${target}">${pic ? `<span class="pc-img" style="${coverStyle}" role="img" aria-label=""></span>` : ''}<span class="pc-k">${kindLabel}<time datetime="${esc(p.created_at)}">${esc(ago(p.created_at))}</time></span>${big}<h3>${esc(p.plain_headline || p.headline)}</h3>${line && line !== (p.plain_headline || p.headline) ? `<p class="pc-l">${esc(line)}</p>` : ''}</a>${credit}${alsoLine}
+    <div class="post-f">${more || '<span></span>'}<span class="spacer"></span>${shareBtn}</div>
+  </article>`;
+  }
+  if (false) {
     return `<article class="post compact">
     <a class="${coverCls}" href="${target}" style="${coverStyle}">${kindLabel}${edMark}${big}<h3>${esc(p.headline)}</h3></a>${credit}${alsoLine}
     <div class="post-f">${more || '<span></span>'}<span class="spacer"></span><time class="when" datetime="${esc(p.created_at)}">${esc(ago(p.created_at))}</time>${shareBtn}</div>
@@ -3645,11 +3806,12 @@ function goalRow(g, posts) {
   if (posts.length === 1) return postCard(posts[0], g);
   const id = `row-${g.id}-${Math.random().toString(36).slice(2, 7)}`;
   return `<section class="gstack" aria-label="@${esc(g.handle)}">
-    <div class="gstack-h">${avatar(g)}<div class="who"><a class="h" href="#/g/${encodeURIComponent(g.slug)}">@${esc(g.handle)}</a><span class="n">${posts.length} new · ${esc(g.name)}</span></div>
+    <div class="gstack-h">${avatar(g)}<div class="who"><a class="h" href="#/g/${encodeURIComponent(g.slug)}">@${esc(g.handle)}</a><span class="n"><b class="gs-num">${posts.length}</b> new · ${esc(g.name)}</span></div>
       <span class="spacer"></span>
       <button class="btn icon sbtn" type="button" data-slide="${id}" data-dir="-1" aria-label="Previous">‹</button><button class="btn icon sbtn" type="button" data-slide="${id}" data-dir="1" aria-label="Next">›</button>
       ${followBtn(g.slug)}</div>
     <div class="slides" id="${id}">${posts.map((p, i) => postCard(p, g, true, { recap: i === 0 })).join('')}</div>
+    ${posts.length > 3 ? `<a class="gstack-more" href="#/g/${encodeURIComponent(g.slug)}/posts">All ${posts.length} new posts on @${esc(g.handle)} →</a>` : ''}
   </section>`;
 }
 
@@ -4694,6 +4856,80 @@ function wireWork(root) {
   });
 }
 
+// ------------------------------------------------------------ Your Parallax (Dec 28)
+// A private page for coming back: what you follow and since when, what you watch, real milestones,
+// and what you've given. No levels, points or ranks. Giving is visible only to you.
+let givingRef = null;
+async function youView() {
+  view.innerHTML = `<div class="note"><span class="spin" style="display:inline-block"></span></div>`;
+  await authReady;
+  const list = await goals().catch(() => []), G = new Map(list.map((g) => [String(g.id), g])), S = new Map(list.map((g) => [g.slug, g]));
+  const fol = localFollows.get().map((x) => S.get(x)).filter(Boolean);
+  let at = {}; try { at = JSON.parse(localStorage.getItem('px.followAt') || '{}'); } catch { /* storage blocked */ }
+  if (me && sb) { const { data } = await sb.from('follows').select('goal_id,created_at').eq('user_id', me.id); for (const r of data || []) { const g = G.get(String(r.goal_id)); if (g) at[g.slug] = r.created_at; } }
+  const d30 = new Date(Date.now() - 30 * 864e5).toISOString();
+  const from = (g) => at[g.slug] || null, since = fol.map((g) => from(g) || d30).sort()[0] || d30;
+  const clean = (k) => k.replace(/[^A-Za-z0-9._-]/g, '');
+  const watches = localWatches.get(), wn = watches.filter((k) => k.startsWith('n:')).map((k) => k.slice(2).split('/')).filter(([gid, key]) => /^\d+$/.test(gid) && key), wp = watches.filter((k) => k.startsWith('pr:')).map((k) => k.slice(3)).filter((x) => /^\d+$/.test(x));
+  const nodeQ = wn.map(([gid, key]) => `and(goal_id.eq.${gid},key.eq.${clean(key)})`), postQ = wn.map(([gid, key]) => `and(goal_id.eq.${gid},node_key.eq.${clean(key)})`);
+  const [posts, nodes, proms, wPosts, gifts] = await Promise.all([
+    fol.length ? rest(`posts?goal_id=in.(${fol.map((g) => g.id).join(',')})&kind=in.(advance,setback,solved)&created_at=gt.${encodeURIComponent(since)}&select=id,goal_id,node_key,kind,headline,plain_headline,created_at&order=created_at.desc&limit=2000`).catch(() => []) : [],
+    nodeQ.length ? rest(`nodes?or=(${nodeQ.join(',')})&select=goal_id,key,title,plain_title,status`).catch(() => []) : [],
+    wp.length ? rest(`promises?id=in.(${wp.join(',')})&select=id,goal_id,claim,status,due_year,checked_at`).catch(() => []) : [],
+    postQ.length ? rest(`posts?or=(${postQ.join(',')})&created_at=gt.${encodeURIComponent(d30)}&select=goal_id,node_key,kind,created_at&limit=500`).catch(() => []) : [],
+    me && sb ? sb.rpc('my_giving').then(({ data, error }) => (error ? null : data || []), () => null) : Promise.resolve(undefined),
+  ]);
+  const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: TZ });
+  const gOf = (id) => G.get(String(id));
+  // Milestones: real events only. A watched problem solved, a watched promise judged, a problem solved on a followed goal.
+  const miles = [];
+  for (const n of nodes) if (n.status === 'solved') { const g = gOf(n.goal_id), p = wPosts.find((x) => String(x.goal_id) === String(n.goal_id) && x.node_key === n.key && x.kind === 'solved'); miles.push({ at: p?.created_at || '', h: 'A problem you watch was marked solved', m: `${g ? `@${g.handle} · ` : ''}${n.plain_title || n.title}`, href: g ? `#/g/${encodeURIComponent(g.slug)}/tree/${encodeURIComponent(n.key)}` : '#/you' }); }
+  for (const p of proms) if (p.status !== 'pending' && p.checked_at) { const g = gOf(p.goal_id); miles.push({ at: p.checked_at, h: `A promise you watch was checked: ${PSTATUS[p.status] || p.status}`, m: `${g ? `@${g.handle} · ` : ''}“${p.claim}”`, href: g ? `#/g/${encodeURIComponent(g.slug)}/promises` : '#/you' }); }
+  for (const p of posts) if (p.kind === 'solved') { const g = gOf(p.goal_id); if (g && (!from(g) || p.created_at > from(g))) miles.push({ at: p.created_at, h: `A problem on @${g.handle} was marked solved`, m: p.plain_headline || p.headline, href: `#/p/${p.id}` }); }
+  miles.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const mileHtml = miles.length ? miles.slice(0, 5).map((x) => `<a class="yp-mile" href="${x.href}"><b>${esc(x.h)}</b><span>${esc(x.m)}${x.at ? ` · ${esc(day(x.at))}` : ''}</span></a>`).join('') : '<p class="yp-empty">No milestones yet. When a problem you watch is solved or a promise you watch is checked, it shows here.</p>';
+  const goalRows = fol.length ? fol.map((g) => { const f = from(g), ps = posts.filter((p) => String(p.goal_id) === String(g.id) && p.created_at > (f || d30)); const a = ps.filter((p) => p.kind !== 'setback').length, st = ps.length - a;
+    return `<a class="yp-row" href="#/g/${encodeURIComponent(g.slug)}"><span class="yp-av">${gpic(g.slug)}</span><span class="yp-t"><b>@${esc(g.handle)}</b><small>${f ? `Following since ${esc(day(f))}` : 'Following · last 30 days shown'}</small></span><span class="yp-n mono"><span class="up">${a} advance${a === 1 ? '' : 's'}</span><span class="down">${st} setback${st === 1 ? '' : 's'}</span></span></a>`; }).join('')
+    : '<p class="yp-empty">You don’t follow any goals yet. <a href="#/">Find one in the feed</a>.</p>';
+  const watchRows = [...nodes.map((n) => { const g = gOf(n.goal_id), moved = wPosts.some((x) => String(x.goal_id) === String(n.goal_id) && x.node_key === n.key);
+      return `<a class="yp-row" href="${g ? `#/g/${encodeURIComponent(g.slug)}/tree/${encodeURIComponent(n.key)}` : '#/you'}"><span class="yp-t"><b>${esc(n.plain_title || n.title)}</b><small>Problem${g ? ` · @${esc(g.handle)}` : ''}</small></span><span class="yp-tag${n.status === 'solved' ? ' on' : ''}">${n.status === 'solved' ? 'Solved' : moved ? 'Moved' : 'Quiet for 30 days'}</span></a>`; }),
+    ...proms.map((p) => { const g = gOf(p.goal_id), left = p.status === 'pending' ? Math.ceil((Date.UTC(p.due_year, 11, 31, 23) - 3600e3 - Date.now()) / 864e5) : null;
+      return `<a class="yp-row" href="${g ? `#/g/${encodeURIComponent(g.slug)}/promises` : '#/you'}"><span class="yp-t"><b>“${esc(p.claim)}”</b><small>Promise${g ? ` · @${esc(g.handle)}` : ''}${left != null && left > 0 ? ` · ${left} days left` : ''}</small></span><span class="yp-tag${p.status !== 'pending' ? ' on' : ''}">${esc(p.status === 'pending' ? 'Not due yet' : `Checked: ${PSTATUS[p.status] || p.status}`)}</span></a>`; })].join('')
+    || '<p class="yp-empty">Nothing watched yet. Tap “Watch” on a problem or “Remind me” on a promise.</p>';
+  view.innerHTML = `<div class="yp"><h1 class="page-h">Your Parallax</h1><p class="yp-sub">${me ? 'What moved on what you care about.' : 'Kept on this device. Sign in to keep it everywhere.'}</p><span class="yp-lock">Only you can see this page</span>
+    <section class="yp-sec"><span class="lbl">Milestones</span>${mileHtml}</section>
+    <section class="yp-sec"><span class="lbl">Your goals</span>${goalRows}</section>
+    <section class="yp-sec"><span class="lbl">Watching</span>${watchRows}</section>
+    <section class="yp-sec" id="ypGive"><span class="lbl">Your giving</span>${givingHtml(gifts, G, list)}</section></div>`;
+  wireGiving();
+}
+function givingHtml(gifts, G, list) {
+  if (gifts === undefined) return '<div class="yp-give"><p class="yp-empty">Sign in to keep a private record of what you give. Only you can see it. It is never shown on your profile and never ranked.</p><button class="btn primary sm" type="button" data-signin-yp>Sign in</button></div>';
+  if (gifts === null) return '<div class="yp-give"><p class="yp-empty">Your private giving record is being set up. Check back soon.</p></div>';
+  const tot = gifts.reduce((a, x) => a + Number(x.amount_cents || 0), 0), orgs = new Set(gifts.map((x) => x.org_name)).size, first = gifts.map((x) => x.given_at).sort()[0];
+  const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ });
+  return `<div class="yp-give">${gifts.length ? `<span class="yp-gl">Total you’ve given</span><b class="yp-total mono">${money(tot)}</b><small>${gifts.length} gift${gifts.length === 1 ? '' : 's'} to ${orgs} organisation${orgs === 1 ? '' : 's'} · since ${esc(day(first))}</small>
+    <div class="yp-gifts">${gifts.map((x) => { const g = G.get(String(x.goal_id)); return `<div class="yp-gift"><span class="yp-t"><b>${esc(x.org_name || 'An organisation')}</b><small>${g ? `@${esc(g.handle)} · ` : ''}${esc(day(x.given_at))}${x.frequency && x.frequency !== 'ONCE' ? ` · ${esc(String(x.frequency).toLowerCase())}` : ''}</small></span><span class="mono">${money(Number(x.amount_cents))}</span><span class="yp-src${x.source === 'everyorg' ? ' ok' : ''}">${x.source === 'everyorg' ? 'Every.org ✓' : 'You added'}</span>${x.source === 'self' ? `<button type="button" class="yp-del" data-delgift="${esc(x.id)}" aria-label="Remove this gift">×</button>` : ''}</div>`; }).join('')}</div>`
+    : '<p class="yp-empty">No gifts yet. Gifts you make through the Donate buttons on Parallax appear here once Every.org confirms them.</p>'}
+    <p class="yp-fine">Private: never shown on your profile, never ranked, never counted in public totals. “Every.org ✓” is confirmed by Every.org; “You added” is what you entered.</p>
+    <details class="yp-add"><summary class="btn sm">+ Add a gift</summary><form id="ypAdd" class="yp-form">
+      <label class="field"><span>Amount (USD)</span><input id="ypAmt" inputmode="decimal" required placeholder="25"></label>
+      <label class="field"><span>Organisation</span><input id="ypOrg" maxlength="120" required placeholder="The charity's name"></label>
+      <label class="field"><span>Goal <small style="display:inline;font-weight:400">(optional)</small></span><select id="ypGoal"><option value="">None</option>${list.map((g) => `<option value="${g.id}">@${esc(g.handle)}</option>`).join('')}</select></label>
+      <label class="field"><span>Date</span><input id="ypDate" type="date" value="${new Date(Date.now() + 3600e3).toISOString().slice(0, 10)}"></label>
+      <button class="btn primary sm" type="submit">Save privately</button><span class="err" id="ypErr"></span></form></details></div>`;
+}
+function wireGiving() {
+  document.querySelector('[data-signin-yp]')?.addEventListener('click', () => openSignIn());
+  const f = $('#ypAdd'); if (f) f.onsubmit = async (e) => { e.preventDefault();
+    const cents = Math.round(parseFloat(String($('#ypAmt').value).replace(/[^0-9.]/g, '')) * 100), org = $('#ypOrg').value.trim();
+    if (!(cents >= 100) || !org) { $('#ypErr').textContent = 'Add an amount of at least $1 and the organisation.'; return; }
+    const { error } = await sb.from('my_gifts').insert({ amount_cents: cents, org_name: org, goal_id: $('#ypGoal').value ? Number($('#ypGoal').value) : null, given_on: $('#ypDate').value || undefined });
+    if (error) { $('#ypErr').textContent = 'Could not save that. Try again.'; return; }
+    toast('Saved. Only you can see it.'); youView(); };
+  document.querySelectorAll('[data-delgift]').forEach((b) => { b.onclick = async () => { const { error } = await sb.from('my_gifts').delete().eq('id', Number(b.dataset.delgift)); if (!error) youView(); }; });
+}
+
 async function settingsView(welcome) {
   view.innerHTML = `<div class="note"><span class="spin" style="display:inline-block"></span></div>`;
   await authReady;
@@ -4789,6 +5025,18 @@ const ICON = {
   target: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="3.3" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="8" cy="8" r="1" fill="currentColor"/></svg>',
   check: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
+// Challenges, made visual (Dec 28): how long it takes as a four-step meter (from the challenge's own
+// size), the goal's photo, and up to three featured challenges with the photo behind them.
+function sizeMeter(size) {
+  const t = String(size || '').toLowerCase(), n = /hour|day\b|a day|afternoon/.test(t) ? 1 : /weekend|few days|days/.test(t) ? 2 : /week/.test(t) ? 3 : /month/.test(t) ? 4 : 0;
+  return n ? `<span class="smeter" aria-label="${['', 'Short', 'A few days', 'Weeks', 'A month or more'][n]}">${[1, 2, 3, 4].map((k) => `<i${k <= n ? ' class="on"' : ''}></i>`).join('')}</span>` : '';
+}
+function chalFeatured(shown, byId, ptitle) {
+  const picks = []; for (const c of shown) { if (picks.length >= 3) break; if (!picks.some((x) => x.goal_id === c.goal_id)) picks.push(c); }
+  return `<div class="cfeats">${picks.map((c) => { const g = byId.get(c.goal_id), ph = goalPhoto(g);
+    return `<a class="cfeat${ph ? ' ph' : ''}" href="#/c/${c.id}" style="--gh:${noGreenHue(g)}${ph ? `;--img:url('${esc(ph).replace(/'/g, '%27')}')` : ''}"><span class="ifeat-k">@${esc(g?.handle || '')} · ${esc(ptitle(c) || '')}</span><b class="ifeat-t">${esc(c.title)}</b>
+      <span class="ifeat-f"><span class="cfeat-m">${ICON.time}${esc(c.size || '')}${sizeMeter(c.size)}</span><span class="ifeat-go">${c.takers ? `<b class="chal-n">${c.takers}</b> on it` : 'Be the first →'}</span></span></a>`; }).join('')}</div>`;
+}
 function challengeCard(c, g, opts = {}) {
   const taken = myTaken?.has(c.id);
   const solved = c.status === 'solved';
@@ -4797,12 +5045,12 @@ function challengeCard(c, g, opts = {}) {
   return `<article class="chal${solved ? ' solved' : ''}" data-chal="${c.id}" style="${gStyle(g)}">
     <div class="chal-band"></div>
     <div class="chal-body">
-      ${opts.goal && g ? `<a class="chal-goal" href="#/g/${encodeURIComponent(g.slug)}/tree/${encodeURIComponent(c.node_key)}">${miniAv(g)}<span><b>@${esc(g.handle)}</b>${opts.problem ? ` · ${esc(opts.problem)}` : ''}</span></a>` : ''}
+      ${opts.goal && g ? `<a class="chal-goal" href="#/g/${encodeURIComponent(g.slug)}/tree/${encodeURIComponent(c.node_key)}">${goalPhoto(g) ? `<span class="chal-img" style="background-image:url('${esc(goalPhoto(g)).replace(/'/g, '%27')}')"></span>` : miniAv(g)}<span><b>@${esc(g.handle)}</b>${opts.problem ? ` · ${esc(opts.problem)}` : ''}</span></a>` : ''}
       <a class="chal-t" href="#/c/${c.id}">${esc(c.title)}</a>
       <p class="chal-hook">${esc(hook)}</p>
       <div class="chal-foot">
-        <span class="chal-f">${ICON.time}${esc(c.size || '')}</span>
-        <span class="chal-f">${ICON.people}${ppl}</span>
+        <span class="chal-f chal-time" title="Time needed">${ICON.time}${esc(c.size || '')}${sizeMeter(c.size)}</span>
+        <span class="chal-f">${ICON.people}${c.takers && !solved ? `<b class="chal-n">${c.takers}</b> on it` : ppl}</span>
         ${solved ? '<span class="wstat st-solved"><i></i>Solved</span>' : ''}
         <span class="chal-go">${taken ? `<a class="btn sm primary" href="#/c/${c.id}">Open workspace</a>` : `<a class="btn sm" href="#/c/${c.id}">See it</a><button class="btn sm primary" type="button" data-chal-take>${solved ? 'Try it too' : 'Take it on'}</button>`}</span>
       </div>
@@ -5029,7 +5277,9 @@ async function challengesView(skill) {
     sel === 'working' ? myTaken?.has(c.id)
       : sel === 'solved' ? c.status === 'solved'
       : c.status !== 'solved' && (!sel || (sel === 'mine' ? fits(c) : (c.skills || []).includes(sel)))))
-    .sort((a, b) => b.takers - a.takers);
+    .sort((a, b) => b.takers - a.takers)
+    // Mix goals (Dec 28): never more than two in a row from the same goal, keeping the order otherwise.
+    .reduce((out, c, _, all) => { if (!out.done) { out.done = true; const left = [...all]; while (left.length) { const n = left.findIndex((x) => !(out.length >= 2 && out[out.length - 1].goal_id === x.goal_id && out[out.length - 2].goal_id === x.goal_id)); out.push(...left.splice(n < 0 ? 0 : n, 1)); } } return out; }, []);
   const nWork = list.filter((c) => myTaken?.has(c.id)).length, nSolved = list.filter((c) => c.status === 'solved').length, nOpen = list.filter((c) => c.status !== 'solved').length;
   for (const c of shown) chalIndex.set(c.id, { c, g: byId.get(c.goal_id) });
   view.innerHTML = navTabs('challenges') + `<h1 class="page-h">Challenges</h1>
@@ -5037,6 +5287,7 @@ async function challengesView(skill) {
     ${me ? `<div class="chal-me">${mine.length ? `<span>Your skills: ${mine.map((k) => `<b>${esc(k)}</b>`).join(', ')}</span> <a href="#/settings">Edit</a>` : '<span>Add your skills and Parallax shows the challenges that fit you.</span> <a href="#/settings">Add skills</a>'} · <a href="#/impact">Your impact →</a></div>` : ''}
     <nav class="subtabs">${mine.length ? `<a href="#/challenges/mine" class="${sel === 'mine' ? 'on' : ''}">For you</a>` : ''}<a href="#/challenges/all" class="${!sel || skills.includes(sel) ? 'on' : ''}">All <small>${nOpen}</small></a>${me ? `<a href="#/challenges/working" class="${sel === 'working' ? 'on' : ''}">Working on <small>${nWork}</small></a>` : ''}<a href="#/challenges/solved" class="${sel === 'solved' ? 'on' : ''}">Solved <small>${nSolved}</small></a></nav>
     ${sel === 'working' || sel === 'solved' || sel === 'mine' ? '' : `<div class="chips chal-filter">${skills.slice(0, 6).map((s) => `<a class="chip${sel === s ? ' on' : ''}" href="#/challenges/${encodeURIComponent(s)}">${esc(s)}</a>`).join('')}</div>`}
+    ${!sel && shown.length > 3 ? chalFeatured(shown, byId, ptitle) : ''}
     ${shown.length ? shown.slice(0, CHAL_PAGE).map((c) => challengeCard(c, byId.get(c.goal_id), { goal: true, problem: ptitle(c), status: wstat.get(c.id) })).join('') + (shown.length > CHAL_PAGE ? `<div class="more-wrap"><button class="btn" type="button" data-chal-more>Show more challenges (${shown.length - CHAL_PAGE} left)</button></div>` : '')
       : sel === 'working' ? note('Nothing on the go', 'Take on a challenge and it gets a workspace here: your plan, notes, starting points and the bar to meet.') : sel === 'solved' ? note('None solved yet', 'Be the first: meet a challenge’s bar and your work is published on the goal’s feed.') : note('Nothing here yet', 'Try another skill, or check back as more goals get challenges.')}`;
   // Long lists come in pages so the tab opens fast on phones.
@@ -6293,7 +6544,7 @@ async function terminalView(tab = 'overview') {
 const FEE_PCT = 5;
 const money = (c) => `$${(c / 100).toLocaleString(undefined, { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const coverFor = (c) => Math.ceil(c * 0.029 + 30);
-const TEAM_KIND = { lab: 'Lab or university', nonprofit: 'Nonprofit', company: 'Company', individual: 'Independent researcher' };
+const TEAM_KIND = { lab: 'Lab or university', nonprofit: 'Nonprofit', fro: 'Focused research organisation', open_science: 'Open-science project', company: 'Company', individual: 'Independent researcher' };
 let fundState = { goal: null, listings: [], perNode: {}, perListing: {} };
 
 async function loadFunding(g, pre) {
@@ -6482,7 +6733,7 @@ async function labView(slug, sort = 'top') {
       rest(`nodes?parent_key=not.is.null${g ? `&goal_id=eq.${g.id}` : ''}&select=goal_id,key,title,plain_title`),
     ]);
   } catch (e) { view.innerHTML = failNote(e, 'route()'); return; }
-  for (const n of nodes) labState.nodes[`${n.goal_id}:${n.key}`] = n.title;
+  for (const n of nodes) labState.nodes[`${n.goal_id}:${n.key}`] = n.plain_title || n.title;
   ideas = ideas.filter((i) => list.some((x) => x.id === i.goal_id && x.status !== 'retired')); // retired goals' ideas stay out of the lab
   labState.ideas = ideas;
   await loadIdeaExtras(ideas.map((i) => i.id));
@@ -6496,14 +6747,51 @@ async function labView(slug, sort = 'top') {
       <p>Too big for one person to do, but you can judge them${voters ? ` (${voters} verdict${voters === 1 ? '' : 's'} so far)` : ''}. Want something you can do yourself? <a href="#/challenges">See challenges →</a></p></section>
     <div class="lab-bar"><div class="chips lab-goals">${[['', 'All goals'], ...withIdeas.map((g) => [g.slug, `@${g.handle}`])].map(([s, label]) => `<a class="chip3${(slug || '') === s ? ' on' : ''}" href="#/lab${s ? `/${encodeURIComponent(s)}` : ''}${sort === 'new' ? '?new' : ''}">${esc(label)}</a>`).join('')}</div>
       <div class="seg"><a class="${sort === 'top' ? 'on' : ''}" href="${base}">Most promising</a><a class="${sort === 'new' ? 'on' : ''}" href="${base}?new">Newest</a></div></div>
-    ${shown.length ? `<div class="itiles" id="itiles">${shown.slice(0, LAB_PAGE).map((i) => ideaTile(i, list.find((g) => g.id === i.goal_id))).join('')}</div>${shown.length > LAB_PAGE ? `<p class="lab-more"><button class="btn" type="button" id="labMore">Show more ideas (${shown.length - LAB_PAGE} left)</button></p>` : ''}` : note('No ideas yet', 'Parallax adds new ideas every hour, starting with each goal’s hardest problems.')}`;
-  // 20 at a time: a phone shouldn't render all of them at once.
-  let at = LAB_PAGE;
+    ${shown.length ? ideaGroups(shown, list, { mix: !slug && sort !== 'new' }) : note('No ideas yet', 'Parallax adds new ideas every hour, starting with each goal’s hardest problems.')}`;
+  // A few problem groups at a time: a phone shouldn't render all of them at once.
   $('#labMore')?.addEventListener('click', (e) => {
-    $('#itiles').insertAdjacentHTML('beforeend', shown.slice(at, at + LAB_PAGE).map((i) => ideaTile(i, list.find((g) => g.id === i.goal_id))).join(''));
-    at += LAB_PAGE;
-    if (at >= shown.length) e.target.closest('p').remove(); else e.target.textContent = `Show more ideas (${shown.length - at} left)`;
+    const hidden = [...document.querySelectorAll('.igrp[hidden]')];
+    hidden.slice(0, LAB_GROUPS).forEach((x) => { x.hidden = false; });
+    const left = hidden.length - LAB_GROUPS;
+    if (left <= 0) e.target.closest('p').remove(); else e.target.textContent = `Show more problems (${left} left)`;
   });
+}
+const LAB_GROUPS = 10;
+// The lab's list (Dec 28): one featured idea, then ideas grouped under their problem, so the goal and
+// the problem are said once, not on every card. "All goals" takes at most two problems from a goal
+// before moving to the next goal, so one new goal can't fill the page.
+// Visual helpers for the lab and challenges (Dec 28). The goal's own photo, a hue that is never green
+// (the Ideas rule), a log cost scale from $500 to $10M, and a small "worth testing" ring.
+const goalPhoto = (g) => { const u = g?.pics?.[0] || (goalsCache || []).find((x) => x.id === g?.id)?.pics?.[0]; return u ? safeUrl(smallPic(u, 'c')) : ''; };
+const noGreenHue = (g) => { const h = hue(g?.slug || ''); return h >= 70 && h <= 175 ? (h + 140) % 360 : h; };
+function ideaScale(lo, hi) {
+  if (!hi) return '';
+  const X = (v) => Math.max(0, Math.min(100, (Math.log10(Math.max(v, 500)) - Math.log10(500)) / (7 - Math.log10(500)) * 100)), a = X(lo || hi), b = X(hi);
+  return `<span class="iscale" aria-hidden="true"><i style="left:${a.toFixed(1)}%;width:${Math.max(3, b - a).toFixed(1)}%"></i></span>`;
+}
+const ring = (good, all) => { const f = all ? good / all : 0; return `<svg class="iring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="var(--line2)" stroke-width="2.5"/><circle cx="10" cy="10" r="8" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="${(f * 50.3).toFixed(1)} 50.3" transform="rotate(-90 10 10)" stroke-linecap="round"/></svg>`; };
+// The lab's list: up to three visual featured ideas (a swipe row on phones), then ideas grouped under
+// their problem, so the goal and the problem are said once. "All goals" takes at most two problems from
+// a goal before moving on, so one new goal can't fill the page.
+function ideaGroups(shown, list, { mix = false } = {}) {
+  const G = new Map(list.map((g) => [g.id, g])), sc = (i) => labState.scores[i.id] || {}, votes = (i) => { const s = sc(i); return (s.promising || 0) + (s.flawed || 0) + (s.tried || 0) + (s.test || 0); }, good = (i) => (sc(i).promising || 0) + (sc(i).test || 0);
+  const judged = shown.filter((i) => votes(i) > 0).sort((a, b) => votes(b) - votes(a));
+  const feats = []; for (const i of [...judged, ...shown]) { if (feats.length >= 3) break; if (!feats.includes(i) && !feats.some((f) => f.goal_id === i.goal_id)) feats.push(i); }
+  const groups = [], at = new Map();
+  for (const i of shown) { if (feats.includes(i)) continue; const k = `${i.goal_id}:${i.node_key}`; if (!at.has(k)) { at.set(k, groups.length); groups.push({ k, g: G.get(i.goal_id), items: [] }); } groups[at.get(k)].items.push(i); }
+  let order = groups;
+  if (mix) { order = []; const left = [...groups]; while (left.length) { const used = new Map(); for (let n = 0; n < left.length;) { const gr = left[n], c = used.get(gr.g?.id) || 0; if (c < 2) { used.set(gr.g?.id, c + 1); order.push(gr); left.splice(n, 1); } else n++; } } }
+  const prob = (i) => labState.nodes[`${i.goal_id}:${i.node_key}`] || '';
+  const verdict = (i) => { const v = votes(i); return v ? `<span class="irow-v">${ring(good(i), v)}${good(i)}/${v} worth testing</span>` : ''; };
+  const featCard = (i) => { const g = G.get(i.goal_id), ph = goalPhoto(g), v = votes(i);
+    return `<a class="ifeat${ph ? ' ph' : ''}" href="#/idea/${i.id}" style="--gh:${noGreenHue(g)}${ph ? `;--img:url('${esc(ph).replace(/'/g, '%27')}')` : ''}"><span class="ifeat-k">${v ? 'Most judged' : 'To judge first'} · @${esc(g?.handle || '')}</span>
+      <b class="ifeat-t">${esc(i.title)}</b><span class="ifeat-p">${esc(prob(i))}</span>
+      <span class="ifeat-f">${i.test_high ? `<span class="ifeat-cost"><b class="mono">${esc(usdRange(i.test_low, i.test_high))}</b><small>first test</small>${ideaScale(i.test_low, i.test_high)}</span>` : '<span></span>'}<span class="ifeat-go">${v ? `${ring(good(i), v)}${good(i)}/${v}` : 'Judge it →'}</span></span></a>`; };
+  const rows = order.map((gr, n) => { const ph = goalPhoto(gr.g);
+    return `<section class="igrp" style="--gh:${noGreenHue(gr.g)}"${n >= LAB_GROUPS ? ' hidden' : ''}><div class="igrp-h">${ph ? `<span class="igrp-img" style="background-image:url('${esc(ph).replace(/'/g, '%27')}')"></span>` : miniAv(gr.g)}<span><b class="mono">@${esc(gr.g?.handle || '')}</b><span class="igrp-p">${esc(labState.nodes[gr.k] || '')}</span></span></div>
+    <div class="igrp-rows">${gr.items.map((i) => `<a class="irow" href="#/idea/${i.id}"><b>${esc(i.title)}</b><span class="irow-m">${i.test_high ? `<span class="irow-cost mono">${esc(usdRange(i.test_low, i.test_high))}</span>${ideaScale(i.test_low, i.test_high)}` : ''}${verdict(i)}</span></a>`).join('')}</div></section>`; }).join('');
+  const none = !judged.length ? '<p class="ilist-note">Nothing here has been judged yet. Open any idea and judge it in one tap.</p>' : '';
+  return `<div class="ifeats">${feats.map(featCard).join('')}</div>${none}<div class="igrps">${rows}</div>${order.length > LAB_GROUPS ? `<p class="lab-more"><button class="btn" type="button" id="labMore">Show more problems (${order.length - LAB_GROUPS} left)</button></p>` : ''}`;
 }
 const LAB_PAGE = 20;
 
@@ -6612,7 +6900,7 @@ async function siteConfig() {
 const STEPS = [1e6, 2.5e6, 5e6, 1e7, 2.5e7, 5e7, 1e8, 2.5e8, 5e8, 1e9]; // cents: $10K … $10M
 const stepGoal = (raised) => STEPS.find((x) => x > raised) || raised * 2;
 function donateUrl(o, g, token) {
-  const meta = btoa(JSON.stringify({ goal: g.slug }));
+  const meta = btoa(JSON.stringify(givingRef ? { goal: g.slug, u: givingRef } : { goal: g.slug }));
   const id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
   const back = `${location.origin}${location.pathname}#/g/${encodeURIComponent(g.slug)}`;
   return `${o.donate_url}#/donate?partner_donation_id=${id}&partner_metadata=${encodeURIComponent(meta)}${token ? `&webhook_token=${encodeURIComponent(token)}` : ''}&success_url=${encodeURIComponent(back)}`;
@@ -6942,6 +7230,206 @@ async function teamView(sub, rest_) {
   if (sub === 'ready') toast(t.payouts_ready ? 'Payouts are set up' : 'Stripe still needs a few details');
 }
 
+// ------------------------------------------------------------ claim your team (#/claim/<key>/<step>)
+// A team Parallax already shows (claim_profiles, schema-team-claims.sql) sees what we show and claims it in
+// about 5 minutes: you and your team, Stripe payouts, problems, terms. Step 1 saves a draft claim; accepting
+// the terms sends it to the owner, who approves it on #/claim-review/<id>/<sig>. Not linked from the app yet.
+const CLAIM_STEPS = [['who', 'You and your team'], ['pay', 'Payouts'], ['pick', 'Problems'], ['terms', 'Terms']];
+const CLAIM_KIND = { nonprofit: 'Nonprofit', fro: 'Focused research organisation', open_science: 'Open-science project', company: 'Company', lab: 'Lab or university', individual: 'Independent researcher' };
+const KIND_NOTE = { nonprofit: 'Nonprofit', fro: 'Focused research organisation', open_science: 'Open-science project', company: 'Company' };
+const initials = (n) => String(n).replace(/\(.*?\)|\[|\]/g, '').split(/\s+/).filter((w) => /^[A-Z0-9]/.test(w)).slice(0, 3).map((w) => w[0]).join('') || '·';
+const hostOf = (u) => { try { return new URL(u).host.replace(/^www\./, ''); } catch { return ''; } };
+const usd = (n) => `$${Number(n).toLocaleString('en-US')}`;
+const monthYear = (d) => { const [y, m] = String(d || '').split('-').map(Number); return y ? new Date(Date.UTC(y, (m || 1) - 1, 15)).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : ''; };
+const claimTerms = (pct) => `<p><b>Fee.</b> Parallax keeps ${pct}% of each backing as a Stripe application fee. Backers can add card fees on top so you get the full ${100 - pct}%.</p>
+  <p><b>Money.</b> Payments go to your team’s Stripe account. Parallax never holds them. Refunds and disputes follow Stripe’s rules.</p>
+  <p><b>Use.</b> Money raised on a problem goes to the work you describe there. You post a short update at least every six months.</p>
+  <p><b>Accuracy.</b> What you list must be true and yours. Parallax can pause a listing that isn’t.</p>
+  <p><b>Tax.</b> Backings are tax-deductible only if your team is a registered charity and says so. You handle your own tax.</p>
+  <p><b>Leaving.</b> You can stop raising on any problem at any time.</p>`;
+const sig = (cls, text) => `<div class="cl-sig"><span class="cl-dot ${cls}"></span>${text}</div>`;
+
+async function claimView(key, step) {
+  view.innerHTML = '<div class="cl" id="cl"><div class="note"><span class="spin" style="display:inline-block"></span></div></div>';
+  const box = $('#cl');
+  const [v] = await Promise.all([callFn('fund', { action: 'claim_view', key }).catch((e) => ({ error: e.message })), authReady]);
+  if (!box.isConnected) return;
+  if (v.error) { box.innerHTML = note('We couldn’t find that team', esc(v.error)); return; }
+  const p = v.profile, pct = v.fee_percent ?? FEE_PCT, site = hostOf(p.website);
+  document.title = `Claim ${p.name} · Parallax`;
+  // Signed in: the team and claim this account already has, if any.
+  const mine = me && sb ? await callFn('fund', { action: 'team_get' }).catch(() => ({})) : {};
+  if (!box.isConnected) return;
+  const claim = mine.claim && mine.claim.claim_key === key ? mine.claim : null;
+  const ours = !!claim;
+  const go = (s) => { location.hash = `#/claim/${encodeURIComponent(key)}${s ? `/${s}` : ''}`; };
+  const steps = (on) => `<ol class="cl-steps">${CLAIM_STEPS.map(([k, t], i) => { const at = CLAIM_STEPS.findIndex(([x]) => x === on); return `<li class="${k === on ? 'on' : i < at ? 'done' : ''}">${i + 1} · ${t}</li>`; }).join('')}</ol>`;
+  if (claim && claim.status !== 'draft') step = 'done';
+  if (!step || (!ours && step !== 'who')) step = step === 'who' ? 'who' : 'found';
+
+  if (step === 'found') {
+    const taken = v.status !== 'open' && !ours;
+    const probs = v.problems.map((x) => `<div class="cl-prob"><span class="cl-key">${esc(x.node_key)}</span><div><b>${esc(x.title)}</b><small>@${esc(x.handle)} · ${esc(STATUS_LABEL[x.status] || x.status)}${x.source === 'grant' ? ' · from your grant' : x.source === 'web' ? ' · matched from your website' : ''}</small></div></div>`).join('');
+    const grants = v.grants.length ? v.grants.map((a) => `<div class="cl-grant">${a.amount ? `<div class="n">${usd(a.amount)}</div>` : ''}<p>${esc(a.agency)}${a.start_date ? `, from ${esc(monthYear(a.start_date))}` : ''}. The award’s full description is on USAspending.</p><p class="cl-src">${safeUrl(a.url) ? `<a href="${esc(safeUrl(a.url))}" target="_blank" rel="noopener">USAspending.gov</a>` : 'USAspending.gov'} · award ${esc(String(a.award_id).replace(/^ASST_NON_|_\d+$/g, ''))}</p></div>`).join('')
+      : '<p class="cl-gap" style="margin-top:0">We haven’t found a public grant for your team in the federal data we read.</p>';
+    const goalNames = [...new Set(v.problems.map((x) => x.goal))];
+    box.innerHTML = `<p class="kick">Claim your team</p>
+      <h1>${esc(p.name)} is already on Parallax</h1>
+      <p class="cl-sub">Parallax follows ${goalNames.length === 1 ? `the goal <b>${esc(goalNames[0])}</b>` : `${goalNames.length} goals your work touches`}. Here is what we show about your work today. Claim it to correct it, and to let people back your team directly on the problems you work on.</p>
+      <div class="cl-g"><div class="cl-card">
+        <div class="cl-org"><div class="cl-logo">${esc(initials(p.name))}</div><div><b>${esc(p.name)}</b><span>${site ? `<a href="${esc(p.website)}" target="_blank" rel="noopener">${esc(site)}</a> · ` : ''}${esc(KIND_NOTE[p.kind] || '')}</span></div></div>
+        ${p.summary ? `<p style="margin:0 0 12px;color:var(--ink2)">“${esc(p.summary)}”<br><span class="cl-src">Parallax’s summary</span></p>` : ''}
+        <h3>Problems we link to your work</h3>${probs || '<p class="cl-gap">None yet. You can add them when you claim.</p>'}
+      </div><div>
+        <div class="cl-card"><h3>Public grants we found</h3>${grants}
+          <p class="cl-gap">Papers: we don’t yet match papers to organisations, so none are shown here.</p></div>
+        <div class="cl-card cl-side"><h3>Claiming takes about 5 minutes</h3>
+          <ol><li>Show you work there (a work email does most of it)</li><li>Set up payouts with Stripe</li><li>Pick the problems you raise for</li><li>Accept the terms</li></ol>
+          ${taken ? `<p class="cl-gap">This team has already been claimed${v.status === 'pending' ? ' and is being reviewed' : ''}. If that’s wrong, tell us below.</p>` : `<div class="cl-row"><button class="btn primary wide" type="button" id="clGo">${ours ? 'Continue your claim' : 'Claim this team'}</button></div>`}
+          <p class="cl-fine">Something wrong? <a href="#/claim/${esc(key)}" data-clwrong>Tell us what to fix</a>.</p>
+        </div></div></div>`;
+    box.querySelector('#clGo')?.addEventListener('click', () => go(ours ? 'pay' : 'who'));
+    box.querySelector('[data-clwrong]').onclick = (e) => { e.preventDefault(); toast('Reply to the email we sent you, and we’ll fix it.'); };
+    return;
+  }
+
+  if (step === 'who') {
+    if (!me || !sb) {
+      box.innerHTML = steps('who') + `<div class="cl-card" style="max-width:640px"><h2>Sign in with your work email</h2>
+        <p style="margin:0 0 6px;color:var(--ink2)">Use an address at ${site ? `<b>${esc(site)}</b>` : 'your team’s own domain'} if you can. It’s the fastest way to be approved.</p>
+        <div class="cl-row"><button class="btn primary" type="button" id="clIn">Sign in</button><a class="btn" href="#/claim/${esc(key)}">Back</a></div></div>`;
+      box.querySelector('#clIn').onclick = () => openSignIn(`Sign in to claim ${p.name}. A work email at ${site || 'your team’s domain'} is fastest.`);
+      return;
+    }
+    const c = claim || {}, t = mine.team || {};
+    const email = (sb && (await sb.auth.getUser()).data?.user?.email) || '';
+    box.innerHTML = steps('who') + `<div class="cl-g"><div class="cl-card"><h2>You and your team</h2>
+      <div class="cl-two"><label class="field"><span>Your name</span><input id="clName" maxlength="80" autocomplete="name" value="${esc(c.person_name || '')}" placeholder="First and last name"></label>
+        <label class="field"><span>Your role</span><input id="clRole" maxlength="80" value="${esc(c.person_role || '')}" placeholder="e.g. Executive Director"></label></div>
+      <label class="field"><span>Signed in as</span><input value="${esc(email)}" disabled><small>${site ? `An address at ${esc(site)} is the fastest way to be approved.` : ''} To use another address, sign out and back in.</small></label>
+      <label class="field"><span>Team’s legal name</span><input id="clLegal" maxlength="120" value="${esc(c.legal_name || p.name)}"></label>
+      <div class="cl-two"><label class="field"><span>Kind of team</span><select id="clKind">${Object.entries(CLAIM_KIND).filter(([k]) => KIND_NOTE[k]).map(([k, l]) => `<option value="${k}"${(t.kind || p.kind) === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label class="field"><span>Tax ID (EIN or local number)</span><input id="clTax" maxlength="30" value="${esc(c.tax_id || '')}" placeholder="Optional"><small>Optional, but it speeds up the check.</small></label></div>
+      <label class="field"><span>Country your bank account is in</span><select id="clCountry"${t.has_stripe ? ' disabled' : ''}>${COUNTRIES.map((x) => `<option value="${x}"${(t.country || 'US') === x ? ' selected' : ''}>${esc(countryName(x))}</option>`).join('')}</select><small>This can’t change after payouts are set up.</small></label>
+      <label class="field"><span>A public page that names you <small style="display:inline;font-weight:400">(optional)</small></span><input id="clEv" maxlength="300" inputmode="url" value="${esc(c.evidence_url || '')}" placeholder="https:// your team page or a press release"></label>
+      <div class="cl-row"><button class="btn primary" type="button" id="clNext">Continue</button><span class="err" id="clErr"></span></div></div>
+      <div class="cl-card cl-side"><h3>How we check</h3><div id="clSigs">
+        ${sig(c.domain_match ? 'ok' : '', site ? `Email domain matches ${esc(site)}` : 'Email domain matches your website')}
+        ${p.ein ? sig(c.ein_match ? 'ok' : '', 'Tax ID matches the nonprofit we list') : ''}
+        ${sig('wait', 'Reviewed by a person at Parallax')}</div>
+        <p class="cl-fine">Every claim is reviewed before anything goes public, usually within a few days. Stripe checks identity separately when you set up payouts.</p></div></div>`;
+    $('#clNext').onclick = async (e) => {
+      e.target.disabled = true; $('#clErr').textContent = '';
+      const r = await callFn('fund', { action: 'claim_start', key, person_name: $('#clName').value, person_role: $('#clRole').value, legal_name: $('#clLegal').value, kind: $('#clKind').value, tax_id: $('#clTax').value, country: $('#clCountry').value, evidence_url: $('#clEv').value.trim() });
+      e.target.disabled = false;
+      if (r.error) { $('#clErr').textContent = r.error; return; }
+      go(r.status === 'draft' ? 'pay' : 'done');
+    };
+    return;
+  }
+
+  if (step === 'pay') {
+    const t = mine.team || {};
+    box.innerHTML = steps('pay') + `<div class="cl-g"><div class="cl-card"><h2>Set up payouts with Stripe</h2>
+      <p style="margin:0 0 14px;color:var(--ink2)">Backers pay by card. The money goes straight to your team’s Stripe account and on to your bank. Parallax never holds it.</p>
+      ${t.payouts_ready ? sig('ok', 'Stripe has verified your team. Payouts are ready.') : `<p style="margin:0 0 14px;font-size:14px;color:var(--ink2)">Stripe asks for your organisation’s details, a representative’s identity and a bank account. It takes about 5 minutes.</p>`}
+      <div class="cl-row">${t.payouts_ready ? '<button class="btn primary" type="button" id="clSkip">Continue</button>' : `<button class="btn primary" type="button" id="clStripe">${t.has_stripe ? 'Finish setting up payouts' : 'Continue to Stripe'}</button><button class="btn" type="button" id="clSkip">Do this later</button>`}</div>
+      <p class="cl-fine">You can finish the rest now and come back to Stripe. Your listings go public only when Stripe and Parallax have both approved your team.</p><div class="err" id="clErr"></div></div>
+      <div class="cl-card cl-side"><h3>After Stripe</h3>${sig(t.payouts_ready ? 'ok' : t.has_stripe ? 'wait' : '', t.payouts_ready ? 'Stripe: ready' : t.has_stripe ? 'Stripe: details submitted, checking' : 'Stripe: not started')}
+        <p class="cl-fine">You get a Stripe dashboard for payouts and tax forms. Parallax sees only whether payouts are ready, never your bank details.</p></div></div>`;
+    $('#clSkip').onclick = () => go('pick');
+    const s = $('#clStripe');
+    if (s) s.onclick = async () => { s.disabled = true; const r = await callFn('fund', { action: 'team_onboard', back: 'claim' }); if (r.url) { location.href = r.url; return; } s.disabled = false; $('#clErr').textContent = r.error || 'Could not reach Stripe. Try again, or do this later.'; };
+    return;
+  }
+
+  if (step === 'pick') {
+    const listed = Object.fromEntries((mine.listings || []).filter((l) => l.status === 'active').map((l) => [`${l.goal_id}:${l.node_key}`, l]));
+    const goalIds = Object.fromEntries((await goals()).map((g) => [g.slug, g.id]));
+    if (!box.isConnected) return;
+    const rows = v.problems.map((x, i) => { const l = listed[`${goalIds[x.slug]}:${x.node_key}`]; return `<label class="cl-check"><input type="checkbox" data-i="${i}"${l ? ' checked' : ''}><div><b>${esc(x.node_key)} · ${esc(x.title)}</b><small>@${esc(x.handle)} · ${x.source === 'grant' ? 'from your grant' : 'we link this to your work'}</small></div></label>
+      <div class="cl-plan" id="clP${i}"${l ? '' : ' hidden'}><label class="field"><span>What the money will do</span><textarea id="clPl${i}" rows="2" maxlength="800" placeholder="What you will build, test or measure, and roughly when">${esc(l?.plan || '')}</textarea><small>20–800 characters.</small></label>
+      <label class="field" style="max-width:220px"><span>Target in USD <small style="display:inline;font-weight:400">(optional)</small></span><input id="clT${i}" inputmode="numeric" value="${l?.target_cents ? l.target_cents / 100 : ''}" placeholder="20000"></label></div>`; }).join('');
+    box.innerHTML = steps('pick') + `<div class="cl-card"><h2>Which problems do you raise for?</h2>
+      <p style="margin:0 0 14px;color:var(--ink2)">Backers see your team on each problem you pick. Say what the money will do there.</p>${rows || '<p class="cl-gap">We don’t link any problems to your team yet.</p>'}
+      <p class="cl-fine">More problems, from any goal, can be added later on <a href="#/team">your team page</a>.</p>
+      <div class="cl-row"><button class="btn primary" type="button" id="clNext">Continue</button><a class="btn" href="#/claim/${esc(key)}/pay">Back</a><span class="err" id="clErr"></span></div></div>`;
+    box.querySelectorAll('[data-i]').forEach((c) => { c.onchange = () => { $(`#clP${c.dataset.i}`).hidden = !c.checked; }; });
+    $('#clNext').onclick = async (e) => {
+      e.target.disabled = true; $('#clErr').textContent = '';
+      for (const c of box.querySelectorAll('[data-i]')) {
+        const x = v.problems[c.dataset.i], l = listed[`${goalIds[x.slug]}:${x.node_key}`];
+        let r = null;
+        if (c.checked) {
+          const dollars = parseFloat(($(`#clT${c.dataset.i}`).value || '').replace(/[^0-9.]/g, ''));
+          r = await callFn('fund', { action: 'claim', slug: x.slug, node_key: x.node_key, plan: $(`#clPl${c.dataset.i}`).value, target_cents: Number.isFinite(dollars) ? Math.round(dollars * 100) : null });
+        } else if (l) r = await callFn('fund', { action: 'unclaim', id: l.id });
+        if (r?.error) { e.target.disabled = false; $('#clErr').textContent = `${x.node_key}: ${r.error}`; return; }
+      }
+      go('terms');
+    };
+    return;
+  }
+
+  if (step === 'terms') {
+    box.innerHTML = steps('terms') + `<div class="cl-g"><div class="cl-card"><h2>The terms, in short</h2>
+      <div class="cl-split"><b>${100 - pct}%</b><span>to your team</span><b>${pct}%</b><span>to Parallax</span></div>
+      <div class="cl-terms">${claimTerms(pct)}</div>
+      <label class="cl-check"><input type="checkbox" id="clOk"><div>I can act for ${esc(p.name)}, and I accept these terms.</div></label>
+      <div class="cl-row"><button class="btn primary" type="button" id="clSend" disabled>Send for review</button><a class="btn" href="#/claim/${esc(key)}/pick">Back</a><span class="err" id="clErr"></span></div>
+      <p class="cl-fine">Terms version ${esc(v.terms_version)}.</p></div>
+      <div class="cl-card cl-side"><h3>What backers see</h3><p style="margin:0;color:var(--ink2);font-size:14px">On each problem: your team’s name, what the money will do, how much has been raised, and a “Back this team” button. Next to it, the option to give to a charity instead.</p></div></div>`;
+    $('#clOk').onchange = (e) => { $('#clSend').disabled = !e.target.checked; };
+    $('#clSend').onclick = async (e) => {
+      e.target.disabled = true;
+      const r = await callFn('fund', { action: 'claim_submit', accept_terms: $('#clOk').checked, terms_version: v.terms_version });
+      if (r.error) { e.target.disabled = false; $('#clErr').textContent = r.error; return; }
+      claimView(key, 'done');
+    };
+    return;
+  }
+
+  // done: where the claim stands.
+  const fresh = me && sb ? await callFn('fund', { action: 'team_get' }).catch(() => mine) : mine;
+  if (!box.isConnected) return;
+  const c = fresh.claim || claim || {}, t = fresh.team || {}, n = (fresh.listings || []).filter((l) => l.status === 'active').length;
+  const st = { pending: ['wait', 'Parallax review · waiting'], approved: ['ok', 'Parallax review · approved'], rejected: ['no', 'Parallax review · not approved'] }[c.status] || ['', 'Parallax review · not sent yet'];
+  box.innerHTML = `<div class="cl-card" style="max-width:640px"><div class="cl-done"><div class="cl-ok">✓</div><div><h2 style="margin:0">${c.status === 'approved' ? 'Your team is approved' : c.status === 'rejected' ? 'We couldn’t approve this claim' : 'Sent for review'}</h2><span style="color:var(--muted);font-size:13.5px">${c.status === 'pending' ? 'We usually reply within a few days.' : ''}</span></div></div>
+    <div style="margin-top:16px">${sig('ok', `Claim sent · ${esc(p.name)}`)}${sig(t.payouts_ready ? 'ok' : t.has_stripe ? 'wait' : '', t.payouts_ready ? 'Stripe payouts · ready' : t.has_stripe ? 'Stripe payouts · checking' : 'Stripe payouts · not set up yet')}${sig(st[0], st[1])}
+      ${sig(t.approved && t.payouts_ready ? 'ok' : '', `${n} problem${n === 1 ? '' : 's'} · ${t.approved && t.payouts_ready ? 'public' : 'go public when both are approved'}`)}</div>
+    <div class="cl-row"><a class="btn" href="#/team">Your team page</a>${t.payouts_ready ? '' : `<a class="btn" href="#/claim/${esc(key)}/pay">Set up payouts</a>`}</div></div>`;
+}
+
+// The owner's review of one claim (link from the claim email). The page, not the link, approves.
+async function claimReviewView(id, s) {
+  view.innerHTML = '<div class="cl" id="cl"><div class="note"><span class="spin" style="display:inline-block"></span></div></div>';
+  const box = $('#cl');
+  const r = await callFn('fund', { action: 'claim_review', id: Number(id), sig: s }).catch((e) => ({ error: e.message }));
+  if (!box.isConnected) return;
+  if (r.error) { box.innerHTML = note('Can’t open this claim', esc(r.error)); return; }
+  const c = r.claim, sh = r.shown || {}, p = sh.profile || {};
+  const kv = (k, val) => `<dt>${k}</dt><dd>${val}</dd>`;
+  const ev = safeUrl(c.evidence_url);
+  box.innerHTML = `<p class="kick">Team claim · ${esc(c.status)}</p><h1>${esc(p.name || c.legal_name)}</h1>
+    <div class="cl-g"><div class="cl-card"><h2>Who claimed it</h2><dl class="cl-kv">
+      ${kv('Person', `${esc(c.person_name)}, ${esc(c.person_role)}`)}${kv('Email', esc(c.email))}${kv('Legal name', esc(c.legal_name))}
+      ${kv('Kind', esc(CLAIM_KIND[r.team?.kind] || ''))}${kv('Country', esc(countryName(r.team?.country || 'US')))}${kv('Tax ID', esc(c.tax_id || 'not given'))}
+      ${kv('Evidence', ev ? `<a href="${esc(ev)}" target="_blank" rel="noopener">${esc(c.evidence_url)}</a>` : 'none')}${kv('Sent', esc(String(c.submitted_at || c.created_at).slice(0, 16).replace('T', ' ')) + ' UTC')}</dl>
+      <div style="margin-top:14px">${sig(c.domain_match ? 'ok' : 'no', c.domain_match ? `Email domain matches ${esc(hostOf(p.website))}` : `Email domain does not match ${esc(hostOf(p.website))}`)}
+        ${p.ein ? sig(c.ein_match ? 'ok' : 'no', c.ein_match ? 'Tax ID matches our list' : 'Tax ID does not match our list') : ''}
+        ${sig(r.team?.payouts_ready ? 'ok' : 'wait', r.team?.payouts_ready ? 'Stripe has verified payouts' : 'Stripe payouts not ready yet')}</div></div>
+    <div class="cl-card"><h2>What they raise for</h2>${(r.listings || []).map((l) => `<div class="cl-prob"><div><b>${esc(l.node_title)}</b><small>${esc(l.plan)}${l.target_cents ? ` · target ${money(l.target_cents)}` : ''}</small></div></div>`).join('') || '<p class="cl-gap">No problems picked yet.</p>'}
+      <p class="cl-fine">Official site we checked: ${p.website ? `<a href="${esc(p.website)}" target="_blank" rel="noopener">${esc(p.website)}</a>` : '—'}</p></div></div>
+    ${c.status === 'pending' ? `<div class="cl-card" style="max-width:640px"><label class="field"><span>Note <small style="display:inline;font-weight:400">(optional, kept with the claim)</small></span><textarea id="crNote" rows="2" maxlength="500"></textarea></label>
+      <div class="cl-row"><button class="btn primary" type="button" data-v="approve">Approve</button><button class="btn" type="button" data-v="reject">Reject</button><span class="err" id="crErr"></span></div></div>` : `<p class="cl-gap">This claim was ${esc(c.status)}${c.reviewed_at ? ` on ${esc(String(c.reviewed_at).slice(0, 10))}` : ''}.</p>`}`;
+  box.querySelectorAll('[data-v]').forEach((b) => { b.onclick = async () => {
+    box.querySelectorAll('[data-v]').forEach((x) => { x.disabled = true; });
+    const a = await callFn('fund', { action: 'claim_review', id: Number(id), sig: s, verdict: b.dataset.v, note: $('#crNote').value });
+    if (a.error) { box.querySelectorAll('[data-v]').forEach((x) => { x.disabled = false; }); $('#crErr').textContent = a.error; return; }
+    toast(a.status === 'approved' ? 'Approved' : 'Rejected'); claimReviewView(id, s);
+  }; });
+}
+
 // ------------------------------------------------------------ full-screen views
 const firstSentenceOf = (t) => { const m = String(t || '').match(/^.*?[.!?](\s|$)/); return (m ? m[0] : String(t || '')).trim(); };
 
@@ -7132,15 +7620,20 @@ const storyUnseen = (r) => r.created_at > storySeen.get(r.spec.goal.slug);
 
 // The circles at the top of the feed: only goals with a live story. Bright ring = a story you haven't
 // seen; thin grey ring = seen. Followed goals' new stories first; neighbours avoid the same scene type.
-function storiesRow(list, stories = []) {
-  const byId = new Map(list.map((g) => [g.id, g]));
-  const items = stories.map((s) => ({ s, g: byId.get(s.goal_id) })).filter((x) => x.g);
+// The circle row's order, which the player also follows from story to story: followed unseen, other
+// unseen, then seen, newest first; neighbours avoid the same scene.
+function orderStories(items) {
   const rank = (x) => (storyUnseen(x.s) ? (follows.has(x.g.slug) ? 0 : 1) : 2);
   items.sort((a, b) => rank(a) - rank(b) || b.s.created_at.localeCompare(a.s.created_at));
   for (let i = 1; i < items.length; i++) if (items[i].s.scene === items[i - 1].s.scene) {
     const j = items.findIndex((x, k) => k > i && rank(x) === rank(items[i]) && x.s.scene !== items[i - 1].s.scene);
     if (j > 0) [items[i], items[j]] = [items[j], items[i]];
   }
+  return items;
+}
+function storiesRow(list, stories = []) {
+  const byId = new Map(list.map((g) => [g.id, g]));
+  const items = orderStories(stories.map((s) => ({ s, g: byId.get(s.goal_id) })).filter((x) => x.g));
   const orbOf = (g) => avatar(g).replace('<a ', '<span ').replace('</a>', '</span>').replace(/ href="[^"]*"/, '');
   return `<div class="stories" aria-label="Goal updates">
     <button class="story" type="button" id="storyNew"><span class="plus" aria-hidden="true">+</span><span>Any goal</span></button>
@@ -7159,14 +7652,26 @@ async function storiesRedirect(slug) {
 let sxRun = null; // the story playing now: { stop() }
 function sxStop() { if (sxRun) { sxRun.stop(); sxRun = null; } document.body.classList.remove('sxon'); }
 
+// From story to story like phone stories: the order is fixed when a run of stories starts (opening one marks
+// it seen, which would reorder the row), the end or a tap past the last beat goes on, a tap before the first
+// beat goes back, a swipe switches; after the last story, back to the feed.
+let sxQueue = null, sxDir = 0;
 async function sceneView(slug) {
   document.body.classList.add('sxon');
-  view.innerHTML = `<div class="sxw"><div class="sx" id="sx"><div class="sx-sc"><div class="sx-tx on" style="top:400px"><span class="spin" style="display:inline-block"></span></div></div></div></div>`;
+  view.innerHTML = `<div class="sxw${sxDir ? (sxDir > 0 ? ' in-r' : ' in-l') : ''}"><div class="sx" id="sx"><div class="sx-sc"><div class="sx-tx on" style="top:400px"><span class="spin" style="display:inline-block"></span></div></div></div></div>`;
   const row = (await goalStories()).find((r) => r.spec?.goal?.slug === slug);
   if (!$('#sx')) return;
   if (!row) { location.replace(`#/g/${encodeURIComponent(slug)}`); return; }
-  storySeen.mark(slug);
-  sxPlay(row.spec, $('#sx'));
+  const all = await goalStories();
+  if (!sxQueue || !sxQueue.includes(slug)) sxQueue = orderStories(all.map((s) => ({ s, g: { slug: s.spec.goal.slug } }))).map((x) => x.g.slug);
+  storySeen.mark(slug); sxDir = 0;
+  const k = sxQueue.indexOf(slug), go = (d) => {
+    const to = sxQueue[k + d];
+    if (d < 0 && !to) { sxRun?.beat(0); return; } // before the first story: start it again
+    const w = document.querySelector('.sxw'); if (w) w.classList.add(d > 0 ? 'out-l' : 'out-r');
+    setTimeout(() => { if (to) { sxDir = d; location.replace(`#/s/${encodeURIComponent(to)}`); } else { sxQueue = null; location.hash = '#/'; } }, 180);
+  };
+  sxPlay(row.spec, $('#sx'), { next: () => go(1), prev: () => go(-1) });
 }
 
 // The owner's review page (from the review email): the story exactly as it would go live, then Approve or Reject.
@@ -7327,7 +7832,7 @@ function sxPlay(S, root, o = {}) {
   const quick = S.length === 'quick';
   const D = [...beats.map((b) => (quick ? 3200 : 6400) + Math.min(quick ? 1800 : 2600, (b.line.length + b.headline.length) * (quick ? 8 : 12)) + (b.card === 'bars' ? (quick ? 900 : 1200) : 0)), quick ? 4500 : 6000];
   let adv = 0, rem = 0, run0 = 0, paused = false, sheet = false;
-  const goOn = () => { run0 = performance.now(); clearTimeout(adv); if (at < beats.length) adv = setTimeout(() => alive && beat(at + 1), rem); };
+  const goOn = () => { run0 = performance.now(); clearTimeout(adv); if (at < beats.length || o.next) adv = setTimeout(() => alive && beat(at + 1), rem); };
   const pause = () => { if (paused) return; paused = true; clearTimeout(adv); rem -= performance.now() - run0; };
   const resume = () => { if (!paused || sheet) return; paused = false; goOn(); };
   const elapsed = () => (at < 0 ? 0 : D[at] - rem + (paused ? 0 : performance.now() - run0));
@@ -7404,7 +7909,9 @@ function sxPlay(S, root, o = {}) {
   if (tlOn) { const t = $x('#sxtl'); t.style.transition = 'none'; tlCam(beats.find((b) => b.focus_year)?.focus_year || tl.end); void t.offsetWidth; t.style.transition = ''; }
   // ---- beats ----
   function beat(i) {
-    if (i < 0 || i > beats.length || !alive) return;
+    if (!alive) return;
+    if (i > beats.length) { o.next?.(); return; } // past the end screen: the next story
+    if (i < 0) { o.prev?.(); return; } // before the first beat: the previous story
     tms.forEach(clearTimeout); tms = []; const prev = at; at = i; paused = false; sheet = false; rem = D[i]; goOn();
     $$x('.sx-tx').forEach((t) => { const k = +t.dataset.b; t.classList.toggle('out', k === prev && k !== i); t.classList.remove('on'); });
     later(prev < 0 ? 650 : 480, () => { $$x('.sx-tx').forEach((t) => t.classList.remove('out')); $x(`.sx-tx[data-b="${i}"]`)?.classList.add('on'); });
@@ -7449,7 +7956,10 @@ function sxPlay(S, root, o = {}) {
   });
   // hold to pause: a press longer than a quarter second pauses until release, and is not a tap
   let holdT = 0, wasHold = false;
-  root.addEventListener('pointerdown', (e) => { if (e.target.closest('button,a,.sx-sheet,#sxscrim')) return; wasHold = false; clearTimeout(holdT); holdT = setTimeout(() => { wasHold = true; pause(); }, 250); });
+  let px0 = 0, py0 = 0;
+  root.addEventListener('pointerdown', (e) => { if (e.target.closest('button,a,.sx-sheet,#sxscrim')) return; px0 = e.clientX; py0 = e.clientY; wasHold = false; clearTimeout(holdT); holdT = setTimeout(() => { wasHold = true; pause(); }, 250); });
+  // a sideways swipe switches stories (it is not a tap or a hold)
+  root.addEventListener('pointerup', (e) => { const dx = e.clientX - px0, dy = e.clientY - py0; if (px0 && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && (o.next || o.prev)) { clearTimeout(holdT); if (wasHold) resume(); wasHold = true; (dx < 0 ? o.next : o.prev)?.(); } px0 = 0; });
   const release = () => { clearTimeout(holdT); if (wasHold) resume(); };
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(ev, release);
   root.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -7808,7 +8318,7 @@ async function sinceStrip(before) {
   const parts = [adv && `${adv} advance${adv === 1 ? '' : 's'}`, set && `${set} setback${set === 1 ? '' : 's'}`, judged.length && `${judged.length} promise${judged.length === 1 ? '' : 's'} you watch judged`].filter(Boolean);
   const chips = Object.entries(by).map(([id, m]) => { const g = G.get(String(id)); if (!g) return ''; const net = m.adv - m.set;
     return `<a class="chip2" href="#/g/${encodeURIComponent(g.slug)}/posts">@${esc(g.handle)}${net ? ` <b class="${net > 0 ? 'up' : 'down'}">${net > 0 ? '+' : '−'}${Math.abs(net)}</b>` : ''}</a>`; }).join('');
-  (before.parentNode.querySelector('.movers') || before).insertAdjacentHTML('beforebegin', `<section class="since-all"><span class="lbl">${week ? 'This week' : `Since ${esc(when)}`}</span><p>${esc(parts.join(', ') || `${mine.length} new post${mine.length === 1 ? '' : 's'}`)} on what you follow.</p>${chips ? `<div class="since-chips">${chips}</div>` : ''}</section>`);
+  (before.parentNode.querySelector('.movers') || before).insertAdjacentHTML('beforebegin', `<section class="since-all"><span class="lbl">${week ? 'This week' : `Since ${esc(when)}`}</span><p>${esc(parts.join(', ') || `${mine.length} new post${mine.length === 1 ? '' : 's'}`)} on what you follow.</p>${chips ? `<div class="since-chips">${chips}</div>` : ''}<a class="since-more" href="#/you">Your Parallax →</a></section>`);
 }
 
 // 5. "New" rings: a followed goal's avatar gets a ring when it has a story you haven't seen.
@@ -8022,7 +8532,7 @@ new MutationObserver(() => enhance(view)).observe(view, { childList: true, subtr
 
 // ------------------------------------------------------------ router
 function setNav(parts) {
-  const key = { '': 'home', following: 'home', watch: 'watch', branch: 'challenges', challenges: 'challenges', c: 'challenges', lab: 'lab', idea: 'lab', u: 'me', settings: 'me', team: 'me' }[parts[0]] ?? '';
+  const key = { '': 'home', following: 'home', watch: 'watch', branch: 'challenges', challenges: 'challenges', c: 'challenges', lab: 'lab', idea: 'lab', u: 'me', settings: 'me', team: 'me', you: 'me' }[parts[0]] ?? '';
   document.querySelectorAll('#bnav [data-nav]').forEach((el) => {
     const on = el.dataset.nav === key;
     el.classList.toggle('on', on);
@@ -8065,16 +8575,20 @@ function route() {
   if (parts[0] === 'plus') return terminalView(parts[1] || 'overview');
   if (parts[0] === 'branch') { location.replace('#/challenges'); return; } // Your branch became Challenges
   if (parts[0] === 'settings') return settingsView(parts[1] === 'welcome');
+  if (parts[0] === 'you') return youView();
   if (parts[0] === 'search' && parts[1]) return searchView(parts.slice(1).join('/'));
   if (parts[0] === 'review' && parts[1] && parts[2]) return reviewView(parts[1], parts[2], parts[3] === 'approve');
   if (parts[0] === 'watch') return watchView(parts[1]);
   if (parts[0] === 'stories') return storiesRedirect(parts[1]); // old links
+  if (parts[0] !== 's') { sxQueue = null; sxDir = 0; } // leaving the stories ends the run: next time the order starts afresh
   if (parts[0] === 's' && parts[1]) return sceneView(parts[1]);
   if (parts[0] === 'review-story' && parts[1] && parts[2]) return sceneReview(Number(parts[1]), parts[2]);
   if (parts[0] === 'lab') return labView(parts[1], query === 'new' ? 'new' : 'top');
   if (parts[0] === 'idea' && parts[1]) return ideaView(parts[1]);
   if (parts[0] === 'p' && parts[1]) return postView(parts[1]);
   if (parts[0] === 'team') return teamView(parts[1], parts.slice(2));
+  if (parts[0] === 'claim' && parts[1]) return claimView(parts[1], parts[2]);
+  if (parts[0] === 'claim-review' && parts[1]) return claimReviewView(parts[1], parts[2] || '');
   if (parts[0] === 'g' && parts[4] === 'backed') { setTimeout(() => toast('Thank you for backing this problem. It shows here in a moment.'), 600); history.replaceState(null, '', location.pathname + `#/g/${encodeURIComponent(parts[1])}/tree/${encodeURIComponent(parts[3])}`); }
   if (parts[0] === 'g' && parts[1]) return goalView(parts[1], { posts: 'posts', promises: 'promises' }[parts[2]] || 'overview', parts[2] === 'tree' ? parts[3] : undefined, parts[2] === 'map');
   if (parts[0] === 'welcome') return homeView();
