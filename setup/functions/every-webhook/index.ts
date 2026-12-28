@@ -40,11 +40,15 @@ Deno.serve(async (req) => {
   const goals = meta.goal ? await db(`goals?slug=eq.${encodeURIComponent(meta.goal)}&select=id`) : [];
   const amount = Math.round(Number(String(d.amount ?? "0").replace(/[^0-9.]/g, "")) * 100);
   const name = [d.firstName, d.lastName].filter(Boolean).join(" ").trim();
+  // "Your Parallax": a signed-in donor's private reference (never their email), so the gift shows on
+  // their own page. Only a well-formed UUID is kept.
+  const ref = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(meta.u ?? "")) ? String(meta.u).toLowerCase() : null;
   await db("donations?on_conflict=charge_id", {
     method: "POST", prefer: "resolution=merge-duplicates,return=minimal",
     body: {
       charge_id: String(d.chargeId), goal_id: goals[0]?.id ?? null, ein: d.toNonprofit?.ein ? String(d.toNonprofit.ein).replace(/\D/g, "") : null,
       org_name: d.toNonprofit?.name ?? null, amount_cents: amount, donor_name: name || null, frequency: d.frequency ?? null,
+      ...(ref ? { user_ref: ref } : {}),
       status: String(d.status ?? "completed").toLowerCase().includes("fail") ? "failed" : "completed",
     },
   });
