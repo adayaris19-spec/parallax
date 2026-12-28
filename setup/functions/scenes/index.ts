@@ -230,6 +230,7 @@ CLARITY COMES FIRST (Dec 28): write for a smart 14-year-old who has never seen P
 - Name an organisation at first mention with what it is ("the NRC, the US nuclear safety regulator").
 - Never the same kind of card twice in a row (a stat, then bars, then a quote, or a visual).
 - SHORT (Dec 28): a headline under 55 characters, plus at most ONE line under 85 characters (about 14 words) that adds the meaning; no line when the visual says it. About 25 words or fewer on screen per beat, the card included. The card carries the number: never repeat it in the line.
+- Never do arithmetic for the reader: no "N years late", "N times more" or differences you worked out from two dates or two numbers, unless the material states that number itself. Show the sourced facts instead ("due by 2015", "ran to July 2020").
 - A share from a small or hand-picked group says so in the card title, with its size: "Of 22 hand-picked samples, missing both genes", never just "Samples missing both genes" (that reads as a share of everyone).
 EXAMPLES OF THE STYLE (made-up facts, never use them): unclear "Helios halved T-gate errors at distance 5" / clear "Quantum computers make constant mistakes. This one made about half as many." Unclear "DART shifted Dimorphos's orbit" / clear "NASA crashed a spacecraft into a small asteroid to see if it could be pushed. It could."`;
 
