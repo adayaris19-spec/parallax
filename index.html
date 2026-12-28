@@ -3852,7 +3852,7 @@ async function homeView() {
   document.body.classList.add('home');
   view.innerHTML = `<div class="hm"><section class="hm-hero"><div>
       <h1>How close is humanity to its biggest goals?</h1>
-      <p class="hm-sub">Parallax follows the goals that would change everything, from curing Alzheimer’s to fusion power, and links every claim to its papers.</p>
+      <p class="hm-sub">Parallax follows the goals that would change everything, from a base on the Moon to fusion power, and links every claim to its papers.</p>
       <div class="hm-cta"><a class="btn primary" href="#/" data-home-go>Start exploring</a></div>
       <div id="hmMv"></div>
     </div><div class="hm-stack" id="hmStack"></div></section>
@@ -3887,7 +3887,7 @@ async function homeView() {
     .map(([n, t]) => `<div><b>${fmt(n)}</b><span>${t}</span></div>`).join('');
   moversStrip($('#hmMv') || $('#hmStats').nextElementSibling);
   // Three goal cards: well-known goals with a bottleneck post, so each card says what's in the way.
-  const pref = ['fusion', 'end-alzheimers', 'moon-base', 'mars', 'end-malaria', 'cure-hiv'];
+  const pref = ['moon-base', 'mars', 'fusion', 'end-alzheimers', 'end-malaria', 'cure-hiv']; // space and frontier first (owner, Dec 28)
   const pick = [...list].filter((g) => by[g.id]?.total && bottleneck.has(g.id)).sort((a, b) => ((pref.indexOf(a.slug) + 1 || 99) - (pref.indexOf(b.slug) + 1 || 99))).slice(0, 3);
   const av = (g) => avatar(g).replace('<a ', '<span ').replace('</a>', '</span>').replace(/ href="[^"]*"/, '');
   $('#hmStack').innerHTML = pick.map((g) => { const c = by[g.id]; const bn = bottleneck.get(g.id);
