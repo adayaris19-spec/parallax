@@ -60,6 +60,7 @@ const ARCHIVE_BELOW = 6, ARCHIVE_PER_DAY = 3, ARCHIVE_REPEAT_DAYS = 60;
 const SPOTLIGHT_PER_DAY = 4, RECHECK_HOURS = 24, RECHECK_DAYS = 7;
 const PRIORITY_AREAS = ["space", "frontier_science", "future_tech", "energy_climate"]; // the owner's priorities (Dec 27); health goals still come, later
 // Dec 28: a broken promise is "not kept" (what the record shows), never "still not met" (a claim about today)
+const IS_VIDEO = /\.(mp4|webm|mov|m4v|m3u8)(\?|#|$)/i;
 const PSTATUS: Record<string, string> = { kept: "kept", partly: "partly kept", broken: "not kept" };
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-parallax-admin", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -421,7 +422,8 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   const badPlace = st.beats.filter((b: Any) => b.place && !PLACES[b.place]);
   add("places are known", badPlace.length === 0, badPlace.map((b: Any) => b.place).join(", "));
   const photo = st.photo_post_id ? posts.find((p) => p.id === st.photo_post_id) : null;
-  add("the photo is the post's own checked photo", !st.photo_post_id || !!(photo?.media?.url && !photo.media.none && (photo.media.score ?? 0) >= 7), "");
+  // a video is never a photo: the photo card shows an image (Dec 28: story 27 showed an empty frame for an .mp4)
+  add("the photo is the post's own checked photo", !st.photo_post_id || !!(photo?.media?.url && !photo.media.none && !IS_VIDEO.test(photo.media.url) && (photo.media.score ?? 0) >= 7), photo?.media?.url && IS_VIDEO.test(photo.media.url) ? "the post's media is a video" : "");
   const quotes = st.beats.filter((b: Any) => b.card_quote && !evidence.toLowerCase().includes(b.card_quote.toLowerCase().replace(/[“”"]/g, "").trim()));
   add("quotes are exact", quotes.length === 0, quotes.length ? `${quotes.length} quote(s) not found word for word` : "");
   const notation = texts.filter((x) => /×\s*10|10\^|\^-?\d|\de-\d|Λ|λ/.test(String(x)));
@@ -668,7 +670,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const quals = (brief.posts || []).flatMap((p: Any) => (p.numbers || []).map((n: Any) => ({ value: n.value, q: qualOf(n.unit) })).filter((x: Any) => x.q && nums(x.value).length === 1));
   if (dry) Object.assign(dbg, { brief: plain, brief_dropped: briefDropped });
   const visuals = await loadVisuals(g, chosen).catch(() => ({} as Any));
-  const photos = chosen.filter((p: Any) => p.media?.url && !p.media.none && (p.media.score ?? 0) >= 7).map((p: Any) => `#${p.id}: ${p.media.shot ?? "photo"}, ${p.media.credit ?? ""}`);
+  const photos = chosen.filter((p: Any) => p.media?.url && !p.media.none && !IS_VIDEO.test(p.media.url) && (p.media.score ?? 0) >= 7).map((p: Any) => `#${p.id}: ${p.media.shot ?? "photo"}, ${p.media.credit ?? ""}`);
   const others = (await db(`goal_stories?status=in.(pending,live)&goal_id=neq.${g.id}&created_at=gte.${new Date(Date.now() - WINDOW_DAYS * DAY).toISOString()}&select=scene,created_at,spec&order=created_at.desc&limit=3`).catch(() => [])) as Any[];
   const lastOpen = others[0] ? opening(others[0].spec) : "", lastAccent = others[0]?.spec?.beats?.[0]?.color ?? "";
   const mustNot = others.length && (j.length !== "quick" || (others[1] && opening(others[1].spec) === opening(others[0].spec))) ? opening(others[0].spec) : "";
@@ -772,7 +774,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   if (used.has("problems")) keep.problems = visuals.problems; if (used.has("weeks")) keep.weeks = visuals.weeks;
   if (used.has("ripple")) keep.ripples = Object.fromEntries(st.beats.filter((b: Any) => b.card === "ripple").map((b: Any) => [b.post_id, visuals.ripples?.[b.post_id]]));
   const spec = { ...st, visuals: keep, ...(spot ? { spotlight: { post_id: chosen[0]?.id } } : {}), ...(arc ? { archive: { promise_id: arc.promise.id, made_year: arc.promise.made_year, due_year: arc.promise.due_year, status: arc.promise.status, checked_at: arc.promise.checked_at } } : {}), goal: { slug: g.slug, handle: g.handle, name: g.name }, trigger: j.trigger, scene, length: j.length,
-    posts: chosen.map((p: Any) => ({ id: p.id, date: dayLabel(p.created_at), kind: p.kind, media: p.media?.url && !p.media.none && (p.media.score ?? 0) >= 7 ? { url: p.media.url, credit: p.media.credit, license: p.media.license, focal_y: p.media.focal_y } : null })),
+    posts: chosen.map((p: Any) => ({ id: p.id, date: dayLabel(p.created_at), kind: p.kind, media: p.media?.url && !p.media.none && !IS_VIDEO.test(p.media.url) && (p.media.score ?? 0) >= 7 ? { url: p.media.url, credit: p.media.credit, license: p.media.license, focal_y: p.media.focal_y } : null })),
     sources: srcs.map((s: Any) => ({ title: s.title, meta: [s.first_author ? `${String(s.first_author).trim().split(/\s+/).pop()} et al.` : "", s.venue, s.year].filter(Boolean).join(" · "), url: s.url, post_id: s.post_id })) };
   const now = new Date();
   const row = { goal_id: g.id, trigger: j.trigger, scene, spec, post_ids: chosen.map((p: Any) => p.id), checks, cost_usd: Number(spent.toFixed(4)),
