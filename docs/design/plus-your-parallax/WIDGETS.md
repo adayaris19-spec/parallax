@@ -134,3 +134,20 @@ Today's story isn't a widget: Your Parallax already opens to it when something m
 - **3 Overnight + streak.** It gives a reason on ordinary days, when nothing resolved.
 
 Rows 1 and 2 cover the rare big moments; row 3 covers every other day.
+
+## Standing rule for new ideas (owner, Dec 28)
+
+Vet every idea before presenting it. Present only the ideas that pass, with a line on why each passed. Ask of each one:
+- Would a real member open the app for this?
+- Is it obvious or trivial?
+- Is it already on the site, or on the rejected list?
+- Does the data support it at today's volumes?
+- Would it still be good after a month?
+
+## Added by the owner: Goal posts
+
+A square widget you swipe through: the posts of one goal you follow, newest first. One card per post shows the kind, the headline, the date and the source venue. Tapping a card opens the post. With several followed goals, there's one Goal posts widget per goal, or a goal switcher on the square.
+
+- **Data:** `posts` (goal_id, kind, plain_headline, created_at, sources[0].venue), newest first, up to 10.
+- **Volumes (30 days, live goals):** a median of 5 posts per goal; the range is 1 to 14. Every goal has 5 to 28 posts in total. A quiet goal shows older posts with their dates, never an empty square.
+- **Why it passes:** it's the goal's own news in one place, it costs $0, it isn't on the rejected list, and every goal has posts. For quiet goals it shows the honest dates.

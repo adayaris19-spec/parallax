@@ -162,3 +162,11 @@ from node_costs c join goals g on g.id=c.goal_id where c.sourced;
 select count(*), count(*) filter (where e.goal_id in (2,3,12)) from node_evidence e join goals g on g.id=e.goal_id,
   jsonb_array_elements(e.extra->'upcoming') u where g.retired_at is null and u->>'date'>='2026-12' and u->>'date'<'2028-06';
 ```
+
+## 11. Widget: Goal posts (owner, Dec 28)
+
+- **Source:** `posts` where `goal_id` is in `picks.goals`, newest first, at most 10 per goal. The page already loads posts for the feed, so there's no new query.
+- **Card:** a kind chip (advance, setback, solved, bottleneck or promise), `plain_headline || headline`, the date, and `sources[0].venue`. Tapping a card opens `#/p/<id>`.
+- **Several goals:** one square per followed goal, in the order of the picks, or a goal switcher on one square. That's for the design chat to decide.
+- **Quiet goals:** show the latest posts with their real dates. Never show an empty card; every live goal has at least 5 posts.
+- **Free and Plus:** free members get the square for their first followed goal; Plus members for every pick, as with the other widgets.
