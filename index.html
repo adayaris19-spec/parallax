@@ -3550,6 +3550,9 @@ body.sxon{overflow:hidden}
    selection while pressing. */
 .yp-grid.yp-editing .yp-w{touch-action:pan-y}.yp-grid .yp-w.yp-lift{touch-action:none}
 .yp-grid .yp-w.yp-hold,.yp-grid.yp-editing .yp-w{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* Edit controls: 44px tap targets, and the label sits below them (QA, Dec 29). Design restyles these in #283. */
+.yp-grid.yp-editing .yp-wed{top:6px;right:6px;gap:2px}.yp-grid.yp-editing .yp-wed button{width:44px;height:44px;line-height:44px;font-size:16px}
+.yp-grid.yp-editing .yp-w{padding-top:58px}
 .yp-grid .yp-w.yp-flip{transition:transform .32s cubic-bezier(.22,1,.36,1)}
 @media (prefers-reduced-motion:reduce){.yp-grid .yp-w.yp-flip{transition:none}.yp-grid .yp-w.yp-lift{transform:translate(var(--dx,0),var(--dy,0))}}
 .yp-w .yp-src::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
