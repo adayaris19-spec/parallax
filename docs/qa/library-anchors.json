@@ -1,0 +1,174 @@
+{
+ "mars": {
+  "anchor": "(Mars OR martian)",
+  "exclude": [
+   "regression splines",
+   "\"MARS model\""
+  ]
+ },
+ "moon-base": {
+  "anchor": "(lunar OR Moon OR regolith OR Artemis OR cislunar)",
+  "exclude": []
+ },
+ "fusion": {
+  "anchor": "(\"fusion energy\" OR \"fusion power\" OR \"fusion reactor\" OR \"fusion plant\" OR \"nuclear fusion\" OR \"fusion plasma\" OR \"burning plasma\" OR tokamak OR stellarator OR \"inertial confinement\" OR \"inertial fusion\" OR \"magnetic confinement\" OR tritium OR ITER OR \"fusion materials\" OR divertor)",
+  "exclude": [
+   "\"sensor fusion\"",
+   "\"data fusion\"",
+   "\"feature fusion\"",
+   "\"image fusion\"",
+   "\"information fusion\"",
+   "\"multimodal fusion\"",
+   "\"multi-modal fusion\"",
+   "\"decision fusion\"",
+   "\"late fusion\"",
+   "\"early fusion\"",
+   "\"spinal fusion\"",
+   "\"fusion protein\"",
+   "\"gene fusion\"",
+   "\"cell fusion\"",
+   "\"membrane fusion\"",
+   "\"visual-inertial\""
+  ]
+ },
+ "grid-storage": {
+  "anchor": "(\"energy storage\" OR battery OR batteries OR \"pumped hydro\" OR \"hydrogen storage\" OR \"flow battery\" OR \"power grid\" OR \"electricity grid\")",
+  "exclude": [
+   "\"test battery\"",
+   "\"battery of tests\"",
+   "\"neuropsychological battery\""
+  ]
+ },
+ "solid-state-batteries": {
+  "anchor": "(\"solid electrolyte\" OR \"solid-state battery\" OR \"solid-state batteries\" OR \"all-solid-state\" OR \"solid-state lithium\" OR \"lithium metal\" OR \"sulfide electrolyte\" OR \"oxide electrolyte\")",
+  "exclude": []
+ },
+ "carbon-removal": {
+  "anchor": "(\"direct air capture\" OR \"carbon dioxide removal\" OR \"CO2 removal\" OR \"negative emissions\" OR \"carbon capture\" OR \"CO2 capture\" OR \"CO2 storage\" OR sequestration OR \"enhanced weathering\" OR BECCS)",
+  "exclude": []
+ },
+ "room-temperature-superconductors": {
+  "anchor": "(superconductor OR superconductors OR superconductivity OR superconducting)",
+  "exclude": [
+   "qubit",
+   "qubits"
+  ]
+ },
+ "useful-quantum-computing": {
+  "anchor": "(qubit OR qubits OR \"quantum computing\" OR \"quantum computer\" OR \"quantum computers\" OR \"quantum error correction\" OR \"quantum processor\" OR \"quantum algorithm\" OR \"logical qubit\")",
+  "exclude": []
+ },
+ "end-alzheimers": {
+  "anchor": "(Alzheimer OR \"Alzheimer's\" OR dementia OR amyloid OR tau)",
+  "exclude": []
+ },
+ "cancer-blood-test": {
+  "anchor": "(cancer OR tumor OR tumour OR oncology OR carcinoma OR \"liquid biopsy\" OR ctDNA OR cfDNA)",
+  "exclude": []
+ },
+ "slow-aging": {
+  "anchor": "(aging OR ageing OR senescence OR longevity OR lifespan OR \"epigenetic clock\" OR geroscience OR \"biological age\")",
+  "exclude": [
+   "\"battery aging\"",
+   "\"thermal aging\"",
+   "\"accelerated aging\"",
+   "asphalt",
+   "concrete",
+   "polymer",
+   "insulation",
+   "\"transformer oil\"",
+   "\"physical aging\""
+  ]
+ },
+ "end-malaria": {
+  "anchor": "(malaria OR Plasmodium OR Anopheles OR antimalarial)",
+  "exclude": []
+ },
+ "end-tuberculosis": {
+  "anchor": "(tuberculosis OR Mycobacterium OR \"TB treatment\" OR \"TB vaccine\")",
+  "exclude": []
+ },
+ "spinal-cord-repair": {
+  "anchor": "(\"spinal cord\")",
+  "exclude": []
+ },
+ "restore-sight": {
+  "anchor": "(retina OR retinal OR photoreceptor OR photoreceptors OR \"visual prosthesis\" OR blindness OR blind OR \"optic nerve\" OR \"vision loss\" OR \"low vision\" OR \"visual acuity\" OR ophthalmology OR ophthalmic)",
+  "exclude": []
+ },
+ "brain-computer-interfaces": {
+  "anchor": "(\"brain-computer interface\" OR \"brain-computer interfaces\" OR \"brain-machine interface\" OR BCI OR \"neural decoding\" OR neuroprosthesis OR neuroprosthetic OR intracortical OR \"neural implant\" OR electrocorticography OR ECoG OR \"neural recording\")",
+  "exclude": []
+ },
+ "feed-ten-billion": {
+  "anchor": "(crop OR crops OR agriculture OR agricultural OR farm OR farming OR farmers OR \"food security\" OR fertilizer OR livestock OR \"food system\" OR \"food systems\")",
+  "exclude": []
+ },
+ "clean-water": {
+  "anchor": "(\"drinking water\" OR \"water treatment\" OR desalination OR \"water quality\" OR \"safe water\" OR sanitation OR \"water supply\" OR \"water access\" OR \"potable water\")",
+  "exclude": []
+ },
+ "clean-air": {
+  "anchor": "(\"air pollution\" OR \"air quality\" OR PM2.5 OR \"particulate matter\" OR \"nitrogen dioxide\" OR \"air pollutants\" OR \"vehicle emissions\")",
+  "exclude": []
+ },
+ "restore-coral-reefs": {
+  "anchor": "(coral OR corals OR reef OR reefs OR Symbiodiniaceae)",
+  "exclude": []
+ },
+ "stop-pandemics": {
+  "anchor": "(pandemic OR pandemics OR epidemic OR outbreak OR pathogen OR pathogens OR \"infectious disease\" OR virus OR viral OR zoonotic OR influenza OR spillover)",
+  "exclude": [
+   "\"computer virus\"",
+   "malware"
+  ]
+ },
+ "end-superbugs": {
+  "anchor": "(antibiotic OR antibiotics OR antimicrobial OR \"antimicrobial resistance\" OR bacterial OR bacteria OR bacteriophage OR phage)",
+  "exclude": []
+ },
+ "planetary-defense": {
+  "anchor": "(asteroid OR asteroids OR \"near-Earth object\" OR \"near-Earth objects\" OR NEO OR impactor OR \"planetary defense\" OR \"planetary defence\" OR meteoroid OR comet)",
+  "exclude": []
+ },
+ "small-modular-reactors": {
+  "anchor": "(\"small modular reactor\" OR \"small modular reactors\" OR \"nuclear reactor\" OR \"nuclear power\" OR \"nuclear fuel\" OR \"molten salt reactor\" OR TRISO OR HALEU OR \"light water reactor\" OR \"nuclear plant\")",
+  "exclude": [
+   "\"steam methane reforming\"",
+   "\"steam reforming\"",
+   "\"sensorimotor rhythm\""
+  ]
+ },
+ "space-solar-power": {
+  "anchor": "(\"space solar power\" OR \"space-based solar power\" OR \"solar power satellite\" OR \"wireless power transmission\" OR \"microwave power transmission\" OR rectenna OR \"space solar cell\" OR \"space solar cells\" OR \"power beaming\")",
+  "exclude": []
+ },
+ "quantum-internet": {
+  "anchor": "(\"quantum network\" OR \"quantum networks\" OR \"quantum internet\" OR \"quantum repeater\" OR \"quantum memory\" OR entanglement OR \"quantum key distribution\" OR QKD OR \"quantum communication\")",
+  "exclude": []
+ },
+ "humanoid-robots": {
+  "anchor": "(humanoid OR biped OR bipedal OR \"legged robot\" OR robot OR robots OR robotic)",
+  "exclude": []
+ },
+ "human-connectome": {
+  "anchor": "(connectome OR connectomics OR \"electron microscopy\" OR \"neural circuit\" OR \"neural circuits\" OR synapse OR synapses OR synaptic OR \"brain mapping\" OR \"whole brain\" OR \"whole-brain\")",
+  "exclude": []
+ },
+ "reusable-rockets": {
+  "anchor": "(rocket OR rockets OR \"launch vehicle\" OR \"launch vehicles\" OR booster OR reentry OR \"re-entry\" OR \"rocket engine\" OR spacecraft)",
+  "exclude": []
+ },
+ "life-beyond-earth": {
+  "anchor": "(biosignature OR biosignatures OR astrobiology OR \"life detection\" OR exoplanet OR exoplanets OR Mars OR Enceladus OR Europa OR habitable OR habitability OR \"extraterrestrial life\" OR SETI OR technosignature OR technosignatures)",
+  "exclude": []
+ },
+ "clean-orbits": {
+  "anchor": "(\"space debris\" OR \"orbital debris\" OR \"space situational awareness\" OR \"space surveillance\" OR \"debris removal\" OR satellite OR satellites OR \"low Earth orbit\" OR \"resident space object\")",
+  "exclude": []
+ },
+ "earthquake-early-warning": {
+  "anchor": "(earthquake OR earthquakes OR seismic OR seismology OR \"ground motion\")",
+  "exclude": []
+ }
+}
