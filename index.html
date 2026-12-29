@@ -3426,6 +3426,8 @@ body.sxon{overflow:hidden}
 @media (min-width:700px){.yp-gp{grid-auto-columns:40%}}
 .yp-gpi{scroll-snap-align:start;display:flex;flex-direction:column;gap:6px;min-height:180px;padding:12px;border-radius:16px;background:rgba(127,127,127,.12);color:inherit;text-decoration:none}
 .yp-gpi.ph{padding-top:0;overflow:hidden}.yp-gpim{display:block;height:120px;margin:0 -12px 4px;background:#ccc center/cover}
+.yp-lv .yp-lvn{font-size:28px;font-weight:700;line-height:1.1}.yp-lv .yp-lvn small{display:block;margin:2px 0 0;font-size:12px;font-weight:500;opacity:.72}
+.yp-lv .yp-lvi{display:block;min-height:44px;padding:4px 0;font-size:13px;line-height:1.3;color:inherit}.yp-lv .yp-src{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:12px;color:inherit;background:rgba(127,127,127,.16);font-size:12px}
 .yp-gpi .kind{align-self:flex-start;font-size:12px}.yp-gpi b{font-size:15px;line-height:1.3;font-weight:600}.yp-gpi small{margin-top:auto;font-size:12px;opacity:.72}
 .yp-wyn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.yp-wyn button{all:unset;cursor:pointer;text-align:center;min-height:44px;line-height:44px;border-radius:12px;font-size:16px;font-weight:700;background:rgba(127,127,127,.16)}
 .yp-w .yp-wp>span>small:first-child{font-size:12px;font-weight:600}
@@ -7034,6 +7036,7 @@ const YP_WIDGETS = {
   posts: { name: 'Goal posts', note: 'Swipe a goal’s 10 newest posts, with photos' },
   call: { name: 'Make your call', note: 'A dated question on your goals, and what everyone called' },
   news: { name: 'News', note: 'News on your goals this week, from the source' },
+  live: { name: 'Live', note: 'Live readings on your goals: Mars photos, CO2, quakes, reefs, landings and more' },
   overnight: { name: 'Since your last visit', note: 'What moved on your goals since you were last here' },
   streak: { name: 'Your streak', note: 'Days in a row you checked in. Private' },
 };
@@ -7054,7 +7057,7 @@ async function ypLoad(t) {
   // 30 days back: the stack fills a quiet day with real, dated items from the last month (owner, Dec 29: a member
   // following only @Fusion saw an empty stack; its last post was 28 days old).
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString(), month = new Date(Date.now() - 30 * 86_400_000).toISOString();
-  try { const s = JSON.parse(localStorage.getItem('px.yp') || 'null'); if (s) YP.state = { widgets: s.widgets || null, stack: { done: s.stack?.done || {}, kept: s.stack?.kept || [], scope: s.stack?.scope || YP.state.stack.scope || {} } }; } catch { /* storage blocked */ }
+  try { const s = JSON.parse(localStorage.getItem('px.yp') || 'null'); if (s) YP.state = { widgets: s.widgets || null, stack: { done: s.stack?.done || {}, kept: s.stack?.kept || [], scope: s.stack?.scope || YP.state.stack.scope || {}, wv: s.stack?.wv || 0 } }; } catch { /* storage blocked */ }
   const [posts, plus, promises, ideas, chals, saved, active, ideasAll, chalsAll] = await Promise.all([
     ids ? rest(`posts?select=${POST_COLS}&goal_id=in.(${ids})&kind=in.(advance,setback,bottleneck,solved,milestone,promise,announcement,forgotten)&created_at=gte.${encodeURIComponent(since)}&order=created_at.desc&limit=60`).catch(() => []) : [],
     callFn('plus').catch(() => null),
@@ -7067,7 +7070,7 @@ async function ypLoad(t) {
     rest('ideas?status=eq.open&select=id,goal_id,node_key,title,pitch,created_at&order=created_at.desc&limit=1').catch(() => []),
     rest('challenges?status=eq.open&select=id,goal_id,node_key,title,task,size,created_at&order=created_at.desc&limit=1').catch(() => []),
   ]);
-  if (saved) YP.state = { widgets: Array.isArray(saved.widgets) && saved.widgets.length ? saved.widgets : YP.state.widgets, stack: { done: { ...(YP.state.stack.done || {}), ...(saved.stack?.done || {}) }, kept: [...new Set([...(saved.stack?.kept || []), ...(YP.state.stack.kept || [])])], scope: { ...(saved.stack?.scope || {}), ...(YP.state.stack.scope || {}) } } };
+  if (saved) YP.state = { widgets: Array.isArray(saved.widgets) && saved.widgets.length ? saved.widgets : YP.state.widgets, stack: { done: { ...(YP.state.stack.done || {}), ...(saved.stack?.done || {}) }, kept: [...new Set([...(saved.stack?.kept || []), ...(YP.state.stack.kept || [])])], scope: { ...(saved.stack?.scope || {}), ...(YP.state.stack.scope || {}) }, wv: Math.max(saved.stack?.wv || 0, YP.state.stack.wv || 0) } };
   // Forget "done" marks older than 4 days: those cards have left the stack anyway.
   const cut = ypShift(ypToday(), -32); // longer than the 30-day fill-back, so a cleared card doesn't come back
   for (const [k, d] of Object.entries(YP.state.stack.done)) if (d < cut) delete YP.state.stack.done[k];
@@ -7079,6 +7082,10 @@ async function ypLoad(t) {
   const wk = new Date(Date.now() - 7 * 86_400_000).toISOString(), newsQ = `posts?select=${POST_COLS}&sources=cs.${encodeURIComponent('[{"type":"news"}]')}&created_at=gte.${encodeURIComponent(wk)}&order=created_at.desc&limit=8`;
   const [newsMine, newsAll] = await Promise.all([ids ? rest(`${newsQ}&goal_id=in.(${ids})`).catch(() => []) : [], rest(newsQ).catch(() => [])]);
   YP.news = newsMine.length ? { rows: newsMine, all: false } : { rows: newsAll, all: true };
+  // Live (X3b): one reading per followed goal from a free public feed, saved hourly by the `live` function. Goals that
+  // share a feed (Mars, Life beyond Earth) show it once. No row, no tile.
+  const lv = ids ? await rest(`goal_live?goal_id=in.(${ids})&select=goal_id,feed,data,observed_at`).catch(() => []) : [];
+  YP.live = (Array.isArray(lv) ? lv : []).sort((a, b) => YP.goals.findIndex((g) => g.id === a.goal_id) - YP.goals.findIndex((g) => g.id === b.goal_id)).filter((r, i, L) => r.data && L.findIndex((x) => x.feed === r.feed) === i);
   // Since your last visit, and a gentle private streak (days in a row); both kept on this device only.
   try {
     // The visit mark moves on only when the last one is over 30 minutes old, and this tab keeps its "since" (QA, Dec 29:
@@ -7092,8 +7099,11 @@ async function ypLoad(t) {
   } catch { YP.lastVisit = null; YP.streak = 0; }
   // The best 6 by default; an older saved layout gets the new widgets once (owner, Dec 29: "where are the widgets?").
   const g0 = YP.goals[0] ? [{ id: 'posts', goal: YP.goals[0].slug }] : [];
-  if (!YP.state.widgets) { YP.state.widgets = [...g0, { id: 'call' }, { id: 'news' }, { id: 'overnight' }, { id: 'next' }, { id: 'promise' }, { id: 'money' }, { id: 'idea' }, { id: 'challenge' }, { id: 'streak' }]; YP.state.stack.wv = 3; }
-  else if ((YP.state.stack.wv || 0) < 3) { const have = new Set(YP.state.widgets.map((w) => w.id)); YP.state.widgets = [...(have.has('posts') ? [] : g0), ...['call', 'news', 'overnight'].filter((x) => !have.has(x)).map((id) => ({ id })), ...YP.state.widgets, ...(have.has('streak') ? [] : [{ id: 'streak' }])]; YP.state.stack.wv = 3; };
+  const wv0 = YP.state.stack.wv || 0;
+  if (!YP.state.widgets) { YP.state.widgets = [...g0, { id: 'live' }, { id: 'call' }, { id: 'news' }, { id: 'overnight' }, { id: 'next' }, { id: 'promise' }, { id: 'money' }, { id: 'idea' }, { id: 'challenge' }, { id: 'streak' }]; YP.state.stack.wv = 4; }
+  else if ((YP.state.stack.wv || 0) < 3) { const have = new Set(YP.state.widgets.map((w) => w.id)); YP.state.widgets = [...(have.has('posts') ? [] : g0), ...['call', 'news', 'overnight'].filter((x) => !have.has(x)).map((id) => ({ id })), ...YP.state.widgets, ...(have.has('streak') ? [] : [{ id: 'streak' }])]; YP.state.stack.wv = 3; }
+  if ((YP.state.stack.wv || 0) < 4) { if (!YP.state.widgets.some((w) => w.id === 'live')) YP.state.widgets.splice(YP.state.widgets[0]?.id === 'posts' ? 1 : 0, 0, { id: 'live' }); YP.state.stack.wv = 4; }
+  if (wv0 < 4) ypSave(); // keep the one-time step one-time: a widget the member removes later stays removed
   YP.t = t;
 }
 
@@ -7477,6 +7487,16 @@ function ypWidget(w, i) {
     slug = (gOf(N[0].goal_id) || {}).slug || slug;
     inner = `<div class="yp-wl">News${YP.news.all ? allL : ''}</div>${N.slice(0, 3).map((p) => { const s0 = (p.sources || []).find((x) => x.type === 'news') || {}, pm = postPic(p), g = gOf(p.goal_id);
       return `<a class="yp-wp${pm ? ' pic' : ''}" href="#/p/${p.id}">${pm ? `<span class="yp-wpi" style="background-image:url('${esc(pm.url).replace(/'/g, '%27')}')"></span>` : ''}<span><small>${esc([s0.venue, postWhen(p)].filter(Boolean).join(' · '))}</small><b>${esc(p.headline)}</b><small>@${esc(g?.handle || '')}</small></span></a>`; }).join('')}`;
+  } else if (w.id === 'live') {
+    // Every tile names its source and links to it; the reading's own time comes from the source (observed_at).
+    const L = YP.live || [];
+    if (!L.length) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Live</div><div class="yp-wm">None of your goals has a live feed yet.</div></div>` : '';
+    slug = (gOf(L[0].goal_id) || {}).slug || slug;
+    inner = `<div class="yp-wl">Live · ${L.length} feed${L.length === 1 ? '' : 's'} on your goals</div><div class="yp-gp">${L.map((r) => { const d = r.data, g = gOf(r.goal_id), pic = d.kind === 'photo' ? d.items?.[0]?.image : d.kind === 'map' ? d.image : '', a0 = r.observed_at ? ago(r.observed_at) : '', at = /^\d+[mhd]$/.test(a0) ? `${a0} ago` : a0;
+      const body = d.kind === 'number' ? `<span class="yp-lvn">${esc(String(d.value))}<small>${esc(d.unit || '')}</small></span><b>${esc(d.headline)}</b>${d.detail ? `<small>${esc(d.detail)}</small>` : ''}`
+        : d.kind === 'list' ? `<b>${esc(d.headline)}</b>${d.value != null ? `<span class="yp-lvn">${esc(String(d.value))}<small>${esc(d.unit || '')}</small></span>` : ''}${(d.items || []).slice(0, d.value != null ? 2 : 3).map((x) => (safeUrl(x.url) ? `<a class="yp-lvi" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : '')).join('')}`
+        : `<b>${esc(d.headline)}</b><small>${esc(d.kind === 'photo' ? d.items?.[0]?.camera || '' : d.detail || '')}</small>`;
+      return `<div class="yp-gpi yp-lv${pic ? ' ph' : ''}" style="--gh:${hue(g?.slug || slug)}">${pic ? `<a class="yp-gpim" href="${esc(safeUrl(d.items?.[0]?.url) ? d.items[0].url : d.source_url)}" target="_blank" rel="noopener" aria-label="${esc(d.headline)}" style="background-image:url('${esc(pic).replace(/'/g, '%27')}')"></a>` : ''}<span class="kind">@${esc(g?.handle || '')}${at ? ` · ${esc(at)}` : ''}</span>${body}<small>${ypSrc(d.source_url, d.credit || d.source || 'Source')}</small></div>`; }).join('')}</div>`;
   } else if (w.id === 'overnight') {
     if (!YP.lastVisit) return '';
     const since = Date.parse(YP.lastVisit), n = YP.posts.filter((p) => Date.parse(p.created_at) > since).length, v = (t.catalysts_resolved || []).filter((x) => mine.has(x.slug) && Date.parse(x.checked_at) > since).length;
@@ -7487,7 +7507,7 @@ function ypWidget(w, i) {
     if (!YP.streak || YP.streak < 2) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Your streak</div><div class="yp-wm">Shows from two days in a row. Only you see it.</div></div>` : '';
     inner = `<div class="yp-wl">Your streak</div><div class="yp-wn">${YP.streak}<small>days in a row</small></div><div class="yp-wm">Only you see this.</div>`;
   }
-  return `<div class="yp-w${w.id === 'posts' || w.id === 'news' ? ' wide' : ''}${dark ? ' dk' : ''}" data-ypw="${i}" style="--gh:${hue(slug)}">${ed}${inner}</div>`;
+  return `<div class="yp-w${w.id === 'posts' || w.id === 'news' || w.id === 'live' ? ' wide' : ''}${dark ? ' dk' : ''}" data-ypw="${i}" style="--gh:${hue(slug)}">${ed}${inner}</div>`;
 }
 // "in the last 2 days", "in the last 3 hours"; a week or more: "since 20 Dec".
 function ypSince(iso) {
