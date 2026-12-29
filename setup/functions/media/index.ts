@@ -17,8 +17,14 @@
 //      posts, and a different kind of shot from the goal's last few pictures when one fits as well.
 //   5. The picture is copied to our R2 bucket (pictures/<goal>/<id>.jpg) so the site never hotlinks
 //      (Wikimedia rate-limits hotlinks). Unsplash photos stay on Unsplash, as its rules require.
-// No picture passes: the post gets {none: true} and the site shows its glass cover. Tried again
-// after 21 days.
+// No picture passes: the post gets {none: true} and the site shows its glass cover.
+// One attempt per post (owner, Dec 29: cut steady AI spend). Whatever happens on that run (no plan,
+// the judge fails, nothing passes), the post is marked and never sent to the AI again. Before Dec 29 a
+// post the plan skipped, or whose judge call failed, came back every hour, and a post with no
+// picture was retried after 21 days.
+// A source that already brings its own picture (a news feed's enclosure or image, with a credit and
+// an open licence by the rules below) is used as it is, after the same size gate, with no AI call:
+// posts.sources[i].image = {url, credit, license, source_url?}.
 //
 // Stored as posts.media: {v: 2, kind: "image", url, credit, license, source_url, source, score,
 // shot, focal_y, width, height}. Cost: one planning call and one judging call per run (Sonnet),
@@ -45,13 +51,26 @@ const PIXABAY = Deno.env.get("PIXABAY_API_KEY") ?? "";
 const UNSPLASH = Deno.env.get("UNSPLASH_ACCESS_KEY") ?? "";
 const ITEMS_PER_RUN = 6;
 const WINDOW_DAYS = 45;        // posts this recent get pictures
-const RETRY_DAYS = 21;         // a post with no picture is tried again after this
 const MIN_LONG_SIDE = 1200;
 const MIN_FIGURE_SIDE = 1000;  // a paper's own figures are often smaller; nothing below this
 const DAY = 86_400_000;
 
 type Cand = { url: string; preview: string; credit: string; license: string; source_url: string; source: string; rehost: boolean; ping?: string; figure?: boolean };
-type Src = { url?: string; title?: string; venue?: string; year?: number; first_author?: string };
+type Src = { url?: string; title?: string; venue?: string; year?: number; first_author?: string; image?: { url?: string; credit?: string; license?: string; source_url?: string } };
+// Licences a source's own picture may carry: the same rules as for Commons and Openverse
+// (CC0, public domain, CC BY, CC BY-SA; never NC or ND), plus NASA media.
+export const openLicence = (lic: string) =>
+  (/^(cc0|public domain|pd\b|cc[ -]by(-sa)?(\s|-|$)|cc by(-sa)? \d)/i.test(lic.trim()) || /^nasa media/i.test(lic.trim())) && !/\bnc\b|\bnd\b|-nc|-nd/i.test(lic);
+// The first source picture that can be used as it is, if any.
+export function ownImage(sources: Src[] | null | undefined) {
+  for (const s of sources ?? []) {
+    const im = s?.image;
+    if (im?.url && /^https:\/\//i.test(im.url) && String(im.credit ?? "").trim() && openLicence(String(im.license ?? ""))) {
+      return { url: im.url, credit: String(im.credit).trim().slice(0, 120), license: String(im.license).trim(), source_url: im.source_url || s.url || im.url };
+    }
+  }
+  return null;
+}
 type Post = { id: number; kind: string; headline: string; plain_headline: string | null; body: string | null; node_key: string | null; created_at: string; media: Record<string, unknown> | null; sources?: Src[] | null };
 
 const claude = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
@@ -266,7 +285,8 @@ Variety: list up to 3 different photos per item, best first; prefer different ki
 // ------------------------------------------------------------ run
 async function run(slug?: string) {
   const since = new Date(Date.now() - WINDOW_DAYS * DAY).toISOString();
-  const waiting = (m: Post["media"]) => !m || m.v !== 2 || (m.none === true && Date.now() - new Date(String(m.at ?? 0)).getTime() > RETRY_DAYS * DAY);
+  // Only posts never looked at: any media record, picture or none, means the one attempt was made.
+  const waiting = (m: Post["media"]) => !m;
   const goals = await db(`goals?status=eq.ready&select=id,slug,name${slug ? `&slug=eq.${encodeURIComponent(slug)}` : ""}`);
   const posts: (Post & { goal_id: number })[] = await db(`posts?kind=neq.mapped&created_at=gte.${since}&select=id,goal_id,kind,headline,plain_headline,body,node_key,created_at,media,sources&order=created_at.desc&limit=2000`);
   // The goal with the most posts still waiting (or the one asked for).
@@ -275,8 +295,25 @@ async function run(slug?: string) {
   const g = (goals as any[]).sort((a, b) => count(b.id) - count(a.id))[0];
   if (!g || (!slug && !count(g.id))) return { note: "every recent post has been looked at" };
   const mine = posts.filter((p) => p.goal_id === g.id);
-  const todo = mine.filter((p) => waiting(p.media)).slice(0, ITEMS_PER_RUN);
-  if (!todo.length) return { slug: g.slug, note: "nothing waiting" };
+  const first = mine.filter((p) => waiting(p.media)).slice(0, ITEMS_PER_RUN);
+  if (!first.length) return { slug: g.slug, note: "nothing waiting" };
+  const none = { v: 2, none: true, at: new Date().toISOString() };
+  const markNone = (id: number, why: string) => db(`posts?id=eq.${id}`, { method: "PATCH", prefer: "return=minimal", body: { media: { ...none, why } } });
+
+  // A source's own picture: no AI. Same size gate; rehosted to R2 like Commons photos.
+  const own: string[] = [];
+  const todo: typeof first = [];
+  for (const p of first) {
+    const im = ownImage(p.sources);
+    if (!im) { todo.push(p); continue; }
+    const full = await load(im.url, 12_000_000).catch(() => null);
+    const wh = full && size(full.buf);
+    if (!full || !wh || Math.max(...wh) < MIN_LONG_SIDE) { todo.push(p); continue; }   // too small: look for a better one
+    const url = await store(`pictures/${g.slug}/${await hash(im.url)}.${full.type === "image/png" ? "png" : "jpg"}`, full.buf, full.type);
+    await db(`posts?id=eq.${p.id}`, { method: "PATCH", prefer: "return=minimal", body: { media: { v: 2, kind: "image", url, poster: url, credit: im.credit, license: im.license, source_url: im.source_url, source: "own", tier: "subject", width: wh[0], height: wh[1], focal_y: 40 } } });
+    own.push(`${p.id}:own`);
+  }
+  if (!todo.length) return { slug: g.slug, looked_at: own.length, results: own, left: count(g.id) - own.length };
 
   // Never repeat a photo anywhere in the recent feed (any goal), and vary this goal's kind of shot.
   const older: Post[] = await db(`posts?goal_id=eq.${g.id}&kind=neq.mapped&select=id,media&order=created_at.desc&limit=80`);
@@ -287,10 +324,12 @@ async function run(slug?: string) {
     model: MODEL, max_tokens: 8000, output_config: { effort: "low", format: betaZodOutputFormat(Plan) },
     messages: [{ role: "user", content: `Plan one photo search per post for a science news feed.\nGoal: ${g.name}\nPosts:\n${todo.map((p) => `[${p.id}] (${p.kind}) ${p.plain_headline || p.headline}. ${String(p.body ?? "").split(/(?<=\.)\s/)[0].slice(0, 220)}`).join("\n")}` }],
   }).finalMessage().then(track)).parsed_output;
-  if (!plan) return { slug: g.slug, note: "no plan" };
+  if (!plan) { for (const p of todo) await markNone(p.id, "no plan"); return { slug: g.slug, note: "no plan", results: own }; }
 
   const errors: string[] = [];
   const items = todo.map((p) => ({ post: p, plan: plan.posts.find((x: { id: number }) => x.id === p.id) })).filter((x) => x.plan);
+  // A post the plan left out has had its attempt.
+  for (const p of todo) if (!items.some((it) => it.post.id === p.id)) await markNone(p.id, "not planned");
   const taken = new Set<string>();
   const cands: Cand[][] = [];
   for (const it of items) {   // one item at a time: gentle on the libraries
@@ -345,7 +384,6 @@ async function run(slug?: string) {
     } catch (e) { errors.push(`judge: ${e instanceof Error ? e.message.slice(0, 160) : e}`); }
   }
 
-  const none = { v: 2, none: true, at: new Date().toISOString() };
   // Fetch, size-check and store one accepted candidate; null if it fails the gate.
   const keep = async (c: Cand, v: z.infer<typeof Pick>) => {
     if (taken.has(c.source_url)) return null;
@@ -357,11 +395,11 @@ async function run(slug?: string) {
     taken.add(c.source_url);
     return { kind: "image", url, poster: url, credit: c.credit, license: c.license, source_url: c.source_url, source: c.source, score: v.score, tier: v.tier, shot: v.shot, focal_y: Math.max(0, Math.min(100, Math.round(v.focal_y))), width: wh[0], height: wh[1] };
   };
-  const out: string[] = [];
+  const out: string[] = [...own];
   for (let i = 0; i < items.length; i++) {
     const { post, plan: pl } = items[i];
     const v = verdict?.items.find((x) => String(x.id).replace(/\D/g, "") === String(i));
-    if (!verdict && (previews[i].some(Boolean) || poolPv.some(Boolean))) continue;   // the judge failed: try again next run
+    if (!verdict && (previews[i].some(Boolean) || poolPv.some(Boolean))) { await markNone(post.id, "judge failed"); out.push(`${post.id}:judge failed`); continue; }   // one attempt only
     const at = (k: number) => (k >= 100 ? (poolPv[k - 100] ? pool[k - 100] : null) : previews[i][k] ? cands[i][k] : null);
     const good = (v?.picks ?? []).filter((x) => passes(x) && x.k >= 0 && at(x.k) && (x.score >= 7 || !STOCK.has(at(x.k)!.source))).map((x) => ({ ...x, tier: tierOf(x) }));
     const kept: Record<string, unknown>[] = [];

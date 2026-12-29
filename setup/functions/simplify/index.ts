@@ -8,8 +8,12 @@
 // Called hourly (one goal per call) with header x-parallax-admin: <ADMIN_TOKEN>.
 //   POST {}               the goal that most needs it (never simplified, or new problems or posts)
 //   POST {"slug": "mars", "all": true}   redo one goal completely
+//   POST {"slug": "mars", "all": true, "dry": true}   rewrite without saving, next to what is saved now
+//                         (to compare models on the same text; nothing is written)
 //
-// Secrets: ANTHROPIC_API_KEY, ADMIN_TOKEN, PARALLAX_MODEL.
+// Model: Sonnet since Dec 29 (owner: cut steady AI spend; plain-words rewriting doesn't need Opus).
+// SIMPLIFY_MODEL overrides it.
+// Secrets: ANTHROPIC_API_KEY, ADMIN_TOKEN. Optional: SIMPLIFY_MODEL.
 
 import Anthropic from "npm:@anthropic-ai/sdk@1.3.0";
 import { betaZodOutputFormat } from "npm:@anthropic-ai/sdk@1.3.0/helpers/beta/zod";
@@ -18,7 +22,7 @@ import { z } from "npm:zod@4.6.7";
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ADMIN = Deno.env.get("ADMIN_TOKEN") ?? "";
-const MODEL = Deno.env.get("PARALLAX_MODEL") ?? "claude-opus-5-5";
+const MODEL = Deno.env.get("SIMPLIFY_MODEL") ?? "claude-sonnet-5-5";
 
 export const PLAIN_STYLE = `How to write:
 - Write for a smart, curious 14-year-old who is not an expert.
@@ -79,7 +83,7 @@ const Out = z.object({
 
 // deno-lint-ignore no-explicit-any
 async function pickGoal(slug?: string): Promise<any> {
-  if (slug) return (await db(`goals?slug=eq.${encodeURIComponent(slug)}&status=eq.ready&select=id,slug,name,summary,progress,horizon_low,horizon_high,bottleneck_key,simplified_at`))[0];
+  if (slug) return (await db(`goals?slug=eq.${encodeURIComponent(slug)}&status=eq.ready&select=id,slug,name,summary,progress,horizon_low,horizon_high,bottleneck_key,simplified_at,tagline`))[0];
   const goals = await db("goals?status=eq.ready&select=id,slug,name,summary,progress,horizon_low,horizon_high,bottleneck_key,simplified_at&order=simplified_at.asc.nullsfirst");
   const never = goals.find((g: { simplified_at: string | null }) => !g.simplified_at);
   if (never) return never;
@@ -89,7 +93,7 @@ async function pickGoal(slug?: string): Promise<any> {
   return goals.find((g: { id: number }) => want.has(g.id)) ?? null;
 }
 
-async function simplify(slug?: string, all = false) {
+async function simplify(slug?: string, all = false, dry = false) {
   const g = await pickGoal(slug);
   if (!g) return { note: "nothing to simplify" };
   const since = all || !g.simplified_at ? null : g.simplified_at;
@@ -127,6 +131,21 @@ ${todoPosts.map((p: { id: number; kind: string; headline: string; body: string |
   }).finalMessage().then(track("simplify"));
   if (msg.stop_reason === "refusal" || msg.parsed_output == null) return { slug: g.slug, note: `no rewrite: ${msg.stop_reason}` };
   const out = msg.parsed_output;
+  if (dry) {
+    // Side by side with what is saved now, for a model comparison. Nothing is written.
+    const saved = await db(`nodes?goal_id=eq.${g.id}&select=key,plain_title,plain_why,plain_blocker`);
+    const savedPosts = await db(`posts?goal_id=eq.${g.id}&kind=neq.mapped&select=id,plain_headline,plain_body&order=created_at.desc&limit=60`);
+    // deno-lint-ignore no-explicit-any
+    const was = (k: string) => saved.find((n: any) => n.key === k) ?? {};
+    // deno-lint-ignore no-explicit-any
+    const wasP = (id: number) => savedPosts.find((p: any) => p.id === id) ?? {};
+    return {
+      slug: g.slug, model: msg.model, dry: true,
+      tagline: { now: g.tagline ?? null, new: out.tagline },
+      problems: out.problems.map((p) => ({ key: p.key, now: was(p.key), new: p })),
+      posts: out.posts.map((p) => ({ id: p.id, now: wasP(p.id), new: p })),
+    };
+  }
 
   const nodeKeys = new Set(todoNodes.map((n: { key: string }) => n.key));
   const postIds = new Set(todoPosts.map((p: { id: number }) => p.id));
@@ -151,7 +170,7 @@ Deno.serve(async (req) => {
   if (!ADMIN || req.headers.get("x-parallax-admin") !== ADMIN) return json({ error: "not allowed" }, 403);
   const body = await req.json().catch(() => ({}));
   try {
-    return json(await simplify(body.slug, !!body.all));
+    return json(await simplify(body.slug, !!body.all, !!body.dry && !!body.slug));
   } catch (e) {
     console.error("simplify failed:", e instanceof Error ? e.message : e);
     return json({ error: e instanceof Error ? e.message.slice(0, 200) : "failed" }, 500);
