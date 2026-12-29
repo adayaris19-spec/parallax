@@ -16,7 +16,13 @@
 // Request: POST {} with header x-parallax-admin: <ADMIN_TOKEN>
 //          optionally {"slug": "mars"} to pulse one goal now.
 //
-// Secrets: the same as map-goal (ANTHROPIC_API_KEY, ADMIN_TOKEN, PARALLAX_MODEL, CONTACT_EMAIL, OPENALEX_API_KEY).
+// Secrets: the same as map-goal (ANTHROPIC_API_KEY, ADMIN_TOKEN, CONTACT_EMAIL, OPENALEX_API_KEY).
+//
+// Models (Dec 29, owner: cut steady AI spend): the research check (which new papers move a problem)
+// runs on Sonnet, through the Batches API. Every change it proposes is then checked against its own
+// sources by the claim check (CLAIMCHECK_MODEL, Sonnet), which drops facts that are absent or
+// contradicted and scope errors, so a wrong pick can't reach the feed unchecked.
+// PULSE_MODEL overrides the research model (set it to claude-opus-5-5 to go back).
 
 import Anthropic from "npm:@anthropic-ai/sdk@1.3.0";
 import { betaZodOutputFormat } from "npm:@anthropic-ai/sdk@1.3.0/helpers/beta/zod";
@@ -27,7 +33,7 @@ declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ADMIN = Deno.env.get("ADMIN_TOKEN") ?? "";
-const MODEL = Deno.env.get("PARALLAX_MODEL") ?? "claude-opus-5-5";
+const MODEL = Deno.env.get("PULSE_MODEL") ?? "claude-sonnet-5-5";
 const MAIL = Deno.env.get("CONTACT_EMAIL") ?? "";
 const OA_KEY = Deno.env.get("OPENALEX_API_KEY") ?? "";
 const PULSE_EVERY_HOURS = 20;
