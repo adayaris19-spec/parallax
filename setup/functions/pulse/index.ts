@@ -475,7 +475,9 @@ want to know when the work visibly moves. Kinds for news:
 - announcement: a specific funding award, contract, partnership, site or plan for this goal (a named mission,
   reactor, site or amount), or a company's claim of a result no paper, agency or regulator confirms.
   new_status "unchanged". Skip generic ones (strategy statements, "momentum", outreach).
-Skip talks, interviews, pictures, events, recaps and re-announcements of known news. A milestone or
+Return one change for EACH distinct real event that qualifies (up to the 3 changes), not only the biggest: two
+news items about different events on this goal are two changes; two items about the same event are one change
+citing both. Skip talks, interviews, pictures, events, recaps and re-announcements of known news. A milestone or
 announcement from a company is shown as the company's statement. Apart from a promise, never write about the
 future ("will", "plans to"): say what happened ("arrived at the pad for a tanking test"). A news change cites
 its [N...] ids and may be on any leaf. For changes that are not promises, quote and due_year are null.` : `
