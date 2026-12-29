@@ -3546,6 +3546,10 @@ body.sxon{overflow:hidden}
 .yp-grid .yp-w.yp-lift{z-index:20;cursor:grabbing;transform:translate(var(--dx,0),var(--dy,0)) scale(1.04) rotate(-1deg);box-shadow:0 26px 50px -12px rgba(10,12,30,.42),0 8px 18px rgba(10,12,30,.18);transition:box-shadow .2s,scale .2s;pointer-events:none}
 .yp-grid .yp-wslot{border-radius:24px;min-height:150px;background:rgba(127,127,127,.08);box-shadow:inset 0 0 0 2px rgba(127,127,127,.35);outline:2px dashed rgba(127,127,127,.0)}
 .yp-grid .yp-wslot.wide{grid-column:span 2}
+/* Touch: the page still scrolls in Edit mode; a 400 ms press lifts a widget (QA, Dec 29). No iOS callout or text
+   selection while pressing. */
+.yp-grid.yp-editing .yp-w{touch-action:pan-y}.yp-grid .yp-w.yp-lift{touch-action:none}
+.yp-grid .yp-w.yp-hold,.yp-grid.yp-editing .yp-w{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .yp-grid .yp-w.yp-flip{transition:transform .32s cubic-bezier(.22,1,.36,1)}
 @media (prefers-reduced-motion:reduce){.yp-grid .yp-w.yp-flip{transition:none}.yp-grid .yp-w.yp-lift{transform:translate(var(--dx,0),var(--dy,0))}}
 .yp-w .yp-src::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
@@ -7589,8 +7593,8 @@ function ypWt(html) {
   return w?.wt ? html.replace('data-ypw="', `data-wt="${w.wt}" data-ypw="`) : html;
 }
 // Free placement (owner, Dec 29), on Design's markup: the widget lifts (.yp-lift, --dx/--dy), a .yp-wslot holds its
-// place, and the others slide (ypFlip). In Edit mode a drag starts after 150 ms or 6 px, so taps on the swatches and
-// buttons still work; outside Edit mode, touch needs a 400 ms press, so a swipe still scrolls. Saved on drop; hidden
+// place, and the others slide (ypFlip). A mouse or pen in Edit mode drags after 150 ms or 6 px, so clicks on the
+// swatches and buttons still work; touch always needs a 400 ms press, in Edit mode too, so a swipe still scrolls. Saved on drop; hidden
 // widgets keep their place in the saved list. The ↑/↓ buttons stay as the keyboard fallback.
 function ypDragWire(grid) {
   const skip = (t) => t.closest('button,a,input,select,textarea,label,summary,.yp-gp,.yp-rng');
@@ -7606,9 +7610,9 @@ function ypDragWire(grid) {
     const r = t.getBoundingClientRect(), after = t.classList.contains('wide') ? st.y > r.top + r.height / 2 : st.y > r.bottom || (st.y > r.top && st.x > r.left + r.width / 2), ref = after ? t.nextElementSibling : t;
     if (ref === st.slot || (after && t.nextElementSibling === st.slot)) return; ypFlip(grid, () => grid.insertBefore(st.slot, ref)); };
   const move = (e) => { if (!st || e.pointerId !== st.id) return; st.x = e.clientX; st.y = e.clientY; const d = Math.hypot(st.x - st.x0, st.y - st.y0);
-    if (!st.on) { if (YP.edit ? d > 6 : d > 8) { if (YP.edit) start(); else { off(); st = null; return; } } else return; }
+    if (!st.on) { if (st.touch ? d > 8 : d > 6) { if (!st.touch) start(); else { off(); st.el.classList.remove('yp-hold'); st = null; return; } } else return; }
     e.preventDefault(); st.el.style.setProperty('--dx', `${st.x - st.x0}px`); st.el.style.setProperty('--dy', `${st.y - st.y0}px`); place(); };
-  const up = (e) => { if (!st || e.pointerId !== st.id) return; off(); const s0 = st; st = null; if (!s0.on) return;
+  const up = (e) => { if (!st || e.pointerId !== st.id) return; off(); const s0 = st; st = null; s0.el.classList.remove('yp-hold'); if (!s0.on) return;
     const eat = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat, { capture: true }), 60);
     ypFlip(grid, () => { s0.slot.replaceWith(s0.el); s0.el.classList.remove('yp-lift'); for (const k of ['position', 'left', 'top', 'width', 'height', 'margin', '--dx', '--dy']) s0.el.style.removeProperty(k); });
     const vis = [...grid.querySelectorAll(':scope > [data-ypw]')].map((x) => Number(x.dataset.ypw)), slots = [...vis].sort((a, b) => a - b), W = YP.state.widgets, out = W.slice();
@@ -7616,10 +7620,11 @@ function ypDragWire(grid) {
     setTimeout(ypRender, 340); }; // after the slide, so the ↑/↓ indices match the new order
   grid.addEventListener('pointerdown', (e) => {
     const el = e.target.closest('.yp-grid > .yp-w'); if (!el || st || e.button > 0 || skip(e.target)) return;
-    if (!YP.edit && e.pointerType !== 'touch') return;
-    st = { el, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, on: false };
+    const touch = e.pointerType === 'touch'; if (!YP.edit && !touch) return;
+    if (touch) el.classList.add('yp-hold');
+    st = { el, touch, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, on: false };
     addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up); document.addEventListener('touchmove', block, { passive: false });
-    st.timer = setTimeout(() => { if (st && !st.on) start(); }, YP.edit ? 150 : 400);
+    st.timer = setTimeout(() => { if (st && !st.on) start(); }, touch ? 400 : 150);
   });
   grid.addEventListener('contextmenu', (e) => { if (st) e.preventDefault(); });
 }
@@ -7742,7 +7747,7 @@ function ypUnlock(pos) {
   const L = YP.unlock || [], lo = Math.max(1e4, L[0]?.next_high || 1e5), hi = L.reduce((a, c) => a + c.next_high, 0) || lo, raw = lo * Math.pow(hi / lo, pos / 100), mag = Math.pow(10, Math.max(0, Math.floor(Math.log10(raw)) - 1)), x = pos >= 100 ? hi : Math.ceil(raw / mag) * mag; // the far end is the exact total, so "all" is reachable
   let sum = 0; const cov = []; for (const c of L) { if (sum + c.next_high > x) break; sum += c.next_high; cov.push(c); }
   const nx = L[cov.length], gOf = (id) => (goalsCache || []).find((g) => g.id === id), row = (c) => { const s0 = (c.sources || [])[0], g = gOf(c.goal_id);
-    return `<div class="yp-ur"><b>${esc(String(c.next_step).replace(/[.\s]+$/, ''))}</b><small>${esc(usdRange(c.next_low, c.next_high))} · @${esc(g?.handle || '')}${s0?.url ? ` · ${ypSrc(s0.url, 'Source')}` : ''}</small></div>`; };
+    return `<div class="yp-ur"><b>${esc(String(c.next_step).replace(/[.\s]+$/, ''))}</b><small>${[esc(usdRange(c.next_low, c.next_high)), `@${esc(g?.handle || '')}`, ypSrc(s0?.url, 'Source')].filter(Boolean).join(' · ')}</small></div>`; };
   return `<div class="yp-wn">${esc(usdShort(x))}</div><div class="yp-wm">${cov.length ? `covers <b>${cov.length} of ${L.length}</b> sourced next step${L.length === 1 ? '' : 's'} on your goals, cheapest first, at the top of each range` : `The cheapest sourced next step on your goals needs up to ${esc(usdShort(L[0].next_high))}`}</div>
     ${cov.slice(-2).reverse().map(row).join('')}${nx ? `<div class="yp-wm">Next in line: ${esc(String(nx.next_step).replace(/[.\s]+$/, ''))}, up to ${esc(usdShort(nx.next_high))}</div>` : '<div class="yp-wm">That covers every sourced next step on your goals.</div>'}`;
 }
