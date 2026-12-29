@@ -3336,6 +3336,13 @@ body.sxon{overflow:hidden}
 .yp-rail>.yp-c.act{transform:none;opacity:1}
 .yp-rail>.yp-c.yp-out{opacity:0;transform:translateY(-16px) scale(.94);transition:transform .32s cubic-bezier(.4,0,1,1),opacity .32s}
 @media (min-width:700px){.yp-rail{grid-auto-columns:400px;margin:0;padding:4px 0 12px;scroll-padding:0}}
+/* iPad (owner, Dec 29): the rail runs to the screen edges, so the next card peeks in and fades instead of meeting a
+   hard edge, and the rail's padding leaves room for the card shadows (clipped, they drew a pale box). From 700px the
+   stack column is 440px wide and centred, so the bleed is 50vw - 220px (a % in scroll-padding would use the rail's width). */
+.yp-rail{padding-top:14px;padding-bottom:40px;margin-top:-10px;margin-bottom:-28px}
+@media (min-width:700px){.yp-rail{margin-inline:calc(220px - 50vw);padding-inline:calc(50vw - 220px);scroll-padding:0 calc(50vw - 220px);-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+  main:has(.yp-rail){overflow-x:clip}}
+.yp-s3{scroll-margin-top:120px}
 .yp-dots{display:flex;justify-content:center;gap:5px;margin:2px 0 0}
 .yp-dots i{width:6px;height:6px;border-radius:3px;background:rgba(127,127,127,.32);transition:width .35s cubic-bezier(.22,1,.36,1),background .35s}
 .yp-dots i.on{width:18px;background:var(--ink,#111214)}.yp-dots i.e{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(127,127,127,.45)}.yp-dots i.e.on{background:var(--ink,#111214);box-shadow:none}
@@ -7667,13 +7674,15 @@ function ypDone(id, keep) {
   if (!row) { ypRender(); return; }
   const left = [...row.children].filter((c) => !c.classList.contains('yp-end') && c !== card).length;
   ypRowClear(card, left);
+  // Keep the stack's header (the count) clear of the sticky tabs (owner, iPad, Dec 29): scroll up only if it's hidden.
+  const s3 = row.closest('.yp-s3'), bar = [...document.querySelectorAll('.ttabs,.top')].reduce((m, e) => Math.max(m, getComputedStyle(e).position === 'sticky' ? e.getBoundingClientRect().bottom : 0), 0), lim = bar + 8, y = s3?.getBoundingClientRect().top;
+  if (s3 && y < lim) scrollBy({ top: y - lim, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   const sm = YP.box.querySelector(`[data-ypday="${YP.day}"] small`); if (sm && !left) { sm.textContent = 'caught up'; sm.nextElementSibling?.remove(); }
   // Refresh the end card's Kept list in place (QA, Dec 29), and keep its Look again button.
   const end = row.querySelector('.yp-end');
   if (end) { const items = ypItems(), html = ypKept(YP.state.stack.kept.map((k) => items.find((x) => x.id === k)).filter(Boolean)), old = end.querySelector('.yp-kept');
     if (old) old.outerHTML = html || ''; else if (html) end.querySelector('.yp-again')?.insertAdjacentHTML('beforebegin', html);
     end.querySelectorAll('[data-ypback]').forEach((b) => { b.onclick = () => { const id = b.dataset.ypback; delete YP.state.stack.done[id]; YP.state.stack.kept = YP.state.stack.kept.filter((x) => x !== id); YP.day = ypItems().find((x) => x.id === id)?.day || YP.day; ypSave(); ypRender(); }; }); }
-  row.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 function ypWire(slot) {
   slot.querySelectorAll('[data-ypday]').forEach((b) => { b.onclick = () => { YP.day = b.dataset.ypday; ypRender(); }; });
