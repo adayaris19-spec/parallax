@@ -6396,35 +6396,49 @@ function initGlobe() {
   edges.forEach((el) => { const c = el.querySelector('.wn circle'); if (c) c.setAttribute('r', Math.max(9, 11 / K).toFixed(1)); });
   const E = edges.map((el) => { const [a, b] = el.dataset.ends.split(' '); el.querySelector('.wn text').setAttribute('y', (4.2 / K).toFixed(1)); return { el, a, b, paths: [...el.querySelectorAll('path')], wn: el.querySelector('.wn') }; });
   const N = nodes.map((el) => { const t = el.querySelector('text'), img = el.querySelector('image'); if (t) t.setAttribute('y', 4.5); if (img) { img.setAttribute('x', -10); img.setAttribute('y', -10); } return { el, s: el.dataset.node, t, z: 0 }; });
-  let gridOn = true, tidy = false, lastTidy = 0;
-  // The flat map: a label that would overlap one already shown is hidden (the selected pair first); names stay on hover and tap.
-  const place = (n) => { const a = n.alt; n.t.dataset.flip = a?.flip ? 1 : ''; const sc = +((n.el.getAttribute('transform') || '').match(/scale\(([\d.]+)/) || [0, 1])[1];
-    const right = a?.flip ? !n._base : n._base, gx = Math.abs(+n.t.getAttribute('x') || 18);
-    n.t.setAttribute('x', right ? gx : -gx); n.t.setAttribute('text-anchor', right ? 'start' : 'end'); n.t.setAttribute('dy', a?.dy ? (a.dy / (K * sc)).toFixed(1) : 0); };
-  const declutter = (on) => {
-    N.forEach((n) => { if (n.t) { const st = n.t.getAttribute('text-anchor') === 'start'; n._base = n.alt?.flip ? !st : st; } });
-    N.forEach((n) => { if (n.t) n.t.style.visibility = ''; }); E.forEach((e) => { e.wn.style.visibility = ''; });
-    if (!on) return;
-    const shown = [];
-    const pri = (n) => (n.el.classList.contains('sel') ? 4 : 0) + (n.el.classList.contains('hl') ? 3 : 0) + (n.el.classList.contains('mine') ? 2 : 0) + (n.el.classList.contains('quiet') ? 0 : 1) + (n.z > 0 ? n.z : 0);
-    // Every goal dot on the near side is an obstacle too: a name never sits on another goal's dot.
-    const dots = N.filter((n) => !n.el.classList.contains('back')).map((n) => ({ n, r: n.el.querySelector('.ring')?.getBoundingClientRect() })).filter((d) => d.r?.width);
+  let gridOn = true;
+  // Name placement, every frame (QA, Dec 29): computed, not measured, so it is cheap enough to run while the globe
+  // turns. Text widths are measured once (canvas); boxes are in SVG units from each dot's position and scale.
+  // A name never runs past the picture's edge (it is shifted in), never sits on another name, count or goal dot;
+  // a name you follow tries the other side, then above or below its dot; one with nowhere to go waits for hover.
+  const cv = document.createElement('canvas').getContext('2d'), tf = N.find((n) => n.t)?.t;
+  cv.font = `700 13px ${tf ? getComputedStyle(tf).fontFamily : 'sans-serif'}`;
+  N.forEach((n) => { n.w = n.t ? cv.measureText(n.t.textContent).width / K : 0; });
+  const H13 = 13 / K, ovl = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  const has = (n, c) => n.el.classList.contains(c);
+  const pri = (n) => (has(n, 'sel') ? 8 : 0) + (has(n, 'hl') ? 6 : 0) + (has(n, 'mine') ? 4 : 0) + (has(n, 'quiet') ? 0 : 2) + (n.front ? 1 + n.z : 0);
+  const layout = () => {
+    const vb = svg.viewBox.baseVal, L = vb.x + 3, R = vb.x + vb.width - 3, T = vb.y + 3, B = vb.y + vb.height - 3, boxes = [];
+    const rings = N.filter((n) => n.front).map((n) => ({ n, l: n.x - 13 * n.sc, r: n.x + 13 * n.sc, t: n.y - 13 * n.sc, b: n.y + 13 * n.sc }));
     for (const n of [...N].sort((a, b) => pri(b) - pri(a))) {
-      if ((n.el.classList.contains('back') && !n.el.classList.contains('mine')) || (n.el.classList.contains('quiet') && !n.el.classList.contains('hl') && !n.el.classList.contains('sel'))) continue;
-      const ov = (q, r) => r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom;
-      const hit = (r) => shown.some((q) => ov(q, r)) || dots.some((d) => d.n !== n && ov(d.r, r));
-      if (!n.t?.getBoundingClientRect().width) continue;
-      // A goal you follow is always named: it tries the other side, then above or below its dot (screen px).
-      const tries = n.el.classList.contains('mine') ? [null, { flip: true }, { dy: -18 }, { dy: 18 }, { flip: true, dy: -18 }, { flip: true, dy: 18 }, { dy: -34 }, { dy: 34 }] : [n.alt || null];
-      let ok = false;
-      for (const a of tries) { n.alt = a; place(n); const r = n.t.getBoundingClientRect(); if (!hit(r)) { shown.push(r); ok = true; break; } }
-      if (!ok) { if (n.el.classList.contains('mine')) { n.alt = null; place(n); shown.push(n.t.getBoundingClientRect()); } else n.t.style.visibility = 'hidden'; }
+      if (!n.t) continue;
+      const want = (n.front || has(n, 'mine') || globeRot.k > 0.5) && (!has(n, 'quiet') || has(n, 'hl') || has(n, 'sel'));
+      let pick = null;
+      if (want) {
+        const up = -(17.5 * n.sc + 5) * K, dn = (8.5 * n.sc + 15) * K; // centred above or below the dot, in screen px
+        const tries = has(n, 'mine') ? [[0, 0], [1, 0], [2, up], [2, dn], [0, -18], [0, 18], [1, -18], [1, 18], [2, up - 16], [2, dn + 16], [0, -34], [0, 34], [1, -34], [1, 34]] : [[0, 0], [1, 0]];
+        for (const [flip, dy] of tries) {
+          const mid = flip === 2, right = flip ? !n.base : n.base, gx = gap * n.sc, x0 = mid ? n.x - n.w / 2 : right ? n.x + gx : n.x - gx - n.w, base = n.y + 4.5 * n.sc + dy / K;
+          const pd = 3 / K; let bx = { l: x0 - pd, r: x0 + n.w + pd, t: base - 1.0 * H13 - pd, b: base + 0.32 * H13 + pd }, sh = 0;
+          if (bx.l < L) sh = L - bx.l; else if (bx.r > R) sh = R - bx.r;
+          bx = { l: bx.l + sh, r: bx.r + sh, t: bx.t, b: bx.b };
+          if (bx.t < T || bx.b > B) continue;
+          if (boxes.some((q) => ovl(q, bx)) || rings.some((q) => q.n !== n && ovl(q, bx))) continue;
+          pick = { right, mid, dy, sh, bx }; break;
+        }
+      }
+      if (pick) { boxes.push(pick.bx);
+        set(n.t, 'x', pick.mid ? 0 : pick.right ? gap : -gap); set(n.t, 'text-anchor', pick.mid ? 'middle' : pick.right ? 'start' : 'end');
+        set(n.t, 'dy', (pick.dy / (K * n.sc)).toFixed(1)); set(n.t, 'dx', (pick.sh / n.sc).toFixed(1)); }
+      const v = pick ? '' : 'hidden'; if (n.t.style.visibility !== v) n.t.style.visibility = v;
     }
-    // Line counts come after names: a count that would sit on a name, or on another count, waits for hover (QA, Dec 29).
+    // Line counts after names: one that would sit on a name, a dot or another count waits for hover.
+    const cr = Math.max(9, 11 / K);
     for (const e of [...E].sort((a, b) => (b.el.classList.contains('on') - a.el.classList.contains('on')) || (+b.el.dataset.n - +a.el.dataset.n))) {
-      e.wn.style.visibility = ''; if (e.wn.style.display === 'none' || getComputedStyle(e.wn).display === 'none') continue;
-      const r = e.wn.getBoundingClientRect(); if (!r.width) continue;
-      if (shown.some((q) => r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom)) e.wn.style.visibility = 'hidden'; else shown.push(r);
+      let v = 'hidden';
+      if (e.m && e.wn.style.display !== 'none' && getComputedStyle(e.wn).display !== 'none') { const bx = { l: e.m[0] - cr, r: e.m[0] + cr, t: e.m[1] - cr, b: e.m[1] + cr };
+        if (bx.l >= L && bx.r <= R && !boxes.some((q) => ovl(q, bx)) && !rings.some((q) => ovl(q, bx))) { boxes.push(bx); v = ''; } }
+      if (e.wn.style.visibility !== v) e.wn.style.visibility = v;
     }
   };
   const draw = () => {
@@ -6438,6 +6452,7 @@ function initGlobe() {
       const d = pathOf(pts), m = pts[12];
       e.paths.forEach((p) => set(p, 'd', d));
       if (d) { set(e.wn, 'transform', `translate(${f(m[0])},${f(m[1])})`); show(e.wn, m[2] >= 0); }
+      e.m = d && m[2] >= 0 ? m : null;
       cls(e.el, 'back', !d);
     }
     for (const n of N) {
@@ -6446,15 +6461,9 @@ function initGlobe() {
       set(n.el, 'transform', `translate(${f(x)},${f(y)}) scale(${sc.toFixed(2)})`);
       if (n.t) { const fs = `${(13 / (K * sc)).toFixed(1)}px`; if (n.t.style.fontSize !== fs) { n.t.style.fontSize = fs; n.t.style.strokeWidth = `${(4 / (K * sc)).toFixed(1)}px`; } }
       cls(n.el, 'back', !front);
-      if (n.t && (front || k > 0.5)) { let right = inward ? x < cx : x >= cx;
-        // A name that would run off the edge goes on the other side of its dot.
-        const w = n.t.textContent.length * (13 / (K * sc)) * 0.6 * sc, vb = svg.viewBox.baseVal;
-        if (right && x + gap + w > vb.x + vb.width) right = false; else if (!right && x - gap - w < vb.x) right = true;
-        if (n.alt?.flip) right = !right;
-        set(n.t, 'x', right ? gap : -gap); set(n.t, 'text-anchor', right ? 'start' : 'end'); set(n.t, 'dy', n.alt?.dy ? (n.alt.dy / (K * sc)).toFixed(1) : 0); }
+      n.x = x; n.y = y; n.sc = sc; n.front = front || k > 0.5; n.base = inward ? x < cx : x >= cx;
     }
-    // Labels never overprint: the flat map once it settles, the globe at most every 200 ms while it turns.
-    const now = performance.now(); if ((k >= 1) !== tidy || now - lastTidy > 200) { tidy = k >= 1; lastTidy = now; declutter(true); }
+    layout();
     // Front nodes on top: move them in the DOM only when the depth order actually changes.
     const sorted = [...N].sort((a, b) => a.z - b.z);
     if (sorted.some((n, i) => layer.children[i] !== n.el)) sorted.forEach((n) => layer.appendChild(n.el));
@@ -6476,6 +6485,8 @@ function initGlobe() {
   };
   globeAnim = requestAnimationFrame(tick);
   svg.addEventListener('mouseenter', () => { hover = true; });
+  // Hover lights a goal and its neighbours (a document handler sets .hl): place names again once that has run.
+  svg.addEventListener('mouseover', () => requestAnimationFrame(layout)); svg.addEventListener('mouseout', () => requestAnimationFrame(layout));
   svg.addEventListener('mouseleave', () => { hover = false; });
   svg.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.wedge, .wnode') || globeRot.flat) return; // taps on lines and goals keep working; the flat map doesn't turn
