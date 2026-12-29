@@ -73,6 +73,7 @@ The feed list, measured: [FEEDS.md](FEEDS.md).
 
 - **`papers.published_on`:** when a paper first became public. `date_source` says which date was used, or `none`; `date_precision` (`day` / `month` / `year`) says how exact it is, so a month-only date isn't read as day-precise.
   - Rule: the earliest day-precise publication date (Epub, online, print, issue). Failing that, a month- or year-only publication date (a journal issue reads as the 1st), but only if it's earlier than the record dates (PubMed's Entrez date, the DOI's registration). Otherwise the earliest record date.
+  - Re-deposits (QA, Dec 29): if a DOI was registered more than 12 months before the chosen publication date, the registration date (`crossref-created`) is used, so a re-deposited old paper can't look new.
   - Crossref: published-online, published-print, published, issued or created (`crossref-published` / `crossref-created`).
   - arXiv: version 1 (`arxiv`).
   - PubMed: the Epub date, the publication date or the Entrez date (`pubmed-epub` / `pubmed-print` / `pubmed-entrez`). The Entrez date alone can be months late: pmid 43234539 has Epub 2026 Apr 29 and Entrez 2026 Dec 23 (fixed Dec 29).
