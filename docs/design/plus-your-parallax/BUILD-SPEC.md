@@ -126,6 +126,28 @@ create policy own_row on widget_layouts for all using (auth.uid() = user_id) wit
 - **With the news feeds:** at most 20 more items a day, which become posts through pulse, already paid for there. If every one of those posts also needed a fresh one-liner, the worst case is about 27 cards a day × $0.005 ≈ **$0.14 a day, about $4 a month**, for all members together.
 - **Today's realistic figure:** about **$0.01–0.05 a day, under $1.50 a month**, whatever the member count. Live-feed cards are numbers and photos with fixed wording, so they cost $0.
 
+## Make your call: every question has a stored source (Manager and QA, Dec 29)
+
+**Rule:** before launch, every Make your call question is a table row with a source URL and a resolution rule. No question text is written by hand.
+
+**Today, as of 16:00 UTC+1 on Dec 29,** `prediction_questions` has 53 open questions:
+- **23 trial questions on live goals.** Each has its ClinicalTrials.gov `url`.
+- **2 promise questions on live goals.** Their `url` is empty, but the promise row has `source` (jsonb with a `url`) and `quote`.
+- **28 trial questions on retired goals.** They are never shown.
+
+There is no column for the resolution rule. The rules exist only as a comment at the top of `setup/functions/resolve/index.ts`.
+
+**What to build** (a schema change, so it needs the owner's OK before it runs):
+- Add `source_url text` and `resolution_rule text` to `prediction_questions`.
+- The `plus` function fills both when it writes a question:
+  - **Trial:** `source_url` is the ClinicalTrials.gov study page. `resolution_rule` reads: "Resolves after the primary completion month, from ClinicalTrials.gov. Results posted with a p-value under 0.05 for the main outcome: yes. All at or above 0.05, or stopped early (unless stopped because it worked): no. Withdrawn before starting: void."
+  - **Promise:** `source_url` is `promises.source->>'url'`. `resolution_rule` reads: "Resolves after <due_year> from Parallax's promise check, with its sources: kept is yes; partly kept or broken is no; unclear stays open."
+- A one-off backfill fills both for the 25 open questions on live goals.
+- The widget shows a question only when its goal is live, `source_url` and `resolution_rule` are set, and the due date is in the future. It shows the rule under a "How this resolves" link and the source as a chip.
+- When a question resolves, `prediction_results.source_url` and `how` (already columns) show what decided it.
+
+**Check before launch:** zero shown questions with an empty `source_url` or `resolution_rule`.
+
 ## Build order (smallest and safest first)
 
 1. **Prerequisites:** deploy and merge #240 (`missions`) and #237 (sourced cost labels), and ship news-feeds, with posts carrying `sources[].kind` and `org`.
@@ -134,9 +156,10 @@ create policy own_row on widget_layouts for all using (auth.uid() = user_id) wit
 4. **The client-only widgets:** Goal posts, New idea, Challenge, Promise check + record (S).
 5. **The terminal widgets:** Next due, Money moving, Overnight, Cheapest next step (S).
 6. **Live:** the `live` function, the `goal_live` table, the widget, and the OpenAQ key from the owner (M).
-7. **Alert settings** (per goal, big moves only, quiet hours), then the email "Resolved" line (S–M).
+7. **Make your call sources:** `source_url` and `resolution_rule` on `prediction_questions`, the `plus` function writing both, a backfill of the 25 open questions on live goals, and the widget showing only sourced questions (S). This must be done before Make your call ships.
+8. **Alert settings** (per goal, big moves only, quiet hours), then the email "Resolved" line (S–M).
 
-Every step is a separate PR with its own px number from the Manager. The schema files (`widget_layouts`, `goal_live`, `push_subscriptions.prefs`) need the owner's OK before they're run.
+Every step is a separate PR with its own px number from the Manager. The schema files (`widget_layouts`, `goal_live`, `push_subscriptions.prefs`, the `prediction_questions` columns) need the owner's OK before they're run.
 
 ## Open decisions for the owner
 
