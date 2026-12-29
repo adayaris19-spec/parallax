@@ -42,11 +42,13 @@ create or replace function public.parallax_new_profile() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
   first text := split_part(coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', ''), ' ', 1);
-  base text := left(regexp_replace(coalesce(nullif(first, ''), split_part(coalesce(new.email, 'member'), '@', 1)), '[^A-Za-z0-9_]', '', 'g'), 14);
+  -- Never from the email (QA, Dec 29): handles are public, and an email sign-up (no name) would have
+  -- shown the address's local part, e.g. @jsmith1987. Without a name: member1234.
+  base text := left(regexp_replace(first, '[^A-Za-z0-9_]', '', 'g'), 14);
   h text;
 begin
   if char_length(base) < 3 then base := 'member'; end if;
-  h := base;
+  h := case when base = 'member' then base || (floor(random() * 9000) + 1000)::int else base end;
   while exists (select 1 from profiles where lower(handle) = lower(h)) loop
     h := base || (floor(random() * 9000) + 1000)::int;
   end loop;

@@ -5236,7 +5236,7 @@ async function workspaceView(id) {
       <h1 class="ws-h">${esc(c.title)}</h1>
       <p class="ws-hook">${esc(why[0] || c.useful)}</p>
       <p class="ws-meta">${c.size ? `<span>${ICON.time}${esc(c.size)}</span>` : ''}${(c.skills || []).length ? `<span>${(c.skills || []).slice(0, 3).map(esc).join(', ')}</span>` : ''}<span>${ICON.people}${people.length ? `${people.length} on it` : 'No one on it yet'}</span>${c.status === 'solved' ? '<span class="wstat st-solved"><i></i>Solved</span>' : ''}</p>
-      ${mineTaken ? '' : `<div class="ws-go"><button class="btn primary" type="button" data-chal-take-ws>${c.status === 'solved' ? 'Try it too' : 'Take it on'}</button><span>You get a private plan, notes and progress, and submit when you meet the bar.</span></div>`}
+      ${mineTaken ? '' : `<div class="ws-go"><button class="btn primary" type="button" data-chal-take-ws>${c.status === 'solved' ? 'Try it too' : 'Take it on'}</button><span>You get a private plan, notes and progress, and submit when you meet the bar. Your @handle is listed on the challenge for everyone to see.</span></div>`}
     </header>
     <div class="ws-grid">
       <div class="ws-main">
