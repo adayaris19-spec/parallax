@@ -3143,7 +3143,7 @@ body.sxon{overflow:hidden}
 .sx-sheet .sx-di .st-solved{color:var(--next)}.sx-sheet .sx-di .st-in_progress{color:var(--a2)}.sx-sheet .sx-di .st-blocked{color:var(--red)}
 .sx-sheet .sx-di .src{display:block;margin-top:10px;font-size:12.5px;color:var(--mut)}
 /* Your Parallax (Plus, Dec 29): the stack and widgets, after Design's locked mock. Restraint pass: no gradient text,
-   no glow, one shadow per surface; light and dark cards in turn; colour only on data that carries meaning. */
+   one glow per card at most (on its lit element), one shadow per surface; light and dark cards in turn; colour only on data that carries meaning. */
 .yp{max-width:440px;margin:0 auto}
 .yp-load{padding:40px 0;text-align:center}
 .yp-s3{margin:4px 0 22px}
@@ -3220,6 +3220,50 @@ body.sxon{overflow:hidden}
 .yp-empty{text-align:center;padding:20px 6px 40px}.yp-empty h2{font-size:26px;letter-spacing:-.02em;margin:0 0 8px}.yp-empty p{color:var(--muted);max-width:340px;margin:0 auto 16px}
 .yp-pick{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.yp-pick button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px}.yp-pick i{width:8px;height:8px;border-radius:50%;background:hsl(var(--gh) 60% 50%)}
 @media (prefers-reduced-motion:reduce){.yp-c{animation:none;transition:none}}
+/* One-screen cards (Design, Dec 29): every card is 536px with no inner scroll; "…" opens a sheet over the body.
+   The owner re-allowed one crisp glow per card, on its lit element only (.glow). */
+.yp-c{height:536px;min-height:0}
+.yp-c .yp-in{min-height:0;overflow:hidden}
+.yp-c .yp-bar{margin-top:auto;flex:none}
+.yp-hero{display:flex;align-items:baseline;gap:6px;margin-top:12px;line-height:.86}
+.yp-hero b{font-size:64px;font-weight:300;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.yp-hero span{font-size:18px;font-weight:500;color:var(--t2)}
+.yp-cap{margin-top:6px;font-size:14px;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yp-c .yp-line,.yp-c .yp-q,.yp-c .yp-q2{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.yp-c .yp-q2{font-size:24px}
+.yp-v{margin:auto -20px 0;padding-top:10px;flex:none}
+.yp-v svg{display:block;width:100%;height:auto;max-height:200px;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}
+.yp-ro{font-size:13px;color:var(--t1);padding:6px 20px 0;min-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yp-v.has .yp-ro{color:var(--t2)}
+.yp-key{display:flex;gap:14px;padding:2px 20px 0;font-size:12px;color:var(--t1)}
+.yp-key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--lit)}
+.yp-key i.o{background:color-mix(in srgb,var(--lit) 35%,transparent)}.yp-key i.t{background:none;border:1.5px solid var(--t2)}
+.yp-c .yp-yn{margin-top:10px}
+.yp-c{--lit:hsl(var(--gh,20) 72% 56%)}
+.yp-v text{font:500 12.5px var(--f,inherit);fill:var(--t1);pointer-events:none}
+.yp-v .lab{fill:var(--t2);font-weight:650;font-size:13px}.yp-v .axl{fill:var(--t1);font-size:12px}
+.yp-v .ax{stroke:rgba(127,127,127,.32);stroke-width:1}
+.yp-v .now{stroke:var(--t2);stroke-opacity:.4;stroke-width:1;stroke-dasharray:2 3}
+.yp-v .mu{stroke:rgba(127,127,127,.55);stroke-width:3;stroke-linecap:round;fill:none}
+.yp-v .pe{stroke:rgba(127,127,127,.28);stroke-width:3;stroke-linecap:round}
+.yp-v .lit{stroke:var(--lit);fill:var(--lit);stroke-linecap:round}
+.yp-v line.lit,.yp-v path.lit{fill:none;stroke-width:4}
+.yp-v .glow{opacity:.8;pointer-events:none}.lt .yp-v .glow{opacity:.45}.yp-v line.glow{stroke-width:8}
+.yp-v .ec{fill:var(--soft)}.yp-v .fc{fill:none;stroke:rgba(127,127,127,.3);stroke-dasharray:2 3}
+.yp-v .pc{fill:color-mix(in srgb,var(--lit) 35%,transparent);cursor:pointer}
+.yp-v .hn{fill:#14161D;font-weight:700;font-size:13px}.yp-v .tn{fill:var(--t2);font-weight:600;font-size:12px}
+.yp-v .to{fill:none;stroke:var(--t2);stroke-width:1.5}
+.yp-v .hit{fill:transparent;cursor:pointer}.yp-v .sel{stroke:var(--t2);stroke-width:2}.yp-v .hit.sel{fill:var(--t2);fill-opacity:.08;stroke:none}
+.dk .yp-hero b{text-shadow:0 0 24px rgba(255,255,255,.16)}
+.yp-v .dr{stroke-dasharray:1;stroke-dashoffset:1}.yp-v .pop{opacity:0}
+.yp-c.drawn .yp-v .dr{stroke-dashoffset:0;transition:stroke-dashoffset .3s cubic-bezier(.22,1,.36,1) var(--dl,0s)}
+.yp-c.drawn .yp-v .pop{opacity:1;transition:opacity .16s ease-out var(--dl,0s)}
+.yp-c.nt .yp-v .dr,.yp-c.nt .yp-v .pop{transition:none!important}
+@media (prefers-reduced-motion:reduce){.yp-v .dr{stroke-dashoffset:0}.yp-v .pop{opacity:1}.yp-c .yp-more{animation:none}}
+.yp-c .yp-more{position:absolute;left:0;right:0;top:0;bottom:70px;z-index:3;overflow-y:auto;overscroll-behavior-y:contain;padding:18px 20px 16px;border-radius:28px 28px 0 0;animation:ypsheet .32s cubic-bezier(.22,1,.36,1)}
+.yp-c.lt .yp-more{background:#fff}.yp-c.dk .yp-more{background:#181A22}.yp-c .yp-more[hidden]{display:none}
+@keyframes ypsheet{from{transform:translateY(24px);opacity:0}}
+@media (max-width:380px){.yp-hero b{font-size:56px}.yp-v text{font-size:13px}.yp-c .yp-line{font-size:16px}}
 </style>
 </head>
 <body>
@@ -6231,11 +6275,12 @@ function teaserOverview(t, kstrip) {
   const card = (title, fig, figLab, line, n, more = '') => `<section class="oc tz"><span class="lbl">${title}</span>
     ${fig ? `<div class="oc-n"><b class="mono oc-fig">${esc(String(fig))}</b><span>${esc(figLab)}</span></div>` : ''}${line ? `<p>${esc(line)}</p>` : ''}
     <div class="tz-f"><span class="tz-lock" aria-hidden="true"></span><span>Included with Plus</span>${more}</div></section>`;
-  const wk = b.week ? new Date(b.week).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Etc/GMT-1' }) : '';
-  return `<section class="o30"><span class="lbl">What’s inside Plus${wk ? ` · week of ${esc(wk)}` : ''}</span>
-      <p class="tz-lede">Every goal at once, in a few minutes a week. Below is what each part holds, with this week’s real counts. The contents open with Plus.</p></section>
+  // Visitors (Manager, Dec 29): Your Parallax, led by the daily stack. No weekly framing and no 07:00 promise.
+  const k = t.kpis || {}, moved = (k.advances30 || 0) + (k.setbacks30 || 0);
+  return `<section class="o30"><span class="lbl">What’s inside Your Parallax</span>
+      <p class="tz-lede">A short stack every morning on the goals you follow, then widgets you choose. Below is what each part holds, with real counts. The contents open with Plus.</p></section>
     ${kstrip}<div class="ocards">
-    ${card('The weekly brief', items || null, 'items this week', b.headline ? `This week’s lead: ${b.headline}` : 'What moved across every goal, every Monday.', 3)}
+    ${card('Your daily stack', moved || null, 'advances and setbacks in 30 days', 'Every morning: what moved on the goals you follow, each card sourced, then you’re caught up.', 3)}
     ${card('Crossovers', tot.links || null, 'links between goals', `${tot.keystones || 0} keystone problems that move several goals · ${tot.ripples || 0} ripples in the last 30 days`, 3, '<a class="oc-see" href="#/plus/crossovers">Preview the goal web →</a>')}
     ${card('Calendar', t.catalysts_total || null, 'trial readouts and promises ahead', nx ? `Next: a ${nx.kind === 'trial' ? 'trial readout' : 'promise'} for @${nx.goal}, due ${/^\d{4}-\d{2}$/.test(nx.date) ? monthLabel(nx.date, true) : nx.date}.` : '', 3, '<a class="oc-see" href="#/plus/calendar">See when →</a>')}
     ${card('Goal index', t.goals_total || null, 'goals side by side', 'Solved, research growth, funding and time to go for every goal, updated daily.', 4)}
@@ -6699,8 +6744,8 @@ function renderTerminal(box, tab = 'overview') {
   if (!TTABS.some(([id]) => id === tab)) tab = 'feed';
   termTab = tab;
   const thisYear = new Date().getFullYear();
-  const head = `<div class="term-h"><div><h1 class="page-h">${full ? 'Your Parallax' : 'Parallax Plus'}</h1>
-      <p class="page-sub">${full ? 'Stay informed on the future you care about.' : 'Every goal at once: what moved, what is stuck, how goals affect each other, and what is coming.'} Updated ${esc(whenAgo(t.generated_at) === 'now' ? 'just now' : whenAgo(t.generated_at))}.</p></div>
+  const head = `<div class="term-h"><div><h1 class="page-h">Your Parallax</h1>
+      <p class="page-sub">Stay informed on the future you care about. Updated ${esc(whenAgo(t.generated_at) === 'now' ? 'just now' : whenAgo(t.generated_at))}.</p></div>
       <div class="act">${full ? `<span class="pill">${t.status === 'comp' ? 'Complimentary' : 'Subscribed'}</span>${['comp', 'none'].includes(t.status) ? '' : '<button class="btn" type="button" id="tBill">Manage billing</button>'}` : `<button class="btn primary" type="button" data-sub>${proCta('Subscribe')}</button>`}</div></div>
     <nav class="tabs ttabs" role="tablist" aria-label="Terminal sections">${TTABS.map(([id, label]) => `<a class="tab" role="tab" href="#/plus/${id}" aria-selected="${id === tab}">${label}</a>`).join('')}</nav>`;
   const kstrip = `<section class="kstrip">
@@ -6721,8 +6766,8 @@ function renderTerminal(box, tab = 'overview') {
     calendar: () => (own ? `<div data-mp="x-cal">${timeline(t)}</div>` : (WIDE.matches ? '' : watchBar(t)) + sections(t, 'calendar')),
     crossovers: () => (own && t.crossovers?.keystones ? `<div data-mp="x-cross">${mapRoom(t)}</div>` : sections(t, 'crossovers')),
   };
-  const offer = full || tab !== 'feed' ? '' : `<section class="panel"><div class="offer"><div><span class="lbl">For anyone who wants the full picture</span><h2>Every goal at once, and what is coming next</h2>
-      <ul><li>A weekly brief: what moved across every goal, in a few minutes</li><li>Crossovers: the problems goals share, ranked keystones, and every ripple from one goal to another</li><li>The calendar: trial readouts and promises coming due</li><li>Alerts for the goals you pick, and a weekly email</li></ul></div>
+  const offer = full || tab !== 'feed' ? '' : `<section class="panel"><div class="offer"><div><span class="lbl">Your Parallax</span><h2>Stay informed on the future you care about</h2>
+      <ul><li>A short stack every morning on the goals you follow: what moved, each card sourced, then you’re caught up</li><li>Widgets you choose: next dates, the promise record, money moving, new ideas and challenges</li><li>Crossovers: the problems goals share, ranked keystones, and every ripple from one goal to another</li><li>The calendar: trial readouts and promises coming due</li><li>Alerts for the goals you pick, and a weekly email</li></ul></div>
       <div style="text-align:center"><div class="price">${esc(t.price.replace('/month', ''))}<small> / month</small></div><p style="color:var(--muted);font-size:13px;margin:4px 0 14px">${trialNote()} The feed stays free for everyone.</p><button class="btn primary" style="width:100%;height:44px" type="button" data-sub>${t.trial_days ? `Start your free ${t.trial_days} days` : 'Subscribe monthly'}</button>${t.year_price ? `<button class="btn" style="width:100%;height:44px;margin-top:8px" type="button" data-sub="year">${esc(t.year_price.replace('/year', ''))} a year · two months free</button>` : ''}</div></div></section>`;
   const i = TTABS.findIndex(([id]) => id === tab);
   const next = tab !== 'feed' && TTABS[i + 1] ? `<p class="nexttab"><a class="btn" href="#/plus/${TTABS[i + 1][0]}">Next: ${TTABS[i + 1][1]} →</a></p>` : '';
@@ -6797,7 +6842,7 @@ async function ypLoad(t) {
   const [posts, plus, promises, ideas, chals, saved] = await Promise.all([
     ids ? rest(`posts?select=${POST_COLS}&goal_id=in.(${ids})&kind=in.(advance,setback,bottleneck,solved,milestone,promise,announcement,forgotten)&created_at=gte.${encodeURIComponent(since)}&order=created_at.desc&limit=60`).catch(() => []) : [],
     callFn('plus').catch(() => null),
-    ids ? rest(`promises?goal_id=in.(${ids})&select=status&limit=2000`).catch(() => []) : [],
+    ids ? rest(`promises?goal_id=in.(${ids})&select=id,goal_id,claim,status,made_year,due_year,checked_at&limit=2000`).catch(() => []) : [],
     ids ? rest(`ideas?goal_id=in.(${ids})&status=eq.open&select=id,goal_id,node_key,title,pitch,created_at&order=created_at.desc&limit=3`).catch(() => []) : [],
     ids ? rest(`challenges?goal_id=in.(${ids})&status=eq.open&select=id,goal_id,node_key,title,task,size,created_at&order=created_at.desc&limit=3`).catch(() => []) : [],
     me && sb ? sb.from('plus_state').select('widgets,stack').eq('user_id', me.id).maybeSingle().then((r) => r.data, () => null) : null,
@@ -6808,7 +6853,7 @@ async function ypLoad(t) {
   for (const [k, d] of Object.entries(YP.state.stack.done)) if (d < cut) delete YP.state.stack.done[k];
   YP.posts = posts || [];
   YP.plus = plus && !plus.error ? plus : null;
-  YP.extra = { promises: promises || [], ideas: ideas || [], chals: chals || [] };
+  YP.extra = { promises: promises || [], promiseRows: promises || [], ideas: ideas || [], chals: chals || [] };
   if (!YP.state.widgets) YP.state.widgets = [{ id: 'next' }, { id: 'promise' }, { id: 'money' }, { id: 'idea' }, { id: 'challenge' }, ...(YP.goals[0] ? [{ id: 'posts', goal: YP.goals[0].slug }] : [])];
   YP.t = t;
 }
@@ -6846,29 +6891,31 @@ function ypCard(it, i) {
       ${s0 ? ypSrc(s0.url, [s0.venue, s0.year].filter(Boolean).join(', ') || 'Source') : ''}${s0 && (YP_PREPRINT.test(`${s0.venue || ''} ${s0.url || ''}`) || s0.source_type === 'preprint' || p.meta?.source_types === 'preprint') ? '<p class="yp-s"><em class="yp-pp">Preprint, not yet peer reviewed</em></p>' : ''}`;
     more = `${p.body ? `<p>${esc(p.body)}</p>` : ''}<p><a href="#/p/${p.id}">Open the post</a></p>`;
   } else if (it.kind === 'rc') {
-    const c = it.c, mx = Math.max(1, ...(c.branch || []).map((b) => b.papers_this_month || 0));
-    body = `${ypKick('New research', g)}<div class="yp-due">Published ${esc(ypDm(c.paper?.published_on || c.day))} · ${esc(c.study_type || '')}</div>
-      <p class="yp-line">${esc(c.line)}</p>
-      <div class="yp-pa"><a href="${esc(safeUrl(c.paper?.url) || '#')}" target="_blank" rel="noopener">${esc(c.paper?.title || '')}</a><small>${ypPub(c.paper || {})}</small></div>
-      ${(c.branch || []).length ? `<div class="yp-br"><div class="yp-brh">This branch · new papers this month</div>${c.branch.map((b, j) => { const lit = (c.node_keys || []).includes(b.node_key);
-        return `<details class="yp-bi${lit ? ' lit' : ''}" style="--gh:${hue(g.slug)}"><summary><span>${esc(b.node_title)}${lit ? ' <em>this card</em>' : ''}</span><i><b style="width:${Math.round(((b.papers_this_month || 0) / mx) * 100)}%"></b></i><strong>${b.papers_this_month || 0}</strong></summary>${(b.papers || []).length ? b.papers.map((x) => `<a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">${esc(x.title)}<small>${ypPub(x)}</small></a>`).join('') : '<p>No new papers on this problem this month.</p>'}</details>`; }).join('')}</div>` : ''}
-      <p class="yp-fn">Written once for everyone from the abstract.</p>`;
-    more = `${(c.also || []).length ? `<p><b>Also new on this goal</b></p>${c.also.map((x) => `<p><a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">${esc(x.title)}</a><br><small>${ypPub(x)}</small></p>`).join('')}` : ''}<p>One research card per goal per day, only when a paper on the goal was published in the last 7 days. The line is about one paper; the others are titles and links.</p>`;
+    const c = it.c, mx = Math.max(1, ...(c.branch || []).map((b) => b.papers_this_month || 0)), main = (c.branch || []).find((b) => (c.node_keys || []).includes(b.node_key));
+    const br = (c.branch || []).length ? `<div class="yp-br"><div class="yp-brh">This branch · new papers this month</div>${c.branch.map((b) => { const lit = (c.node_keys || []).includes(b.node_key);
+      return `<details class="yp-bi${lit ? ' lit' : ''}" style="--gh:${hue(g.slug)}"><summary><span>${esc(b.node_title)}${lit ? ' <em>this card</em>' : ''}</span><i><b style="width:${Math.round(((b.papers_this_month || 0) / mx) * 100)}%"></b></i><strong>${b.papers_this_month || 0}</strong></summary>${(b.papers || []).length ? b.papers.slice(0, lit ? 8 : 3).map((x) => `<a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">${esc(x.title)}<small>${ypPub(x)}</small></a>`).join('') : '<p>No new papers on this problem this month.</p>'}</details>`; }).join('')}</div>` : '';
+    // Front (Design, Dec 29): the problem's count this month, the line, and the month calendar with this paper's day lit.
+    body = `${ypKick('New research', g)}${main ? `<div class="yp-hero"><b>${main.papers_this_month || 0}</b><span>${main.papers_this_month === 1 ? 'paper' : 'papers'}</span></div><div class="yp-cap">this month on: ${esc(main.node_title)}</div>` : ''}
+      <p class="yp-line">${esc(c.line)}</p>${ypVisResearch(c, ypToday())}`;
+    more = `<div class="yp-due">Published ${esc(ypDm(c.paper?.published_on || c.day))} · ${esc(c.study_type || '')}</div>
+      <div class="yp-pa"><a href="${esc(safeUrl(c.paper?.url) || '#')}" target="_blank" rel="noopener">${esc(c.paper?.title || '')}</a><small>${ypPub(c.paper || {})}</small></div>${br}
+      <p class="yp-fn">Written once for everyone from the abstract.</p>
+      ${(c.also || []).length ? `<p><b>Also new on this goal</b></p>${c.also.map((x) => `<p><a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">${esc(x.title)}</a><br><small>${ypPub(x)}</small></p>`).join('')}` : ''}<p>One research card per goal per day, only when a paper on the goal was published in the last 7 days. The line is about one paper; the others are titles and links.</p>`;
   } else if (it.kind === 'verdict') {
-    const v = it.v;
-    body = `${ypKick('Promise checked', g)}<div class="yp-due">Due ${esc(v.date)} · checked ${esc(ypDm(v.checked_at))}</div>
-      <p class="yp-q">“${esc(v.title)}”</p><div class="yp-vd ${esc(v.status)}">${esc(PSTATUS[v.status] || v.status)}</div>${v.verdict ? `<p class="yp-s">${esc(v.verdict)}</p>` : ''}`;
-    more = `<p>Promises are quoted word for word from the research and checked once their deadline passes, with sources.</p>${it.post ? `<p><a href="#/p/${it.post}">Read the check and its sources</a></p>` : ''}<p><a href="#/g/${encodeURIComponent(g.slug)}/promises">All promises on @${esc(g.handle)}</a></p>`;
+    const v = it.v, pid = Number(String(v.id).replace('pr:', '')), rows = YP.extra.promiseRows.filter((p) => p.goal_id === g.id && p.made_year && p.due_year);
+    body = `${ypKick('Promise checked', g)}<div class="yp-hero"><b style="font-size:52px">${esc(PSTATUS[v.status] || v.status)}</b></div><div class="yp-cap">due ${esc(v.date)} · checked ${esc(ypDm(v.checked_at))}</div>
+      <p class="yp-q">“${esc(v.title)}”</p>${rows.length ? ypVisPromises(rows, [pid], new Date().getUTCFullYear(), 'this promise') : ''}`;
+    more = `${v.verdict ? `<p>${esc(v.verdict)}</p>` : ''}<p>Promises are quoted word for word from the research and checked once their deadline passes, with sources.</p>${it.post ? `<p><a href="#/p/${it.post}">Read the check and its sources</a></p>` : ''}<p><a href="#/g/${encodeURIComponent(g.slug)}/promises">All promises on @${esc(g.handle)}</a></p>`;
   } else if (it.kind === 'award') {
     const a = it.a;
     body = `${ypKick('Money moving', g)}<div class="yp-big"><b>${esc(usdShort(a.amount))}</b></div><p class="yp-s"><b>${esc(a.recipient)}</b>${a.agency ? ` · from ${esc(a.agency)}` : ''}</p><p class="yp-s">${esc(a.title || '')}</p>${a.problem ? `<p class="yp-s">On the problem: ${esc(a.problem)}</p>` : ''}${ypSrc(a.url, 'USAspending')}`;
     more = '<p>Public US grants and contracts that name this goal’s problems, from USAspending.gov.</p>';
   } else if (it.kind === 'call') {
     const q = it.q, pick = YP.calls?.[q.key];
-    body = `${ypKick('Make your call', g)}<div class="yp-due">${esc(q.kind === 'trial' ? `Readout ${monthLabel(q.date, true)}` : `Due ${q.date}`)}</div><p class="yp-q2">${esc(q.question)}</p><p class="yp-s">${esc(q.title)}</p>
+    body = `${ypKick('Make your call', g)}<p class="yp-q2">${esc(q.question)}</p><div class="yp-cap">“${esc(q.title)}”</div>${ypVisCall(q)}
       <div class="yp-yn">${['yes', 'no'].map((k) => `<button type="button" data-ypcall="${esc(q.key)}:${k}" class="${pick === k ? 'on' : ''}"${pick ? ' disabled' : ''}>${k === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div>
-      ${pick ? `<p class="yp-lock">Locked: ${pick === 'yes' ? 'Yes' : 'No'}. You’ll see the result when it resolves.</p>` : ''}${ypSrc(q.source_url, q.kind === 'trial' ? 'ClinicalTrials.gov' : 'The source')}`;
-    more = `<p><b>How this resolves</b></p><p>${esc(q.resolution_rule)}</p><p>Calls are for fun and for tracking your own judgement. No money is staked.</p>`;
+      ${pick ? `<p class="yp-lock">Locked: ${pick === 'yes' ? 'Yes' : 'No'}. You’ll see the result when it resolves.</p>` : ''}`;
+    more = `<p><b>How this resolves</b></p><p>${esc(q.resolution_rule)}</p><p>Calls are for fun and for tracking your own judgement. No money is staked.</p>${ypSrc(q.source_url, q.kind === 'trial' ? 'ClinicalTrials.gov' : 'The source')}`;
   } else if (it.kind === 'due') {
     const c = it.c;
     body = `${ypKick('Coming up', g)}<div class="yp-big"><b>${esc(ypDm(c.day))}</b></div><p class="yp-h">${esc(c.title)}</p>${c.detail ? `<p class="yp-s">${esc(c.detail)}</p>` : ''}${ypSrc(c.url, 'Source')}`;
@@ -6896,6 +6943,59 @@ function ypStack() {
     ${queue.length ? '<p class="yp-hint">Swipe or tap Got it. Keep saves a card for later.</p>' : ''}</section>`;
 }
 
+// ---- One-screen card fronts and one glow per card (Design, Dec 29: mock 1798569014-d011, written against .yp-c).
+// Pure functions: each returns the card's visual; the readout is one delegated click handler.
+const ypE = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ypDmS = (d) => new Date(`${String(d).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const ypGlow = (id, sd = 3) => `<defs><filter id="ypg${id}" filterUnits="userSpaceOnUse" x="-20" y="-20" width="340" height="300"><feGaussianBlur stdDeviation="${sd}"/></filter></defs>`;
+const ypUnder = (mark, id) => mark.replace(/<(\w+) /, `<$1 filter="url(#ypg${id})" aria-hidden="true" `).replace(/class="/, 'class="glow ').replace(/ data-t="[^"]*"/, '').replace(/ pathLength="1"/, '') + mark;
+function ypVisResearch(c, today = new Date().toISOString().slice(0, 10)) {
+  const b = (c.branch || []).find((x) => (c.node_keys || []).includes(x.node_key)) || {}, by = {};
+  const ym = String(c.paper?.published_on || c.day).slice(0, 7);
+  // Only day-precise dates get a day cell: a month-only date (shown as the 1st) would light the wrong day.
+  for (const p of b.papers || []) if (p.date_precision !== 'month' && String(p.published_on).slice(0, 7) === ym) (by[+String(p.published_on).slice(8, 10)] ||= []).push(p);
+  const [Y, M] = ym.split('-').map(Number), days = new Date(Date.UTC(Y, M, 0)).getUTCDate(), off = (new Date(Date.UTC(Y, M - 1, 1)).getUTCDay() + 6) % 7;
+  const td = today.slice(0, 7) === ym ? +today.slice(8, 10) : days, main = +String(c.paper?.published_on || '').slice(8, 10);
+  const cw = 38, ch = 30, gx = (300 - 7 * cw) / 2, rows = Math.ceil((days + off) / 7), at = (d) => { const k = d + off - 1; return [gx + (k % 7) * cw, 8 + Math.floor(k / 7) * ch]; };
+  let g = ypGlow('rc', 3.2), lit = '';
+  for (let d = 1; d <= days; d++) { const [x, y] = at(d), ps = by[d], hi = d === main, fut = d > td, t = ps ? ps.map((p) => `${ypDmS(p.published_on)} · ${p.venue || ''}: ${p.title}`).join(' / ') : '';
+    const r = `<rect x="${x + 3}" y="${y + 3}" width="${cw - 6}" height="${ch - 6}" rx="7" class="${hi ? 'lit' : ps ? 'pc' : fut ? 'fc' : 'ec'} pop" style="--dl:${Math.min(d, td) * 14}ms"${ps ? ` data-t="${ypE(t)}"` : ''}/>`;
+    if (hi) lit = r; else g += r;
+    if (d === td) { g += `<rect x="${x + 1.5}" y="${y + 1.5}" width="${cw - 3}" height="${ch - 3}" rx="8.5" class="to"/>`; if (!hi) g += `<text x="${x + cw / 2}" y="${y + ch / 2 + 4.5}" text-anchor="middle" class="tn">${d}</text>`; } }
+  if (lit) { const [x, y] = at(main); g += ypUnder(lit, 'rc') + `<text x="${x + cw / 2}" y="${y + ch / 2 + 4.5}" text-anchor="middle" class="hn pop" style="--dl:${main * 14}ms">${main}</text>`; }
+  const h = 8 + rows * ch + 4;
+  return `<div class="yp-v"><svg viewBox="0 0 300 ${h}" role="img" aria-label="This month so far: days with a new paper on this problem; the day of this card's paper is lit">${g}</svg>
+    <div class="yp-key"><span><i></i>${/^review$/i.test(c.study_type || '') ? 'this review' : 'this paper'}</span><span><i class="o"></i>other papers</span><span><i class="t"></i>today</span></div><div class="yp-ro">Tap a day for its paper</div></div>`;
+}
+function ypVisPromises(rows, litIds = [], thisYear = new Date().getUTCFullYear(), label = '') {
+  const lo = Math.floor((Math.min(...rows.map((p) => p.made_year)) - 2) / 5) * 5, hi = Math.ceil((Math.max(thisYear, ...rows.map((p) => p.due_year)) + 2) / 5) * 5, X = (y) => 22 + ((y - lo) / (hi - lo)) * 256;
+  const rs = [...rows].sort((a, b) => a.due_year - b.due_year || a.made_year - b.made_year), pitch = Math.min(22, 170 / Math.max(1, rs.length)), top = 12, L = new Set(litIds);
+  const VN = { kept: 'kept', partly: 'partly kept', broken: 'broken', unclear: 'unclear', pending: 'still pending' };
+  let g = ypGlow('pr', 2.4) + `<line x1="${X(thisYear)}" x2="${X(thisYear)}" y1="4" y2="${top + rs.length * pitch + 2}" class="now"/>`, ly = 0, lx = 0;
+  rs.forEach((p, i) => { const y = top + i * pitch, on = L.has(p.id), ln = `<line x1="${X(p.made_year)}" x2="${X(p.due_year)}" y1="${y}" y2="${y}" pathLength="1" class="dr ${on ? 'lit' : p.status === 'pending' ? 'pe' : 'mu'}" style="--dl:${i * 18}ms"/>`;
+    g += on ? ypUnder(ln, 'pr') : ln;
+    g += `<rect x="0" y="${y - pitch / 2}" width="300" height="${pitch}" class="hit" data-t="${ypE(`${p.made_year} → ${p.due_year} · ${VN[p.status] || p.status}${p.checked_at ? ` · checked ${ypDmS(p.checked_at)}` : ''} · “${String(p.claim).slice(0, 90)}${String(p.claim).length > 90 ? '…' : ''}”`)}"/>`;
+    if (on) { ly = Math.max(ly, y); lx = Math.max(lx, X(p.due_year)); } });
+  if (L.size && label) g += `<text x="${Math.min(lx + 10, 210)}" y="${ly + 4.5}" class="lab pop" style="--dl:420ms">${ypE(label)}</text>`;
+  const yb = top + rs.length * pitch + 18; g += `<text x="${X(lo)}" y="${yb}" class="axl">${lo}</text><text x="${X(hi)}" y="${yb}" text-anchor="end" class="axl">${hi}</text>`;
+  return `<div class="yp-v"><svg viewBox="0 0 300 ${yb + 4}" role="img" aria-label="Each promise as a line from the year it was made to the year it is due; the lit one is this card's">${g}</svg><div class="yp-ro">Tap a line for that promise</div></div>`;
+}
+function ypVisCall(q, now = new Date()) {
+  const yr = now.getUTCFullYear() + now.getUTCMonth() / 12, made = +(String(q.detail || '').match(/Promised in (\d{4})/) || [])[1] || null;
+  const due = q.kind === 'trial' ? +q.date.slice(0, 4) + (+q.date.slice(5, 7) - 1) / 12 : +q.date + 0.99, a = made ?? Math.floor(yr), b = Math.max(due, yr), X = (v) => 20 + ((v - a) / (b - a)) * 236, B = 62;
+  let g = ypGlow('call', 2.4) + `<line x1="8" x2="292" y1="${B}" y2="${B}" class="ax"/><line x1="${X(a)}" x2="${X(yr)}" y1="${B}" y2="${B}" pathLength="1" class="dr mu"/>`;
+  g += `<circle cx="${X(yr)}" cy="${B}" r="5" class="mu pop" style="--dl:300ms;fill:rgba(127,127,127,.7);stroke:none" data-t="Today"/>`;
+  const dl = `<line x1="${X(due)}" x2="${X(due)}" y1="${B - 30}" y2="${B + 16}" class="lit pop" style="--dl:420ms" data-t="${ypE(q.kind === 'trial' ? `Readout due ${q.date.slice(0, 7)}` : `Due ${q.date}: the call resolves then`)}"/>`;
+  g += ypUnder(dl, 'call') + `<text x="${X(due)}" y="${B - 36}" text-anchor="middle" class="lab pop" style="--dl:420ms">${ypE(q.kind === 'trial' ? q.date.slice(0, 7) : `due ${q.date}`)}</text>`;
+  g += `<text x="${X(a)}" y="${B + 32}" class="axl">${made ? `promised ${made}` : 'today'}</text><text x="${X(yr)}" y="${B + 32}" text-anchor="${made ? 'middle' : 'start'}" class="axl">${made ? 'today' : ''}</text>`;
+  return `<div class="yp-v"><svg viewBox="0 0 300 100" role="img" aria-label="Timeline to the date this call resolves">${g}</svg><div class="yp-ro">Tap the timeline for dates</div></div>`;
+}
+const ypDrawn = new Set();
+function ypOneScreen(card) { if (!card || card._yp1) return; card._yp1 = 1; const id = card.dataset.ypi;
+  if (ypDrawn.has(id) || matchMedia('(prefers-reduced-motion: reduce)').matches) { card.classList.add('nt', 'drawn'); return; }
+  ypDrawn.add(id); requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add('drawn'))); }
+document.addEventListener('click', (e) => { const t = e.target.closest('.yp-v [data-t]'); if (!t) return; const v = t.closest('.yp-v');
+  v.querySelectorAll('.sel').forEach((x) => x.classList.remove('sel')); t.classList.add('sel'); v.querySelector('.yp-ro').textContent = t.getAttribute('data-t'); v.classList.add('has'); });
 // ---- widgets: small cards you place, all from live data
 function ypWidget(w, i) {
   const t = YP.t, mine = new Set(YP.goals.map((g) => g.slug)), gOf = (id) => YP.goals.find((g) => g.id === id);
@@ -6948,6 +7048,7 @@ function ypRender() {
   if (!slot) return;
   slot.innerHTML = yourFeed(YP.t);
   ypWire(slot);
+  ypOneScreen(slot.querySelector('.yp-c'));
   for (const w of YP.state.widgets || []) if (w.id === 'posts' && w.goal && !YP.wposts?.[w.goal]) {
     const g = YP.goals.find((x) => x.slug === w.goal); if (!g) continue;
     YP.wposts = YP.wposts || {}; YP.wposts[w.goal] = null;
