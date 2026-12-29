@@ -3266,6 +3266,21 @@ body.sxon{overflow:hidden}
 .yp-c.lt .yp-more{background:#fff}.yp-c.dk .yp-more{background:#181A22}.yp-c .yp-more[hidden]{display:none}
 @keyframes ypsheet{from{transform:translateY(24px);opacity:0}}
 @media (max-width:380px){.yp-hero b{font-size:56px}.yp-v text{font-size:13px}.yp-c .yp-line{font-size:16px}}
+
+/* Crossovers and Calendar in the Your Parallax style (owner, Dec 29). */
+.ypx-h{margin:4px 0 16px;padding:18px 20px;border-radius:24px;background:linear-gradient(180deg,#0E1016,#08090D);color:#fff;box-shadow:0 14px 34px rgba(0,0,0,.18)}
+.ypx-k{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.62)}
+.ypx-n{display:flex;align-items:baseline;gap:10px;margin-top:8px;flex-wrap:wrap}.ypx-n b{font-size:64px;line-height:.9;font-weight:300;letter-spacing:-.05em;font-variant-numeric:tabular-nums}.ypx-n span{font-size:16px;color:rgba(255,255,255,.8)}
+.ypx-h p{margin:10px 0 0;font-size:14.5px;line-height:1.45;color:rgba(255,255,255,.8)}.ypx-h p b{color:#fff;font-weight:600}.ypx-sub{font-size:13px!important;color:rgba(255,255,255,.62)!important}
+.ypx-h .bfilter{margin-top:12px}.ypx-h .chip3{background:rgba(255,255,255,.12);color:#fff;border-color:transparent;min-height:36px}.ypx-h .chip3.on{background:#fff;color:#0A0B10}
+.ypx .tl-card{border-radius:20px;border:0;background:linear-gradient(180deg,#fff,#F6F7FB);box-shadow:0 10px 28px rgba(20,24,60,.07),inset 3px 0 0 hsl(var(--gh,230) 60% 52%);padding:14px 16px}
+.ypx .tl-card b{font-size:15px;line-height:1.35;font-weight:600}.ypx .tl-card small{font-size:12.5px}
+.ypx .tl-m{font-size:12px}.ypx .tl-act .btn{min-height:40px}
+.ypx-more{margin:14px 0 30px;border-radius:20px;background:var(--card);border:1px solid var(--line);padding:0 16px}
+.ypx-more>summary{cursor:pointer;padding:14px 0;font-size:15px;font-weight:600;min-height:44px;box-sizing:border-box}
+.ypx-more .tl-side{position:static;max-width:none;margin:0 0 16px}
+.ypx .mr-key,.ypx .rip{border-radius:20px}
+.ypx .tl-main>.fp-ch>span:not(.pstrip-a){display:none} /* the hero already says what's next */
 </style>
 </head>
 <body>
@@ -5635,7 +5650,7 @@ function oppPanel(t) {
 }
 
 // ---- Pro-only market views: money flows, the race, the pipeline. Data the free site never shows.
-const termSel = { money: '', race: '', pipe: '', phase: '', moneyAll: false, pipeAll: false, web: '', keyAll: false, ripAll: false, cal: (() => { try { return localStorage.getItem('px.cal') || ''; } catch { return ''; } })() };
+const termSel = { money: '', race: '', pipe: '', phase: '', moneyAll: false, pipeAll: false, web: '', keyAll: false, ripAll: false, cal: (() => { try { return localStorage.getItem('px.cal'); } catch { return null; } })(), xmine: null };
 const selChips = (key, items, cur, allLabel) => `<div class="bfilter" role="group">${allLabel ? `<button type="button" class="chip3${cur ? '' : ' on'}" data-tsel="${key}" data-v="">${allLabel}</button>` : ''}${items.map(([v, label]) => `<button type="button" class="chip3${cur === v ? ' on' : ''}" data-tsel="${key}" data-v="${esc(v)}">${esc(label)}</button>`).join('')}</div>`;
 const extLink = (url, text) => { const u = safeUrl(url); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${text}</a>` : text; };
 const goalChip = (x) => `<a class="hchip" href="#/g/${encodeURIComponent(x.slug)}">@${esc(x.goal)}</a>`;
@@ -6386,12 +6401,18 @@ function frontPage(t, kstrip) {
 }
 
 // Crossovers: the map room.
-function mapRoom(t) {
+function mapRoom(t0) {
+  // My goals first (owner, Dec 29): keystones and ripples that touch a goal you follow, with an "All goals" switch.
+  const fol = new Set(localFollows.get()), hs = new Set((goalsCache || []).filter((g) => fol.has(g.slug)).map((g) => g.handle));
+  const kMine = (t0.crossovers.keystones || []).filter((k) => (k.handles || []).some((h) => hs.has(h))), rMine = (t0.crossovers.ripples || []).filter((r) => fol.has(r.from?.slug) || hs.has(r.from?.goal) || (r.affects || []).some((a) => fol.has(a.slug)));
+  const mine = termSel.xmine == null ? (kMine.length || rMine.length ? 'mine' : 'all') : termSel.xmine;
+  const t = mine === 'mine' ? { ...t0, crossovers: { ...t0.crossovers, keystones: kMine, ripples: rMine } } : t0;
+  const hero = hs.size ? `<div class="ypx-h"><span class="ypx-k">Crossovers</span><div class="ypx-n"><b>${kMine.length}</b><span>keystone problem${kMine.length === 1 ? '' : 's'} touch your goals</span></div><p>Solve one and it moves several goals at once. ${rMine.length} ripple${rMine.length === 1 ? '' : 's'} reached your goals in the last 30 days.</p>${selChips('xmine', [['mine', 'My goals'], ['all', 'All goals']], mine)}</div>` : '';
   const c = t.crossovers;
   const web = crossPart(t, 0).replace(xSearchBox(), '');
   const keys = c.keystones.map((k) => `<article class="mr-key" data-x="${esc([k.title, ...k.handles, ...k.members.map((m) => m.title), ...k.links.map((l) => l.why)].join(' ').toLowerCase())}"><div class="mr-kh">${k.handles.map((h) => `<span class="hchip">@${esc(h)}</span>`).join('')}</div><b>${esc(k.title)}</b>
       <p>${esc(k.links[0]?.why || '')}</p>${(() => { const ideas = k.members.flatMap((m) => (term?.fixes?.[`${m.slug}/${m.key}`]?.ideas || []).map((i) => ({ ...i, m }))).filter((i) => i.test_low).sort((a, b) => a.test_low - b.test_low); const i = ideas[0]; return i ? `<span class="mr-idea">Cheapest first test: <b class="mono">${usdShort(i.test_low)}</b> · <a href="#/g/${encodeURIComponent(i.m.slug)}/tree/${encodeURIComponent(i.m.key)}">fund it</a></span>` : ''; })()}<small>${k.goals} goals · ${k.members.length} problems${k.funding ? ` · ${usdShort(k.funding)} grants` : ''}</small></article>`).join('');
-  return `<div class="mr">${xSearchBox()}<div class="mr-map">${web}</div>
+  return `<div class="mr ypx">${hero}${xSearchBox()}<div class="mr-map">${web}</div>
     <div class="mr-low"><section class="mr-keys"><div class="fp-ch"><h3>Keystone problems</h3><span>solve once, move several goals · ${c.keystones.length}</span><span class="pstrip-a"><button class="btn sm" type="button" data-scroll=".mr-strip" data-dir="-1" aria-label="Back">‹</button><button class="btn sm" type="button" data-scroll=".mr-strip" data-dir="1" aria-label="More">›</button></span></div><div class="mr-strip">${keys}</div></section>
     <section class="mr-rips"><div class="fp-ch"><h3>Ripples</h3><span>last 30 days · ${c.ripples.length}</span></div><div class="rips mr-riplist">${rippleRows(c.ripples)}</div></section></div></div>`;
 }
@@ -6481,11 +6502,14 @@ function timeline(t) {
   // Waiting list (owner, Dec 28): calendar items a member chose to wait for, kept on this device.
   const wk = new Set(localWatches.get()), waiting = all.filter((c) => c.id && wk.has(c.id));
   const res = t.catalysts_resolved || [], resMine = res.filter((r) => wk.has(r.id));
-  let f = termSel.cal; if ((f === 'watch' && !wl.length) || (f === 'waiting' && !waiting.length && !resMine.length) || (f && !['watch', 'waiting'].includes(f) && !n.has(f))) f = '';
-  const list = f === 'waiting' ? waiting : f === 'watch' ? all.filter((c) => wl.includes(c.slug)) : f ? all.filter((c) => c.slug === f) : all;
-  const resShown = f === 'waiting' ? resMine : f === 'watch' ? res.filter((r) => wl.includes(r.slug)) : f ? res.filter((r) => r.slug === f) : res;
+  // My goals (owner, Dec 29): members start on the goals they follow, until they pick another filter.
+  const fol = localFollows.get(), mineN = all.filter((c) => fol.includes(c.slug)).length;
+  let f = termSel.cal == null ? (mineN ? 'mine' : '') : termSel.cal;
+  if ((f === 'watch' && !wl.length) || (f === 'mine' && !mineN) || (f === 'waiting' && !waiting.length && !resMine.length) || (f && !['watch', 'waiting', 'mine'].includes(f) && !n.has(f))) f = '';
+  const list = f === 'waiting' ? waiting : f === 'watch' ? all.filter((c) => wl.includes(c.slug)) : f === 'mine' ? all.filter((c) => fol.includes(c.slug)) : f ? all.filter((c) => c.slug === f) : all;
+  const resShown = f === 'waiting' ? resMine : f === 'watch' ? res.filter((r) => wl.includes(r.slug)) : f === 'mine' ? res.filter((r) => fol.includes(r.slug)) : f ? res.filter((r) => r.slug === f) : res;
   const handle = (sl) => all.find((c) => c.slug === sl)?.goal || sl;
-  const opts = [...(waiting.length || resMine.length ? [['waiting', `Waiting list ${waiting.length}`]] : []), ...(wl.length ? [['watch', 'My watchlist']] : []), ...[...n].sort((a, b) => b[1] - a[1]).map(([sl, k]) => [sl, `@${esc(handle(sl))} ${k}`])];
+  const opts = [...(mineN ? [['mine', `My goals ${mineN}`]] : []), ...(waiting.length || resMine.length ? [['waiting', `Waiting list ${waiting.length}`]] : []), ...(wl.length ? [['watch', 'My watchlist']] : []), ...[...n].sort((a, b) => b[1] - a[1]).map(([sl, k]) => [sl, `@${esc(handle(sl))} ${k}`])];
   const filter = n.size > 1 || opts.length > n.size ? selChips('cal', opts, f, 'All') : '';
   const nx = list[0], due = (d) => (/^\d{4}-\d{2}$/.test(d) ? monthLabel(d, true) : d);
   const lede = !f ? firstLine(t.answers?.calendar) : nx ? `Next up: ${nx.title.slice(0, 90)} (@${nx.goal}), due ${due(nx.date)}.` : '';
@@ -6494,10 +6518,13 @@ function timeline(t) {
   for (const c of list) { const l = monthLabel(c.date, true); if (!groups.length || groups[groups.length - 1].l !== l) groups.push({ l, items: [] }); groups[groups.length - 1].items.push(c); }
   const cols = groups.map((g, i) => `<div class="tl-col${i === 0 ? ' first' : ''}"><div class="tl-m"><span class="tl-dot"></span>${esc(g.l)}<small>${g.items.length}</small></div>${g.items.map((c) => { const u = safeUrl(c.url);
     const [lab, cls] = CAL_KIND[c.kind] || [c.kind, 'promise'];
-    return `<div class="tl-card ${esc(c.kind)}"><span class="sig ${cls}">${lab}</span><b>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)}</b><small><a href="#/g/${encodeURIComponent(c.slug)}">@${esc(c.goal)}</a>${c.day ? ` · ${esc(dayLabel(c.day))}` : ''} · ${esc(c.detail || '')}</small>${c.id ? `<div class="tl-act">${watchBtn(c.id, 'Add to waiting list', 'On your waiting list').replace('<button ', '<button data-quiet="1" ')}<button class="btn sm" type="button" data-alertme="${esc(c.id)}">Alert me</button></div>` : ''}</div>`; }).join('')}</div>`).join('');
-  return `<div class="tl"><section class="tl-main"><div class="fp-ch"><h3>Coming up</h3><span>${esc(lede)}</span><span class="pstrip-a"><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="-1" aria-label="Earlier">‹</button><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="1" aria-label="Later">›</button></span></div>
+    return `<div class="tl-card ${esc(c.kind)}" style="--gh:${hue(c.slug)}"><span class="sig ${cls}">${lab}</span><b>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)}</b><small><a href="#/g/${encodeURIComponent(c.slug)}">@${esc(c.goal)}</a>${c.day ? ` · ${esc(dayLabel(c.day))}` : ''} · ${esc(c.detail || '')}</small>${c.id ? `<div class="tl-act">${watchBtn(c.id, 'Add to waiting list', 'On your waiting list').replace('<button ', '<button data-quiet="1" ')}<button class="btn sm" type="button" data-alertme="${esc(c.id)}">Alert me</button></div>` : ''}</div>`; }).join('')}</div>`).join('');
+  // Your Parallax style (owner, Dec 29): a hero count and the next date first, the watchlist folded away below.
+  const scope = f === 'mine' ? 'on your goals' : f === 'waiting' ? 'on your waiting list' : f === 'watch' ? 'on your watchlist' : f ? `on @${esc(handle(f))}` : 'across all goals';
+  const hero = `<div class="ypx-h"><span class="ypx-k">Calendar</span><div class="ypx-n"><b>${list.length}</b><span>date${list.length === 1 ? '' : 's'} ahead ${scope}</span></div>${nx ? `<p>Next up: <b>${esc(nx.title.slice(0, 90))}</b> · @${esc(nx.goal)} · ${esc(nx.day ? dayLabel(nx.day) : due(nx.date))}</p>` : ''}${resShown.length ? `<p class="ypx-sub">${resShown.length} promise${resShown.length === 1 ? '' : 's'} ${scope.replace('ahead ', '')} judged in the last 90 days, below.</p>` : ''}</div>`;
+  return `<div class="tl ypx">${hero}<section class="tl-main"><div class="fp-ch"><h3>Coming up</h3><span>${esc(lede)}</span><span class="pstrip-a"><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="-1" aria-label="Earlier">‹</button><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="1" aria-label="Later">›</button></span></div>
       ${alertCard('When a date on your waiting list arrives or a promise on it is judged.')}${filter}<div class="tl-track">${cols || empty}</div>${resolvedBlock(resShown, f === 'waiting')}${recentDue(t.catalysts_recent)}</section>
-    <aside class="tl-side">${watchPanel(t)}</aside></div>`;
+    <details class="ypx-more"><summary>Alerts and watchlist</summary><aside class="tl-side">${watchPanel(t)}</aside></details></div>`;
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-scroll]'); if (!b) return;
