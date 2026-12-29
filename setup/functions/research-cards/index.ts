@@ -17,7 +17,8 @@
 //     (copied below unchanged); anything other than ok or fixed means no card. The abstract used is stored.
 // Not yet handled: a preprint that is later published updating its card (QA rule 3, second half).
 //
-// Switches: app_config 'research_cards' = {"paused": bool, "daily_cap": n}. Skips when the AI budget is low.
+// Switches: app_config 'research_cards' = {"paused": bool, "daily_cap": n}. Skips when the AI budget's balance is
+// below reserve_for_running (parallax_budget_status), the same rule as new goals.
 //   POST {} run today · POST {"slug": "fusion", "dry": true} one goal without saving ·
 //   POST {"dry": true, "sample": 20} up to 20 cards across goals without saving (QA's spot check), with abstracts.
 // Header x-parallax-admin: <ADMIN_TOKEN>. Secrets: ANTHROPIC_API_KEY, ADMIN_TOKEN, RESEARCH_CARD_MODEL, CLAIMCHECK_MODEL.
@@ -239,7 +240,9 @@ async function run(slug?: string, dry = false, sample = 0) {
   const cfg = JSON.parse((await db("app_config?key=eq.research_cards&select=value"))?.[0]?.value ?? '{"paused":false,"daily_cap":33}');
   if (cfg.paused && !dry) return { skipped: "paused" };
   const st = await db("rpc/parallax_budget_status", { method: "POST", body: {} }).catch(() => null);
-  if (st && Number(st.left) < 4) return { skipped: "AI budget is low", left: st.left };
+  // Finance (Dec 29): the same rule as new goals. Skip unless the balance is above what the running jobs need until
+  // the next refresh (reserve_for_running). No budget status at all: skip too, rather than spend blind.
+  if (!st || Number(st.left) < Number(st.reserve_for_running ?? Infinity)) return { skipped: "AI budget is at the running reserve", left: st?.left ?? null, reserve: st?.reserve_for_running ?? null };
   const today = dayUtc1(0);
   const done = new Set((await db(`research_cards?day=eq.${today}&select=goal_id`)).map((r: { goal_id: number }) => r.goal_id));
   // One paper, one card, ever: every paper on any earlier card is out.
