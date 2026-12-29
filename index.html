@@ -3157,7 +3157,7 @@ body.sxon{overflow:hidden}
 .yp-days [aria-selected=true]{background:#111214;color:#fff}.yp-days [aria-selected=true] small{color:rgba(255,255,255,.72)}
 .yp-days i{position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:#D08A12}
 .yp-days button:focus-visible,.yp-bar button:focus-visible{outline:2px solid #3D4BF2;outline-offset:2px}
-.yp-row{scroll-margin-top:110px;scroll-margin-bottom:84px}
+.yp-rail{scroll-margin-top:110px;scroll-margin-bottom:84px}
 .yp-c{position:relative;z-index:2;display:flex;flex-direction:column;min-height:400px;border-radius:28px;overflow:hidden;touch-action:pan-y;transition:transform .38s cubic-bezier(.2,.8,.2,1),opacity .3s;animation:ypin .42s cubic-bezier(.2,.9,.3,1)}
 @keyframes ypin{from{transform:translateY(16px) scale(.96);opacity:.6}}
 .yp-c.out-r{transform:translateX(130%) rotate(14deg)!important;opacity:0}.yp-c.out-l{transform:translateX(-130%) rotate(-14deg)!important;opacity:0}
@@ -3295,13 +3295,13 @@ body.sxon{overflow:hidden}
 .yp-wp{display:flex;gap:12px;align-items:flex-start}.yp-wp>span:last-child{display:grid;gap:3px;min-width:0}.yp-wp b{font-weight:600;font-size:14.5px;line-height:1.3}
 .yp-wpi{flex:none;width:72px;height:72px;border-radius:14px;background:#ccc center/cover}
 /* The mock's carousel (Design, Dec 29): one row, the next card peeking, dots; cleared cards fade out of the row. */
-.yp-row{display:grid;grid-auto-flow:column;grid-auto-columns:88%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 12px;scroll-padding:0 16px;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
-.yp-row::-webkit-scrollbar{display:none}
-.yp-row>*{scroll-snap-align:start}
-.yp-row>.yp-c{animation:none;transform:scale(.96);opacity:.55;transition:transform .6s cubic-bezier(.22,1,.36,1),opacity .6s cubic-bezier(.22,1,.36,1);touch-action:pan-x pan-y}
-.yp-row>.yp-c.act{transform:none;opacity:1}
-.yp-row>.yp-c.yp-out{opacity:0;transform:translateY(-16px) scale(.94);transition:transform .32s cubic-bezier(.4,0,1,1),opacity .32s}
-@media (min-width:700px){.yp-row{grid-auto-columns:400px;margin:0;padding:4px 0 12px;scroll-padding:0}}
+.yp-rail{display:grid;grid-auto-flow:column;grid-auto-columns:88%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 12px;scroll-padding:0 16px;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.yp-rail::-webkit-scrollbar{display:none}
+.yp-rail>*{scroll-snap-align:start}
+.yp-rail>.yp-c{animation:none;transform:scale(.96);opacity:.55;transition:transform .6s cubic-bezier(.22,1,.36,1),opacity .6s cubic-bezier(.22,1,.36,1);touch-action:pan-x pan-y}
+.yp-rail>.yp-c.act{transform:none;opacity:1}
+.yp-rail>.yp-c.yp-out{opacity:0;transform:translateY(-16px) scale(.94);transition:transform .32s cubic-bezier(.4,0,1,1),opacity .32s}
+@media (min-width:700px){.yp-rail{grid-auto-columns:400px;margin:0;padding:4px 0 12px;scroll-padding:0}}
 .yp-dots{display:flex;justify-content:center;gap:5px;margin:2px 0 0}
 .yp-dots i{width:6px;height:6px;border-radius:3px;background:rgba(127,127,127,.32);transition:width .35s cubic-bezier(.22,1,.36,1),background .35s}
 .yp-dots i.on{width:18px;background:var(--ink,#111214)}.yp-dots i.e{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(127,127,127,.45)}.yp-dots i.e.on{background:var(--ink,#111214);box-shadow:none}
@@ -3309,7 +3309,7 @@ body.sxon{overflow:hidden}
 .yp-c.yp-end h3{margin:12px 0 0;font-size:44px;font-weight:800;letter-spacing:-.045em}
 .yp-c.yp-end p{margin:8px auto 0;max-width:280px;font-size:15px;line-height:1.45;color:var(--muted)}
 .yp-c.yp-end .yp-ok{width:56px;height:56px;margin:0}
-@media (prefers-reduced-motion:reduce){.yp-row>.yp-c,.yp-dots i{transition:none}}
+@media (prefers-reduced-motion:reduce){.yp-rail>.yp-c,.yp-dots i{transition:none}}
 /* Widgets in glass (Design, Dec 29): dark and light tiles alternate; one glow, on the hero figure. */
 .yp-grid{gap:10px}
 .yp-w{--wh:hsl(var(--gh,232) 72% 62%);background:linear-gradient(180deg,color-mix(in srgb,var(--wh) 12%,#12141C) 0%,#0E1016 70%);color:#fff;border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 10px 26px -14px rgba(0,0,0,.45);border-radius:22px;padding:14px 14px 12px;min-height:156px;gap:6px}
@@ -7054,9 +7054,10 @@ function ypItems() {
   // last 30 days on your goals, newest first, each labelled with its own date. Then, if still short, one card
   // suggesting the most active goals you don't follow. Nothing is made up.
   const done = YP.state.stack.done, left = () => recent.filter((x) => x.day === today && !done[x.id]).length;
-  const back = items.filter((x) => x.g && x.day < first && x.day >= ypShift(today, -30) && !done[x.id] && x.kind !== 'due' && x.kind !== 'call').sort((a, b) => b.day.localeCompare(a.day));
+  const back = items.filter((x) => x.g && x.day < first && x.day >= ypShift(today, -30) && (!done[x.id] || done[x.id] === today) && x.kind !== 'due' && x.kind !== 'call').sort((a, b) => b.day.localeCompare(a.day));
+  // A fill-in cleared today stays in today's list (QA, Dec 29), so Keep and Look again find it; left() skips it.
   for (const x of back) { if (left() >= 3) break; recent.push({ ...x, from: x.day, day: today }); }
-  if (left() < 3 && !done[`follow:${today}`]) { const sug = ypSuggest(); if (sug.length) recent.push({ id: `follow:${today}`, kind: 'follow', day: today, g: null, sug }); }
+  if (left() < 3 || done[`follow:${today}`] === today) { const sug = ypSuggest(); if (sug.length) recent.push({ id: `follow:${today}`, kind: 'follow', day: today, g: null, sug }); }
   return ypInterleave(recent);
 }
 // No two neighbours share a kind or a goal when the order allows it (owner, Dec 29: "very repetitive"). Greedy: take the
@@ -7133,6 +7134,7 @@ function ypCard(it, i) {
     <div class="yp-bar"><button type="button" class="yp-mo" data-ypmore aria-label="Details and source">…</button><button type="button" class="yp-keep" data-ypkeep>Keep</button><button type="button" class="yp-got" data-ypgot>Got it ✓</button></div></article>`;
 }
 
+const ypKept = (kept) => (kept.length ? `<div class="yp-kept">${kept.map((x) => `<button type="button" data-ypback="${esc(x.id)}">${esc(x.kind === 'rc' ? x.c.paper?.title : x.kind === 'post' ? x.p.headline : x.kind === 'call' ? x.q.question : x.kind === 'verdict' ? x.v.title : x.kind === 'award' ? x.a.recipient : x.kind === 'follow' ? 'Follow more goals' : x.c.title)}</button>`).join('')}</div>` : '');
 function ypStack() {
   const items = ypItems(), today = ypToday(), done = YP.state.stack.done, days = [today, ypShift(today, -1), ypShift(today, -2)];
   const left = (d) => items.filter((x) => x.day === d && !done[x.id]);
@@ -7144,11 +7146,11 @@ function ypStack() {
   // The mock's carousel (owner, Dec 29: "slide to the right"): every card of the day side by side, the next one peeking,
   // dots below; Got it clears a card and slides the row on; the end card says "Clear." (Design's code).
   const fin = `<article class="yp-c yp-end" data-ypi="end"><div class="yp-ok">✓</div><h3>${all.length || cleared ? 'Clear.' : 'Nothing new'}</h3><p>${all.length || cleared ? `You’re caught up on your goals${YP.day === today ? '' : ' for that day'}. New cards arrive as your goals move.` : `Nothing moved on your goals ${YP.day === today ? 'yet today' : 'that day'}.`}</p>
-    ${kept.length ? `<div class="yp-kept">${kept.map((x) => `<button type="button" data-ypback="${esc(x.id)}">${esc(x.kind === 'rc' ? x.c.paper?.title : x.kind === 'post' ? x.p.headline : x.kind === 'call' ? x.q.question : x.kind === 'verdict' ? x.v.title : x.kind === 'award' ? x.a.recipient : x.kind === 'follow' ? 'Follow more goals' : x.c.title)}</button>`).join('')}</div>` : ''}
+    ${ypKept(kept)}
     ${all.length || cleared ? '<button type="button" class="yp-again" data-ypagain>Look again</button>' : ''}</article>`;
   const dateL = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Etc/GMT-1' });
   return `<section class="yp-s3"><div class="yp-top"><div><span class="yp-kk">Your stack</span><h2>${esc(dateL)}</h2></div><div class="yp-n"><b>${queue.length}</b><small>${queue.length === 1 ? 'card left' : 'cards left'}</small></div></div>
-    ${strip}<div class="yp-row" data-yprow>${queue.map((it) => ypCard(it, all.indexOf(it))).join('')}${fin}</div><div class="yp-dots" data-ypdots></div>
+    ${strip}<div class="yp-rail" data-yprow>${queue.map((it) => ypCard(it, all.indexOf(it))).join('')}${fin}</div><div class="yp-dots" data-ypdots></div>
     ${queue.length ? '<p class="yp-hint">Slide for the next card. Got it clears one; Keep saves it.</p>' : ''}</section>`;
 }
 
@@ -7221,8 +7223,7 @@ function ypWidget(w, i) {
   } else if (w.id === 'promise') {
     const P = YP.extra.promises, n = (s) => P.filter((p) => p.status === s).length, judged = P.filter((p) => p.status !== 'pending').length;
     if (!judged) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Promise record</div><div class="yp-wm">No promises on your goals have been judged yet.</div></div>` : '';
-    dark = true;
-    inner = `<div class="yp-wl">Promise record</div><div class="yp-wn">${n('kept')}<small>kept of ${judged} judged</small></div><div class="yp-wbar">${['kept', 'partly', 'broken', 'unclear'].map((s) => `<i class="${s}" style="flex:${n(s) || 0}"></i>`).join('')}</div><div class="yp-wm">${n('partly')} partly · ${n('broken')} broken · ${n('pending')} not due yet</div>`;
+    inner = `<div class="yp-wl">Promise record</div><div class="yp-wn">${n('kept')}<small>kept of ${judged} judged</small></div><div class="yp-wbar">${['kept', 'partly', 'broken', 'unclear'].map((s) => `<i class="${s}" style="flex:${n(s) || 0}"></i>`).join('')}</div><div class="yp-wm">${n('partly')} partly · ${n('broken')} broken · ${n('unclear')} unclear · ${n('pending')} not due yet</div>`;
   } else if (w.id === 'money') {
     const by = (L) => L.slice().sort((x, y) => String(y.first_seen).localeCompare(String(x.first_seen)))[0], own = by((t.money?.awards || []).filter((x) => mine.has(x.slug))), a = own || by(t.money?.awards || []);
     if (!a) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Money moving</div><div class="yp-wm">No public grants in the data yet.</div></div>` : '';
@@ -7244,7 +7245,7 @@ function ypWidget(w, i) {
 function ypGrid() {
   const ws = YP.state.widgets || [];
   return `<section class="yp-ws"><div class="yp-wh"><h3>Widgets</h3><button type="button" class="yp-edit" data-ypedit>${YP.edit ? 'Done' : 'Edit'}</button></div>
-    <div class="yp-grid">${ws.length ? ws.map(ypWidget).join('') : '<p class="yp-wm">No widgets. Tap Edit to add some.</p>'}</div>
+    <div class="yp-grid">${ws.length ? ws.map(ypWidget).filter(Boolean).map((h, k) => (k % 2 ? h.replace('class="yp-w', 'class="yp-w dk') : h)).join('') : '<p class="yp-wm">No widgets. Tap Edit to add some.</p>'}</div>
     ${YP.edit ? `<button type="button" class="yp-add" data-ypadd>＋ Add a widget</button>${YP.open ? `<div class="yp-gal">${Object.entries(YP_WIDGETS).flatMap(([id, w]) => (id === 'posts' ? YP.goals.map((g) => [`posts:${g.slug}`, `${w.name} · @${g.handle}`, w.note]) : [[id, w.name, w.note]])).filter(([k]) => !ws.some((w) => (w.goal ? `${w.id}:${w.goal}` : w.id) === k)).map(([k, n, note]) => `<button type="button" data-ypnew="${esc(k)}"><b>${esc(n)}</b><small>${esc(note)}</small></button>`).join('') || '<p class="yp-wm">Every widget is already on your feed.</p>'}</div>` : ''}` : ''}</section>`;
 }
 
@@ -7282,7 +7283,7 @@ function ypRowSync(row, force) { if (row._busy && !force) return; const cs = [..
   const dots = row.parentElement.querySelector('[data-ypdots]'); if (dots) dots.innerHTML = cs.map((c, k) => `<i class="${k === i ? 'on' : ''}${c.classList.contains('yp-end') ? ' e' : ''}"></i>`).join('');
   if (cs[i] && !cs[i].classList.contains('yp-end')) ypOneScreen(cs[i]); }
 function ypRowWire(slot) { const row = slot.querySelector('[data-yprow]'); if (!row) return; row._i = -1;
-  row.addEventListener('scroll', () => requestAnimationFrame(() => ypRowSync(row)), { passive: true }); ypRowSync(row, true); }
+  row.addEventListener('scroll', () => requestAnimationFrame(() => ypRowSync(row)), { passive: true }); if (typeof ypFit === 'function') ypFit(row); ypRowSync(row, true); }
 function ypRowClear(card, left) { const row = card.parentElement; row._busy = 1; card.classList.add('yp-out');
   ypRoll(row.closest('.yp-s3')?.querySelector('.yp-n b'), left, 500);
   setTimeout(() => { const after = [...row.children].filter((c) => c.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_PRECEDING), x0 = after.map((c) => c.getBoundingClientRect().left), keep = card.offsetLeft;
@@ -7290,7 +7291,7 @@ function ypRowClear(card, left) { const row = card.parentElement; row._busy = 1;
     after.forEach((c, k) => { c.style.transition = 'none'; c.style.transform = `translateX(${x0[k] - c.getBoundingClientRect().left}px) scale(.96)`; });
     void row.offsetWidth; after.forEach((c) => { c.style.transition = 'transform .6s cubic-bezier(.22,1,.36,1), opacity .6s cubic-bezier(.22,1,.36,1)'; c.style.transform = ''; });
     setTimeout(() => { after.forEach((c) => { c.style.transition = ''; }); row.style.scrollSnapType = ''; }, 650);
-    requestAnimationFrame(() => { row._busy = 0; ypRowSync(row, true); }); }, 320); }
+    requestAnimationFrame(() => { row._busy = 0; if (typeof ypFit === 'function') ypFit(row); ypRowSync(row, true); }); }, 320); }
 function ypDone(id, keep) {
   const card = YP.box.querySelector(`[data-ypi="${CSS.escape(id)}"]`);
   YP.state.stack.done[id] = ypToday();
@@ -7301,6 +7302,12 @@ function ypDone(id, keep) {
   if (!row) { ypRender(); return; }
   const left = [...row.children].filter((c) => !c.classList.contains('yp-end') && c !== card).length;
   ypRowClear(card, left);
+  const sm = YP.box.querySelector(`[data-ypday="${YP.day}"] small`); if (sm && !left) { sm.textContent = 'caught up'; sm.nextElementSibling?.remove(); }
+  // Refresh the end card's Kept list in place (QA, Dec 29), and keep its Look again button.
+  const end = row.querySelector('.yp-end');
+  if (end) { const items = ypItems(), html = ypKept(YP.state.stack.kept.map((k) => items.find((x) => x.id === k)).filter(Boolean)), old = end.querySelector('.yp-kept');
+    if (old) old.outerHTML = html || ''; else if (html) end.querySelector('.yp-again')?.insertAdjacentHTML('beforebegin', html);
+    end.querySelectorAll('[data-ypback]').forEach((b) => { b.onclick = () => { const id = b.dataset.ypback; delete YP.state.stack.done[id]; YP.state.stack.kept = YP.state.stack.kept.filter((x) => x !== id); YP.day = ypItems().find((x) => x.id === id)?.day || YP.day; ypSave(); ypRender(); }; }); }
   row.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 function ypWire(slot) {
