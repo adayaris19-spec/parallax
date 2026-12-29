@@ -66,6 +66,8 @@ From `ai_usage`, Dec 22–29: a claim check costs $0.0050 on average (about 1,30
 
 The dry run reports would-be posts per goal × $0.10 on top.
 
+**Cap on posts (Finance, Dec 29):** at most 2 posts from news a day until the budget refresh on Jan 8 2027, then 5 a day (about $0.25 a day in all now; $0.50–0.75 a day, about $15–22 a month, after). The `NEWS_POSTS_DAILY_CAP` secret overrides it. A change held back by the cap leaves its item unread, so a later check can post it.
+
 The cap (`NEWS_DAILY_CAP`, default 20) bounds the worst case. The dry run below measures the real rate before anything goes live.
 
 ## Deploy (Manager only, after the owner's go)

@@ -268,6 +268,10 @@ type Goal = { id: number; slug: string; name: string; handle: string; pulsed_at:
 const NEWS_PER_CHECK = 6;
 // A paper whose DOI was registered this long before the last check is old, whatever its issue date says.
 const OLD_DAYS = 45;
+// Posts made from official news a day (Finance, Dec 29): each post costs about $0.10 after it is saved
+// (photo and plain-words rewrite), so the cap is on posts, not items: 2 a day until the budget refresh on
+// Jan 8 2027, then 5. The NEWS_POSTS_DAILY_CAP secret overrides both.
+const newsPostCap = () => Number(Deno.env.get("NEWS_POSTS_DAILY_CAP") ?? (Date.now() < Date.parse("2027-01-08T09:15:00Z") ? "2" : "5"));
 // Feed kinds (news_feeds.kind) as the source types QA asked for (docs/qa/news-guardrails.md, Dec 29).
 const STYPE: Record<string, string> = { regulator: "regulator", agency: "agency", health: "agency", lab: "lab", university: "lab", company: "company", trade: "press", nonprofit: "press" };
 // Sources that can confirm a result on their own: research, and an agency, lab or regulator on its own work.
@@ -468,6 +472,7 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     source_type: r.stype ?? "paper", ...(r.date ? { date: r.date } : {}), ...(r.news ? { type: "news" } : {}), ...(r.image ? { image: r.image } : {}) });
   const newsIds = byLeaf["*news"] ?? [];
   const usedNews = new Set<string>();
+  const laterNews = new Set<string>(); // held back by the daily post cap: read again by a later check
   const authors = (ids: string[]) => new Set(ids.map((id) => recs[id]?.first_author?.toLowerCase().trim()).filter(Boolean)).size;
   const flatText = (t: string) => t.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, " ").trim();
   // Posts on this goal in the last 14 days: the same problem and organisation is one event (QA dedupe rule).
@@ -479,6 +484,11 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
   // deno-lint-ignore no-explicit-any
   const promises: any[] = [];
   const attached: { post_id: number; ids: string[] }[] = [];
+  // How many news posts today's cap still allows (counted from the posts saved since midnight UTC).
+  const day = new Date().toISOString().slice(0, 10);
+  let newsLeft = newsIds.length
+    ? newsPostCap() - ((await db(`posts?created_at=gte.${day}&sources=cs.${encodeURIComponent('[{"type":"news"}]')}&select=id`).catch(() => [])) as unknown[]).length
+    : 0;
   // What the model returned and why anything was not posted, so "nothing moved" can be told apart
   // from a dropped change (kept in pulse_jobs.result and in the live response).
   const dropped: { node_key: string; why: string; ids?: string[] }[] = [];
@@ -543,6 +553,8 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
       }
     }
 
+    if (anyNews && newsLeft <= 0) { for (const id of ids) if (recs[id].news) laterNews.add(id); dropped.push({ node_key: c.node_key, why: `daily cap of ${newsPostCap()} news posts reached`, ids }); continue; }
+    if (anyNews) newsLeft--;
     let status = c.new_status === "unchanged" || kind === "announcement" ? leaf.status : c.new_status;
     // Parallax rule: "solved" needs two independent sources, counting the leaf's existing evidence.
     if (status === "solved") {
@@ -582,7 +594,8 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
   // What became of each news item the check read.
   if (newsIds.length) {
     const ids = (xs: string[]) => xs.map((id) => recs[id]?.news).filter(Boolean).join(",");
-    const unused = newsIds.filter((id) => !usedNews.has(id));
+    const unused = newsIds.filter((id) => !usedNews.has(id) && !laterNews.has(id));
+    if (laterNews.size) await db(`news_items?id=in.(${ids([...laterNews])})`, { method: "PATCH", prefer: "return=minimal", body: { sent_at: null } }).catch(() => {});
     if (usedNews.size) await db(`news_items?id=in.(${ids([...usedNews])})`, { method: "PATCH", prefer: "return=minimal", body: { outcome: "used" } }).catch(() => {});
     if (unused.length) await db(`news_items?id=in.(${ids(unused)})`, { method: "PATCH", prefer: "return=minimal", body: { outcome: "not used" } }).catch(() => {});
   }
