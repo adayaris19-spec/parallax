@@ -6228,8 +6228,11 @@ function simTidy(svg) {
   const fol = new Set(localFollows.get()), gs = [...svg.querySelectorAll('.glab')];
   const sr = svg.getBoundingClientRect(), K = sr.width / svg.viewBox.baseVal.width || 1;
   gs.forEach((g) => { const t = g.querySelector('text'); if (!t) return; t.style.visibility = ''; t.setAttribute('dx', 0); g.classList.toggle('mine', fol.has(g.dataset.slug));
-    // Keep each name inside the picture: nudge it in from the edge.
-    const r = t.getBoundingClientRect(); if (r.right > sr.right - 2) t.setAttribute('dx', ((sr.right - 2 - r.right) / K).toFixed(1)); else if (r.left < sr.left + 2) t.setAttribute('dx', ((sr.left + 2 - r.left) / K).toFixed(1)); });
+    // Keep each name inside the picture: nudge it in from the edge, sideways and, for names above or below a dot near
+    // the top or bottom, up or down (QA, Dec 29: @Fusion clipped at 820 and 1024 with four goals followed).
+    t.removeAttribute('transform');
+    const r = t.getBoundingClientRect(); if (r.right > sr.right - 2) t.setAttribute('dx', ((sr.right - 2 - r.right) / K).toFixed(1)); else if (r.left < sr.left + 2) t.setAttribute('dx', ((sr.left + 2 - r.left) / K).toFixed(1));
+    const ty = r.bottom > sr.bottom - 2 ? (sr.bottom - 2 - r.bottom) / K : r.top < sr.top + 2 ? (sr.top + 2 - r.top) / K : 0; if (ty) t.setAttribute('transform', `translate(0,${ty.toFixed(1)})`); });
   const pri = (g) => (fol.has(g.dataset.slug) ? 2 : 0) + (g.classList.contains('alone') ? 0 : 1), shown = [];
   // Goal dots (rings and photos) are obstacles too: a name never sits on another goal's dot.
   for (const r of svg.querySelectorAll('.gn.goal .ring')) shown.push(r.getBoundingClientRect());
@@ -6238,8 +6241,8 @@ function simTidy(svg) {
     if (shown.some((q) => q !== own.get(g) && !(own.get(g) && q.left === own.get(g).left && q.top === own.get(g).top) && r.left < q.right + 2 && q.left < r.right + 2 && r.top < q.bottom && q.top < r.bottom)) { t.style.visibility = 'hidden'; g.classList.add('tucked'); } else { shown.push(r); g.classList.remove('tucked'); } }
 }
 function initWebSim() {
-  const svg = document.getElementById('wsim'); if (!svg || !term?.crossovers) return;
-  const { nodes, edges, deg } = problemGraph(problemTop(term.crossovers).c); // the same graph problemSvg drew
+  const svg = document.getElementById('wsim'); if (!svg || !xCo()) return;
+  const { nodes, edges, deg } = problemGraph(problemTop(xCo()).c); // the same graph problemSvg drew, from the crossovers on screen
   const W = 760, H = 520, cx = W / 2, cy = H / 2, goals = nodes.filter((n) => n.kind === 'goal');
   // Same start every time (no randomness), so the map looks the same on every visit.
   const order = [...goals].sort((a, b) => deg[nodes.indexOf(b)] - deg[nodes.indexOf(a)] || a.slug.localeCompare(b.slug));
@@ -6367,8 +6370,8 @@ function globeSvg(web, sel) {
 }
 function initGlobe() {
   cancelAnimationFrame(globeAnim);
-  const svg = document.getElementById('wglobe'); if (!svg || !term?.crossovers) return;
-  const web = term.crossovers.web, { order, P } = globeLayout(web), inward = svg.viewBox.baseVal.width < 700;
+  const svg = document.getElementById('wglobe'); if (!svg || !xCo()) return;
+  const web = xCo().web, { order, P } = globeLayout(web), inward = svg.viewBox.baseVal.width < 700;
   const W = 760, H = 520, cx = 380, cy = 260, R = 215;
   const rot = ([x, y, z]) => { // yaw around Y, then pitch around X
     const cy_ = Math.cos(globeRot.yaw), sy = Math.sin(globeRot.yaw), cp = Math.cos(globeRot.pitch), sp = Math.sin(globeRot.pitch);
@@ -6513,10 +6516,10 @@ function growBar() {
   return `<div class="grow"><button class="btn sm" type="button" data-grow>▶ Watch it grow</button><span class="grow-cap" aria-live="polite"></span><span class="grow-bar"><i></i></span></div>`;
 }
 document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-grow]'); if (!b || !term?.crossovers) return;
+  const b = e.target.closest('[data-grow]'); if (!b || !xCo()) return;
   const wrap = b.closest('.gwrap'), svg = wrap.querySelector('svg.web'), cap = wrap.querySelector('.grow-cap'), bar = wrap.querySelector('.grow-bar i');
   clearTimeout(wrap._grow);
-  const seq = [...term.crossovers.web.goals].sort((a, c) => String(a.mapped_at).localeCompare(String(c.mapped_at)));
+  const seq = [...xCo().web.goals].sort((a, c) => String(a.mapped_at).localeCompare(String(c.mapped_at)));
   const goalEls = [...svg.querySelectorAll('.wnode[data-node], .gn.goal[data-slug]')], probEls = [...svg.querySelectorAll('[data-need]')];
   const lineEls = [...svg.querySelectorAll('[data-ends]')], ownEls = [...svg.querySelectorAll('[data-pn]')];
   const slugOf = (el) => el.dataset.node || el.dataset.slug;
@@ -6527,7 +6530,7 @@ document.addEventListener('click', (e) => {
     lineEls.forEach((el) => el.classList.toggle('gone', !el.dataset.ends.split(' ').every((x) => on.has(x))));
     ownEls.forEach((el) => el.classList.toggle('gone', svg.querySelector(`.gn[data-n="${el.dataset.pn}"]`)?.classList.contains('gone') ?? true));
   };
-  const links = Object.values(term.crossovers.links).flat().filter((l) => l.a && l.b);
+  const links = Object.values(xCo().links).flat().filter((l) => l.a && l.b);
   const when = (d) => (d ? new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '');
   let k = 0;
   b.textContent = 'Growing…'; b.disabled = true; svg.classList.add('growing');
@@ -6554,7 +6557,7 @@ function xSearchBox() {
 }
 function applyXSearch(root) {
   root = root || document;
-  const q = (termSel.xq || '').trim().toLowerCase(), c = term?.crossovers;
+  const q = (termSel.xq || '').trim().toLowerCase(), c = xCo();
   root.querySelectorAll('[data-x]').forEach((el) => { if (el.closest('.webside, .xs-res')) return; el.hidden = !!q && !el.dataset.x.includes(q); });
   // Say so when a list has nothing left.
   root.querySelectorAll('.mr-strip, .kcards, .rips').forEach((list) => {
@@ -6594,7 +6597,12 @@ function keystoneCards(list) {
 }
 // The three Crossovers sections each take one part of the same panel: build it once per render.
 let crossMemo = { t: null, k: '', html: '' };
+// The crossovers on screen: all goals, or, with "Your goals", only the followed goals and the goals directly linked to
+// them (owner, Dec 29: the toggle didn't reach the web, the search or the side panel). Everything that reads the web uses it.
+let xScoped = null;
+const xCo = () => xScoped || term?.crossovers;
 function crossPart(t, n) {
+  if (t?.access === 'full') xScoped = t.crossovers;
   const k = `${JSON.stringify(termSel)}|${lastSeen}|${matchMedia('(max-width:760px)').matches}`;
   if (crossMemo.t !== t || crossMemo.k !== k) crossMemo = { t, k, html: crossPanel(t) };
   return part(crossMemo.html, n);
@@ -6611,7 +6619,7 @@ function crossPanel(t) {
       ${moreGate(`Subscribers see all ${tot.links} links with how they connect, ${tot.keystones} keystone problems ranked, and every ripple as it happens, flagged new since your last visit.`)}</section>`;
   }
   const c = t.crossovers;
-  const sel = termSel.web || (c.web.edges[0] ? `${c.web.edges[0].a}|${c.web.edges[0].b}` : '');
+  const sel = (termSel.web && c.web.edges.some((e) => `${e.a}|${e.b}` === termSel.web) ? termSel.web : '') || (c.web.edges[0] ? `${c.web.edges[0].a}|${c.web.edges[0].b}` : '');
   const [sa, sb] = sel.split('|'), hn = (s) => c.web.goals.find((g) => g.slug === s)?.handle;
   const pl = c.links[sel] || [];
   const pairSide = sel ? `<span class="lbl">@${esc(hn(sa))} ⇄ @${esc(hn(sb))} · ${pl.length} shared</span>${linkRows(pl.slice(0, termSel.pairAll ? 99 : 5))}${pl.length > 5 && !termSel.pairAll ? `<p style="margin:10px 0 0"><button class="btn sm" type="button" data-tsel="pairAll" data-v="1">Show all ${pl.length}</button></p>` : ''}` : '';
@@ -6860,7 +6868,15 @@ function mapRoom(t0) {
   const mine = termSel.xmine ?? ypScope('cross') ?? (hs.size ? 'mine' : 'all');
   // Your goals: a followed goal is named first on each keystone (owner, Dec 29).
   const first = (k) => ({ ...k, handles: [...(k.handles || [])].sort((a, b) => Number(hs.has(b)) - Number(hs.has(a))) });
-  const t = mine === 'mine' && hs.size ? { ...t0, crossovers: { ...t0.crossovers, keystones: kMine.map(first), ripples: rMine } } : t0;
+  // Your goals: the web keeps the followed goals and the goals one line away, and only the lines and shared
+  // problems that touch a followed goal.
+  const scopeWeb = (c0) => { const E = (c0.web?.edges || []).filter((e) => fol.has(e.a) || fol.has(e.b)), near = new Set(E.flatMap((e) => [e.a, e.b]));
+    const keys = new Set(E.map((e) => `${e.a}|${e.b}`)), links = Object.fromEntries(Object.entries(c0.links || {}).filter(([k]) => keys.has(k)));
+    return { web: { ...c0.web, edges: E, goals: (c0.web?.goals || []).filter((g) => fol.has(g.slug) || near.has(g.slug)).map((g) => g) }, links }; };
+  const t = mine === 'mine' && hs.size ? { ...t0, crossovers: { ...t0.crossovers, ...scopeWeb(t0.crossovers), keystones: kMine.map(first), ripples: rMine } } : t0;
+  // The shared-problem panel opens on a problem of a followed goal.
+  if (mine === 'mine' && hs.size && termSel.wnode && !Object.values(t.crossovers.links).flat().some((l) => l.a && l.b && [`${l.a.slug}/${l.a.key}`, `${l.b.slug}/${l.b.key}`].includes(termSel.wnode))) termSel.wnode = '';
+  if (mine === 'mine' && hs.size && !termSel.wnode) { const l = Object.values(t.crossovers.links).flat().find((x) => x.a && x.b && (fol.has(x.a.slug) || fol.has(x.b.slug))); if (l) { const m = fol.has(l.a.slug) ? l.a : l.b; termSel.wnode = `${m.slug}/${m.key}`; } }
   const allK = (t0.crossovers.keystones || []).length;
   const none = mine === 'mine' && hs.size && !kMine.length && !rMine.length ? '<p>None on your goals yet. <button type="button" class="ypx-all" data-ypscope="cross:all">See all goals</button></p>' : '';
   const hero = hs.size ? `<div class="ypx-h"><span class="ypx-k">Crossovers</span>${ypToggle('cross', mine, kMine.length, allK)}<div class="ypx-n"><b>${mine === 'mine' ? kMine.length : allK}</b><span>keystone problem${(mine === 'mine' ? kMine.length : allK) === 1 ? '' : 's'} ${mine === 'mine' ? 'touch your goals' : 'across all goals'}</span></div><p>Solve one and it moves several goals at once. ${mine === 'mine' ? rMine.length : (t0.crossovers.ripples || []).length} ripple${(mine === 'mine' ? rMine.length : (t0.crossovers.ripples || []).length) === 1 ? '' : 's'} in the last 30 days.</p>${none}</div>` : '';
@@ -7057,7 +7073,7 @@ document.addEventListener('click', (e) => {
   if (k === 'phase') termSel.pipeAll = false;
   if (k === 'cal') { try { localStorage.setItem('px.cal', v); } catch { /* storage blocked */ } }
   const pane = b.closest('[data-mp]'); if (!pane) return;
-  if (k === 'wnode') { const side = pane.querySelector('.webside'); if (side) side.innerHTML = problemSide(term.crossovers); pane.querySelectorAll('.gn.prob').forEach((x) => x.classList.toggle('on', x.dataset.v === v)); return; }
+  if (k === 'wnode') { const side = pane.querySelector('.webside'); if (side) side.innerHTML = problemSide(xCo()); pane.querySelectorAll('.gn.prob').forEach((x) => x.classList.toggle('on', x.dataset.v === v)); return; }
   pane.innerHTML = SEC_BY_ID[pane.dataset.mp].body(term);
   try { initWebSim(); initGlobe(); } catch (e) { console.error(e); }
   applyXSearch(pane.closest('.tpane') || pane);
