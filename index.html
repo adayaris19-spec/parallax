@@ -3386,6 +3386,9 @@ body.sxon{overflow:hidden}
 [data-mp="x-cross"] .mr-rips{margin-top:8px}
 [data-mp="x-cross"] .rips{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:2px 16px}
 [data-mp="x-cross"] .rips>*{border-top:1px solid var(--line)}[data-mp="x-cross"] .rips>*:first-child{border-top:0}
+
+/* 12px floor on the Plus pages (Manager, Dec 29): badges, labels, month counts, axis text and avatar initials. */
+.tm :is(.sig,.lbl,.hchip,.kick,.pill,.rip-new,.cal-d,.wl,.oplist-h,.fp-k,.srcb,.ro-l,.fs-ax,.fx-lab,.av,.st-tags em,.mk-ch,.ip-k,.gv-k,.nov),.tm .tl-m small,.tm svg text,.tm .ax{font-size:12px}
 </style>
 </head>
 <body>
@@ -6634,7 +6637,10 @@ function timeline(t) {
   const fol = localFollows.get(), mineN = all.filter((c) => fol.includes(c.slug)).length;
   const saved = termSel.cal ?? (ypScope('cal') === 'all' ? '' : ypScope('cal'));
   let f = saved == null ? (fol.length ? 'mine' : '') : saved;
-  if ((f === 'watch' && !wl.length) || (f === 'mine' && !fol.length) || (f === 'waiting' && !waiting.length && !resMine.length) || (f && !['watch', 'waiting', 'mine'].includes(f) && !n.has(f))) f = '';
+  // Your goals with nothing ahead shows all goals and says so (Manager, Dec 29), rather than an empty calendar.
+  const fellBack = f === 'mine' && fol.length && !mineN;
+  if (fellBack) f = '';
+  if ((f === 'watch' && !wl.length) || (f === 'mine' && !mineN) || (f === 'waiting' && !waiting.length && !resMine.length) || (f && !['watch', 'waiting', 'mine'].includes(f) && !n.has(f))) f = '';
   const list = f === 'waiting' ? waiting : f === 'watch' ? all.filter((c) => wl.includes(c.slug)) : f === 'mine' ? all.filter((c) => fol.includes(c.slug)) : f ? all.filter((c) => c.slug === f) : all;
   const resShown = f === 'waiting' ? resMine : f === 'watch' ? res.filter((r) => wl.includes(r.slug)) : f === 'mine' ? res.filter((r) => fol.includes(r.slug)) : f ? res.filter((r) => r.slug === f) : res;
   const handle = (sl) => all.find((c) => c.slug === sl)?.goal || sl;
@@ -6651,7 +6657,7 @@ function timeline(t) {
   // Your Parallax style (owner, Dec 29): a hero count and the next date first, the watchlist folded away below.
   const scope = f === 'mine' ? 'on your goals' : f === 'waiting' ? 'on your waiting list' : f === 'watch' ? 'on your watchlist' : f ? `on @${esc(handle(f))}` : 'across all goals';
   const tog = fol.length ? ypToggle('cal', f === 'mine' ? 'mine' : f ? 'none' : 'all', mineN, all.length).replace(f && f !== 'mine' ? 'aria-pressed="true"' : '@@', 'aria-pressed="false"') : '';
-  const zero = f === 'mine' && !list.length ? '<p>No dates ahead on your goals yet. <button type="button" class="ypx-all" data-ypscope="cal:all">See all goals</button></p>' : '';
+  const zero = fellBack ? '<p>No dates ahead on your goals yet. Showing all goals.</p>' : '';
   const hero = `<div class="ypx-h"><span class="ypx-k">Calendar</span>${tog}<div class="ypx-n"><b>${list.length}</b><span>date${list.length === 1 ? '' : 's'} ahead ${scope}</span></div>${nx ? `<p>Next up: <b>${esc(nx.title.slice(0, 90))}</b> · @${esc(nx.goal)} · ${esc(nx.day ? dayLabel(nx.day) : due(nx.date))}</p>` : ''}${resShown.length ? `<p class="ypx-sub">${resShown.length} promise${resShown.length === 1 ? '' : 's'} ${scope.replace('ahead ', '')} judged in the last 90 days, below.</p>` : ''}${zero}</div>`;
   return `<div class="tl ypx">${hero}<section class="tl-main"><div class="fp-ch"><h3>Coming up</h3><span>${esc(lede)}</span><span class="pstrip-a"><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="-1" aria-label="Earlier">‹</button><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="1" aria-label="Later">›</button></span></div>
       ${alertCard('When a date on your waiting list arrives or a promise on it is judged.')}${filter}<div class="tl-track">${cols || empty}</div>${resolvedBlock(resShown, f === 'waiting')}${recentDue(t.catalysts_recent)}</section>
