@@ -105,6 +105,27 @@ create policy own_row on widget_layouts for all using (auth.uid() = user_id) wit
 2. **"Big moves only" means:** solved, a status change, a promise verdict, or a waiting-list date. Ordinary advances don't count.
 3. **Email fallback:** a "Resolved this week" line in the existing weekly email, for members without push. Size S, in the digest code.
 
+## Hard rule: cards are made once and shared (owner, Dec 29)
+
+- **One card per event per goal.** A card is made once for an event on a goal: a post, a verdict, an award, a date arriving, or a live-feed reading.
+- **Every member's Stack is a mix of shared cards.** It's the shared cards for the goals they follow, plus their own **state**: seen or cleared, kept, calls, streak, waiting list and layout. State is stored per member; card content never is.
+- **No per-member generation and no per-member AI.** Any AI text on a card (for example its plain one-liner) is written once per event and paid once, for all members.
+- **Code check:** no function may call a model with a member id, a member's picks or a member's state in the prompt. Cards are keyed by `(goal_id, event)`, and members only read them.
+
+**Card cost per day at 33 goals:**
+
+| Events now (30-day rates, Dec 29) | Per day |
+|---|---|
+| Posts | 6.6 |
+| Promise verdicts | 0.53 |
+| New $1M+ awards | 0.33 |
+| Dates arriving | about 1 |
+
+- **Posts** already carry a plain one-liner for 71% of them, written by the existing simplify job. Their card text costs **$0 more**. The other 29% get the existing simplify pass, which already runs for all posts.
+- **Other events** (verdicts, awards, dates) need a one-liner: about 2 a day × about $0.005 (the size of a pulse-check call) ≈ **$0.01 a day**.
+- **With the news feeds:** at most 20 more items a day, which become posts through pulse, already paid for there. If every one of those posts also needed a fresh one-liner, the worst case is about 27 cards a day × $0.005 ≈ **$0.14 a day, about $4 a month**, for all members together.
+- **Today's realistic figure:** about **$0.01–0.05 a day, under $1.50 a month**, whatever the member count. Live-feed cards are numbers and photos with fixed wording, so they cost $0.
+
 ## Build order (smallest and safest first)
 
 1. **Prerequisites:** deploy and merge #240 (`missions`) and #237 (sourced cost labels), and ship news-feeds, with posts carrying `sources[].kind` and `org`.
