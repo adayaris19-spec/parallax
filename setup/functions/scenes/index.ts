@@ -253,6 +253,9 @@ CLARITY COMES FIRST (Dec 28): write for a smart 14-year-old who has never seen P
 - A plan, an award with options, a target or a contract option is not a done deal: write "may", "plans to" or "is set to", never "will" or "is to", unless the source says it is confirmed (Dec 28: NASA's VIPER landing award is an option).
 - Don't write "never flew", "never happened" or "nothing since" unless a source dated after the deadline says so; say what the sources show instead ("ended in 2014", "replaced by a ground project", "cancelled in 2018").
 - A beat never repeats another beat's quote or line.
+- A card shows what its own line is about. The weeks card shows how much news this goal had; use it only under a line about that, never under a line with its own number.
+- Never quote text with a glitch from the source (a stray space as in "2060 s" or "word ,"); pick another quote or another card.
+- A model, simulation or scenario result is an estimate: say "a model estimates" in the title or the first beat, and never "saves lives" or "saves N people"; say "N fewer early deaths (estimated)" instead.
 - Never do arithmetic for the reader: no "N years late", "N times more" or differences you worked out from two dates or two numbers, unless the material states that number itself. Show the sourced facts instead ("due by 2015", "ran to July 2020").
 - A share from a small or hand-picked group says so in the card title, with its size: "Of 22 hand-picked samples, missing both genes", never just "Samples missing both genes" (that reads as a share of everyone).
 EXAMPLES OF THE STYLE (made-up facts, never use them): unclear "Helios halved T-gate errors at distance 5" / clear "Quantum computers make constant mistakes. This one made about half as many." Unclear "DART shifted Dimorphos's orbit" / clear "NASA crashed a spacecraft into a small asteroid to see if it could be pushed. It could."`;
@@ -387,6 +390,13 @@ export function strictTerms(text: string) { return [...String(text).matchAll(new
 // Dec 29 (the Manager): lines and headlines say "carbon dioxide"; "CO2" only in a card value or label. Quotes stay
 // word for word, so they keep it.
 const CO2 = /\bCO(?:2|₂)(?![\w-])/g;
+// Dec 29 (story 46, the Manager): a quote with a text glitch from its source ("by the 2060 s", "word ,") is dropped,
+// never repaired, since a repaired quote is no longer word for word
+export const GLITCH = /\d\s+s\b|\s[,.;:!?%)]|\(\s|\s{2,}/;
+export function dropGlitchQuotes(st: Any) { let n = 0; for (const b of st.beats ?? []) if (b.card_quote && GLITCH.test(String(b.card_quote))) { b.card_quote = ""; if (b.card === "quote") b.card = "none"; n++; } return n; }
+// a model or scenario result is an estimate: "a model estimates", never "saves lives"
+export const MODELLED = /\b(modell?ed (estimates?|deaths|benefits|impacts?)|models? (show|suggest|estimate|project|predict)s?|model(ling|ing)? (simulations?|studies|study)|scenarios?|projections?)\b/i; // not "classical simulation" (a quantum benchmark)
+export const SAVES = /\b(sav(e|es|ed|ing)|spar(e|es|ed|ing))\s+(up to\s+|about\s+|around\s+|over\s+|nearly\s+)?(\d[\d,.]*\s*(million\s+|thousand\s+)?)?(lives|people)\b/i;
 export function plainChem(st: Any) {
   const f = (v: unknown) => typeof v === "string" ? v.replace(CO2, "carbon dioxide") : v;
   st.title = f(st.title);
@@ -518,6 +528,18 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   const noBase = st.beats.map((b: Any, i: number) => [b, i + 1]).filter(([b]: Any) => { if (b.card !== "bars" || (b.bars || []).length !== 1) return false; const m = String(b.bars[0].note || "").match(/(\d[\d,]*)\s*(?:\/|of)\s*(\d[\d,]*)/); return !!m && !nums(b.card_title).includes(m[2].replace(/,/g, "")); });
   add("a lone bar names its sample", noBase.length === 0, noBase.map(([b, n]: Any) => `beat ${n}: say "of ${String(b.bars[0].note).split(/\/|of/).pop()!.trim()} …" in the card title`).join(", "));
   add("each card matches its beat", mismatch.length === 0, mismatch.map((b: Any) => b.date).join(", "));
+  // Dec 29 (story 46): the weeks card shows how much news the goal had; it never sits under a beat with a number of
+  // its own (beat 3 said "91,800 by the 2060s" over "Posts in the last 12 weeks")
+  const offCard = st.beats.map((b: Any, i: number) => [b, i + 1]).filter(([b]: Any) => b.card === "weeks" && nums(`${b.headline} ${b.line}`).some((x) => !/^(19|20)\d\d$/.test(x) && parseFloat(x.replace(/,/g, "")) > 12));
+  add("each card relates to its line", offCard.length === 0, offCard.map(([b, n]: Any) => `beat ${n}: the weeks card shows news activity, not "${String(b.headline).replace(/\[\[|\]\]/g, "").slice(0, 50)}"`).join(", "));
+  const glitched = st.beats.filter((b: Any) => b.card_quote && GLITCH.test(String(b.card_quote)));
+  add("quotes have no text glitches", glitched.length === 0, glitched.map((b: Any) => `"${String(b.card_quote).slice(0, 60)}"`).join(", "));
+  // model or scenario results: worded as an estimate up front, never "saves lives"
+  const modelled = MODELLED.test(posts.map((p: Any) => `${p.headline ?? ""} ${p.body ?? ""}`).join(" ")); // the posts, not the abstracts: many papers mention simulations
+  const top = [st.title, ...st.beats.flatMap((b: Any) => [b.headline, b.line, b.card_title, b.card_label])].map((x) => String(x || "").replace(/\[\[|\]\]|\*\*/g, ""));
+  const saves = modelled ? top.filter((x) => SAVES.test(x)) : [];
+  const first = `${st.title} ${st.beats[0]?.headline ?? ""} ${st.beats[0]?.line ?? ""} ${st.beats[0]?.card_title ?? ""}`;
+  add("model results are worded as estimates", !modelled || (saves.length === 0 && /\b(models?|modell?ed|estimat\w*|simulat\w*|projected|scenarios?)\b/i.test(first)), saves.length ? `"${saves[0].slice(0, 60)}": say what the model estimates (e.g. "a model estimates 40,600 fewer early deaths")` : "say \"a model estimates\" in the title or the first beat");
   // plain words: lab codes (kelch13, R561H-K189T, pfhrp2, distance-5) and lab terms, at most 3 in the whole story
   const jargon = [...new Set([...st.beats.map((b: Any) => b.line), ...(st.watch || []).map((w: Any) => w.text)].flatMap((x) => labTerms(String(x))))];
   add("plain words (at most 2 lab terms in the lines)", jargon.length <= 2, jargon.slice(0, 6).join(", "));
@@ -747,7 +769,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const perPost = postTexts(chosen, srcs, abs);
   // visual cards: the problem map rings the beat's own problem; a card without its data fails the check
   const fitVisuals = (s: Any) => { for (const b of s.beats || []) if (["problems", "weeks", "ripple"].includes(b.card)) { b.card_value = ""; b.bars = []; } for (const b of s.beats || []) if (b.card === "problems") { const p = chosen.find((x: Any) => Number(x.id) === Number(b.post_id)); b.visual = p?.node_key && visuals.problems?.items?.[p.node_key] ? p.node_key : ""; } };
-  fitVisuals(st); plainChem(st);
+  fitVisuals(st); plainChem(st); dropGlitchQuotes(st);
   let checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals, perPost);
   // one structural retry: when the scene doesn't carry the story or a card doesn't match its beat,
   // the writer gets the failed checks and rewrites the whole story once
@@ -755,11 +777,11 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const prevOpen = others[1] ? opening(others[1].spec) : "";
   const openCheck = () => { const o = opening(st); if (lastOpen && o === lastOpen && (j.length !== "quick" || o === prevOpen)) checks.push({ check: "opens differently from the latest story", ok: false, note: j.length === "quick" ? `the last two stories also open with ${o}` : `both open with ${lastOpen}` }); };
   openCheck();
-  const STRUCT = new Set(["the scene carries the story", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post", "every number is in the material", "visual cards have their data", "an archive story doesn't read as news", "an archive story keeps the verdict's time qualifiers", "the Now beat follows the verdict"]);
+  const STRUCT = new Set(["each card relates to its line", "model results are worded as estimates", "the scene carries the story", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post", "every number is in the material", "visual cards have their data", "an archive story doesn't read as news", "an archive story keeps the verdict's time qualifiers", "the Now beat follows the verdict"]);
   if (checks.some((c) => !c.ok && STRUCT.has(c.check))) {
     const failed = checks.filter((c) => !c.ok).map((c) => `- ${c.check}${c.note ? ` (${c.note})` : ""}`).join("\n");
     const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThis is a ${j.length === "quick" ? "QUICK HIT: 2 or 3 beats" : "FULL story: 3 or 4 beats"}. The ${scene} must carry at least ${scene === "counter" ? 1 : 2} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence. Every beat shows something: its scene change or a card with content (a text card needs card_label as its body). Every beat must change what you see: a new place, board, year or number, or a different kind of card than the beat before. No lab terms at all in headlines, card titles, card labels, chart labels or board rows. Remove or replace every number the checks did not find: copy numbers exactly from the material, and never compute new ones (no ratios, differences, sums or rounding).`);
-    if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); fitVisuals(st); plainChem(st); checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals, perPost); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
+    if (again?.beats?.length) { st = again; redated = fixDates(st, chosen); vary(st); fitVisuals(st); plainChem(st); dropGlitchQuotes(st); checks = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals, perPost); openCheck(); checks.push({ check: "rewritten for structure", ok: true, note: "" }); }
   }
   const bad = checks.filter((c) => !c.ok);
   const fixable = new Set(["numbers keep their qualifier", "a lone bar names its sample", "claims about today have a recent source", "\"never\" claims have a source after the deadline", "no beat repeats another beat's quote or line", "each card matches its beat", "text fits", "plain words (at most 2 lab terms in the lines)", "no lab terms in headlines or labels", "labels add no claims", "plain numbers (no scientific notation or symbols)"]);
