@@ -3386,6 +3386,15 @@ body.sxon{overflow:hidden}
 [data-mp="x-cross"] .mr-rips{margin-top:8px}
 [data-mp="x-cross"] .rips{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:2px 16px}
 [data-mp="x-cross"] .rips>*{border-top:1px solid var(--line)}[data-mp="x-cross"] .rips>*:first-child{border-top:0}
+
+/* X3a widgets (owner, Dec 29). Goal posts swipe, with photos; Make your call; News. */
+.yp-gp{display:grid;grid-auto-flow:column;grid-auto-columns:78%;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:4px -14px 0;padding:0 14px 4px;scrollbar-width:none}.yp-gp::-webkit-scrollbar{display:none}
+@media (min-width:700px){.yp-gp{grid-auto-columns:40%}}
+.yp-gpi{scroll-snap-align:start;display:flex;flex-direction:column;gap:6px;min-height:180px;padding:12px;border-radius:16px;background:rgba(127,127,127,.12);color:inherit;text-decoration:none}
+.yp-gpi.ph{padding-top:0;overflow:hidden}.yp-gpim{display:block;height:120px;margin:0 -12px 4px;background:#ccc center/cover}
+.yp-gpi .kind{align-self:flex-start;font-size:12px}.yp-gpi b{font-size:15px;line-height:1.3;font-weight:600}.yp-gpi small{margin-top:auto;font-size:12px;opacity:.72}
+.yp-wyn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.yp-wyn button{all:unset;cursor:pointer;text-align:center;min-height:44px;line-height:44px;border-radius:12px;font-size:16px;font-weight:700;background:rgba(127,127,127,.16)}
+.yp-w .yp-wp>span>small:first-child{font-size:12px;font-weight:600}
 </style>
 </head>
 <body>
@@ -6983,7 +6992,11 @@ const YP_WIDGETS = {
   money: { name: 'Money moving', note: 'The latest public grant on your goals' },
   idea: { name: 'New idea', note: 'The newest idea on your goals' },
   challenge: { name: 'Challenge', note: 'A task you can do from home' },
-  posts: { name: 'Goal posts', note: 'One goal’s latest posts' },
+  posts: { name: 'Goal posts', note: 'Swipe a goal’s 10 newest posts, with photos' },
+  call: { name: 'Make your call', note: 'A dated question on your goals, and what everyone called' },
+  news: { name: 'News', note: 'News on your goals this week, from the source' },
+  overnight: { name: 'Since your last visit', note: 'What moved on your goals since you were last here' },
+  streak: { name: 'Your streak', note: 'Days in a row you checked in. Private' },
 };
 
 function ypSaveLocal() { try { localStorage.setItem('px.yp', JSON.stringify(YP.state)); } catch { /* storage blocked */ } }
@@ -7023,7 +7036,21 @@ async function ypLoad(t) {
   YP.plus = plus && !plus.error ? plus : null;
   YP.extra = { promises: promises || [], promiseRows: promises || [], ideas: ideas || [], chals: chals || [], ideasAll: ideasAll || [], chalsAll: chalsAll || [] };
   YP.active = {}; for (const r of active || []) YP.active[r.goal_id] = (YP.active[r.goal_id] || 0) + 1;
-  if (!YP.state.widgets) YP.state.widgets = [{ id: 'next' }, { id: 'promise' }, { id: 'money' }, { id: 'idea' }, { id: 'challenge' }, ...(YP.goals[0] ? [{ id: 'posts', goal: YP.goals[0].slug }] : [])];
+  // News (owner, Dec 29): posts sourced from a news feed in the last 7 days, your goals first.
+  const wk = new Date(Date.now() - 7 * 86_400_000).toISOString(), newsQ = `posts?select=${POST_COLS}&sources=cs.${encodeURIComponent('[{"type":"news"}]')}&created_at=gte.${encodeURIComponent(wk)}&order=created_at.desc&limit=8`;
+  const [newsMine, newsAll] = await Promise.all([ids ? rest(`${newsQ}&goal_id=in.(${ids})`).catch(() => []) : [], rest(newsQ).catch(() => [])]);
+  YP.news = newsMine.length ? { rows: newsMine, all: false } : { rows: newsAll, all: true };
+  // Since your last visit, and a gentle private streak (days in a row); both kept on this device only.
+  try {
+    const prev = localStorage.getItem('px.ypVisit'); YP.lastVisit = prev; localStorage.setItem('px.ypVisit', new Date().toISOString());
+    const st = JSON.parse(localStorage.getItem('px.ypStreak') || '{}'), td = ypToday();
+    YP.streak = st.day === td ? st.n : st.day === ypShift(td, -1) ? (st.n || 0) + 1 : 1;
+    localStorage.setItem('px.ypStreak', JSON.stringify({ day: td, n: YP.streak }));
+  } catch { YP.lastVisit = null; YP.streak = 0; }
+  // The best 6 by default; an older saved layout gets the new widgets once (owner, Dec 29: "where are the widgets?").
+  const g0 = YP.goals[0] ? [{ id: 'posts', goal: YP.goals[0].slug }] : [];
+  if (!YP.state.widgets) { YP.state.widgets = [...g0, { id: 'call' }, { id: 'news' }, { id: 'overnight' }, { id: 'next' }, { id: 'promise' }, { id: 'money' }, { id: 'idea' }, { id: 'challenge' }, { id: 'streak' }]; YP.state.stack.wv = 3; }
+  else if ((YP.state.stack.wv || 0) < 3) { const have = new Set(YP.state.widgets.map((w) => w.id)); YP.state.widgets = [...(have.has('posts') ? [] : g0), ...['call', 'news', 'overnight'].filter((x) => !have.has(x)).map((id) => ({ id })), ...YP.state.widgets, ...(have.has('streak') ? [] : [{ id: 'streak' }])]; YP.state.stack.wv = 3; };
   YP.t = t;
 }
 
@@ -7231,9 +7258,34 @@ function ypWidget(w, i) {
     const g = gS(w.goal), ps = YP.wposts?.[w.goal];
     if (ps && !ps.length && !YP.edit) return '';
     slug = w.goal;
-    inner = `<div class="yp-wl">@${esc(g?.handle || w.goal)} · latest posts</div>${ps ? ps.map((p) => { const pm = postPic(p); return `<a class="yp-wp${pm ? ' pic' : ''}" href="#/p/${p.id}">${pm ? `<span class="yp-wpi" style="background-image:url('${esc(pm.url).replace(/'/g, '%27')}')"></span>` : ''}<span><span class="kind ${esc(p.kind)}">${esc(KIND[p.kind] || p.kind)}</span><b>${esc(p.headline)}</b><small>${esc(postWhen(p))}</small></span></a>`; }).join('') || '<div class="yp-wm">No posts yet.</div>' : '<div class="yp-wm"><span class="spin" style="display:inline-block"></span></div>'}`;
+    // A square you swipe through (DATA.md §11): the goal's 10 newest posts, photo first where there is one.
+    inner = `<div class="yp-wl">@${esc(g?.handle || w.goal)} · ${ps ? ps.length : ''} newest posts</div>${ps ? `<div class="yp-gp">${ps.map((p) => { const pm = postPic(p), s0 = (p.sources || [])[0];
+      return `<a class="yp-gpi${pm ? ' ph' : ''}" href="#/p/${p.id}">${pm ? `<span class="yp-gpim" style="background-image:url('${esc(pm.url).replace(/'/g, '%27')}')"></span>` : ''}<span class="kind ${esc(p.kind)}">${esc(KIND[p.kind] || p.kind)}</span><b>${esc(p.headline)}</b><small>${esc([postWhen(p), s0?.venue].filter(Boolean).join(' · '))}</small></a>`; }).join('')}</div>` : '<div class="yp-wm"><span class="spin" style="display:inline-block"></span></div>'}`;
+  } else if (w.id === 'call') {
+    // Make your call: an open question with a stored source and rule; the crowd split once 5 or more have called.
+    const q = (YP.plus?.coming || []).find((x) => mine.has(x.slug) && safeUrl(x.source_url) && x.resolution_rule);
+    if (!q) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Make your call</div><div class="yp-wm">No open questions on your goals yet.</div></div>` : '';
+    slug = q.slug;
+    const pick = YP.calls?.[q.key], c = (YP.plus?.counts || []).find((x) => x.key === q.key) || { yes: 0, no: 0 }, tot = c.yes + c.no;
+    inner = `<div class="yp-wl">Make your call</div><div class="yp-wt">${esc(q.question)}</div><div class="yp-wm">${esc(String(q.title).slice(0, 90))} · @${esc(q.goal)}</div>
+      ${pick ? `<div class="yp-wm"><b>Your call: ${pick === 'yes' ? 'Yes' : 'No'}</b> · ${tot >= 5 ? `${Math.round((c.yes / tot) * 100)}% yes · ${tot} calls` : 'Be among the first to call it'}</div>` : `<div class="yp-wyn">${['yes', 'no'].map((k) => `<button type="button" data-ypcall="${esc(q.key)}:${k}">${k === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div><div class="yp-wm">${tot >= 5 ? `${tot} calls so far` : 'Be among the first to call it'}</div>`}`;
+  } else if (w.id === 'news') {
+    const N = YP.news?.rows || [];
+    if (!N.length) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">News</div><div class="yp-wm">No news posts this week.</div></div>` : '';
+    slug = (gOf(N[0].goal_id) || {}).slug || slug;
+    inner = `<div class="yp-wl">News${YP.news.all ? allL : ''}</div>${N.slice(0, 3).map((p) => { const s0 = (p.sources || []).find((x) => x.type === 'news') || {}, pm = postPic(p), g = gOf(p.goal_id);
+      return `<a class="yp-wp${pm ? ' pic' : ''}" href="#/p/${p.id}">${pm ? `<span class="yp-wpi" style="background-image:url('${esc(pm.url).replace(/'/g, '%27')}')"></span>` : ''}<span><small>${esc([s0.venue, postWhen(p)].filter(Boolean).join(' · '))}</small><b>${esc(p.headline)}</b><small>@${esc(g?.handle || '')}</small></span></a>`; }).join('')}`;
+  } else if (w.id === 'overnight') {
+    if (!YP.lastVisit) return '';
+    const since = Date.parse(YP.lastVisit), n = YP.posts.filter((p) => Date.parse(p.created_at) > since).length, v = (t.catalysts_resolved || []).filter((x) => mine.has(x.slug) && Date.parse(x.checked_at) > since).length;
+    if (!(n + v)) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Since your last visit</div><div class="yp-wm">Nothing new on your goals since ${esc(ago(YP.lastVisit))} ago.</div></div>` : '';
+    inner = `<div class="yp-wl">Since your last visit</div><div class="yp-wn">${n + v}<small>new on your goals</small></div><div class="yp-wm">${n} post${n === 1 ? '' : 's'} · ${v} promise${v === 1 ? '' : 's'} checked · since ${esc(ago(YP.lastVisit))} ago</div>`;
+  } else if (w.id === 'streak') {
+    // Gentle and private: no badges, no ranks; it shows from two days in a row and resets quietly.
+    if (!YP.streak || YP.streak < 2) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Your streak</div><div class="yp-wm">Shows from two days in a row. Only you see it.</div></div>` : '';
+    inner = `<div class="yp-wl">Your streak</div><div class="yp-wn">${YP.streak}<small>days in a row</small></div><div class="yp-wm">Only you see this.</div>`;
   }
-  return `<div class="yp-w${w.id === 'posts' ? ' wide' : ''}${dark ? ' dk' : ''}" data-ypw="${i}" style="--gh:${hue(slug)}">${ed}${inner}</div>`;
+  return `<div class="yp-w${w.id === 'posts' || w.id === 'news' ? ' wide' : ''}${dark ? ' dk' : ''}" data-ypw="${i}" style="--gh:${hue(slug)}">${ed}${inner}</div>`;
 }
 function ypGrid() {
   const ws = YP.state.widgets || [];
@@ -7265,7 +7317,7 @@ function ypRender() {
   for (const w of YP.state.widgets || []) if (w.id === 'posts' && w.goal && !YP.wposts?.[w.goal]) {
     const g = (goalsCache || []).find((x) => x.slug === w.goal); if (!g) continue;
     YP.wposts = YP.wposts || {}; YP.wposts[w.goal] = null;
-    rest(`posts?select=id,goal_id,kind,headline,plain_headline,created_at,meta,media&goal_id=eq.${g.id}&kind=neq.mapped&order=created_at.desc&limit=4`).then((r) => { YP.wposts[w.goal] = r; ypRender(); }, () => { YP.wposts[w.goal] = []; ypRender(); });
+    rest(`posts?select=id,goal_id,kind,headline,plain_headline,created_at,meta,media,sources&goal_id=eq.${g.id}&kind=neq.mapped&order=created_at.desc&limit=10`).then((r) => { YP.wposts[w.goal] = r; ypRender(); }, () => { YP.wposts[w.goal] = []; ypRender(); });
   }
 }
 const ypRoll = (el, to, ms = 500) => { if (!el) return; const from = Number(el.textContent) || 0; if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = to; return; }
