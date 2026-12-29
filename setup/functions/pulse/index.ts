@@ -788,7 +788,11 @@ Deno.serve(async (req) => {
       const candidates = await db(`goals?status=eq.ready&or=(pulsed_at.is.null,pulsed_at.lt.${due})&select=${cols}&order=pulsed_at.asc.nullsfirst&limit=50`);
       const att = new Map<number, number>((await db(`goal_attention?select=goal_id,score`).catch(() => [])).map((r: { goal_id: number; score: number }) => [r.goal_id, r.score]));
       const age = (g: { pulsed_at: string | null }) => Date.now() - new Date(g.pulsed_at ?? 0).getTime();
-      goal = candidates.find((g: { id: number; pulsed_at: string | null; area?: string | null }) => !g.pulsed_at || (att.get(g.id) ?? 0) > 0 ||
+      // A goal with official news not yet read is due at the normal interval too, so its news doesn't wait for a
+      // weekly check (Manager, Dec 29: Super Heavy and MARVEL waited on reusable-rockets and SMR). Not while paused.
+      const paused = (await db("news_settings?id=eq.1&select=paused").catch(() => []))?.[0]?.paused === true;
+      const withNews = new Set<number>(paused ? [] : (await db("news_items?sent_at=is.null&select=goal_id&limit=1000").catch(() => [])).map((r: { goal_id: number }) => r.goal_id));
+      goal = candidates.find((g: { id: number; pulsed_at: string | null; area?: string | null }) => !g.pulsed_at || (att.get(g.id) ?? 0) > 0 || withNews.has(g.id) ||
         (PRIORITY_EVERY_HOURS > 0 && PRIORITY.has(g.area ?? "") && age(g) > PRIORITY_EVERY_HOURS * 3600_000) || age(g) > 7 * 86_400_000);
     }
     if (!goal) return json({ pulsed: null, collected, restarted });
