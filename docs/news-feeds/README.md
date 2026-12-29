@@ -27,6 +27,10 @@ The feed list, measured: [FEEDS.md](FEEDS.md).
    - **Exact scope and nothing added (QA, after re-test 1):** the writer keeps what the release says was done: the object (qualification model, prototype, flight unit), the kind of test, the stage and the scale. It prefers the release's own words and adds no context, negations or conclusions.
      - The claim check goes clause by clause and lists every clause the sources don't state, including negations like "no decision has been made".
      - A post the check calls "ok" with any unsupported clause is dropped.
+   - **Re-test 3 fixes (Manager, Dec 29):**
+     - For news, both sentences come from the release. There is no "why it matters" line: the claim check drops its allowance when every source is an organisation's statement. Agreements are named as what they are ("sign an MoU to explore …").
+     - The future-tense check reads only the headline and the first sentence, so a future background line can't drop a real past event. The writer leaves future background out anyway.
+     - A company alone can give a milestone only for an observable event: a launch, landing, deployment, rollout or static fire. It must be worded as the company's statement, with no result words ("validated", "proved", "record") and no performance figures; otherwise it's an announcement.
    - **Who says it:** posts use the organisation's full name or one of its defined names (`news_feeds.aliases`, e.g. "FIA", "F4E", "NASA"), never a single word of its name such as "Fusion".
      - Whenever a company, trade body, nonprofit or press office is among the sources, even next to a paper, its name must be within a few words of "says", "said", "announced", "reported" or "confirmed", or follow "according to".
      - An agency, lab or regulator on its own must be named, and may be the actor ("The FDA approved").

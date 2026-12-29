@@ -227,7 +227,7 @@ async function claimCheck(headline: string, body: string, sources: ClaimSource[]
   const m = await claude.beta.messages.stream({
     model: CLAIM_MODEL, max_tokens: 4000, output_config: { effort: "low", format: betaZodOutputFormat(ClaimSchema) },
     system: `You check one short post for Parallax, a public feed about scientific progress, against the sources it cites (each with its year, venue, first author, title and abstract). Rule: every specific fact in the post (a number, place, date, scale, comparison or named thing) must be stated in, or follow directly from, those sources; the year, venue, authors and title in each source's header count as stated.
-Allow: fair paraphrase, rounding (2.59 as "about 2.6"), plain-language glosses of technical terms, and a second sentence that says in general terms why the result matters for the goal.
+Allow: fair paraphrase, rounding (2.59 as "about 2.6"), plain-language glosses of technical terms, and a second sentence that says in general terms why the result matters for the goal. Exception: when every source is a "statement by" an organisation, there is no such allowance: every sentence, the second too, must be stated in the release.
 Today is ${new Date().toISOString().slice(0, 10)}. A claim that something has never happened, has not yet happened, or that no one (or nothing) has done it ("never", "not yet", "no one has", "still no", "the first ever", "the only") is a claim about today: it counts as stated only if a source from the last 12 months says it. With only older sources, narrow it to what the source said, with its year ("A 2013 paper said no such test had been made public"), or remove it.
 A source marked "statement by" is that organisation's own news release: the post may report only what it says, and must say who says it ("NASA says", "UKAEA announced"; an agency or regulator may be the actor of its own decisions: "The FDA approved"). Its numbers must appear in the release as given, with their units; a number worked out from it (a percentage, total or year) is not stated. "First", "record", "largest" or "only" from a release counts only as the organisation's attributed claim. A plan, schedule or intention is not a result.
 Go through the post clause by clause (each claim, number, qualifier, cause and negation: "no decision has been made" and "has not yet" are claims too) and list in unsupported, word for word from the post, every clause the sources don't state; empty if every clause is supported.
@@ -285,6 +285,9 @@ const ACTOR = new Set(["regulator", "agency", "lab"]);
 // Sources that can turn a company's claim of a result into an advance. Not a preprint: it is often the
 // company's own paper (QA, Dec 29).
 const CONFIRM = new Set(["paper", "regulator", "agency", "lab"]);
+const OBSERVABLE = /\b(launch(es|ed)?|lift(ed)? ?off|land(s|ed|ing)|splash(ed)? ?down|deploy(s|ed)|roll(s|ed)? out|rollout|static[- ]fire[ds]?|hot[- ]fire[ds]?|test[- ]fire[ds]?|dock(s|ed)|reach(es|ed) orbit|moved to the pad|arriv(es|ed) at the pad)\b/i;
+const RESULTISH = /\b(validat\w*|prov(e|es|ed|en)|demonstrat\w*|achiev\w*|confirm(s|ed)? (that|the)|verif\w*|record|outperform\w*|exceed\w*|efficien\w*)\b/i;
+const PERF = /\d[\d.,]*\s?(%|percent|seconds?|minutes?|hours?|kw|mw|gw|kwh|mwh|tesla|kelvin|°c|kev|mev|isp|newtons?|kn|psi|bar)\b/i;
 // Who says it (QA, Dec 29): the organisation's full name or one of its defined names (news_feeds.aliases),
 // never a single word of its name ("Fusion" from "Fusion Industry Association"). A company, trade body,
 // nonprofit or press office must also be the one saying it: its name within a few words of "says",
@@ -410,13 +413,20 @@ Keep exactly what the release says was done: the object (a qualification model, 
 unit), the kind of test or step (electromagnetic compatibility, thermal vacuum, hot fire, criticality), the stage
 and the scale. Never broaden ("qualification models passed electromagnetic compatibility tests", not "tests the
 controller"). Prefer the release's own words, and add nothing it doesn't say: no context, no negations ("no
-decision has been made") and no conclusions of your own.
+decision has been made") and no conclusions of your own. For news, BOTH sentences of the body come from the release:
+the second gives a further fact from it (what the agreement covers, what comes next as the release puts it), never
+your own "why it matters". Name agreements as what they are: "sign an MoU to explore ...", "agree to study ...",
+not "team with ... on construction". Write purpose clauses without result words: "to test ...", not "to prove ...".
+Leave future background out entirely ("Starship will support Artemis"): only what happened.
 Official news is held to a different bar from papers: it rarely solves a problem, but people following this goal
 want to know when the work visibly moves. Kinds for news:
 - milestone: a concrete step on this goal's path that has happened, even if no problem in the tree is solved by
   it: hardware built, tested, shipped or moved to the pad; a launch, landing, docking or test fire; a reactor
   reaching criticality; a licence, permit or approval granted; a trial started or finished. Put it on the
-  closest leaf with new_status "unchanged".
+  closest leaf with new_status "unchanged". From a company alone, only a publicly observable event (a launch,
+  landing, deployment, rollout or static fire), worded as the company's statement ("Rocket Lab says it launched
+  ..."), with no performance figures or results ("validated", "proved", "a record", a measured number): those
+  need a paper, agency, lab or regulator. Say "launched", not "successfully launched".
 - advance: news that really moves a leaf (a measured result on the problem itself), as for papers.
 - setback: a delay, cancellation, failed test or rejection, as the organisation or regulator reports it.
 - promise: a dated commitment ("will launch in 2027"). Give quote = the release's exact words, copied, and
@@ -558,7 +568,10 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     if (anyNews && /\b(breakthrough|game[- ]chang\w*|revolutionary|unprecedented|historic)\b/i.test(said)) { dropped.push({ node_key: c.node_key, why: "marketing language", ids }); continue; }
     let kind: string = c.kind;
     // A company's (or press office's) own claim of a result is an announcement until research, an agency or a regulator reports it.
-    if (companySrc.length && !confirmed && (kind === "advance" || kind === "solved" || kind === "milestone")) kind = "announcement";
+    // A company's word alone: a milestone only for an event anyone could observe (a launch, landing, deployment,
+    // rollout, static fire), with no result or performance claim; anything else is an announcement (Manager, Dec 29).
+    if (companySrc.length && !confirmed && (kind === "advance" || kind === "solved")) kind = "announcement";
+    if (companySrc.length && !confirmed && kind === "milestone" && !(OBSERVABLE.test(said) && !RESULTISH.test(said) && !PERF.test(said))) kind = "announcement";
     if (kind === "announcement" && /\b(achiev\w*|proves?|proved|proven|solves?|solved)\b/i.test(said)) { dropped.push({ node_key: c.node_key, why: "result words on an organisation's word alone", ids }); continue; }
 
     if (kind === "promise") {
@@ -574,7 +587,10 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
       promises.push({ goal_id: goal.id, node_key: leaf.key, claim: c.body.slice(0, 400), quote: q.slice(0, 1000), made_year: made, due_year: y, source: pub(src), status: "pending" });
       continue;
     }
-    if (anyNews && /\b(will|plans? to|is set to|are set to|expects? to|aims? to)\b/i.test(said)) { dropped.push({ node_key: c.node_key, why: "news post about the future (a promise needs its quote and year)", ids }); continue; }
+    // Future tense in the headline or the main claim (the first sentence) makes it a promise or nothing; a future
+    // background line later in the body doesn't undo a real past event (Manager, Dec 29).
+    const mainClaim = `${c.headline} ${c.body.split(/(?<=[.!?])\s+/)[0] ?? ""}`;
+    if (anyNews && /\b(will|plans? to|is set to|are set to|expects? to|aims? to)\b/i.test(mainClaim)) { dropped.push({ node_key: c.node_key, why: "news post about the future (a promise needs its quote and year)", ids }); continue; }
 
     // Same problem, same organisation, within 14 days: one event. The new source joins the existing post.
     if (anyNews) {
