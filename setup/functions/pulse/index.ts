@@ -94,6 +94,7 @@ type Rec = {
   // the claim check. Paper records carry `date` too when Crossref knows when the DOI was registered.
   news?: number;          // news_items.id
   text?: string;
+  aliases?: string[];     // the names a post may use for the organisation (news_feeds.aliases)
   stype?: string;         // source type: paper | preprint | regulator | agency | lab | company | press
   image?: string | null;  // the news item's own picture, when its feed gives one
   date?: string | null;   // YYYY-MM-DD: the item's date, or the paper's real first-appearance date
@@ -274,13 +275,32 @@ const OLD_DAYS = 45;
 const newsPostCap = () => Number(Deno.env.get("NEWS_POSTS_DAILY_CAP") ?? (Date.now() < Date.parse("2027-01-08T09:15:00Z") ? "2" : "5"));
 // Feed kinds (news_feeds.kind) as the source types QA asked for (docs/qa/news-guardrails.md, Dec 29).
 const STYPE: Record<string, string> = { regulator: "regulator", agency: "agency", health: "agency", lab: "lab", university: "lab", company: "company", trade: "press", nonprofit: "press" };
-// Sources that can confirm a result on their own: research, and an agency, lab or regulator on its own work.
-const STRONG = new Set(["paper", "preprint", "regulator", "agency", "lab"]);
-// Organisation names in a post: the full name or one of its distinctive words ("Cambridge", "DOE").
-const ORG_WEAK = new Set("the of us uk and for university national laboratory laboratories foundation office energy association research institute industry society agency department news".split(" "));
-const named = (text: string, org: string) => {
-  const t = text.toLowerCase();
-  return t.includes(org.toLowerCase()) || org.split(/[^A-Za-z0-9]+/).some((w) => w.length >= 3 && !ORG_WEAK.has(w.toLowerCase()) && new RegExp(`\\b${w}\\b`, "i").test(text));
+// Sources that may be the actor of their own decisions or work ("The FDA approved", "NASA launched").
+const ACTOR = new Set(["regulator", "agency", "lab"]);
+// Sources that can turn a company's claim of a result into an advance. Not a preprint: it is often the
+// company's own paper (QA, Dec 29).
+const CONFIRM = new Set(["paper", "regulator", "agency", "lab"]);
+// Who says it (QA, Dec 29): the organisation's full name or one of its defined names (news_feeds.aliases),
+// never a single word of its name ("Fusion" from "Fusion Industry Association"). A company, trade body,
+// nonprofit or press office must also be the one saying it: its name within a few words of "says",
+// "announced" and the like ("Helion says", "according to Helion").
+const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const SAY = "says|said|announced|announces|reports|reported|confirms|confirmed|states|stated";
+const mentions = (text: string, names: string[]) => names.some((n) => new RegExp(`(^|[^A-Za-z0-9])${esc(n)}([^A-Za-z0-9]|$)`, "i").test(text));
+const speaks = (text: string, names: string[]) => names.some((n) => {
+  const nm = esc(n);
+  return new RegExp(`(^|[^A-Za-z0-9])${nm}(?:'s)?(?:[^A-Za-z0-9.]+[A-Za-z0-9'-]+){0,4}?[^A-Za-z0-9.]+(?:${SAY})\\b`, "i").test(text) ||
+    new RegExp(`\\b(?:${SAY}|according to)(?:[^A-Za-z0-9.]+[A-Za-z0-9'-]+){0,3}?[^A-Za-z0-9.]+${nm}([^A-Za-z0-9]|$)`, "i").test(text);
+});
+// One event, not two (QA, Dec 29): the same organisation on the same problem is the same event only when
+// they share the link, a number, or two distinctive words (a mission, device or trial: "Artemis III"; one shared
+// "Artemis" alone is a different event).
+const COMMON = new Set("the a an new first our this that with from into after over year years week today update updates mission test tests team research study report program programme project".split(" "));
+const specifics = (text: string, skip: Set<string>) => {
+  const out = new Set<string>();
+  for (const m of text.matchAll(/\d[\d.,]*\d|\d/g)) { const n = m[0].replace(/,/g, ""); if (n.replace(/\D/g, "").length >= 2 && !/^(19|20)\d\d$/.test(n)) out.add(n); }
+  for (const m of text.matchAll(/\b[A-Z][A-Za-z0-9-]{2,}\b|\b[a-z]*\d[a-z0-9-]*\b/g)) { const w = m[0].toLowerCase(); if (!COMMON.has(w) && !skip.has(w) && w.length >= 3) out.add(w); }
+  return out;
 };
 
 async function pulseGoal(goal: Goal, live = false, dry = false) {
@@ -324,12 +344,12 @@ async function pulseGoal(goal: Goal, live = false, dry = false) {
   // deno-lint-ignore no-explicit-any
   const paused = (await db("news_settings?id=eq.1&select=paused").catch(() => []))?.[0]?.paused === true;
   // deno-lint-ignore no-explicit-any
-  const news: any[] = paused ? [] : await db(`news_items?goal_id=eq.${goal.id}&sent_at=is.null&select=id,url,title,summary,page_text,image_url,published_at,news_feeds(name,kind)&order=published_at.desc&limit=${NEWS_PER_CHECK}`).catch(() => []);
+  const news: any[] = paused ? [] : await db(`news_items?goal_id=eq.${goal.id}&sent_at=is.null&select=id,url,title,summary,page_text,image_url,published_at,news_feeds(name,kind,aliases)&order=published_at.desc&limit=${NEWS_PER_CHECK}`).catch(() => []);
   for (const n of news) {
     const id = `N${n.id}`, org = n.news_feeds?.name ?? "";
     recs[id] = { id, title: n.title, year: Number(String(n.published_at).slice(0, 4)) || null, venue: org, url: n.url, first_author: org,
       abstract: String(n.summary || n.page_text || "").slice(0, 700), text: String(n.page_text || n.summary || "").slice(0, 6000), news: n.id, date: String(n.published_at).slice(0, 10),
-      stype: STYPE[n.news_feeds?.kind] ?? "press", image: n.image_url ?? null };
+      stype: STYPE[n.news_feeds?.kind] ?? "press", image: n.image_url ?? null, aliases: n.news_feeds?.aliases?.length ? n.news_feeds.aliases : [org] };
     (byLeaf["*news"] ??= []).push(id);
   }
   const newsIds = byLeaf["*news"] ?? [];
@@ -351,7 +371,7 @@ async function pulseGoal(goal: Goal, live = false, dry = false) {
   ).join("\n\n");
   const blocks = paperBlocks + (newsIds.length
     ? `${paperBlocks.length ? "\n\n" : ""}OFFICIAL NEWS (each item is a statement by the organisation named, from its own newsroom):\n` +
-      newsIds.map((id) => `[${id}] ${recs[id].venue}, ${recs[id].date}: ${recs[id].title}. ${recs[id].abstract}`).join("\n") +
+      newsIds.map((id) => `[${id}] ${recs[id].venue} (name it as ${(recs[id].aliases ?? [recs[id].venue]).map((n) => `"${n}"`).join(" or ")}), ${recs[id].date}: ${recs[id].title}. ${recs[id].abstract}`).join("\n") +
       `\n\nThe goal's leaves, any of which a news item may move:\n` + leaves.map((l) => `LEAF ${l.key} [${l.status}] ${l.title}`).join("\n")
     : "");
   const system = `You work for Parallax, a public feed of human progress. People follow goals the way they
@@ -477,7 +497,7 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
   const flatText = (t: string) => t.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, " ").trim();
   // Posts on this goal in the last 14 days: the same problem and organisation is one event (QA dedupe rule).
   // deno-lint-ignore no-explicit-any
-  const lately: any[] = newsIds.length ? await db(`posts?goal_id=eq.${goal.id}&created_at=gte.${new Date(Date.now() - 14 * 864e5).toISOString()}&select=id,node_key,sources`).catch(() => []) : [];
+  const lately: any[] = newsIds.length ? await db(`posts?goal_id=eq.${goal.id}&created_at=gte.${new Date(Date.now() - 14 * 864e5).toISOString()}&select=id,node_key,headline,sources`).catch(() => []) : [];
 
   // deno-lint-ignore no-explicit-any
   const posts: any[] = [];
@@ -498,7 +518,8 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     const ids = c.source_ids.filter((id) => (byLeaf[c.node_key] ?? []).includes(id) || newsIds.includes(id));
     if (ids.length === 0) { dropped.push({ node_key: c.node_key, why: "no source id from that leaf's new records", ids: c.source_ids.slice(0, 5) }); continue; } // every post must cite a real record
     const anyNews = ids.some((id) => recs[id].news), allNews = ids.every((id) => recs[id].news);
-    const strong = ids.some((id) => STRONG.has(recs[id].stype ?? "paper"));
+    const confirmed = ids.some((id) => CONFIRM.has(recs[id].stype ?? "paper"));
+    const companySrc = ids.filter((id) => recs[id].news && !ACTOR.has(recs[id].stype ?? ""));
     if ((c.kind === "promise" || c.kind === "announcement") && !anyNews) { dropped.push({ node_key: c.node_key, why: `${c.kind} without an official news source`, ids }); continue; }
     // Nothing reaches the feed that its abstracts (or the release's full text) don't say (see claimCheck).
     const full = await fullAbstracts(ids).catch(() => new Map<string, string>());
@@ -510,17 +531,16 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     if (cc.result === "fixed" && cc.headline && cc.body) { c.headline = cc.headline.slice(0, 160); c.body = cc.body.slice(0, 400); }
     const said = `${c.headline} ${c.body}`;
     // Official news guardrails (QA, Dec 29; docs/qa/news-guardrails.md).
-    if (allNews) {
-      // Who says it: an agency, lab or regulator by name (it may be the actor of its own decisions); a company,
-      // trade body or press office by name and with "says", "announced" or the like.
-      const ok = ids.some((id) => named(said, recs[id].venue) &&
-        (STRONG.has(recs[id].stype ?? "") || /\b(says?|said|announced|announces|reports?|reported|confirm(s|ed)?|states?|stated|according to)\b/i.test(said)));
-      if (!ok) { dropped.push({ node_key: c.node_key, why: "news post does not say who says it", ids }); continue; }
+    // Who says it, whenever a company, trade body, nonprofit or press office is among the sources (even with a
+    // paper beside it); an agency, lab or regulator alone must be named and may be the actor.
+    if (companySrc.length ? !companySrc.some((id) => speaks(said, recs[id].aliases ?? [recs[id].venue]))
+      : allNews && !ids.some((id) => mentions(said, recs[id].aliases ?? [recs[id].venue]))) {
+      dropped.push({ node_key: c.node_key, why: "news post does not say who says it", ids }); continue;
     }
     if (anyNews && /\b(breakthrough|game[- ]chang\w*|revolutionary|unprecedented|historic)\b/i.test(said)) { dropped.push({ node_key: c.node_key, why: "marketing language", ids }); continue; }
     let kind: string = c.kind;
     // A company's (or press office's) own claim of a result is an announcement until research, an agency or a regulator reports it.
-    if (anyNews && !strong && (kind === "advance" || kind === "solved")) kind = "announcement";
+    if (companySrc.length && !confirmed && (kind === "advance" || kind === "solved")) kind = "announcement";
     if (kind === "announcement" && /\b(achiev\w*|proves?|proved|proven|solves?|solved)\b/i.test(said)) { dropped.push({ node_key: c.node_key, why: "result words on an organisation's word alone", ids }); continue; }
 
     if (kind === "promise") {
@@ -542,7 +562,17 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     if (anyNews) {
       const orgs = new Set(ids.map((id) => recs[id].first_author.toLowerCase()));
       const urls = new Set(ids.map((id) => recs[id].url));
-      const same = lately.find((p) => p.node_key === leaf.key && (p.sources ?? []).some((x: { first_author?: string; url?: string }) => orgs.has(String(x.first_author ?? "").toLowerCase()) || urls.has(String(x.url ?? ""))));
+      const skip = new Set(ids.flatMap((id) => [...(recs[id].aliases ?? []), recs[id].venue]).flatMap((n) => n.toLowerCase().split(/[^a-z0-9]+/)));
+      const mine = specifics([c.headline, ...ids.map((id) => recs[id].title)].join(" "), skip);
+      const same = lately.find((p) => {
+        if (p.node_key !== leaf.key) return false;
+        const src: { first_author?: string; url?: string; title?: string }[] = p.sources ?? [];
+        if (src.some((x) => urls.has(String(x.url ?? "")))) return true;
+        if (!src.some((x) => orgs.has(String(x.first_author ?? "").toLowerCase()))) return false;
+        const theirs = specifics([p.headline ?? "", ...src.map((x) => x.title ?? "")].join(" "), skip);
+        const shared = [...mine].filter((w) => theirs.has(w));
+        return shared.some((w) => /^\d/.test(w)) || shared.length >= 2;
+      });
       if (same) {
         const have = new Set((same.sources ?? []).map((x: { url?: string }) => x.url));
         const add = ids.filter((id) => !have.has(recs[id].url));

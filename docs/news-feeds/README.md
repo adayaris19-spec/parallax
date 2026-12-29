@@ -23,9 +23,11 @@ The feed list, measured: [FEEDS.md](FEEDS.md).
      - Never write about the future.
 3. **QA's guardrails** ([docs/qa/news-guardrails.md](https://github.com/adayaris19-spec/parallax/blob/claude/qa-news-guardrails/docs/qa/news-guardrails.md), Dec 29), applied before anything is saved:
    - **Claim check:** the same check, given the release's full text (up to 6,000 characters) with the publisher in the source header. Its numbers must appear as given, with no worked-out numbers, and superlatives only as the organisation's claim. The 12-month rule for "first / never" still applies.
-   - **Who says it:** a post sourced only from news must name the organisation. A company, trade body, nonprofit or university press office must also be the speaker ("says", "announced"). An agency, lab or regulator may be the actor of its own decisions ("The FDA approved").
+   - **Who says it:** posts use the organisation's full name or one of its defined names (`news_feeds.aliases`, e.g. "FIA", "F4E", "NASA"), never a single word of its name such as "Fusion".
+     - Whenever a company, trade body, nonprofit or press office is among the sources, even next to a paper, its name must be within a few words of "says", "said", "announced", "reported" or "confirmed", or follow "according to".
+     - An agency, lab or regulator on its own must be named, and may be the actor ("The FDA approved").
    - **Kinds:**
-     - A company's claim of a result with no paper, agency, lab or regulator behind it becomes an **announcement**. Announcements are shown as "Announced", never move a problem's status, never join its evidence, and never count as progress.
+     - A company's claim of a result with no paper, agency, lab or regulator behind it becomes an **announcement**. A preprint doesn't count here, because it is often the company's own paper. Announcements are shown as "Announced", never move a problem's status, never join its evidence, and never count as progress.
      - "Achieves", "proves" and "solves" on an organisation's word alone are dropped.
      - Marketing words ("breakthrough", "game-changing", "revolutionary", "historic", "unprecedented") are dropped.
    - **Future tense is a promise:**
@@ -35,7 +37,7 @@ The feed list, measured: [FEEDS.md](FEEDS.md).
    - **Dedupe:**
      - Links are normalised (lower-case host, no `utm_*` / `fbclid`, no AMP, no trailing slash).
      - Recaps, "year in review" and round-ups are skipped.
-     - The same problem and organisation within 14 days is one event: the new source is added to the existing post.
+     - The same problem and organisation within 14 days is one event only if the two also share the link, a number, or two distinctive words ("Artemis III"; one shared "Artemis" is a different event). Then the new source is added to the existing post.
      - Retired goals are never matched.
    - **Source type on every source:** paper, preprint, regulator, agency, lab, company or press. The app shows "company statement", "press release" or "preprint, not yet peer reviewed" next to the source.
    - **Dates:** posts from news carry `meta.event_date` (the newest source's date) and `meta.found_at` (when Parallax found it).

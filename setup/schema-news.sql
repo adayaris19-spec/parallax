@@ -13,6 +13,7 @@ create table if not exists news_feeds (
   name text not null,                 -- who publishes it, as posts name them ("NASA", "UKAEA")
   url text not null unique,
   kind text not null,                 -- regulator | agency | health | lab | university | company | trade | nonprofit
+  aliases text[],                     -- names a post may use for it ("NASA", "FIA"); null = the full name only
   goals text[],                       -- goal slugs this feed is about; null = many subjects (matched by goal words)
   terms text,                         -- licence / terms note
   active boolean not null default true,
@@ -127,6 +128,61 @@ insert into news_feeds (name, url, kind, goals, terms) values
   ('Harvard', 'https://news.harvard.edu/gazette/feed/', 'university', null, 'university press office; our own summary, linked'),
   ('ETH Zurich', 'https://ethz.ch/en/news-and-events/eth-news/news/_jcr_content.feed', 'university', null, 'university press office; our own summary, linked')
 on conflict (url) do nothing;
+
+-- The names a post may use for each publisher (QA, Dec 29: never a single word of the name, like "Fusion").
+update news_feeds f set aliases = v.a from (values
+  ('NASA', '{"NASA"}'::text[]),
+  ('NASA JPL', '{"JPL","NASA"}'::text[]),
+  ('ESA', '{"ESA","European Space Agency"}'::text[]),
+  ('JAXA', '{"JAXA"}'::text[]),
+  ('ESO', '{"ESO","European Southern Observatory"}'::text[]),
+  ('SETI Institute', '{"SETI Institute"}'::text[]),
+  ('The Planetary Society', '{"Planetary Society"}'::text[]),
+  ('Rocket Lab', '{"Rocket Lab"}'::text[]),
+  ('Firefly Aerospace', '{"Firefly Aerospace","Firefly"}'::text[]),
+  ('Intuitive Machines', '{"Intuitive Machines"}'::text[]),
+  ('Space Solar', '{"Space Solar"}'::text[]),
+  ('UKAEA', '{"UKAEA","UK Atomic Energy Authority"}'::text[]),
+  ('Fusion Industry Association', '{"Fusion Industry Association","FIA"}'::text[]),
+  ('Fusion for Energy', '{"Fusion for Energy","F4E"}'::text[]),
+  ('LLNL National Ignition Facility', '{"Lawrence Livermore","LLNL","National Ignition Facility"}'::text[]),
+  ('TAE Technologies', '{"TAE Technologies","TAE"}'::text[]),
+  ('General Fusion', '{"General Fusion"}'::text[]),
+  ('Tokamak Energy', '{"Tokamak Energy"}'::text[]),
+  ('IAEA', '{"IAEA","International Atomic Energy Agency"}'::text[]),
+  ('US DOE Office of Nuclear Energy', '{"DOE","Department of Energy","Energy Department"}'::text[]),
+  ('World Nuclear News', '{"World Nuclear News"}'::text[]),
+  ('US NRC', '{"NRC","Nuclear Regulatory Commission"}'::text[]),
+  ('NIH', '{"NIH","National Institutes of Health"}'::text[]),
+  ('US FDA', '{"FDA","Food and Drug Administration"}'::text[]),
+  ('CDC', '{"CDC","Centers for Disease Control"}'::text[]),
+  ('Gates Foundation', '{"Gates Foundation"}'::text[]),
+  ('GARDP', '{"GARDP"}'::text[]),
+  ('TB Alliance', '{"TB Alliance"}'::text[]),
+  ('The Global Fund', '{"Global Fund"}'::text[]),
+  ('GRAIL', '{"GRAIL"}'::text[]),
+  ('FAO', '{"FAO","Food and Agriculture Organization"}'::text[]),
+  ('Climeworks', '{"Climeworks"}'::text[]),
+  ('AIMS', '{"AIMS","Australian Institute of Marine Science"}'::text[]),
+  ('GBRMPA', '{"GBRMPA","Great Barrier Reef Marine Park Authority"}'::text[]),
+  ('Coral Restoration Foundation', '{"Coral Restoration Foundation"}'::text[]),
+  ('NOAA', '{"NOAA"}'::text[]),
+  ('NIST', '{"NIST"}'::text[]),
+  ('US NSF', '{"NSF","National Science Foundation"}'::text[]),
+  ('Sandia National Laboratories', '{"Sandia"}'::text[]),
+  ('Fermilab', '{"Fermilab"}'::text[]),
+  ('IBM Research', '{"IBM"}'::text[]),
+  ('Google', '{"Google"}'::text[]),
+  ('Google Research', '{"Google"}'::text[]),
+  ('IonQ', '{"IonQ"}'::text[]),
+  ('QuantumScape', '{"QuantumScape"}'::text[]),
+  ('MIT', '{"MIT"}'::text[]),
+  ('Caltech', '{"Caltech"}'::text[]),
+  ('University of Cambridge', '{"University of Cambridge","Cambridge"}'::text[]),
+  ('UC Berkeley', '{"UC Berkeley","Berkeley"}'::text[]),
+  ('Harvard', '{"Harvard"}'::text[]),
+  ('ETH Zurich', '{"ETH Zurich","ETH"}'::text[])
+) as v(name, a) where f.name = v.name and f.aliases is null;
 
 -- Hourly at :41, reusing the admin headers of the promises job (as parallax-challenges does). Only after
 -- the owner approves going live: until then the function is called by hand for the dry run.
