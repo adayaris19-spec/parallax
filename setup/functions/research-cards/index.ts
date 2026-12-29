@@ -246,11 +246,12 @@ async function cardFor(g: Goal, used: Set<string>) {
     goal_id: g.id, day: to, line, study_type: out.study_type,
     paper: pick(main), also: ok.slice(1).map(pick),
     // The main paper's branch: each problem with its count of dated papers this month (0 included).
+    // The card's own problem lists every paper counted this month (Design's month calendar); the others, their 3 newest.
     // Each problem also lists its 3 newest papers this month: title, link, venue and date only (no summary).
-    branch: (() => { const par = (nodeOf.get(main.l.node_key) as { parent_key: string }).parent_key, by = new Map<string, any[]>();
+    branch: (() => { const litKeys = new Set(ok.map((x) => x.l.node_key)), par = (nodeOf.get(main.l.node_key) as { parent_key: string }).parent_key, by = new Map<string, any[]>();
       for (const r of month ?? []) { if (!r.papers) continue; const a = by.get(r.node_key) ?? []; if (!a.some((x) => x.id === r.papers.id)) a.push(r.papers); by.set(r.node_key, a); }
       return nodes.filter((x: { parent_key: string }) => x.parent_key === par).map((x: { key: string; plain_title?: string; title: string; status: string }) => { const a = (by.get(x.key) ?? []).sort((p, q) => String(q.published_on).localeCompare(String(p.published_on)));
-        return { node_key: x.key, node_title: x.plain_title || x.title, status: x.status, papers_this_month: a.length, papers: a.slice(0, 3).map((p) => ({ id: p.id, title: p.title, url: p.url, venue: p.venue ?? null, published_on: p.published_on, date_precision: p.date_precision, preprint: PREPRINT.test(`${p.venue ?? ""} ${p.url ?? ""}`) })) }; }); })(),
+        return { node_key: x.key, node_title: x.plain_title || x.title, status: x.status, papers_this_month: a.length, papers: a.slice(0, litKeys.has(x.key) ? 62 : 3).map((p) => ({ id: p.id, title: p.title, url: p.url, venue: p.venue ?? null, published_on: p.published_on, date_precision: p.date_precision, preprint: PREPRINT.test(`${p.venue ?? ""} ${p.url ?? ""}`) })) }; }); })(),
     paper_ids: ok.map((x) => x.l.paper_id), node_keys: [...new Set(ok.map((x) => x.l.node_key))],
     abstract: main.abs.text, check: chk.result, model: MODEL,
   };
