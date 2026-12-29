@@ -58,7 +58,13 @@ The feed list, measured: [FEEDS.md](FEEDS.md).
      - A milestone sits on the closest problem and never changes its status or evidence.
      - From a company alone, it becomes an announcement.
      - Specific funding, contracts, sites and plans for the goal are announcements; generic ones are skipped.
-4. **Outcomes.** Each item is marked `sent_at` when a check reads it, then `outcome` = `used` or `not used`.
+4. **Publishing (Manager, Dec 29).** A news change that passes every check isn't posted at once. It's held on its news item (`held`: the post, any problem update, its kind, and the day it stops being news: 21 days after the event for agency, lab and regulator sources, 10 for the rest).
+   - Each pulse run posts the best held changes across all goals, within the daily cap of 2 news posts.
+   - Order: milestones, setbacks and advances first; then the one closest to its window's end; then the oldest held.
+   - At most 1 announcement a day, and only from 18:00 UTC, so it can't take a slot a later milestone needs.
+   - Held changes past their window are marked `expired`.
+   - `{"action":"news_queue"}` on pulse shows what would post now, without posting.
+   - Outcomes: `used` (a source of a posted, held or promised change), `not used`, `held`, `posted`, `expired`.
 5. **One switch** pauses the feeds and their use in pulse: `update news_settings set paused = true;` (and `false` to resume). Paper dating goes on.
 6. **Pictures.** A feed item's own picture (`media:content`, `media:thumbnail` or an image enclosure) is kept in `news_items.image_url`. It goes on the post's source as `image: {url, credit, license, source_url}`, the form the photo step (#241) uses with no AI, only when the feed's picture licence is clear (`news_feeds.image_license`: NASA's own sites and ESO for now) and the picture is on the publisher's own site. Other feeds' pictures go to the normal photo search.
 
