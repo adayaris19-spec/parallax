@@ -211,8 +211,12 @@ const DEBRIS = /[{}\[\]"`]|\\n|":|[\p{Cc}\p{Cf}]/u;
 // A share must be of the number analysed (Dec 29: "30 Kenyan patients … 6.8%" when the 6.8% was of 29 analysed samples).
 // When the abstract names an analysed count and the line gives a percentage, the line must carry that count.
 function analysedN(abstract: string) {
-  const m = abstract.match(/\b(\d[\d,]*)\s+(?:[A-Za-z-]+\s+){0,3}(?:were|was)\s+(?:successfully\s+)?analy[sz]ed\b/i) ?? abstract.match(/\banaly[sz]ed\s+(?:a total of\s+)?(\d[\d,]*)\b/i) ?? abstract.match(/\b(\d[\d,]*)\s+analy[sz]ed\b/i);
-  return m ? Number(m[1].replace(/,/g, "")) : null;
+  // Every count the abstract says was analysed, genotyped, sequenced or tested; the share is of the smallest (Dec 29:
+  // "Among 30 samples tested … 29 genotyped", and the 6.8% was of the 29).
+  const V = "(?:successfully\\s+)?(?:analy[sz]ed|genotyped|sequenced|tested)";
+  const res = [new RegExp(`\\b(\\d[\\d,]*)\\s+(?:[A-Za-z-]+\\s+){0,3}(?:were|was)\\s+${V}\\b`, "gi"), new RegExp(`\\b${V}\\s+(?:a total of\\s+)?(\\d[\\d,]*)\\b`, "gi"), new RegExp(`\\b(\\d[\\d,]*)\\s+(?:[A-Za-z-]+\\s+){0,2}${V}\\b`, "gi")];
+  const ns = res.flatMap((re) => [...abstract.matchAll(re)].map((m) => Number(m[1].replace(/,/g, "")))).filter((n) => n > 1 && n < 1e7 && !(n >= 1900 && n <= 2100));
+  return ns.length ? Math.min(...ns) : null;
 }
 // Places that belong to one goal: a paper whose title is about another goal's place is not this goal's card
 // (Dec 29: a Martian regolith paper landed on @MoonBase).
@@ -279,7 +283,8 @@ async function cardFor(g: Goal, used: Set<string>) {
   const user = `GOAL: ${g.name}\nPROBLEM ON ITS MAP: ${n.plain_title || n.title}\n\nPAPER: ${p.title}\nJOURNAL: ${p.venue || "unknown"}\nPUBLISHED: ${p.published_on}\nTYPE: ${main.preprint ? "preprint (not peer reviewed)" : main.abs.type ?? "paper"}\nABSTRACT: ${main.abs.text}`;
   const sources = `${p.title} ${main.abs.text}`;
   const write = async (msgs: { role: "user" | "assistant"; content: string }[]) => {
-    const m = await claude.beta.messages.stream({ model: MODEL, max_tokens: 1200, output_config: { effort: "low", format: betaZodOutputFormat(CardSchema) }, system: SYSTEM, messages: msgs } as never).finalMessage().then((x: unknown) => track(x));
+    // A short cap: the output is one sentence (Dec 29: one reply ran on for 40 sentences).
+    const m = await claude.beta.messages.stream({ model: MODEL, max_tokens: 400, output_config: { effort: "low", format: betaZodOutputFormat(CardSchema) }, system: SYSTEM, messages: msgs } as never).finalMessage().then((x: unknown) => track(x));
     // deno-lint-ignore no-explicit-any
     const o = (m as any).parsed_output as z.infer<typeof CardSchema> | null;
     return o ? { ...o, line: tidy(o.line) } : null;
@@ -290,14 +295,19 @@ async function cardFor(g: Goal, used: Set<string>) {
     : QUAL.test(main.abs.text) && !QUAL.test(o.line) ? "the abstract qualifies the result (for most / for some / on recordings): keep that qualifier"
     : /\d\s*%/.test(o.line) && analysedN(main.abs.text) && !numTokens(o.line).includes(analysedN(main.abs.text) as number) ? `the share is of ${analysedN(main.abs.text)} analysed items: say "of ${analysedN(main.abs.text)} analysed …"`
     : /[.!?]\s+\S/.test(o.line.replace(/\b(e\.g|i\.e|et al|vs|approx|ca|Dr|St|No|Fig)\./gi, "")) ? "two sentences: write one sentence" : null;
+  // More than 2 sentence ends (also "flown.The") is a degenerate reply: dropped before any check.
+  const runOn = (l: string) => (l.match(/[.!?](?:\s+|(?=[A-Z]))/g) ?? []).length > 2;
   let out = await write([{ role: "user", content: user }]);
   if (!out || !out.usable) return { skipped: "writer: not usable", paper: p.id };
+  if (runOn(out.line)) return { skipped: "writer: run-on reply", paper: p.id, line: out.line.slice(0, 200) };
   let why = check(out);
   // One retry with the reason (Manager, Dec 29), then skip.
   if (why) {
     const first = out;
     const again = await write([{ role: "user", content: user }, { role: "assistant", content: JSON.stringify(first) }, { role: "user", content: `That line fails a check: ${why}. Write it again following every rule, about 15 words.` }]);
-    if (again && again.usable && !check(again)) { out = again; why = null; } else return { skipped: `code check: ${why}`, paper: p.id, line: first.line, retry: again?.line ?? null };
+    // The study type stays the first reply's: a retry fixes the wording, it doesn't reclassify the paper.
+    const kept = again ? { ...again, study_type: first.study_type } : null;
+    if (kept && kept.usable && !runOn(kept.line) && !check(kept)) { out = kept; why = null; } else return { skipped: `code check: ${why}`, paper: p.id, line: first.line, retry: again?.line ?? null };
   }
   // The same claim check pulse uses, against the full abstract. Only ok or fixed goes on.
   const chk = await claimCheck(out.line, "", [{ title: p.title, year: p.year ?? null, venue: p.venue ?? null, first_author: p.first_author ?? null, abstract: main.abs.text }]);
