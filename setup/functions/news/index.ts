@@ -197,7 +197,8 @@ const NEWS_WORDS: Record<string, string> = {
   "planetary-defense": String.raw`asteroid|near[- ]earth object|planetary defen[cs]e|apophis|\bdart\b|\bhera\b|\bcomets?\b|impact hazard`,
   "clean-orbits": String.raw`debris|space junk|deorbit|space sustainab|collision avoid`,
   "space-solar-power": String.raw`space[- ]based solar|space solar|solar power satellite|power beaming|beamed power|wireless power`,
-  "reusable-rockets": String.raw`reusab|booster (landing|recovery|catch)|starship|new glenn|neutron rocket|falcon 9|first[- ]stage (landing|recovery)`,
+  // Starship's booster is named without "Starship" in headlines ("SpaceX Super Heavy Booster Heads to Launch Pad").
+  "reusable-rockets": String.raw`reusab|booster (landing|recovery|catch|reuse|reflight)|starship|super heavy|new glenn|neutron rocket|falcon (9|heavy)|first[- ]stage (landing|recovery|reuse)`,
   "useful-quantum-computing": String.raw`quantum comput|qubits?\b|quantum error|quantum advantage|quantum processor|quantum computer`,
   "quantum-internet": String.raw`quantum network|quantum internet|entanglement distribution|quantum key distribution|quantum memor|quantum repeater|quantum communication`,
   "room-temperature-superconductors": String.raw`superconduct`,
