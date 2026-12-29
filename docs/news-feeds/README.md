@@ -8,7 +8,7 @@ The feed list, measured: [FEEDS.md](FEEDS.md).
 
 1. **`news` function, hourly.** It reads every active feed in `news_feeds` (55 feeds: agencies, labs, health bodies, companies, university press offices).
    - It reads as a named bot (`ParallaxFeeds/1.0`), obeys robots.txt, and sends conditional requests (ETag / Last-Modified), so an unchanged feed costs one small request. A feed's ETag is kept only when the run took every item it matched, so an item held back by a cap is read again next hour. `{"force": true}` ignores them.
-   - It keeps items from the last 10 days that match a goal:
+   - It keeps items that match a goal from the last 10 days, or 21 days for agency, lab, regulator and health feeds, which publish less often. Every item needs the goal's words, even in a feed scoped to that goal (in the headline or summary there; in the headline elsewhere):
      - A feed about one goal: every item is a candidate.
      - A feed about several goals or many subjects: the goal's words must be in the headline, or one of the goal's validated phrases in the headline or summary. Each goal has a reviewed word list in `NEWS_WORDS`. A new goal without a list uses the distinctive words of its name.
    - It skips low-value items by headline: talks, interviews, pictures of the day, events, explainers, appointments, finance notices, media advisories, exhibits, question headlines. It ranks the rest: items reporting something done or decided first, then agency, lab and regulator feeds, then feeds about one goal, then newest. No feed gives more than 2 items a day.
