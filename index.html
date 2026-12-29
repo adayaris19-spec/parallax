@@ -6898,7 +6898,7 @@ function ypCard(it, i) {
       return `<details class="yp-bi${lit ? ' lit' : ''}" style="--gh:${hue(g.slug)}"><summary><span>${esc(b.node_title)}${lit ? ' <em>this card</em>' : ''}</span><i><b style="width:${Math.round(((b.papers_this_month || 0) / mx) * 100)}%"></b></i><strong>${b.papers_this_month || 0}</strong></summary>${(b.papers || []).length ? b.papers.slice(0, lit ? 8 : 3).map((x) => `<a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">${esc(x.title)}<small>${ypPub(x)}</small></a>`).join('') : '<p>No new papers on this problem this month.</p>'}</details>`; }).join('')}</div>` : '';
     // Front (Design, Dec 29): the problem's count this month, the line, and the month calendar with this paper's day lit.
     body = `${ypKick('New research', g)}${main ? `<div class="yp-hero"><b>${main.papers_this_month || 0}</b><span>${main.papers_this_month === 1 ? 'paper' : 'papers'}</span></div><div class="yp-cap">this month on: ${esc(main.node_title)}</div>` : ''}
-      <p class="yp-line">${esc(c.line)}</p>${ypVisResearch(c, ypToday())}`;
+      <p class="yp-line">${esc(c.line)}</p>${c.paper?.preprint ? '<p class="yp-fn"><em class="yp-pp">Preprint, not yet peer reviewed</em></p>' : ''}${ypVisResearch(c, ypToday())}`;
     more = `<div class="yp-due">Published ${esc(ypDm(c.paper?.published_on || c.day))} · ${esc(c.study_type || '')}</div>
       <div class="yp-pa"><a href="${esc(safeUrl(c.paper?.url) || '#')}" target="_blank" rel="noopener">${esc(c.paper?.title || '')}</a><small>${ypPub(c.paper || {})}</small></div>${br}
       <p class="yp-fn">Written once for everyone from the abstract.</p>
@@ -6923,7 +6923,7 @@ function ypCard(it, i) {
     body = `${ypKick('Coming up', g)}<div class="yp-big"><b>${esc(ypDm(c.day))}</b></div><p class="yp-h">${esc(c.title)}</p>${c.detail ? `<p class="yp-s">${esc(c.detail)}</p>` : ''}${ypSrc(c.url, 'Source')}`;
     more = '<p>Dates come from Launch Library 2, ClinicalTrials.gov and the promises Parallax tracks. Add it to your waiting list in the Calendar to get an alert when it is settled.</p>';
   }
-  return `<article class="yp-c ${dark ? 'dk' : 'lt'}" data-ypi="${esc(it.id)}"><div class="yp-in">${body}</div>
+  return `<article class="yp-c ${dark ? 'dk' : 'lt'}" data-ypi="${esc(it.id)}" style="--gh:${hue(g.slug)}"><div class="yp-in">${body}</div>
     <div class="yp-more" hidden>${more}</div>
     <div class="yp-bar"><button type="button" class="yp-mo" data-ypmore aria-label="Details and source">…</button><button type="button" class="yp-keep" data-ypkeep>Keep</button><button type="button" class="yp-got" data-ypgot>Got it ✓</button></div></article>`;
 }
