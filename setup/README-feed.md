@@ -11,6 +11,7 @@ dashboard except step 5, which runs one command on your computer.
 | `schema-feed.sql` | The tables for goals, their trees and posts |
 | `functions/map-goal/index.ts` | Turns any goal into a goal account: tree, evidence, bottleneck, countdown, first posts |
 | `functions/pulse/index.ts` | Checks new research for one goal per run and posts when something changes |
+| `functions/news/index.ts` | Reads official news feeds hourly and keeps items for each goal's next pulse check; dates papers (docs/news-feeds/README.md) |
 | `functions/promises/index.ts` | The promise keeper: finds dated promises in older research and checks them |
 | `schema-promises.sql` | The table for promises |
 | `schema-accounts.sql` | Profiles, follows and account deletion |

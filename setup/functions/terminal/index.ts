@@ -84,7 +84,8 @@ async function build(full: boolean) {
   // Research volume, public funding, trials and promises: for the goal index, radar and calendar.
   const Y1 = new Date().getUTCFullYear() - 1;
   const [fieldYears, evidence, duePromises, goalDates, judgedPromises] = await Promise.all([
-    db(`node_field_years?year=gte.${Y1 - 5}&year=lte.${Y1}&select=goal_id,node_key,year,n&limit=50000`).catch(() => []),
+    // 12 years, the window the goal page shows, so the outlier guard holds the same problems here as there.
+    db(`node_field_years?year=gte.${Y1 - 11}&year=lte.${Y1}&select=goal_id,node_key,year,n&limit=100000`).catch(() => []),
     db("node_evidence?select=goal_id,node_key,source,count,amount_cents,extra&limit=20000").catch(() => []),
     db(`promises?status=eq.pending&due_year=gte.${Y1 + 1}&due_year=lte.${Y1 + 3}&select=id,goal_id,node_key,claim,made_year,due_year&order=due_year.asc&limit=500`).catch(() => []),
     // Launches and computed space milestones (missions function, setup/schema-goal-dates.sql).
@@ -98,8 +99,13 @@ async function build(full: boolean) {
     db("grant_awards?select=goal_id,award_id,node_key,recipient,agency,amount,start_date,description,url,first_seen&order=amount.desc&limit=3000").catch(() => []),
     db("trial_pipeline?select=goal_id,nct,node_key,title,phase,status,sponsor,sponsor_class,completion,enrollment&limit=30000").catch(() => []),
   ]);
+  // Outlier guard (QA, Dec 29; the same rule and the same 12 years as the site's fieldOutliers): a problem with any year above 10x the
+  // median of its goal's non-zero counts that year is left out (its numbers show as "—") until its count is
+  // reviewed and listed in FIELD_REVIEWED. Loose library searches pulled in off-topic papers.
+  const held = fieldOutliers(fieldYears, new Map(goals.map((g: { id: number; slug: string }) => [g.id, g.slug])));
   const fy = new Map<string, { recent: number; prior: number; last: number }>();
-  for (const r of fieldYears) {
+  // The numbers themselves still use the last 6 years, as before.
+  for (const r of fieldYears.filter((r: { goal_id: number; node_key: string; year: number }) => r.year >= Y1 - 5 && !held.has(`${r.goal_id}/${r.node_key}`))) {
     const k = `${r.goal_id}/${r.node_key}`, v = fy.get(k) ?? { recent: 0, prior: 0, last: 0 };
     if (r.year > Y1 - 3) v.recent += r.n; else v.prior += r.n;
     if (r.year === Y1) v.last = r.n;
@@ -538,7 +544,7 @@ async function build(full: boolean) {
   // ---- What would fix a problem: Parallax's cost estimate (next step, to solve) and the open ideas
   // from the Ideas Lab, cheapest first test first. For shared problems and radar problems.
   const [costRows, ideaRows] = await Promise.all([
-    db("node_costs?select=goal_id,node_key,next_step,next_low,next_high,solve_low,solve_high,confidence&limit=20000").catch(() => []),
+    db("node_costs?select=goal_id,node_key,next_step,next_low,next_high,solve_low,solve_high,confidence,sourced,scoped_at,not_costed&limit=20000").catch(() => []),
     db("ideas?status=eq.open&select=id,goal_id,node_key,title,pitch,test_low,test_high,novelty&limit=20000").catch(() => []),
   ]);
   const fixKeys = new Set<string>([...partners.keys()]);
@@ -552,7 +558,9 @@ async function build(full: boolean) {
       .sort((a: { test_low: number | null }, b: { test_low: number | null }) => (a.test_low ?? 1e15) - (b.test_low ?? 1e15)).slice(0, 3)
       .map((r: { id: number; title: string; pitch: string; test_low: number | null; test_high: number | null; novelty: string }) => ({ id: r.id, title: r.title, pitch: r.pitch, test_low: r.test_low, test_high: r.test_high, novelty: r.novelty }));
     if (!c && !ideas.length) continue;
-    fixes[`${g.slug}/${key}`] = { cost: c ? { next_step: c.next_step, next_low: c.next_low, next_high: c.next_high, solve_low: c.solve_low, solve_high: c.solve_high, confidence: c.confidence } : null, ideas };
+    fixes[`${g.slug}/${key}`] = { cost: c ? { next_step: c.next_step, next_low: c.next_low, next_high: c.next_high, solve_low: c.solve_low, solve_high: c.solve_high, confidence: c.confidence,
+      // Whether the range builds on a published budget or contract, as the goal page says (QA, Dec 28).
+      sourced: c.sourced === true, scoped: !!c.scoped_at, not_costed: c.not_costed === true } : null, ideas };
   }
 
   // Remember which problems are in the opportunity corner (for watchlist alerts about new ones).
@@ -626,6 +634,25 @@ async function build(full: boolean) {
     body: JSON.stringify({ full_access: full, body, at: new Date().toISOString() }),
   }).catch(() => {});
   return body;
+}
+
+// Problems whose count was checked by hand and is right, as "<goal slug>:<node key>" (keep in step with index.html).
+const FIELD_REVIEWED = new Set<string>([]);
+export function fieldOutliers(rows: { goal_id: number; node_key: string; year: number; n: number }[], slugOf: Map<number, string>) {
+  const by = new Map<string, number[]>();
+  for (const r of rows) if (r.n > 0) { const k = `${r.goal_id}/${r.year}`; (by.get(k) ?? by.set(k, []).get(k)!).push(r.n); }
+  const med = new Map<string, number>();
+  for (const [k, ns] of by) {
+    if (ns.length < 3) continue;
+    ns.sort((a, b) => a - b);
+    med.set(k, ns.length % 2 ? ns[(ns.length - 1) / 2] : (ns[ns.length / 2 - 1] + ns[ns.length / 2]) / 2);
+  }
+  const held = new Set<string>();
+  for (const r of rows) {
+    const m = med.get(`${r.goal_id}/${r.year}`);
+    if (m != null && r.n > 10 * m && !FIELD_REVIEWED.has(`${slugOf.get(r.goal_id)}:${r.node_key}`)) held.add(`${r.goal_id}/${r.node_key}`);
+  }
+  return held;
 }
 
 Deno.serve(async (req) => {

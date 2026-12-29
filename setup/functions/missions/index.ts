@@ -39,7 +39,7 @@ const MATCH: [string, RegExp][] = [
   ["clean-orbits", /\b(space debris|debris removal|deorbit(ing)?|ClearSpace|ADRAS|ELSA-?M?)\b/i],
   ["space-solar-power", /\b(space(-based)? solar power|power beaming|wireless power)\b/i],
   ["mars", /\b(mars|martian)\b/i],
-  ["moon-base", /\b(moon|lunar|artemis|cislunar|CLPS|chang'?e|blue moon|viper)\b/i],
+  ["moon-base", /\b(moon|lunar|luna|artemis|cislunar|CLPS|chang'?e|chandrayaan|blue moon|viper)\b/i],
   ["reusable-rockets", /\b(starship)\b/i],
 ];
 const monthOf = (net: string) => net.slice(0, 7);
@@ -50,8 +50,10 @@ async function launches(live: Map<string, number>) {
   for (let page = 0; url && page < 2; page++) {
     const d = await get(url);
     for (const l of d.results ?? []) {
-      const text = `${l.name ?? ""} ${l.mission?.name ?? ""} ${l.mission?.description ?? ""}`;
-      const hit = MATCH.find(([slug, re]) => live.has(slug) && re.test(text));
+      // The launch's own name decides first; the description only when the name matches nothing. (A Moon
+      // mission's description can mention Mars, as Luna 26's does.)
+      const name = `${l.name ?? ""} ${l.mission?.name ?? ""}`, desc = String(l.mission?.description ?? "");
+      const hit = MATCH.find(([slug, re]) => live.has(slug) && re.test(name)) ?? MATCH.find(([slug, re]) => live.has(slug) && re.test(desc));
       if (!hit || !l.net) continue;
       // LL2 gives how exact the date is. A day or better shows the day; anything wider shows the month.
       // abbrev: SEC, MIN, HR, D (exact), W (week), M (month), Q1–Q4, H1–H2, Y, FY.
@@ -63,7 +65,8 @@ async function launches(live: Map<string, number>) {
       const goal = live.get(hit[0])!;
       out.push({
         id: `ll2:${l.id}`, goal_id: goal, node_key: null, kind: "launch",
-        date: exact ? String(l.net).slice(0, 10) : monthOf(String(l.net)), at: exact ? l.net : null,
+        // A year-only date shows as the year (like a promise), not under December of that year.
+        date: exact ? String(l.net).slice(0, 10) : prec === "Y" || prec === "FY" ? yr : monthOf(String(l.net)), at: exact ? l.net : null,
         title: String(l.name ?? "").slice(0, 160),
         detail: [l.launch_service_provider?.name, exact ? null : `no earlier than ${when}`].filter(Boolean).join(" · ").slice(0, 200),
         precision: prec || null,
