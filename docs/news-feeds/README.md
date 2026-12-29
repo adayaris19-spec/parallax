@@ -63,6 +63,7 @@ The feed list, measured: [FEEDS.md](FEEDS.md).
    - Order: milestones, setbacks and advances first; then the one closest to its window's end; then the oldest held.
    - At most 1 announcement a day, and only from 18:00 UTC, so it can't take a slot a later milestone needs.
    - Held changes past their window are marked `expired`.
+   - Before posting, a held change is checked against the goal's posts from the last 14 days. On the same event (same problem, and the same link; or the same publisher with a shared number or two distinctive words; or another publisher naming the same thing with another shared word, like DOE's and World Nuclear News's MARVEL reports), its source joins the existing post instead.
    - `{"action":"news_queue"}` on pulse shows what would post now, without posting.
    - Outcomes: `used` (a source of a posted, held or promised change), `not used`, `held`, `posted`, `expired`.
 5. **One switch** pauses the feeds and their use in pulse: `update news_settings set paused = true;` (and `false` to resume). Paper dating goes on.

@@ -768,6 +768,26 @@ export function pickNews(heldRows: any[], postedToday: { kind: string }[], cap: 
   }
   return { picks, expired, waiting: ranked.filter((h) => !picks.includes(h)) };
 }
+// The same event as a post already made (QA's rule, as in applyChanges): same goal and problem within 14 days,
+// and the same link, or the same organisation with a shared number or two shared distinctive words. Held changes
+// come from different checks, so two releases of one event (DOE and WNN on MARVEL) could otherwise both post.
+// deno-lint-ignore no-explicit-any
+function sameEvent(a: any, b: any): boolean {
+  if (a.goal_id !== b.goal_id || a.node_key !== b.node_key) return false;
+  const sa: { url?: string; first_author?: string; title?: string }[] = a.sources ?? [], sb: typeof sa = b.sources ?? [];
+  if (sa.some((x) => x.url && sb.some((y) => y.url === x.url))) return true;
+  const orgs = new Set(sa.map((x) => String(x.first_author ?? "").toLowerCase()).filter(Boolean));
+  const bOrgs = sb.map((y) => String(y.first_author ?? "").toLowerCase());
+  const skip = new Set([...orgs, ...bOrgs].flatMap((o) => o.split(/[^a-z0-9]+/)));
+  const ta = [a.headline ?? "", ...sa.map((x) => x.title ?? "")].join(" "), tb = [b.headline ?? "", ...sb.map((x) => x.title ?? "")].join(" ");
+  const mine = specifics(ta, skip), theirs = specifics(tb, skip);
+  const shared = [...mine].filter((w) => theirs.has(w));
+  if (bOrgs.some((o) => orgs.has(o))) return shared.some((w) => /^\d/.test(w)) || shared.length >= 2;
+  // Different publishers (DOE and World Nuclear News on MARVEL): the same named thing and another shared word.
+  const content = (t: string) => new Set(t.toLowerCase().match(/[a-z]{6,}/g)?.filter((w) => !COMMON.has(w) && !skip.has(w)) ?? []);
+  const ca = content(ta), cb = content(tb);
+  return shared.length >= 1 && [...ca].filter((w) => cb.has(w) && !shared.includes(w)).length >= 1;
+}
 async function publishNews(dryRun = false) {
   const paused = (await db("news_settings?id=eq.1&select=paused").catch(() => []))?.[0]?.paused === true;
   if (paused) return { paused: true };
@@ -778,9 +798,24 @@ async function publishNews(dryRun = false) {
   const brief = (h: { id: number; held: { kind: string; expires: string; post: { headline: string } } }) => ({ item: h.id, kind: h.held.kind, expires: h.held.expires?.slice(0, 10), headline: h.held.post.headline });
   if (dryRun) return { cap: newsPostCap(), posted_today: today.length, would_post: picks.map(brief), would_expire: expired.map(brief), waiting: waiting.map(brief) };
   if (expired.length) await db(`news_items?id=in.(${expired.map((h: { id: number }) => h.id).join(",")})`, { method: "PATCH", prefer: "return=minimal", body: { outcome: "expired" } }).catch(() => {});
-  const done = [];
+  const done = [], merged = [];
+  const goalIds = [...new Set(picks.map((h: { goal_id: number }) => h.goal_id))];
+  // deno-lint-ignore no-explicit-any
+  const recent: any[] = goalIds.length ? await db(`posts?goal_id=in.(${goalIds.join(",")})&created_at=gte.${new Date(Date.now() - 14 * 864e5).toISOString()}&select=id,goal_id,node_key,headline,sources`).catch(() => []) : [];
   for (const h of picks) {
-    await db("posts", { method: "POST", body: [h.held.post], prefer: "return=minimal" });
+    const same = recent.find((p) => sameEvent(h.held.post, p));
+    if (same) {
+      // One event: the new source joins the post already made, and the slot stays free for the next run.
+      const have = new Set((same.sources ?? []).map((x: { url?: string }) => x.url));
+      const add = (h.held.post.sources ?? []).filter((x: { url?: string }) => !have.has(x.url));
+      if (add.length) { same.sources = [...(same.sources ?? []), ...add]; await db(`posts?id=eq.${same.id}`, { method: "PATCH", prefer: "return=minimal", body: { sources: same.sources } }).catch(() => {}); }
+      await db(`news_items?id=eq.${h.id}`, { method: "PATCH", prefer: "return=minimal", body: { outcome: "used" } }).catch(() => {});
+      merged.push({ ...brief(h), into: same.id });
+      continue;
+    }
+    // Keep the new post's real id, so a later pick in this run about the same event can add its source to it.
+    const made = await db("posts?select=id", { method: "POST", body: [h.held.post], prefer: "return=representation" });
+    recent.push({ ...h.held.post, id: made?.[0]?.id });
     if (h.held.node) {
       const { id, ...upd } = h.held.node;
       await db(`nodes?id=eq.${id}`, { method: "PATCH", body: { ...upd, updated_at: new Date().toISOString() } }).catch(() => {});
@@ -788,7 +823,7 @@ async function publishNews(dryRun = false) {
     await db(`news_items?id=eq.${h.id}`, { method: "PATCH", prefer: "return=minimal", body: { outcome: "posted" } }).catch(() => {});
     done.push(brief(h));
   }
-  return { posted: done, expired: expired.length, waiting: waiting.length };
+  return { posted: done, ...(merged.length ? { merged } : {}), expired: expired.length, waiting: waiting.length };
 }
 
 async function restartStuck() {
