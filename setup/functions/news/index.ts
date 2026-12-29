@@ -275,12 +275,13 @@ async function readFeeds(probe: boolean, force = false) {
 
   const report: Record<string, unknown>[] = [];
   const fresh: { feed: Feed; goal: GoalWords; it: Item }[] = [];
+  const validators = new Map<number, { status: string; etag?: string | null; lm?: string | null }>();
   const results = await pool(feeds, 6, async (f) => {
     if (!(await allowed(f.url))) return { f, status: "robots.txt disallows", items: [] as Item[] };
     try {
       const h: Record<string, string> = { Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml" };
-      if (!probe && f.etag) h["If-None-Match"] = f.etag;
-      if (!probe && f.last_modified) h["If-Modified-Since"] = f.last_modified;
+      if (!probe && !force && f.etag) h["If-None-Match"] = f.etag;
+      if (!probe && !force && f.last_modified) h["If-Modified-Since"] = f.last_modified;
       const r = await get(f.url, h);
       if (r.status === 304) return { f, status: "304", items: [] as Item[] };
       if (!r.ok) return { f, status: `error ${r.status}`, items: [] as Item[] };
@@ -291,7 +292,7 @@ async function readFeeds(probe: boolean, force = false) {
     }
   });
   for (const { f, status, items, etag, lm } of results as { f: Feed; status: string; items: Item[]; etag?: string | null; lm?: string | null }[]) {
-    if (!probe) await db(`news_feeds?id=eq.${f.id}`, { method: "PATCH", prefer: "return=minimal", body: { last_status: status, fetched_at: new Date().toISOString(), ...(etag !== undefined ? { etag, last_modified: lm ?? null } : {}) } });
+    validators.set(f.id, { status, etag, lm });
     let kept = 0;
     for (const it of items) {
       if (!it.published || +it.published < since || +it.published > Date.now() + DAY || RECAP.test(it.title)) continue;
@@ -318,6 +319,14 @@ async function readFeeds(probe: boolean, force = false) {
     take.push(x); left--; perGoal.set(x.goal.id, (perGoal.get(x.goal.id) ?? 0) + 1); perFeed.set(x.feed.id, (perFeed.get(x.feed.id) ?? 0) + 1);
   }
   if (probe) return { feeds: report, would_keep: take.map((x) => ({ goal: x.goal.slug, feed: x.feed.name, score: score(x.feed, x.it), title: x.it.title, url: x.it.url, published: x.it.published })), matched: fresh.length };
+  // A feed's ETag / Last-Modified is kept only when this run took every item it matched: otherwise an item held
+  // back by a cap would never be read again, because the unchanged feed answers 304 (re-test, Dec 29).
+  const left_behind = new Set(fresh.filter((x) => !take.includes(x)).map((x) => x.feed.id));
+  for (const [id, v] of validators) {
+    const keep = v.etag !== undefined && !left_behind.has(id);
+    await db(`news_feeds?id=eq.${id}`, { method: "PATCH", prefer: "return=minimal", body: { last_status: v.status, fetched_at: new Date().toISOString(),
+      ...(keep ? { etag: v.etag, last_modified: v.lm ?? null } : v.etag !== undefined ? { etag: null, last_modified: null } : {}) } });
+  }
   const texts = await pool(take, 4, (x) => pageText(x.it.url));
   const rows = take.map((x, i) => ({ feed_id: x.feed.id, goal_id: x.goal.id, url: x.it.url, title: x.it.title, summary: x.it.summary || null, page_text: texts[i] || null, image_url: x.it.image, published_at: x.it.published!.toISOString() }));
   if (rows.length) await db("news_items?on_conflict=url,goal_id", { method: "POST", prefer: "return=minimal,resolution=ignore-duplicates", body: rows });
