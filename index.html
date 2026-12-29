@@ -3320,6 +3320,11 @@ body.sxon{overflow:hidden}
 .mr.ypx .mr-key{min-width:0;min-height:0}
 .mr.ypx :is(.chip3,.btn.sm){min-height:44px}
 .mr.ypx .mr-key p,.mr.ypx .mr-key b{display:block;-webkit-line-clamp:unset;overflow:visible;overflow-wrap:anywhere}
+/* Widget edit buttons (Plus, Dec 29): 44px, and the label keeps clear of them in Edit mode. */
+.yp-w .yp-wed{top:6px;right:6px;gap:2px;padding:0;border-radius:999px;background:rgba(10,11,16,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.yp-w .yp-wed button{width:44px;height:44px;line-height:44px;font-size:17px;background:transparent}
+.yp-w:has(.yp-wed) .yp-wl{padding-right:144px;min-height:44px}
+.yp-w:not(.wide):has(.yp-wed) .yp-wl{padding:52px 0 0}
 /* Calendar v2 (Design, Dec 29; owner on iPad: "this layout actually sucks"). One column at every width: a compact
    hero band, Coming up in full width, months as headers with their cards in a grid that wraps (1 column at 390,
    2–3 on iPad), then Resolved and Recently due in the same grid. Nothing is positioned; nothing overlaps or clips. */
@@ -6748,13 +6753,24 @@ function timeline(t) {
   // One column of months (Design, Dec 29; owner: "this layout actually sucks"): each month is a header with its
   // cards in a grid that wraps; nothing is positioned, so cards never overlap and text wraps in full. A trial's
   // full date and a launch's month fall in the same month; a year-only promise date gets its own year group.
-  const gk = (d) => (/^\d{4}-\d{2}/.test(d) ? d.slice(0, 7) : String(d).slice(0, 4)), groups = new Map();
-  for (const c of list) { const k = gk(c.date); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
-  const when = (c) => { const d = c.day || (/^\d{4}-\d{2}-\d{2}$/.test(c.date) ? c.date : null), s = d ? dayLabel(d) : /^\d{4}-\d{2}$/.test(c.date) ? monthLabel(c.date, true) : `by the end of ${c.date}`;
-    return c.kind === 'launch' ? `no earlier than ${s}` : c.kind === 'trial' ? `readout due ${s}` : c.kind === 'flyby' ? `arrives ${s}` : `due ${s}`; };
-  const cols = [...groups].sort((a, b) => a[0].localeCompare(b[0])).map(([k, items], i) => `<section class="tl-mo${i === 0 ? ' first' : ''}"><h4 class="tl-mh"><span>${esc(k.length === 7 ? monthLabel(k, true) : k)}</span><small>${items.length} date${items.length === 1 ? '' : 's'}</small></h4><div class="tl-grid">${items.map((c) => { const u = safeUrl(c.url);
+  // Launch windows (QA, Dec 29): Launch Library 2 gives "no earlier than" dates, sometimes as a quarter or a half-year.
+  // The window stays as LL2 words it and is filed under its first month; it is never labelled with its last month.
+  const NETQ = /\s*(?:·\s*)?no earlier than ([^·]+?)\s*(?=·|$)/i;
+  const winStart = (w) => { const q = w.match(/\bQ([1-4])\s+(\d{4})/i), hf = w.match(/\b(first|1st|second|2nd) half of (\d{4})/i);
+    return q ? `${q[2]}-${String((+q[1] - 1) * 3 + 1).padStart(2, '0')}` : hf ? `${hf[2]}-${/^(first|1st)$/i.test(hf[1]) ? '01' : '07'}` : null; };
+  const net = (c) => (c.kind === 'launch' ? (String(c.detail || '').match(NETQ) || [])[1] || null : null);
+  const gk = (c) => { const w = net(c), s = w && winStart(w); return s || (/^\d{4}-\d{2}/.test(c.date) ? c.date.slice(0, 7) : String(c.date).slice(0, 4)); }, groups = new Map();
+  for (const c of list) { const k = gk(c); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
+  const when = (c) => { const d = c.day || (/^\d{4}-\d{2}-\d{2}$/.test(c.date) ? c.date : null), yr = !d && /^\d{4}$/.test(String(c.date));
+    const s = d ? dayLabel(d) : /^\d{4}-\d{2}$/.test(c.date) ? monthLabel(c.date, true) : String(c.date);
+    if (c.kind === 'launch') { const w = net(c); return w ? `no earlier than ${w}` : yr ? `planned for ${s}` : `no earlier than ${s}`; }
+    return c.kind === 'trial' ? `readout due ${s}` : c.kind === 'flyby' ? `arrives ${s}` : yr ? `due by the end of ${s}` : `due ${s}`; };
+  const detail = (c) => (c.kind === 'launch' ? String(c.detail || '').replace(NETQ, ' ').replace(/\s*·\s*/g, ' · ').replace(/(?:\s*·\s*)+/g, ' · ').replace(/^\s*·\s*|\s*·\s*$/g, '').trim() : c.detail || '');
+  // A year with no month comes after that year's months.
+  const sk = (k) => (k.length === 4 ? `${k}-13` : k);
+  const cols = [...groups].sort((a, b) => sk(a[0]).localeCompare(sk(b[0]))).map(([k, items], i) => `<section class="tl-mo${i === 0 ? ' first' : ''}"><h4 class="tl-mh"><span>${esc(k.length === 7 ? monthLabel(k, true) : `${k}, month not set`)}</span><small>${items.length} date${items.length === 1 ? '' : 's'}</small></h4><div class="tl-grid">${items.map((c) => { const u = safeUrl(c.url);
     const [lab, cls] = CAL_KIND[c.kind] || [c.kind, 'promise'];
-    return `<article class="tl-card ${esc(c.kind)}" style="--gh:${hue(c.slug)}"><span class="sig ${cls}">${lab}</span><b>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)}</b><small><a href="#/g/${encodeURIComponent(c.slug)}">@${esc(c.goal)}</a> · ${esc(when(c))}${c.detail ? ` · ${esc(c.detail)}` : ''}</small>${c.id ? `<div class="tl-act">${watchBtn(c.id, 'Add to waiting list', 'On your waiting list').replace('<button ', '<button data-quiet="1" ')}<button class="btn sm" type="button" data-alertme="${esc(c.id)}">Alert me</button></div>` : ''}</article>`; }).join('')}</div></section>`).join('');
+    return `<article class="tl-card ${esc(c.kind)}" style="--gh:${hue(c.slug)}"><span class="sig ${cls}">${lab}</span><b>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)}</b><small><a href="#/g/${encodeURIComponent(c.slug)}">@${esc(c.goal)}</a> · ${esc(when(c))}${detail(c) ? ` · ${esc(detail(c))}` : ''}</small>${c.id ? `<div class="tl-act">${watchBtn(c.id, 'Add to waiting list', 'On your waiting list').replace('<button ', '<button data-quiet="1" ')}<button class="btn sm" type="button" data-alertme="${esc(c.id)}">Alert me</button></div>` : ''}</article>`; }).join('')}</div></section>`).join('');
   // Your Parallax style (owner, Dec 29): a hero count and the next date first, the watchlist folded away below.
   const scope = f === 'mine' ? 'on your goals' : f === 'waiting' ? 'on your waiting list' : f === 'watch' ? 'on your watchlist' : f ? `on @${esc(handle(f))}` : 'across all goals';
   const tog = fol.length ? ypToggle('cal', f === 'mine' ? 'mine' : f ? 'none' : 'all', mineN, all.length).replace(f && f !== 'mine' ? 'aria-pressed="true"' : '@@', 'aria-pressed="false"') : '';
