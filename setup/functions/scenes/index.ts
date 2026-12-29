@@ -63,7 +63,7 @@ const SPOTLIGHT_PER_DAY = 4, RECHECK_HOURS = 23, RECHECK_DAYS = 7;
 // so steadier volume stays inside the approved budget. Caps count only the pipeline's own stories that are still in
 // play (checking, pending, live): a rejected story or a reviewer's edit (cost 0) leaves room for another.
 const DAY_USD = Number(Deno.env.get("SCENES_DAY_USD") || "0.5");
-const GATE_WAIT_MIN = 75;
+const GATE_WAIT_MIN = 50;
 const IN_PLAY = "status=in.(checking,pending,live)&cost_usd=gt.0";
 const dayStartUtc1 = () => { const d = new Date(Date.now() + 3600e3); d.setUTCHours(0, 0, 0, 0); d.setTime(d.getTime() - 3600e3); return d; };
 // Dec 28 only: our test runs spent ~$3 earlier today, so the count starts when this fix went live
@@ -386,7 +386,7 @@ export function labels(st: Any) {
   st.beats.forEach((b: Any, i: number) => {
     out.push({ k: `beat ${i} headline`, max: 55, v: b.headline, set: (v) => { b.headline = v; } });
     if (b.card_title) out.push({ k: `beat ${i} card_title`, max: 40, v: b.card_title, set: (v) => { b.card_title = v; } });
-    if (b.card_label) out.push({ k: `beat ${i} card_label`, max: 60, v: b.card_label, set: (v) => { b.card_label = v; } });
+    if (b.card_label || b.card_value) out.push({ k: `beat ${i} card_label`, max: 60, v: b.card_label || "", set: (v) => { b.card_label = v.replace(/\s*\[start with[^\]]*\]/g, ""); } });
     if (b.board_title) out.push({ k: `beat ${i} board_title`, max: 40, v: b.board_title, set: (v) => { b.board_title = v; } });
     (b.bars || []).forEach((x: Any, k: number) => out.push({ k: `beat ${i} bar ${k}`, max: 24, v: x.label, set: (v) => { x.label = v; } }));
     (b.rows || []).forEach((x: Any, k: number) => { out.push({ k: `beat ${i} row ${k} name`, max: 28, v: x.name, set: (v) => { x.name = v; } }); if (x.sub) out.push({ k: `beat ${i} row ${k} sub`, max: 28, v: x.sub, set: (v) => { x.sub = v; } }); });
@@ -604,8 +604,9 @@ export function retryItems(st: Any, quals: Any[] = []) {
       ...st.watch.map((w: Any, i: number) => (`${w.bold} ${w.text}`.length > 90 || labTerms(w.text).length > 0 ? { k: `watch ${i}`, max: 65, v: w.text } : null)),
       ...st.tracker.map((x: Any, i: number) => (x.label.length > 12 ? { k: `tracker ${i}`, max: 10, v: x.label } : null)),
       ...st.beats.flatMap((b: Any, i: number) => (quals || []).filter((qn: Any) => hasNum(b.headline, qn.value) && !qualNear(b.headline, qn.value, qn.q)).map((qn: Any) => ({ k: `beat ${i} headline`, max: 70, v: `${b.headline} [also say ${qn.q} before ${qn.value}]` }))),
-      // a card whose number its sentence doesn't say: the line gets the number (the card shows what the sentence says)
-      ...st.beats.map((b: Any, i: number) => { const cn = [...nums(b.card_value), ...(b.bars || []).map((x: Any) => String(x.value))].map((x) => String(parseFloat(x))); if (!cn.length || b.card === "none") return null; const tn = new Set(nums(`${b.headline} ${b.line}`).map((x) => String(parseFloat(x)))); return cn.some((x) => tn.has(x)) ? null : { k: `beat ${i} line`, max: 85, v: `${b.line} [also say ${b.card_value || b.bars.map((x: Any) => x.value).join(" and ")}, exactly as written]` }; }),
+      ...st.beats.flatMap((b: Any, i: number) => (quals || []).filter((qn: Any) => hasNum(b.line, qn.value) && !qualNear(b.line, qn.value, qn.q)).map((qn: Any) => ({ k: `beat ${i} line`, max: 85, v: `${b.line} [also say ${qn.q} before ${qn.value}]` }))),
+      ...st.beats.flatMap((b: Any, i: number) => (quals || []).filter((qn: Any) => hasNum(`${b.card_value} ${b.card_label}`, qn.value) && !qualNear(`${b.card_value} ${b.card_label}`, qn.value, qn.q)).map((qn: Any) => ({ k: `beat ${i} card_label`, max: 40, v: `${b.card_label || ""} [start with "${qn.q} ${qn.value}"]`.trim() }))),
+      // (Dec 29: no more "the line gets the card's number": the card carries the number, and that item mangled lines)
       ...labels(st).filter((x) => !x.k.startsWith("tracker") && (strictTerms(x.v).length || (x.v.toLowerCase().match(CLAIMS) || []).length || NOTATION.test(x.v)) && !(x.k.endsWith("headline") && labTerms(x.v).length)).map((x) => ({ k: x.k, max: x.max, v: x.v })),
     ...wordy,
   ].filter(Boolean) as { k: string; max: number; v: string }[];
