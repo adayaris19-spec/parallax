@@ -62,7 +62,7 @@ const SPOTLIGHT_PER_DAY = 4, RECHECK_HOURS = 23, RECHECK_DAYS = 7;
 // Dec 28 (volume): the hourly run stops making new stories once scenes has spent this much AI today (UTC+1 day),
 // so steadier volume stays inside the approved budget. Caps count only the pipeline's own stories that are still in
 // play (checking, pending, live): a rejected story or a reviewer's edit (cost 0) leaves room for another.
-const DAY_USD = Number(Deno.env.get("SCENES_DAY_USD") || "0.8");
+const DAY_USD = Number(Deno.env.get("SCENES_DAY_USD") || "0.5");
 const GATE_WAIT_MIN = 75;
 const IN_PLAY = "status=in.(checking,pending,live)&cost_usd=gt.0";
 const dayStartUtc1 = () => { const d = new Date(Date.now() + 3600e3); d.setUTCHours(0, 0, 0, 0); d.setTime(d.getTime() - 3600e3); return d; };
