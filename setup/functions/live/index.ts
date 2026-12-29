@@ -52,7 +52,10 @@ async function co2(): Promise<Item> {
   // A year earlier: the same day, or the nearest day before it that has a reading.
   const yr = `${Number(last[0]) - 1}-${last[1].padStart(2, "0")}-${last[2].padStart(2, "0")}`;
   const prev = rows.map((r) => ({ d: `${r[0]}-${r[1].padStart(2, "0")}-${r[2].padStart(2, "0")}`, v: Number(r[4]) })).filter((r) => r.d <= yr).pop();
-  return { feed: "co2-mlo", observed_at: `${d}T12:00:00Z`, data: { kind: "number", value: ppm, unit: "ppm", headline: "CO2 in the air at Mauna Loa, daily mean",
+  // NOAA's official monthly means since March 1958, for the CO2 today widget's scrubber.
+  const monthly = String(await get("https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_mm_mlo.txt", "text")).split("\n").filter((l) => /^\s*\d{4}\s/.test(l)).map((l) => l.trim().split(/\s+/))
+    .filter((r) => Number(r[3]) > 0).map((r) => [`${r[0]}-${r[1].padStart(2, "0")}`, Number(r[3])]);
+  return { feed: "co2-mlo", observed_at: `${d}T12:00:00Z`, data: { kind: "number", value: ppm, unit: "ppm", monthly, headline: "CO2 in the air at Mauna Loa, daily mean",
     detail: prev ? `${prev.v} ppm a year earlier` : null, series: rows.slice(-60).map((r) => Number(r[4])), credit: "NOAA Global Monitoring Laboratory", source: "NOAA GML, Mauna Loa daily CO2", source_url: "https://gml.noaa.gov/ccgg/trends/" } };
 }
 async function quakes(): Promise<Item> {
