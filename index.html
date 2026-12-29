@@ -3157,7 +3157,7 @@ body.sxon{overflow:hidden}
 .yp-days [aria-selected=true]{background:#111214;color:#fff}.yp-days [aria-selected=true] small{color:rgba(255,255,255,.72)}
 .yp-days i{position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:#D08A12}
 .yp-days button:focus-visible,.yp-bar button:focus-visible{outline:2px solid #3D4BF2;outline-offset:2px}
-.yp-deck{position:relative;padding-bottom:16px}
+.yp-deck{position:relative;padding-bottom:16px;scroll-margin-top:110px;scroll-margin-bottom:84px}
 .yp-deck::before,.yp-deck::after{content:"";position:absolute;left:14px;right:14px;bottom:8px;height:30px;border-radius:0 0 22px 22px;background:var(--card,#fff);box-shadow:0 6px 16px rgba(0,0,0,.05)}
 .yp-deck::after{left:28px;right:28px;bottom:0;opacity:.7}
 .yp-deck[data-left="0"]::before,.yp-deck[data-left="0"]::after,.yp-deck[data-left="1"]::before,.yp-deck[data-left="1"]::after,.yp-deck[data-left="2"]::after{display:none}
@@ -3231,8 +3231,10 @@ body.sxon{overflow:hidden}
 .yp-cap{margin-top:6px;font-size:14px;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .yp-c .yp-line,.yp-c .yp-q,.yp-c .yp-q2{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .yp-c .yp-q2{font-size:24px}
+.yp-c .yp-in>*{flex-shrink:0}
+.yp-c .yp-line,.yp-c .yp-q{font-size:17px;line-height:1.28;margin-top:10px}.yp-c .yp-hero{margin-top:10px}.yp-c .yp-hero b{font-size:60px}
 .yp-v{margin:auto -20px 0;padding-top:10px;flex:none}
-.yp-v svg{display:block;width:100%;height:auto;max-height:200px;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}
+.yp-v svg{display:block;width:100%;height:auto;max-height:184px;touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}
 .yp-ro{font-size:13px;color:var(--t1);padding:6px 20px 0;min-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .yp-v.has .yp-ro{color:var(--t2)}
 .yp-key{display:flex;gap:14px;padding:2px 20px 0;font-size:12px;color:var(--t1)}
@@ -6981,13 +6983,13 @@ function ypVisPromises(rows, litIds = [], thisYear = new Date().getUTCFullYear()
   return `<div class="yp-v"><svg viewBox="0 0 300 ${yb + 4}" role="img" aria-label="Each promise as a line from the year it was made to the year it is due; the lit one is this card's">${g}</svg><div class="yp-ro">Tap a line for that promise</div></div>`;
 }
 function ypVisCall(q, now = new Date()) {
-  const yr = now.getUTCFullYear() + now.getUTCMonth() / 12, made = +(String(q.detail || '').match(/Promised in (\d{4})/) || [])[1] || null;
-  const due = q.kind === 'trial' ? +q.date.slice(0, 4) + (+q.date.slice(5, 7) - 1) / 12 : +q.date + 0.99, a = made ?? Math.floor(yr), b = Math.max(due, yr), X = (v) => 20 + ((v - a) / (b - a)) * 236, B = 62;
+  const ym = (d) => new Date(`${d.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }), yr = now.getUTCFullYear() + now.getUTCMonth() / 12, made = +(String(q.detail || '').match(/Promised in (\d{4})/) || [])[1] || null;
+  const due = q.kind === 'trial' ? +q.date.slice(0, 4) + (+q.date.slice(5, 7) - 1) / 12 : +q.date + 0.99, a = made ?? yr, b = Math.max(due, yr + 0.1), X = (v) => 20 + ((v - a) / (b - a)) * 236, B = 62;
   let g = ypGlow('call', 2.4) + `<line x1="8" x2="292" y1="${B}" y2="${B}" class="ax"/><line x1="${X(a)}" x2="${X(yr)}" y1="${B}" y2="${B}" pathLength="1" class="dr mu"/>`;
   g += `<circle cx="${X(yr)}" cy="${B}" r="5" class="mu pop" style="--dl:300ms;fill:rgba(127,127,127,.7);stroke:none" data-t="Today"/>`;
-  const dl = `<line x1="${X(due)}" x2="${X(due)}" y1="${B - 30}" y2="${B + 16}" class="lit pop" style="--dl:420ms" data-t="${ypE(q.kind === 'trial' ? `Readout due ${q.date.slice(0, 7)}` : `Due ${q.date}: the call resolves then`)}"/>`;
-  g += ypUnder(dl, 'call') + `<text x="${X(due)}" y="${B - 36}" text-anchor="middle" class="lab pop" style="--dl:420ms">${ypE(q.kind === 'trial' ? q.date.slice(0, 7) : `due ${q.date}`)}</text>`;
-  g += `<text x="${X(a)}" y="${B + 32}" class="axl">${made ? `promised ${made}` : 'today'}</text><text x="${X(yr)}" y="${B + 32}" text-anchor="${made ? 'middle' : 'start'}" class="axl">${made ? 'today' : ''}</text>`;
+  const dl = `<line x1="${X(due)}" x2="${X(due)}" y1="${B - 30}" y2="${B + 16}" class="lit pop" style="--dl:420ms" data-t="${ypE(q.kind === 'trial' ? `Readout due ${ym(q.date)}` : `Due ${q.date}: the call resolves then`)}"/>`;
+  g += ypUnder(dl, 'call') + `<text x="${X(due)}" y="${B - 36}" text-anchor="middle" class="lab pop" style="--dl:420ms">${ypE(q.kind === 'trial' ? ym(q.date) : `due ${q.date}`)}</text>`;
+  g += made ? `<text x="${X(a)}" y="${B + 32}" class="axl">promised ${made}</text><text x="${X(yr)}" y="${B + 32}" text-anchor="middle" class="axl">today</text>` : `<text x="${X(yr)}" y="${B + 32}" class="axl">today</text>`;
   return `<div class="yp-v"><svg viewBox="0 0 300 100" role="img" aria-label="Timeline to the date this call resolves">${g}</svg><div class="yp-ro">Tap the timeline for dates</div></div>`;
 }
 const ypDrawn = new Set();
@@ -7060,7 +7062,9 @@ function ypDone(id, keep) {
   YP.state.stack.done[id] = ypToday();
   if (keep && !YP.state.stack.kept.includes(id)) YP.state.stack.kept.push(id);
   ypSave();
-  if (card) { card.classList.add(keep ? 'out-l' : 'out-r'); setTimeout(ypRender, 260); } else ypRender();
+  // Keep the whole next card, bar included, between the header and the bottom nav (Design, Dec 29).
+  const show = () => { ypRender(); YP.box?.querySelector('.yp-deck')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+  if (card) { card.classList.add(keep ? 'out-l' : 'out-r'); setTimeout(show, 260); } else show();
 }
 function ypWire(slot) {
   slot.querySelectorAll('[data-ypday]').forEach((b) => { b.onclick = () => { YP.day = b.dataset.ypday; ypRender(); }; });
