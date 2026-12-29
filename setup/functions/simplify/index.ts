@@ -29,10 +29,13 @@ export const PLAIN_STYLE = `How to write:
 - Keep the correct technical terms when they matter (for example tokamak, regolith, lithium-6, thermal runaway).
   If a term is not common, add a few plain words that explain it the first time.
 - Everything else in everyday words. Short sentences, one idea each.
-- Concrete beats vague: numbers, places, things. Cut filler words like "roughly", "precisely", "significantly",
+- Concrete beats vague: numbers, places, things. Cut filler words like "precisely", "significantly",
   "various", "robust", "leverage", "facilitate".
 - Never add facts, numbers or claims that are not in the original. Keep the meaning exactly.
-Example: "Supply power through the roughly two-week lunar night" -> "Keep power on through the 2-week lunar night".`;
+- Keep every qualifier, number and unit: "about"/"nearly"/"up to" before a number, "simulated", "model",
+  "in mice", "in the lab", "preprint", "may", "could", "suggests", "mostly", "proposed", "planned", and the
+  size of a study ("in 12 men"). "Suggests" never becomes "shows"; "reports" never becomes "works".
+Example: "Supply power through the roughly two-week lunar night" -> "Keep power on through the lunar night, about 2 weeks long".`;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
@@ -81,6 +84,54 @@ const Out = z.object({
   })),
 });
 
+// Drift guard (QA, Dec 29). A sweep of 377 posts found 10 plain headlines that had dropped a qualifier
+// ("simulated", "models estimated", "about", "mostly"), a unit ("per kg Li2CO3" -> "per kg") or a scope
+// ("in 12 men"), or turned "suggest" into "show". The live app shows the plain text, so each was public.
+// drift() compares a rewrite with its original and says what was lost. A post whose rewrite drifts is
+// sent back once with the reasons; if the second try drifts too, the original headline is saved as the
+// plain one (word for word, so it is never wrong, and the goal is not picked again for it).
+// Tested on those 377 posts: it flags 9 of the 10 (it can't catch "ended" for "cancelled") and 6 others.
+const WORDNUM: Record<string, string> = { one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10", eleven: "11", twelve: "12", twenty: "20", hundred: "100", thousand: "1000", million: "1000000", billion: "1000000000", half: "0.5", twice: "2", double: "2", single: "1", once: "1", pair: "2", paired: "2", dozen: "12", tenfold: "10", hundredfold: "100" };
+const nums = (s: string) => {
+  const t = s.toLowerCase().replace(/(\d),(\d{3})\b/g, "$1$2");
+  const out = (t.match(/\d+(?:\.\d+)?/g) ?? []).map((n) => String(Number(n)));
+  for (const w of t.match(/[a-z]+/g) ?? []) if (WORDNUM[w]) out.push(WORDNUM[w]);
+  return out;
+};
+// Qualifier groups: if the original uses a word from a group, the rewrite must keep a word from the same group.
+const GROUPS: [string, RegExp, RegExp][] = [
+  ["simulated / model", /\b(simulat\w*|models?|modell?(ed|ing)|computer|virtual|analog\w*|mock-?ups?)\b/, /\b(simulat\w*|models?|modell?(ed|ing)|computer|virtual|analog\w*|mock\w*|fake|-like|\w+-like|test parts?)\b/],
+  ["hedge (may / could / suggests)", /\b(may|might|could|suggests?|suggest(ed|ing)|likely|possibl[ey]|potential(ly)?|hints?|seems?|probabl[ey])\b/, /\b(may|might|could|suggests?|suggest(ed|ing)|likely|possibl[ey]|potential(ly)?|hint\w*|appears?|seems?|probabl[ey])\b/],
+  ["estimate / prediction", /\b(estimat\w*|predict\w*|projected|forecasts?|calculat\w*)\b/, /\b(estimat\w*|predict\w*|project\w*|forecast\w*|calculat\w*|models?|expected)\b/],
+  ["plan / proposal", /\b(propos\w*|planned|plans?|aims?|aimed|goal|expected|expects?|promis\w*)\b/, /\b(propos\w*|plan\w*|aim\w*|target\w*|goal|expect\w*|promis\w*|forecast\w*|predict\w*|hoped)\b/],
+  ["attribution (reports / claims)", /\b(reports?|reported|claims?|claimed|according to)\b/, /\b(reports?|reported|claims?|claimed|according to|says?|said|stud(y|ies)|researchers|paper)\b/],
+  ["preprint", /\bpreprint\b/, /\bpreprint\b/],
+  ["animal", /\b(mice|mouse|rats?|monkeys?|pigs?|dogs?|zebrafish|worms?|flies|primates?)\b/, /\b(mice|mouse|rats?|monkeys?|pigs?|dogs?|zebrafish|worms?|flies|primates?|animals?)\b/],
+  ["lab / cells", /\b(in vitro|lab(oratory)?|petri|dish|organoids?)\b/, /\b(in vitro|lab\w*|petri|dish|organoids?|cells?)\b/],
+  ["partial (mostly / partly / some)", /\b(mostly|partly|partial(ly)?|some|most|largely|mainly)\b/, /\b(mostly|partly|partial(ly)?|some|most|largely|mainly|many|part)\b/],
+  ["approximate (about / nearly / up to)", /\b(about|around|roughly|nearly|almost|approximately|up to|at least|more than|less than|over|under)\s+[\d$~]|~\s*\d/, /\b(about|around|roughly|nearly|almost|approximately|up to|at least|more than|less than|over|under)\b|~/],
+];
+// Words that state certainty; flagged when the original hedged and the rewrite says one of these.
+const CERTAIN = /\b(shows?|showed|proves?|proved|proven|confirms?|confirmed|works|cures?|solves?|guarantees?)\b/;
+
+// context: other text from the same post (its body), whose numbers the rewrite may use.
+function drift(orig: string, plain: string, opts: { context?: string; numbersOnly?: boolean } = {}): string[] {
+  const o = orig.toLowerCase(), p = plain.toLowerCase(), why: string[] = [];
+  const on = nums(orig), pn = nums(plain), known = new Set([...on, ...nums(opts.context ?? "")]);
+  // A gap between two years in the original ("expected by 2010 ... landed in 2012" -> "two years") is arithmetic, not new.
+  const years = on.filter((n) => /^(19|20)\d\d$/.test(n)).map(Number);
+  for (const a of years) for (const b of years) if (a > b) known.add(String(a - b));
+  const added = [...new Set(pn)].filter((n) => !known.has(n));
+  if (added.length) why.push(`number not in the original: ${added.join(", ")}`);
+  if (opts.numbersOnly) return why;
+  // A dropped number. Years (1900-2099) may go: promise headlines restate them.
+  const lost = [...new Set(on)].filter((n) => !pn.includes(n) && !/^(19|20)\d\d$/.test(n));
+  if (lost.length) why.push(`number dropped: ${lost.join(", ")}`);
+  for (const [name, inOrig, inPlain] of GROUPS) if (inOrig.test(o) && !inPlain.test(p)) why.push(`qualifier dropped (${name})`);
+  if (GROUPS[1][1].test(o) && CERTAIN.test(p) && !CERTAIN.test(o)) why.push("hedge turned into certainty");
+  return why;
+}
+
 // deno-lint-ignore no-explicit-any
 async function pickGoal(slug?: string): Promise<any> {
   if (slug) return (await db(`goals?slug=eq.${encodeURIComponent(slug)}&status=eq.ready&select=id,slug,name,summary,progress,horizon_low,horizon_high,bottleneck_key,simplified_at,tagline`))[0];
@@ -109,16 +160,17 @@ async function simplify(slug?: string, all = false, dry = false) {
   const solved = nodes.filter((n: { parent_key: string | null; status: string }) => n.parent_key && n.status === "solved").length;
   const leaves = nodes.filter((n: { parent_key: string | null }) => n.parent_key).length;
 
-  const msg = await new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" }).beta.messages.stream({
+  const ask = (content: string) => new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" }).beta.messages.stream({
     model: MODEL,
     max_tokens: 64000,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     output_config: { effort: "medium", format: betaZodOutputFormat(Out) },
     system: `You rewrite text for Parallax, a public feed of human progress, so anyone can understand it.\n${PLAIN_STYLE}`,
-    messages: [{
-      role: "user",
-      content: `Goal: ${g.name}
+    messages: [{ role: "user", content }],
+  }).finalMessage().then(track("simplify"));
+  const postLine = (p: { id: number; kind: string; headline: string; body: string | null }) => `[${p.id}] (${p.kind}) HEADLINE: ${p.headline} | BODY: ${p.body ?? ""}`;
+  const msg = await ask(`Goal: ${g.name}
 Summary: ${g.summary ?? ""}
 Facts for the tagline: ${solved} of ${leaves} problems solved; progress ${Math.round((g.progress ?? 0) * 100)}%; estimate ${g.horizon_low ?? "?"}-${g.horizon_high ?? "?"} years; biggest bottleneck: ${bn ? `${bn.title}. ${bn.blocker ?? ""}` : "none"}
 
@@ -126,11 +178,37 @@ Rewrite these problems (return every key listed, in "problems"):
 ${todoNodes.map((n: { key: string; title: string; why: string | null; blocker: string | null; status: string | null }) => `[${n.key}] (${n.status ?? "branch"}) TITLE: ${n.title} | WHY: ${n.why ?? ""} | IN THE WAY: ${n.blocker ?? ""}`).join("\n") || "(none)"}
 
 Rewrite these posts (return every id listed, in "posts"):
-${todoPosts.map((p: { id: number; kind: string; headline: string; body: string | null }) => `[${p.id}] (${p.kind}) HEADLINE: ${p.headline} | BODY: ${p.body ?? ""}`).join("\n") || "(none)"}`,
-    }],
-  }).finalMessage().then(track("simplify"));
+${todoPosts.map(postLine).join("\n") || "(none)"}`);
   if (msg.stop_reason === "refusal" || msg.parsed_output == null) return { slug: g.slug, note: `no rewrite: ${msg.stop_reason}` };
   const out = msg.parsed_output;
+
+  // Drift guard: check each post rewrite against its original; one retry for those that drift.
+  // deno-lint-ignore no-explicit-any
+  const orig = new Map<number, any>(todoPosts.map((p: { id: number }) => [p.id, p]));
+  const check = (p: { id: number; headline: string; body: string }) => {
+    const o = orig.get(p.id);
+    if (!o) return [];
+    return [...drift(o.headline, p.headline, { context: o.body ?? "" }),
+      ...drift(`${o.headline} ${o.body ?? ""}`, p.body, { numbersOnly: true }).map((w) => `body: ${w}`)];
+  };
+  const drifted = new Map(out.posts.map((p) => [p.id, check(p)] as const).filter(([, w]) => w.length));
+  const kept = new Map<number, string[]>();
+  if (drifted.size) {
+    const again = await ask(`Rewrite these posts again (return every id listed, in "posts"; problems may be empty). Your last rewrite lost something from the original:
+${[...drifted].map(([id, w]) => `${postLine(orig.get(id))}\n  LOST: ${w.join("; ")}`).join("\n")}`).catch(() => null);
+    for (const p of again?.parsed_output?.posts ?? []) {
+      if (!drifted.has(p.id)) continue;
+      const w = check(p);
+      const i = out.posts.findIndex((x) => x.id === p.id);
+      if (!w.length && i >= 0) { out.posts[i] = p; drifted.delete(p.id); }
+    }
+    // Still drifting: keep the original words as the plain version.
+    for (const [id, w] of drifted) {
+      const i = out.posts.findIndex((x) => x.id === id), o = orig.get(id);
+      if (i >= 0) out.posts[i] = { id, headline: o.headline, body: o.body ?? "" };
+      kept.set(id, w);
+    }
+  }
   if (dry) {
     // Side by side with what is saved now, for a model comparison. Nothing is written.
     const saved = await db(`nodes?goal_id=eq.${g.id}&select=key,plain_title,plain_why,plain_blocker`);
@@ -143,7 +221,7 @@ ${todoPosts.map((p: { id: number; kind: string; headline: string; body: string |
       slug: g.slug, model: msg.model, dry: true,
       tagline: { now: g.tagline ?? null, new: out.tagline },
       problems: out.problems.map((p) => ({ key: p.key, now: was(p.key), new: p })),
-      posts: out.posts.map((p) => ({ id: p.id, now: wasP(p.id), new: p })),
+      posts: out.posts.map((p) => ({ id: p.id, now: wasP(p.id), new: p, ...(kept.has(p.id) ? { kept_original: kept.get(p.id) } : {}) })),
     };
   }
 
@@ -162,7 +240,7 @@ ${todoPosts.map((p: { id: number; kind: string; headline: string; body: string |
     pp++;
   }
   await db(`goals?id=eq.${g.id}`, { method: "PATCH", prefer: "return=minimal", body: { tagline: cut(out.tagline, 300), plain_summary: cut(out.summary, 300), simplified_at: new Date().toISOString() } });
-  return { slug: g.slug, problems: nn, posts: pp, tagline: out.tagline };
+  return { slug: g.slug, problems: nn, posts: pp, tagline: out.tagline, ...(kept.size ? { kept_original: Object.fromEntries(kept) } : {}) };
 }
 
 Deno.serve(async (req) => {
