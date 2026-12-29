@@ -116,19 +116,28 @@ const unquote = (s: string) => s.replace(/^"|"$/g, "").toLowerCase();
 const hasTerm = (text: string, t: string) => new RegExp(`(^|[^a-z0-9])${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`, "i").test(text);
 // Self-published uploads are not papers for a card (Design and QA, Dec 29): skipped entirely.
 const SELF_PUBLISHED = /\b(zenodo|figshare)\b/i;
-const PREPRINT = /arxiv|biorxiv|medrxiv|chemrxiv|eartharxiv|research square|ssrn|preprints\.org|zenodo|authorea|osf preprints|techrxiv|psyarxiv/i;
+const PREPRINT = /arxiv|biorxiv|medrxiv|chemrxiv|eartharxiv|engrxiv|engineering archive|research square|ssrn|preprints\.org|zenodo|authorea|osf preprints|techrxiv|psyarxiv/i;
 
 type Abs = { text: string; repository: boolean; retracted: boolean; type: string | null };
 // The full abstract, free: OpenAlex for W ids (inverted index), PubMed efetch for pmid: ids.
 async function abstractOf(id: string, from: string): Promise<Abs | null> {
   try {
     if (id.startsWith("W")) {
-      const r = await fetch(`https://api.openalex.org/works/${id}?select=abstract_inverted_index,primary_location,is_retracted,type`, { headers: UA, signal: AbortSignal.timeout(20000) });
+      const r = await fetch(`https://api.openalex.org/works/${id}?select=abstract_inverted_index,primary_location,is_retracted,type,doi`, { headers: UA, signal: AbortSignal.timeout(20000) });
       if (!r.ok) return null;
       const w = await r.json(), inv = w.abstract_inverted_index as Record<string, number[]> | null;
       if (!inv) return null;
       const words: string[] = [];
       for (const [word, pos] of Object.entries(inv)) for (const p of pos) words[p] = word;
+      // An old paper whose publication fields were re-deposited reads as new (QA, Dec 29: a 2020 review, Crossref record
+      // created 2021-06-22, came back dated 2026-12-28). Skip it when its Crossref record was created more than 12 months
+      // before the window starts.
+      const doi = String(w.doi ?? "").replace(/^https?:\/\/doi\.org\//i, "");
+      if (doi) {
+        const cr = await fetch(`https://api.crossref.org/works/${encodeURIComponent(doi)}`, { headers: UA, signal: AbortSignal.timeout(15000) }).then((x) => (x.ok ? x.json() : null), () => null);
+        const c = cr?.message?.created?.["date-time"];
+        if (c && Date.parse(c) < Date.parse(`${from}T00:00:00Z`) - 365 * 86_400_000) return null;
+      }
       return { text: words.filter(Boolean).join(" ").slice(0, 4000), repository: w.primary_location?.source?.type === "repository" || w.type === "preprint", retracted: w.is_retracted === true, type: w.type ?? null };
     }
     if (id.startsWith("pmid:")) {
@@ -178,10 +187,11 @@ If the abstract reports a trade-off or downside in the same or the next sentence
 A count with a share must use the number actually analysed ("6.8% of 29 analysed samples"), not the number collected.
 A mechanism shown only in vitro is labelled "in lab tests" (or "in cells"). For a health or medical paper, name the species or setting (patients, mice, cells, samples); if the abstract doesn't give one, set usable to false.
 Numbers only as the abstract gives them, with units; you may add thousands separators ("1,474"), but never add or drop decimals, round, or work one out.
+Never "will" or "would": a prediction is "could" or "may", with the abstract's own range ("could reach up to 77–88 K").
 Never: breakthrough, game-changing, revolutionary, solves, cure; "a step toward", "brings closer", "could solve", or anything about progress or a problem's status; health advice.
 "First", "never" or "no one has" only as the authors' claim ("the authors say it is the first ...").
 If the abstract is too thin, off-topic, or you can't say it accurately, set usable to false.`;
-const BANNED = /\b(breakthrough|game[- ]chang\w*|revolution\w*|solves?|solved|cures?|cured|step toward|steps toward|brings? (?:us )?closer|could solve|moves? the problem|paves? the way|will)\b/i;
+const BANNED = /\b(breakthrough|game[- ]chang\w*|revolution\w*|solves?|solved|cures?|cured|step toward|steps toward|brings? (?:us )?closer|could solve|moves? the problem|paves? the way|will|would)\b/i;
 // Every number in the text must appear in the title or abstract (thousands separators ignored).
 // Whole numbers only (QA, Dec 29): both sides are split into number tokens and compared as values, so "5" doesn't
 // pass on "15" and "2.6" doesn't pass on "12.6". Thousands separators are dropped first ("1,000" is 1000).
