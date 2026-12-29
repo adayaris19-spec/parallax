@@ -173,6 +173,10 @@ Verb by study type: experiment, trial or observation = "finds", "reports" or "me
 The paper must be about this goal. If it is about another place or goal (for example Mars when the goal is the Moon), set usable to false.
 Start with "A study", "A modelling study", "A review", "A meta-analysis", "A design paper", "A trial" or "An opinion piece", as fits.
 Keep every hedge ("may", "suggests", "preliminary") and the scope (in mice, in cells, in a lab, in simulation, the sample size, one site, the trial phase).
+Keep qualifiers such as "for most", "in most", "for some" or "on recordings" exactly where the abstract has them.
+If the abstract reports a trade-off or cost next to the main result (in the same or the next sentence), include it.
+A count with a share must use the number actually analysed ("6.8% of 29 analysed samples"), not the number collected.
+A mechanism shown only in vitro is labelled "in lab tests" (or "in cells"). For a health or medical paper, name the species or setting (patients, mice, cells, samples); if the abstract doesn't give one, set usable to false.
 Numbers only as the abstract gives them, with units; you may add thousands separators ("1,474"), but never add or drop decimals, round, or work one out.
 Never: breakthrough, game-changing, revolutionary, solves, cure; "a step toward", "brings closer", "could solve", or anything about progress or a problem's status; health advice.
 "First", "never" or "no one has" only as the authors' claim ("the authors say it is the first ...").
@@ -195,6 +199,12 @@ const DEBRIS = /[{}\[\]"`]|\\n|":/;
 // Places that belong to one goal: a paper whose title is about another goal's place is not this goal's card
 // (Dec 29: a Martian regolith paper landed on @MoonBase).
 const PLACE: Record<string, RegExp> = { mars: /\b(mars|martian)\b/i, "moon-base": /\b(moon|lunar|cislunar|selenian)\b/i };
+// Health goals: a card must say who or what was studied (QA, Dec 29).
+const HEALTH = new Set(["cancer-blood-test", "end-alzheimers", "end-malaria", "end-superbugs", "end-tuberculosis", "restore-sight", "slow-aging", "spinal-cord-repair", "stop-pandemics", "brain-computer-interfaces"]);
+const SETTING = /\b(patients?|people|participants?|adults?|children|volunteers?|humans?|mice|mouse|rats?|primates?|monkeys?|pigs?|dogs?|zebrafish|animals?|cells?|tissues?|organoids?|samples?|in vitro|in vivo|in lab|lab tests?|cohort|trial|isolates?|strains?)\b/i;
+const QUAL = /\b(for|in) (most|some)\b|\bon recordings\b/i;
+// Display only (QA, Dec 29): "1474.00" reads "1,474". A 4-digit year (1800–2100) keeps no separator.
+const showNums = (l: string) => l.replace(/\b(\d+)\.0+\b/g, "$1").replace(/\b\d{4,}\b/g, (n) => (n.length === 4 && +n >= 1800 && +n <= 2100 ? n : Number(n).toLocaleString("en-US")));
 function otherPlace(slug: string, title: string, abstract: string) {
   const own = PLACE[slug];
   if (!own) return false; // goals without a place of their own (Life beyond Earth spans many) are not checked
@@ -241,7 +251,7 @@ async function cardFor(g: Goal, used: Set<string>) {
     if (terms.length && !terms.some((x) => hasTerm(text, x))) continue;
     if (exclude.some((x) => text.toLowerCase().includes(x))) continue;
     if (otherPlace(g.slug, String(c.l.papers.title ?? ""), abs.text)) continue;
-    ok.push({ l: c.l, abs, preprint: abs.repository || PREPRINT.test(String(c.l.papers.venue ?? "")) || c.l.papers.date_source === "arxiv" });
+    ok.push({ l: c.l, abs, preprint: abs.repository || PREPRINT.test(`${c.l.papers.venue ?? ""} ${c.l.papers.url ?? ""}`) || /arxiv|biorxiv|medrxiv/i.test(String(c.l.papers.date_source ?? "")) || abs.type === "preprint" || abs.type === "posted-content" });
   }
   if (!ok.length) return null;
   const main = ok[0], n = nodeOf.get(main.l.node_key) as { plain_title?: string; title: string; status: string };
@@ -254,7 +264,10 @@ async function cardFor(g: Goal, used: Set<string>) {
     const o = (m as any).parsed_output as z.infer<typeof CardSchema> | null;
     return o ? { ...o, line: tidy(o.line) } : null;
   };
-  const check = (o: z.infer<typeof CardSchema>) => DEBRIS.test(o.line) ? "stray quotes, brackets or braces" : BANNED.test(o.line) ? "banned word" : !numbersOk(o.line, sources) ? "a number not written as in the abstract" : !VERB[o.study_type].test(o.line) ? `verb doesn't match a ${o.study_type} (use ${VERB[o.study_type].source.replace(/\\b|[()]/g, "").split("|").slice(0, 4).join(", ")})` : o.line.split(/\s+/).length > 22 ? "too long (keep it to about 15 words)" : /\b(first|never|no one has)\b/i.test(o.line) && !/\bauthors?\b/i.test(o.line) ? "first/never not attributed to the authors" : null;
+  const check = (o: z.infer<typeof CardSchema>) => DEBRIS.test(o.line) ? "stray quotes, brackets or braces" : BANNED.test(o.line) ? "banned word" : !numbersOk(o.line, sources) ? "a number not written as in the abstract" : !VERB[o.study_type].test(o.line) ? `verb doesn't match a ${o.study_type} (use ${VERB[o.study_type].source.replace(/\\b|[()]/g, "").split("|").slice(0, 4).join(", ")})` : o.line.split(/\s+/).length > 22 ? "too long (keep it to about 15 words)" : /\b(first|never|no one has)\b/i.test(o.line) && !/\bauthors?\b/i.test(o.line) ? "first/never not attributed to the authors"
+    : HEALTH.has(g.slug) && !SETTING.test(o.line) ? "a health paper must say who or what was studied (patients, mice, cells, samples); if the abstract doesn't say, set usable to false"
+    : /\bin vitro\b/i.test(main.abs.text) && !/\bin vivo\b|\b(mice|patients|rats|animals?)\b/i.test(main.abs.text) && !/\b(in vitro|in lab|lab tests?|cells?)\b/i.test(o.line) ? "the work is in vitro only: say \"in lab tests\" or \"in cells\""
+    : QUAL.test(main.abs.text) && !QUAL.test(o.line) ? "the abstract qualifies the result (for most / for some / on recordings): keep that qualifier" : null;
   let out = await write([{ role: "user", content: user }]);
   if (!out || !out.usable) return { skipped: "writer: not usable", paper: p.id };
   let why = check(out);
@@ -267,7 +280,7 @@ async function cardFor(g: Goal, used: Set<string>) {
   // The same claim check pulse uses, against the full abstract. Only ok or fixed goes on.
   const chk = await claimCheck(out.line, "", [{ title: p.title, year: p.year ?? null, venue: p.venue ?? null, first_author: p.first_author ?? null, abstract: main.abs.text }]);
   if (chk.result !== "ok" && chk.result !== "fixed") return { skipped: `claim check: ${chk.result}`, paper: p.id, line: out.line, note: chk.note ?? null };
-  const line = tidy(chk.result === "fixed" ? [chk.headline, chk.body].filter(Boolean).join(" ").trim() || out.line : out.line);
+  const line = showNums(tidy(chk.result === "fixed" ? [chk.headline, chk.body].filter(Boolean).join(" ").trim() || out.line : out.line));
   if (BANNED.test(line) || !numbersOk(line, sources) || DEBRIS.test(line)) return { skipped: "code check after the claim check", paper: p.id };
   const pick = (x: { l: any; preprint: boolean }) => ({ id: x.l.paper_id, title: x.l.papers.title, first_author: x.l.papers.first_author ?? null, venue: x.l.papers.venue ?? null, published_on: x.l.papers.published_on, date_source: x.l.papers.date_source ?? null, date_precision: x.l.papers.date_precision ?? null, url: x.l.papers.url, preprint: x.preprint, node_key: x.l.node_key, node_title: (nodeOf.get(x.l.node_key) as { plain_title?: string; title: string }).plain_title || (nodeOf.get(x.l.node_key) as { title: string }).title });
   return {
