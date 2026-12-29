@@ -3317,17 +3317,20 @@ svg.gl .wnode.quiet text{display:none}
 svg.gl .wnode.quiet:is(.hl,.sel,:hover,:focus-within) text{display:inline}
 svg.gl .wnode.mine .ring{stroke:var(--accent,#3D4BF2);stroke-width:2.4}
 svg.gl .wnode.mine text{fill:var(--ink);font-weight:700}
+svg.gl .wnode.mine.back{opacity:.55}svg.gl .wnode.mine.back text{display:inline}
 svg.gl .wedge .ln{stroke-linecap:round}
 svg.gl .wedge.weak .ln{stroke-opacity:.32}
 svg.gl .wedge.weak:not(.on):not(.hl) .wn{display:none}
 svg.web.focus .wedge.weak.hl .ln{stroke-opacity:.85}
 .gl-more{margin:6px 12px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .gl-more .btn,.mr.ypx .gwrap .btn{min-height:44px}
-svg.gsim .gn.goal.tucked:is(:hover,.hl,:focus-within) text{visibility:visible!important}
+svg.gsim .glabels{pointer-events:none}svg.gsim .glab.tucked.hl text{visibility:visible!important}
+svg.gsim .glab text{font-size:13px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.gsim .glab.alone text{fill:var(--muted);font-weight:500}
 svg.gsim .gn.goal.mine .ring{stroke:var(--accent,#3D4BF2);stroke-width:2.4}
 svg.gsim .gn.prob circle{stroke-width:1.5}
 /* Text in the webs is set in screen px (--k is the SVG's scale), so names and counts never drop under 12px. */
-svg.gsim[style*="--k"] .gn.goal text{font-size:calc(12.5px / var(--k));stroke-width:calc(4px / var(--k))}
+svg.gsim[style*="--k"] .glab text{font-size:calc(12.5px / var(--k));stroke-width:calc(4px / var(--k))}
 svg.gl[style*="--k"] .wn text{font-size:calc(12px / var(--k))}
 svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 /* Crossovers on iPad (Design, Dec 29): one column too. Keystones wrap in a grid instead of a squeezed side strip;
@@ -6172,7 +6175,9 @@ function problemTop(c) {
   const sel = termSel.wnode, cap = matchMedia('(max-width:760px)').matches ? 24 : 40, pd = new Map(), all = Object.values(c.links).flat().filter((l) => l.a && l.b);
   for (const l of all) for (const p of [l.a, l.b]) { const id = `${p.slug}/${p.key}`; pd.set(id, (pd.get(id) || 0) + 1); }
   if (termSel.probAll || pd.size <= cap) return { c, shown: pd.size, total: pd.size };
-  const keep = new Set([...pd].sort((a, b) => b[1] - a[1]).slice(0, cap).map(([id]) => id)); if (sel) keep.add(sel);
+  // Strongest links first, both ends kept, until the cap is reached: every kept problem has a link to show.
+  const keep = new Set(sel ? [sel] : []), id = (p) => `${p.slug}/${p.key}`;
+  for (const l of [...all].sort((a, b) => pd.get(id(b.a)) + pd.get(id(b.b)) - pd.get(id(a.a)) - pd.get(id(a.b)))) { if (keep.size >= cap) break; keep.add(id(l.a)); keep.add(id(l.b)); }
   const links = Object.fromEntries(Object.entries(c.links).map(([k, ls]) => [k, ls.filter((l) => l.a && l.b && keep.has(`${l.a.slug}/${l.a.key}`) && keep.has(`${l.b.slug}/${l.b.key}`))]));
   const shown = new Set(Object.values(links).flat().flatMap((l) => [`${l.a.slug}/${l.a.key}`, `${l.b.slug}/${l.b.key}`])).size;
   return { c: { ...c, links }, shown, total: pd.size };
@@ -6210,18 +6215,21 @@ function problemSide(c) {
 // Goal names on the problem web never overprint (Dec 29): goals with shared problems and the ones you follow are named
 // first; a name that would overlap one already shown waits for hover or tap.
 function simTidy(svg) {
-  const fol = new Set(localFollows.get()), gs = [...svg.querySelectorAll('.gn.goal')];
+  const fol = new Set(localFollows.get()), gs = [...svg.querySelectorAll('.glab')];
   const sr = svg.getBoundingClientRect(), K = sr.width / svg.viewBox.baseVal.width || 1;
   gs.forEach((g) => { const t = g.querySelector('text'); if (!t) return; t.style.visibility = ''; t.setAttribute('dx', 0); g.classList.toggle('mine', fol.has(g.dataset.slug));
     // Keep each name inside the picture: nudge it in from the edge.
     const r = t.getBoundingClientRect(); if (r.right > sr.right - 2) t.setAttribute('dx', ((sr.right - 2 - r.right) / K).toFixed(1)); else if (r.left < sr.left + 2) t.setAttribute('dx', ((sr.left + 2 - r.left) / K).toFixed(1)); });
   const pri = (g) => (fol.has(g.dataset.slug) ? 2 : 0) + (g.classList.contains('alone') ? 0 : 1), shown = [];
+  // Goal dots (rings and photos) are obstacles too: a name never sits on another goal's dot.
+  for (const r of svg.querySelectorAll('.gn.goal .ring')) shown.push(r.getBoundingClientRect());
+  const own = new Map(gs.map((g) => [g, svg.querySelector(`.gn.goal[data-n="${g.dataset.n}"] .ring`)?.getBoundingClientRect()]));
   for (const g of gs.sort((a, b) => pri(b) - pri(a))) { const t = g.querySelector('text'), r = t?.getBoundingClientRect(); if (!r?.width) continue;
-    if (shown.some((q) => r.left < q.right + 2 && q.left < r.right + 2 && r.top < q.bottom && q.top < r.bottom)) { t.style.visibility = 'hidden'; g.classList.add('tucked'); } else { shown.push(r); g.classList.remove('tucked'); } }
+    if (shown.some((q) => q !== own.get(g) && !(own.get(g) && q.left === own.get(g).left && q.top === own.get(g).top) && r.left < q.right + 2 && q.left < r.right + 2 && r.top < q.bottom && q.top < r.bottom)) { t.style.visibility = 'hidden'; g.classList.add('tucked'); } else { shown.push(r); g.classList.remove('tucked'); } }
 }
 function initWebSim() {
   const svg = document.getElementById('wsim'); if (!svg || !term?.crossovers) return;
-  const { nodes, edges, deg } = problemGraph(term.crossovers);
+  const { nodes, edges, deg } = problemGraph(problemTop(term.crossovers).c); // the same graph problemSvg drew
   const W = 760, H = 520, cx = W / 2, cy = H / 2, goals = nodes.filter((n) => n.kind === 'goal');
   // Same start every time (no randomness), so the map looks the same on every visit.
   const order = [...goals].sort((a, b) => deg[nodes.indexOf(b)] - deg[nodes.indexOf(a)] || a.slug.localeCompare(b.slug));
@@ -6245,8 +6253,13 @@ function initWebSim() {
   };
   const finish = () => {
     const els = [...svg.querySelectorAll('.gn')], lines = [...svg.querySelectorAll('.ge')];
+    // Goal names sit in their own layer above every dot, so no dot or photo covers a name (QA, Dec 29).
+    const labs = document.createElementNS('http://www.w3.org/2000/svg', 'g'); labs.setAttribute('class', 'glabels'); svg.appendChild(labs);
+    const L = els.filter((el) => el.classList.contains('goal')).map((el) => { const t = el.querySelector('text'); if (!t) return null; const w = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      w.setAttribute('class', `glab${el.classList.contains('alone') ? ' alone' : ''}`); w.dataset.slug = el.dataset.slug; w.dataset.n = el.dataset.n; w.appendChild(t); labs.appendChild(w); el._lab = w; return w; }).filter(Boolean);
+    svg.addEventListener('mouseover', (e) => { const g = e.target.closest('.gn.goal'); L.forEach((w) => w.classList.toggle('hl', !!g && w.dataset.n === g.dataset.n)); });
     const draw = () => {
-      els.forEach((el) => { const n = nodes[+el.dataset.n]; el.setAttribute('transform', `translate(${n.x.toFixed(1)},${n.y.toFixed(1)})`); });
+      els.forEach((el) => { const n = nodes[+el.dataset.n], tr = `translate(${n.x.toFixed(1)},${n.y.toFixed(1)})`; el.setAttribute('transform', tr); if (el._lab) el._lab.setAttribute('transform', tr); });
       lines.forEach((ln) => { const p = nodes[+ln.dataset.s], q = nodes[+ln.dataset.t]; ln.setAttribute('x1', p.x.toFixed(1)); ln.setAttribute('y1', p.y.toFixed(1)); ln.setAttribute('x2', q.x.toFixed(1)); ln.setAttribute('y2', q.y.toFixed(1)); });
     };
     draw();
@@ -6379,15 +6392,33 @@ function initGlobe() {
   const N = nodes.map((el) => { const t = el.querySelector('text'), img = el.querySelector('image'); if (t) t.setAttribute('y', 4.5); if (img) { img.setAttribute('x', -10); img.setAttribute('y', -10); } return { el, s: el.dataset.node, t, z: 0 }; });
   let gridOn = true, tidy = false, lastTidy = 0;
   // The flat map: a label that would overlap one already shown is hidden (the selected pair first); names stay on hover and tap.
+  const place = (n) => { const a = n.alt; n.t.dataset.flip = a?.flip ? 1 : ''; const sc = +((n.el.getAttribute('transform') || '').match(/scale\(([\d.]+)/) || [0, 1])[1];
+    const right = a?.flip ? !n._base : n._base, gx = Math.abs(+n.t.getAttribute('x') || 18);
+    n.t.setAttribute('x', right ? gx : -gx); n.t.setAttribute('text-anchor', right ? 'start' : 'end'); n.t.setAttribute('dy', a?.dy ? (a.dy / (K * sc)).toFixed(1) : 0); };
   const declutter = (on) => {
-    N.forEach((n) => { if (n.t) n.t.style.visibility = ''; });
+    N.forEach((n) => { if (n.t) { const st = n.t.getAttribute('text-anchor') === 'start'; n._base = n.alt?.flip ? !st : st; } });
+    N.forEach((n) => { if (n.t) n.t.style.visibility = ''; }); E.forEach((e) => { e.wn.style.visibility = ''; });
     if (!on) return;
     const shown = [];
     const pri = (n) => (n.el.classList.contains('sel') ? 4 : 0) + (n.el.classList.contains('hl') ? 3 : 0) + (n.el.classList.contains('mine') ? 2 : 0) + (n.el.classList.contains('quiet') ? 0 : 1) + (n.z > 0 ? n.z : 0);
+    // Every goal dot on the near side is an obstacle too: a name never sits on another goal's dot.
+    const dots = N.filter((n) => !n.el.classList.contains('back')).map((n) => ({ n, r: n.el.querySelector('.ring')?.getBoundingClientRect() })).filter((d) => d.r?.width);
     for (const n of [...N].sort((a, b) => pri(b) - pri(a))) {
-      if (n.el.classList.contains('back') || (n.el.classList.contains('quiet') && !n.el.classList.contains('hl') && !n.el.classList.contains('sel'))) continue;
-      const r = n.t?.getBoundingClientRect(); if (!r?.width) continue;
-      if (shown.some((q) => r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom)) n.t.style.visibility = 'hidden'; else shown.push(r);
+      if ((n.el.classList.contains('back') && !n.el.classList.contains('mine')) || (n.el.classList.contains('quiet') && !n.el.classList.contains('hl') && !n.el.classList.contains('sel'))) continue;
+      const ov = (q, r) => r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom;
+      const hit = (r) => shown.some((q) => ov(q, r)) || dots.some((d) => d.n !== n && ov(d.r, r));
+      if (!n.t?.getBoundingClientRect().width) continue;
+      // A goal you follow is always named: it tries the other side, then above or below its dot (screen px).
+      const tries = n.el.classList.contains('mine') ? [null, { flip: true }, { dy: -18 }, { dy: 18 }, { flip: true, dy: -18 }, { flip: true, dy: 18 }, { dy: -34 }, { dy: 34 }] : [n.alt || null];
+      let ok = false;
+      for (const a of tries) { n.alt = a; place(n); const r = n.t.getBoundingClientRect(); if (!hit(r)) { shown.push(r); ok = true; break; } }
+      if (!ok) { if (n.el.classList.contains('mine')) { n.alt = null; place(n); shown.push(n.t.getBoundingClientRect()); } else n.t.style.visibility = 'hidden'; }
+    }
+    // Line counts come after names: a count that would sit on a name, or on another count, waits for hover (QA, Dec 29).
+    for (const e of [...E].sort((a, b) => (b.el.classList.contains('on') - a.el.classList.contains('on')) || (+b.el.dataset.n - +a.el.dataset.n))) {
+      e.wn.style.visibility = ''; if (e.wn.style.display === 'none' || getComputedStyle(e.wn).display === 'none') continue;
+      const r = e.wn.getBoundingClientRect(); if (!r.width) continue;
+      if (shown.some((q) => r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom)) e.wn.style.visibility = 'hidden'; else shown.push(r);
     }
   };
   const draw = () => {
@@ -6413,7 +6444,8 @@ function initGlobe() {
         // A name that would run off the edge goes on the other side of its dot.
         const w = n.t.textContent.length * (13 / (K * sc)) * 0.6 * sc, vb = svg.viewBox.baseVal;
         if (right && x + gap + w > vb.x + vb.width) right = false; else if (!right && x - gap - w < vb.x) right = true;
-        set(n.t, 'x', right ? gap : -gap); set(n.t, 'text-anchor', right ? 'start' : 'end'); }
+        if (n.alt?.flip) right = !right;
+        set(n.t, 'x', right ? gap : -gap); set(n.t, 'text-anchor', right ? 'start' : 'end'); set(n.t, 'dy', n.alt?.dy ? (n.alt.dy / (K * sc)).toFixed(1) : 0); }
     }
     // Labels never overprint: the flat map once it settles, the globe at most every 200 ms while it turns.
     const now = performance.now(); if ((k >= 1) !== tidy || now - lastTidy > 200) { tidy = k >= 1; lastTidy = now; declutter(true); }
