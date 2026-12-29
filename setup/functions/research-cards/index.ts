@@ -116,19 +116,28 @@ const unquote = (s: string) => s.replace(/^"|"$/g, "").toLowerCase();
 const hasTerm = (text: string, t: string) => new RegExp(`(^|[^a-z0-9])${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`, "i").test(text);
 // Self-published uploads are not papers for a card (Design and QA, Dec 29): skipped entirely.
 const SELF_PUBLISHED = /\b(zenodo|figshare)\b/i;
-const PREPRINT = /arxiv|biorxiv|medrxiv|chemrxiv|eartharxiv|research square|ssrn|preprints\.org|zenodo|authorea|osf preprints|techrxiv|psyarxiv/i;
+const PREPRINT = /arxiv|biorxiv|medrxiv|chemrxiv|eartharxiv|engrxiv|engineering archive|research square|ssrn|preprints\.org|zenodo|authorea|osf preprints|techrxiv|psyarxiv/i;
 
 type Abs = { text: string; repository: boolean; retracted: boolean; type: string | null };
 // The full abstract, free: OpenAlex for W ids (inverted index), PubMed efetch for pmid: ids.
 async function abstractOf(id: string, from: string): Promise<Abs | null> {
   try {
     if (id.startsWith("W")) {
-      const r = await fetch(`https://api.openalex.org/works/${id}?select=abstract_inverted_index,primary_location,is_retracted,type`, { headers: UA, signal: AbortSignal.timeout(20000) });
+      const r = await fetch(`https://api.openalex.org/works/${id}?select=abstract_inverted_index,primary_location,is_retracted,type,doi`, { headers: UA, signal: AbortSignal.timeout(20000) });
       if (!r.ok) return null;
       const w = await r.json(), inv = w.abstract_inverted_index as Record<string, number[]> | null;
       if (!inv) return null;
       const words: string[] = [];
       for (const [word, pos] of Object.entries(inv)) for (const p of pos) words[p] = word;
+      // An old paper whose publication fields were re-deposited reads as new (QA, Dec 29: a 2020 review, Crossref record
+      // created 2021-06-22, came back dated 2026-12-28). Skip it when its Crossref record was created more than 12 months
+      // before the window starts.
+      const doi = String(w.doi ?? "").replace(/^https?:\/\/doi\.org\//i, "");
+      if (doi) {
+        const cr = await fetch(`https://api.crossref.org/works/${encodeURIComponent(doi)}`, { headers: UA, signal: AbortSignal.timeout(15000) }).then((x) => (x.ok ? x.json() : null), () => null);
+        const c = cr?.message?.created?.["date-time"];
+        if (c && Date.parse(c) < Date.parse(`${from}T00:00:00Z`) - 365 * 86_400_000) return null;
+      }
       return { text: words.filter(Boolean).join(" ").slice(0, 4000), repository: w.primary_location?.source?.type === "repository" || w.type === "preprint", retracted: w.is_retracted === true, type: w.type ?? null };
     }
     if (id.startsWith("pmid:")) {
@@ -151,14 +160,15 @@ async function abstractOf(id: string, from: string): Promise<Abs | null> {
 const TYPES = ["experiment", "trial", "observation", "model", "design", "review", "meta-analysis", "opinion"] as const;
 // The verbs each study type may use (QA rule 2). The line must use one of them.
 const VERB: Record<(typeof TYPES)[number], RegExp> = {
-  experiment: /\b(finds|found|reports|reported|measured|measures|tested|tests|shows that)\b/i,
+  // Widened Dec 29 (Manager): every review and most models failed on a too-narrow list. Still no "proves" or "shows".
+  experiment: /\b(finds|found|reports|reported|measured|measures|tested|tests|shows that|observed|demonstrates|demonstrated)\b/i,
   trial: /\b(finds|found|reports|reported|measured|tested)\b/i,
   observation: /\b(finds|found|reports|reported|measured|observed|observes)\b/i,
-  model: /\b(models|modelled|modeled|estimates|estimated|simulates|simulated|calculates|calculated)\b/i,
-  design: /\b(proposes|proposed|designs|designed)\b/i,
-  review: /\b(reviews|reviewed|summarises|summarizes)\b/i,
-  "meta-analysis": /\b(pooled|pools)\b/i,
-  opinion: /\b(argues|argued)\b/i,
+  model: /\b(models|modelled|modeled|estimates|estimated|simulates|simulated|calculates|calculated|predicts|predicted|finds|found)\b/i,
+  design: /\b(proposes|proposed|designs|designed|presents|presented|describes|described|reports|reported)\b/i,
+  review: /\b(reviews|reviewed|summari[sz]es|summari[sz]ed|surveys|surveyed|argues|argued|finds|found|examines|examined|outlines|outlined)\b/i,
+  "meta-analysis": /\b(pooled|pools|pooling)\b/i,
+  opinion: /\b(argues|argued|proposes|proposed)\b/i,
 };
 const CardSchema = z.object({
   usable: z.boolean(),
@@ -167,22 +177,65 @@ const CardSchema = z.object({
 });
 const SYSTEM = `You write the one-line summary of ONE new paper for a Parallax research card, for a curious non-expert.
 Input: the goal, the problem on its map the paper is linked to, and the paper (title, journal, date, type, full abstract).
-Output: study_type, and line: ONE sentence of at most 25 words saying what the paper did and found, from the abstract only.
-Verb by study type: experiment, trial or observation = "finds", "reports" or "measured"; model, simulation or calculation = "models", "estimates" or "simulates"; design or proposal = "proposes"; review = "reviews"; meta-analysis = "pooled N studies"; perspective or opinion = "argues".
+Output: study_type, and line: ONE plain sentence of about 15 words (never more than 20) saying what the paper did and found, from the abstract only. Plain text only: no quotes, brackets or braces.
+Verb by study type: experiment, trial or observation = "finds", "reports" or "measured"; model, simulation or calculation = "models", "estimates", "simulates" or "predicts"; design or proposal = "proposes" or "presents"; review = "reviews", "surveys", "summarises" or "finds"; meta-analysis = "pooled N studies"; perspective or opinion = "argues".
+The paper must be about this goal. If it is about another place or goal (for example Mars when the goal is the Moon), set usable to false.
 Start with "A study", "A modelling study", "A review", "A meta-analysis", "A design paper", "A trial" or "An opinion piece", as fits.
 Keep every hedge ("may", "suggests", "preliminary") and the scope (in mice, in cells, in a lab, in simulation, the sample size, one site, the trial phase).
-Numbers only exactly as the abstract gives them, with units; never work one out.
+Keep qualifiers such as "for most", "in most", "for some", "some" or "in part", and the test setting ("on recordings", "in a 48-hour test case"), exactly where the abstract has them.
+If the abstract reports a trade-off or downside in the same or the next sentence as the main result, include it, even past 15 words (20 at most).
+A count with a share must use the number actually analysed ("6.8% of 29 analysed samples"), not the number collected.
+A mechanism shown only in vitro is labelled "in lab tests" (or "in cells"). For a health or medical paper, name the species or setting (patients, mice, cells, samples); if the abstract doesn't give one, set usable to false.
+Numbers only as the abstract gives them, with units; you may add thousands separators ("1,474"), but never add or drop decimals, round, or work one out.
+Never "will" or "would": a prediction is "could" or "may", with the abstract's own range ("could reach up to 77–88 K").
 Never: breakthrough, game-changing, revolutionary, solves, cure; "a step toward", "brings closer", "could solve", or anything about progress or a problem's status; health advice.
 "First", "never" or "no one has" only as the authors' claim ("the authors say it is the first ...").
 If the abstract is too thin, off-topic, or you can't say it accurately, set usable to false.`;
-const BANNED = /\b(breakthrough|game[- ]chang\w*|revolution\w*|solves?|solved|cures?|cured|step toward|steps toward|brings? (?:us )?closer|could solve|moves? the problem|paves? the way|will)\b/i;
+const BANNED = /\b(breakthrough|game[- ]chang\w*|revolution\w*|solves?|solved|cures?|cured|step toward|steps toward|brings? (?:us )?closer|could solve|moves? the problem|paves? the way|will|would)\b/i;
 // Every number in the text must appear in the title or abstract (thousands separators ignored).
 // Whole numbers only (QA, Dec 29): both sides are split into number tokens and compared as values, so "5" doesn't
 // pass on "15" and "2.6" doesn't pass on "12.6". Thousands separators are dropped first ("1,000" is 1000).
 const numTokens = (x: string) => (x.replace(/(\d),(?=\d{3}\b)/g, "$1").match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 function numbersOk(text: string, sources: string) {
   const src = new Set(numTokens(sources));
-  return numTokens(text).every((n) => src.has(n));
+  // A decimal in the line must be written as in the source ("2.60" doesn't pass on "2.6"); whole numbers compare by value.
+  const decs = new Set(sources.replace(/(\d),(?=\d{3}\b)/g, "$1").match(/\d+\.\d+/g) ?? []);
+  const lineDecs = text.replace(/(\d),(?=\d{3}\b)/g, "$1").match(/\d+\.\d+/g) ?? [];
+  return numTokens(text).every((n) => src.has(n)) && lineDecs.every((d) => decs.has(d));
+}
+// Stray JSON or markup at the end of a line (a "}" was seen on Dec 29): trimmed; any left inside means no card.
+// Zero-width characters are stripped (a fusion line ended in U+200B, Dec 29); any other control or format character left
+// in the line is debris.
+const tidy = (l: string) => String(l ?? "").replace(/[\u200B-\u200D\uFEFF\u2060]/g, "").replace(/\s+/g, " ").replace(/[\s"'`}\]]+$/g, "").replace(/^[\s"'`{\[]+/g, "").trim();
+const DEBRIS = /[{}\[\]"`]|\\n|":|[\p{Cc}\p{Cf}]/u;
+// A share must be of the number analysed (Dec 29: "30 Kenyan patients … 6.8%" when the 6.8% was of 29 analysed samples).
+// When the abstract names an analysed count and the line gives a percentage, the line must carry that count.
+function analysedN(abstract: string) {
+  // Every count the abstract says was analysed, genotyped, sequenced or tested; the share is of the smallest (Dec 29:
+  // "Among 30 samples tested … 29 genotyped", and the 6.8% was of the 29).
+  const V = "(?:successfully\\s+)?(?:analy[sz]ed|genotyped|sequenced|tested)";
+  const res = [new RegExp(`\\b(\\d[\\d,]*)\\s+(?:[A-Za-z-]+\\s+){0,3}(?:were|was)\\s+${V}\\b`, "gi"), new RegExp(`\\b${V}\\s+(?:a total of\\s+)?(\\d[\\d,]*)\\b`, "gi"), new RegExp(`\\b(\\d[\\d,]*)\\s+(?:[A-Za-z-]+\\s+){0,2}${V}\\b`, "gi")];
+  // Shares given as fractions ("2/29") name their denominator too (QA, Dec 29).
+  const fr = [...abstract.matchAll(/\b\d{1,6}\s*\/\s*(\d{1,7})\b/g)].map((m) => Number(m[1]));
+  const ns = [...fr, ...res.flatMap((re) => [...abstract.matchAll(re)].map((m) => Number(m[1].replace(/,/g, ""))))].filter((n) => n > 1 && n < 1e7 && !(n >= 1900 && n <= 2100));
+  return ns.length ? Math.min(...ns) : null;
+}
+// Places that belong to one goal: a paper whose title is about another goal's place is not this goal's card
+// (Dec 29: a Martian regolith paper landed on @MoonBase).
+const PLACE: Record<string, RegExp> = { mars: /\b(mars|martian)\b/i, "moon-base": /\b(moon|lunar|cislunar|selenian)\b/i };
+// Health goals: a card must say who or what was studied (QA, Dec 29).
+const HEALTH = new Set(["cancer-blood-test", "end-alzheimers", "end-malaria", "end-superbugs", "end-tuberculosis", "restore-sight", "slow-aging", "spinal-cord-repair", "stop-pandemics", "brain-computer-interfaces"]);
+// A species or human word, or an explicit lab setting. A bare "cells", "tissue" or "samples" doesn't say who (QA, Dec 29:
+// "…to foam cells" passed while the abstract never said animals or people). Datasets and recordings count for decoding work.
+const SETTING = /\b(patients?|people|participants?|adults?|children|volunteers?|humans?|mice|mouse|rats?|primates?|monkeys?|pigs?|dogs?|zebrafish|animals?|in vitro|in vivo|in lab|lab tests?|in cells|cell cultures?|cultured cells|patient samples|clinical samples|blood samples|mosquito(?:e?s)?|cohort|trial|datasets?|recordings?|isolates?|strains?)\b/i;
+const QUAL = /\b(for|in) (most|some)\b|\bin part\b|\bon recordings\b/i;
+// Display only (QA, Dec 29): "1474.00" reads "1,474". A 4-digit year (1800–2100) keeps no separator.
+const showNums = (l: string) => l.replace(/\b(\d+)\.0+\b/g, "$1").replace(/\b\d{4,}\b/g, (n) => (n.length === 4 && +n >= 1800 && +n <= 2100 ? n : Number(n).toLocaleString("en-US")));
+function otherPlace(slug: string, title: string, abstract: string) {
+  const own = PLACE[slug];
+  if (!own) return false; // goals without a place of their own (Life beyond Earth spans many) are not checked
+  const count = (re: RegExp, t: string) => (t.match(new RegExp(re.source, "gi")) ?? []).length;
+  return Object.entries(PLACE).some(([k, re]) => k !== slug && ((re.test(title) && !own.test(title)) || count(re, abstract) > count(own, abstract)));
 }
 
 // deno-lint-ignore no-explicit-any
@@ -223,24 +276,52 @@ async function cardFor(g: Goal, used: Set<string>) {
     const text = `${c.l.papers.title} ${abs.text}`;
     if (terms.length && !terms.some((x) => hasTerm(text, x))) continue;
     if (exclude.some((x) => text.toLowerCase().includes(x))) continue;
-    ok.push({ l: c.l, abs, preprint: abs.repository || PREPRINT.test(String(c.l.papers.venue ?? "")) || c.l.papers.date_source === "arxiv" });
+    if (otherPlace(g.slug, String(c.l.papers.title ?? ""), abs.text)) continue;
+    ok.push({ l: c.l, abs, preprint: abs.repository || PREPRINT.test(`${c.l.papers.venue ?? ""} ${c.l.papers.url ?? ""}`) || /arxiv|biorxiv|medrxiv/i.test(String(c.l.papers.date_source ?? "")) || abs.type === "preprint" || abs.type === "posted-content" });
   }
   if (!ok.length) return null;
   const main = ok[0], n = nodeOf.get(main.l.node_key) as { plain_title?: string; title: string; status: string };
   const p = main.l.papers;
   const user = `GOAL: ${g.name}\nPROBLEM ON ITS MAP: ${n.plain_title || n.title}\n\nPAPER: ${p.title}\nJOURNAL: ${p.venue || "unknown"}\nPUBLISHED: ${p.published_on}\nTYPE: ${main.preprint ? "preprint (not peer reviewed)" : main.abs.type ?? "paper"}\nABSTRACT: ${main.abs.text}`;
-  const m = await claude.beta.messages.stream({ model: MODEL, max_tokens: 1200, output_config: { effort: "low", format: betaZodOutputFormat(CardSchema) }, system: SYSTEM, messages: [{ role: "user", content: user }] } as never).finalMessage().then((x: unknown) => track(x));
-  // deno-lint-ignore no-explicit-any
-  const out = (m as any).parsed_output as z.infer<typeof CardSchema> | null;
-  if (!out || !out.usable) return { skipped: "writer: not usable", paper: p.id };
   const sources = `${p.title} ${main.abs.text}`;
-  const why = BANNED.test(out.line) ? "banned word" : !numbersOk(out.line, sources) ? "a number not in the abstract" : !VERB[out.study_type].test(out.line) ? `verb doesn't match a ${out.study_type}` : out.line.split(/\s+/).length > 30 ? "too long" : /\b(first|never|no one has)\b/i.test(out.line) && !/\bauthors?\b/i.test(out.line) ? "first/never not attributed to the authors" : null;
-  if (why) return { skipped: `code check: ${why}`, paper: p.id, line: out.line };
+  const write = async (msgs: { role: "user" | "assistant"; content: string }[]) => {
+    // A short cap: the output is one sentence (Dec 29: one reply ran on for 40 sentences).
+    const m = await claude.beta.messages.stream({ model: MODEL, max_tokens: 400, output_config: { effort: "low", format: betaZodOutputFormat(CardSchema) }, system: SYSTEM, messages: msgs } as never).finalMessage().then((x: unknown) => track(x));
+    // deno-lint-ignore no-explicit-any
+    const o = (m as any).parsed_output as z.infer<typeof CardSchema> | null;
+    return o ? { ...o, line: tidy(o.line) } : null;
+  };
+  const check = (o: z.infer<typeof CardSchema>) => DEBRIS.test(o.line) ? "stray quotes, brackets or braces" : BANNED.test(o.line) ? "banned word" : !numbersOk(o.line, sources) ? "a number not written as in the abstract" : !VERB[o.study_type].test(o.line) ? `verb doesn't match a ${o.study_type} (use ${VERB[o.study_type].source.replace(/\\b|[()]/g, "").split("|").slice(0, 4).join(", ")})` : o.line.split(/\s+/).length > 22 ? "too long (keep it to about 15 words)" : /\b(first|never|no one has)\b/i.test(o.line) && !/\bauthors?\b/i.test(o.line) ? "first/never not attributed to the authors"
+    : HEALTH.has(g.slug) && !SETTING.test(o.line) ? "a health paper must say who or what was studied (patients, mice, cells, samples); if the abstract doesn't say, set usable to false"
+    : /\bin vitro\b/i.test(main.abs.text) && !/\bin vivo\b|\b(mice|patients|rats|animals?)\b/i.test(main.abs.text) && !/\b(in vitro|in lab|lab tests?|cells?)\b/i.test(o.line) ? "the work is in vitro only: say \"in lab tests\" or \"in cells\""
+    : QUAL.test(main.abs.text) && !QUAL.test(o.line) ? "the abstract qualifies the result (for most / for some / on recordings): keep that qualifier"
+    : /\d\s*%/.test(o.line) && analysedN(main.abs.text) && !numTokens(o.line).includes(analysedN(main.abs.text) as number) ? `the share is of ${analysedN(main.abs.text)} analysed items: say "of ${analysedN(main.abs.text)} analysed …"`
+    : /[.!?]\s+\S/.test(o.line.replace(/\b(e\.g|i\.e|et al|vs|approx|ca|Dr|St|No|Fig)\./gi, "")) ? "two sentences: write one sentence" : null;
+  // More than 2 sentence ends (also "flown.The") is a degenerate reply: dropped before any check.
+  const runOn = (l: string) => (l.match(/[.!?](?:\s+|(?=[A-Z]))/g) ?? []).length > 2;
+  let out = await write([{ role: "user", content: user }]);
+  if (!out || !out.usable) return { skipped: "writer: not usable", paper: p.id };
+  if (runOn(out.line)) return { skipped: "writer: run-on reply", paper: p.id, line: out.line.slice(0, 200) };
+  let why = check(out);
+  // One retry with the reason (Manager, Dec 29), then skip.
+  if (why) {
+    const first = out;
+    const again = await write([{ role: "user", content: user }, { role: "assistant", content: JSON.stringify(first) }, { role: "user", content: `That line fails a check: ${why}. Write it again following every rule, about 15 words.` }]);
+    // The study type stays the first reply's: a retry fixes the wording, it doesn't reclassify the paper.
+    const kept = again ? { ...again, study_type: first.study_type } : null;
+    if (kept && kept.usable && !runOn(kept.line) && !check(kept)) { out = kept; why = null; } else return { skipped: `code check: ${why}`, paper: p.id, line: first.line, retry: again?.line ?? null };
+  }
   // The same claim check pulse uses, against the full abstract. Only ok or fixed goes on.
   const chk = await claimCheck(out.line, "", [{ title: p.title, year: p.year ?? null, venue: p.venue ?? null, first_author: p.first_author ?? null, abstract: main.abs.text }]);
   if (chk.result !== "ok" && chk.result !== "fixed") return { skipped: `claim check: ${chk.result}`, paper: p.id, line: out.line, note: chk.note ?? null };
-  const line = chk.result === "fixed" ? [chk.headline, chk.body].filter(Boolean).join(" ").trim() || out.line : out.line;
-  if (BANNED.test(line) || !numbersOk(line, sources)) return { skipped: "code check after the claim check", paper: p.id };
+  // The checked line goes in as the claim check's headline, so a "fixed" result is its corrected headline only. The body
+  // field is never pasted on (Dec 29: two lines came out as a headline and a body glued together). Every code check runs
+  // again on the corrected line; one that fails is dropped, with the reason.
+  const fixed = chk.result === "fixed" ? tidy(chk.headline ?? "") : out.line;
+  if (!fixed) return { skipped: "claim check: fixed, but no corrected line", paper: p.id, line: out.line, note: chk.note ?? null };
+  const after = check({ ...out, line: fixed });
+  if (after) return { skipped: `code check after the claim check: ${after}`, paper: p.id, line: out.line, fixed, note: chk.note ?? null };
+  const line = showNums(fixed);
   const pick = (x: { l: any; preprint: boolean }) => ({ id: x.l.paper_id, title: x.l.papers.title, first_author: x.l.papers.first_author ?? null, venue: x.l.papers.venue ?? null, published_on: x.l.papers.published_on, date_source: x.l.papers.date_source ?? null, date_precision: x.l.papers.date_precision ?? null, url: x.l.papers.url, preprint: x.preprint, node_key: x.l.node_key, node_title: (nodeOf.get(x.l.node_key) as { plain_title?: string; title: string }).plain_title || (nodeOf.get(x.l.node_key) as { title: string }).title });
   return {
     goal_id: g.id, day: to, line, study_type: out.study_type,
