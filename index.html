@@ -1979,7 +1979,7 @@ svg.gl .wedge.back{display:none}
 .rc-p{display:flex;gap:6px;flex-wrap:wrap}
 .rc ul{margin:10px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:10px}
 .rc li small{display:block;color:var(--muted);font-size:12px}
-.rc li span{display:block;font-size:14px}
+.rc-main{margin-top:10px;font-size:14px}.rc-main small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
 .rc-n{font-size:12px;color:var(--muted);margin:10px 0 0}
 .al-card{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0 14px;padding:12px 14px;border:1px solid var(--accent-line);border-radius:14px;background:var(--accent-soft)}
 .al-card p{margin:0;font-size:14px;line-height:1.45;flex:1 1 220px}
@@ -6356,10 +6356,13 @@ document.addEventListener('click', async (e) => {
 // Daily research card (owner, Dec 29): one per goal per day, shared by all members, from papers with a real
 // first-publication date. The problem it touches links to the goal's map; tap to see the papers.
 function researchCard(c) {
-  const ps = (c.papers || []).map((p) => { const u = safeUrl(p.url);
-    return `<li><b>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : esc(p.title)}</b><small>${esc(p.venue || 'Unknown venue')} · ${esc(dayLabel(p.published_on))}${p.preprint ? ' · preprint, not yet peer reviewed' : ''}</small>${p.finding ? `<span>${esc(p.finding)}</span>` : ''}</li>`; }).join('');
-  const probs = [...new Map((c.papers || []).map((p) => [p.node_key, p.node_title || p.node_key])).entries()].map(([k, t]) => `<a class="hchip" href="#/g/${encodeURIComponent(c.slug)}/tree/${encodeURIComponent(k)}">${esc(t)}</a>`).join('');
-  return `<details class="rc"><summary><span class="lbl">New research · @${esc(c.goal)} · ${esc(dayLabel(c.day))}</span><b>${esc(c.line)}</b><span class="rc-p">${probs}</span></summary><ul>${ps}</ul><p class="rc-n">Plain summaries of each paper's abstract, written once for everyone. Open the paper for the full study.</p></details>`;
+  const p = c.paper || {}, u = safeUrl(p.url);
+  const meta = (x) => `${esc(x.venue || 'Unknown journal')} · Published ${esc(dayLabel(x.published_on))}${x.preprint ? ' · <b>Preprint, not yet peer reviewed</b>' : ''}`;
+  const probs = [...new Map([c.paper, ...(c.also || [])].filter(Boolean).map((x) => [x.node_key, x.node_title || x.node_key])).entries()].map(([k, t]) => `<a class="hchip" href="#/g/${encodeURIComponent(c.slug)}/tree/${encodeURIComponent(k)}">About: ${esc(t)}</a>`).join('');
+  const also = (c.also || []).map((x) => { const v = safeUrl(x.url); return `<li>${v ? `<a href="${esc(v)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}<small>${meta(x)}</small></li>`; }).join('');
+  return `<details class="rc"><summary><span class="lbl">New research · @${esc(c.goal)} · ${esc(dayLabel(c.day))}</span><b>${esc(c.line)}</b><span class="rc-p">${probs}</span></summary>
+    <div class="rc-main">${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(p.title || '')}</a>` : esc(p.title || '')}<small>${meta(p)}</small></div>
+    ${also ? `<p class="rc-n">Also new on this goal</p><ul>${also}</ul>` : ''}<p class="rc-n">A plain summary of the paper's own abstract, written once for everyone. Open the paper for the full study.</p></details>`;
 }
 // Calendar item kinds: trial readouts, promises, launches (Launch Library 2), arrivals and flybys (JPL).
 const CAL_KIND = { trial: ['Readout', 'advance'], promise: ['Promise', 'promise'], launch: ['Launch', 'advance'], flyby: ['Arrival', 'advance'] };

@@ -1,19 +1,26 @@
 // PARALLAX research-cards — Supabase Edge Function named `research-cards`.
 //
 // One card per goal per day, shared by all members (owner, Dec 29 2026): "New research on your problems".
-// Built from papers with a REAL first-publication date (papers.published_on, from Crossref / arXiv / PubMed)
-// in the last 2 days, linked to the goal's problems (node_papers, after the anchored re-link of #244).
-// Picks 1–3 papers, fetches their abstracts (OpenAlex, PubMed; free), and writes one plain line per card and
-// one short finding per paper, once, for everyone. No dated paper that qualifies: no card (never padded).
-//
-// Rules for the text (same as posts): only what the abstract says, qualifiers kept, no hype, "a study finds /
-// suggests" wording; venue and date shown by the page. Preprints are labelled by code, not by the model.
-// Code checks after writing: every number in the text must appear in the abstracts or titles; banned hype
-// words and future tense are refused; a card that fails is not saved.
+// Rules: QA's docs/qa/research-card-rules.md (branch claude/qa-research-cards), reconciled by the Manager:
+//   - at most ONE card per goal per day; its one-liner is about ONE paper, the best by the rules below;
+//     other qualifying papers that day appear only as titles and links ("also new"), with no summary;
+//   - "new" = a real first-publication date (papers.published_on: Crossref / arXiv / PubMed) within 7 days;
+//   - one paper, one card, ever (a paper shown on any card is never used again);
+//   - source = the paper's own full abstract (OpenAlex, or PubMed), plus title, journal, date and type; no
+//     abstract, no card; retracted works are skipped;
+//   - relevance: the goal's anchor term (#244 goals.query_anchor) in the title or abstract, and none of its
+//     exclusion phrases (goals.query_exclude); in doubt, no card;
+//   - the verb follows the study type, hedges and scope are kept, numbers only as the abstract gives them,
+//     no progress claims, nothing about a problem's status, no health advice;
+//   - preprints are labelled by code ("Preprint, not yet peer reviewed");
+//   - before saving: code checks (numbers, banned words, verb for the type) and the same claim check pulse uses
+//     (copied below unchanged); anything other than ok or fixed means no card. The abstract used is stored.
+// Not yet handled: a preprint that is later published updating its card (QA rule 3, second half).
 //
 // Switches: app_config 'research_cards' = {"paused": bool, "daily_cap": n}. Skips when the AI budget is low.
-//   POST {} run today · POST {"slug": "fusion", "dry": true} one goal, show without saving.
-// Header x-parallax-admin: <ADMIN_TOKEN>. Secrets: ANTHROPIC_API_KEY, ADMIN_TOKEN, RESEARCH_CARD_MODEL (optional).
+//   POST {} run today · POST {"slug": "fusion", "dry": true} one goal without saving ·
+//   POST {"dry": true, "sample": 20} up to 20 cards across goals without saving (QA's spot check), with abstracts.
+// Header x-parallax-admin: <ADMIN_TOKEN>. Secrets: ANTHROPIC_API_KEY, ADMIN_TOKEN, RESEARCH_CARD_MODEL, CLAIMCHECK_MODEL.
 
 import Anthropic from "npm:@anthropic-ai/sdk@1.3.0";
 import { betaZodOutputFormat } from "npm:@anthropic-ai/sdk@1.3.0/helpers/beta/zod";
@@ -41,15 +48,59 @@ async function db(path: string, init: { method?: string; body?: unknown; prefer?
 // Cost log, as in the other functions (list prices per million tokens).
 const PRICE: Record<string, [number, number]> = { "claude-opus-5-5": [4, 20], "claude-sonnet-5-5": [2, 10], "claude-haiku-5-5": [0.1, 0.5] };
 // deno-lint-ignore no-explicit-any
-function track(m: any) {
+function track(m: any, job = "research-cards") {
   const u = m?.usage ?? {}, [pi, po] = PRICE[String(m?.model ?? "").replace(/-\d{8}$/, "")] ?? PRICE["claude-sonnet-5-5"];
   const inp = u.input_tokens ?? 0, out = u.output_tokens ?? 0, cr = u.cache_read_input_tokens ?? 0, cw = u.cache_creation_input_tokens ?? 0;
   const cost = (inp * pi + out * po + cr * pi * 0.1 + cw * pi * 1.25) / 1e6;
-  db("ai_usage", { method: "POST", prefer: "return=minimal", body: { job: "research-cards", model: m?.model ?? null, input_tokens: inp, output_tokens: out, cache_read: cr, cache_write: cw, searches: 0, batch: false, cost_usd: Number(cost.toFixed(5)) } }).catch(() => {});
+  db("ai_usage", { method: "POST", prefer: "return=minimal", body: { job, model: m?.model ?? null, input_tokens: inp, output_tokens: out, cache_read: cr, cache_write: cw, searches: 0, batch: false, cost_usd: Number(cost.toFixed(5)) } }).catch(() => {});
   return m;
 }
 
-// The UTC+1 day (owner's time zone), and the window of real publication dates a card may use.
+// ---- pulse's claim check, copied unchanged (setup/functions/pulse/index.ts), cost logged as research-cards-check.
+const CLAIM_MODEL = Deno.env.get("CLAIMCHECK_MODEL") ?? "claude-sonnet-5-5";
+type Claim = { result: "ok" | "fixed" | "drop" | "unsure" | "error"; headline?: string | null; body?: string | null; note?: string | null };
+type ClaimSource = { title: string; year?: number | null; venue?: string | null; first_author?: string | null; abstract: string; news?: boolean };
+// `unsupported` lists every clause of the post the sources don't state (QA, Dec 29: a dry-run post added "no final
+// investment decision has been made", which the release never said). A post with any is not saved as it was written.
+const ClaimSchema = z.object({ unsupported: z.array(z.string()), result: z.enum(["ok", "fixed", "drop", "unsure"]), headline: z.string().nullable(), body: z.string().nullable(), note: z.string() });
+// "Never / not yet / no one has" is a claim about today, and an old paper can't support it: a 2013 paper
+// saying no power had been beamed from orbit to the ground made a post false after Caltech did it in 2023
+// (QA, Dec 28). Such a claim needs a source from the last 12 months; otherwise it is narrowed to what the
+// source said, with its year ("A 2013 paper said ..."), or removed.
+const ABSOLUTE = /\b((?:has|have) (?:never|not yet|yet to)|never been|not yet been|no one (?:has|is)|nobody (?:has|is)|none (?:has|have)|(?:is|are) still not|still (?:no|has no|have no|lacks?) |first[- ]ever|for the first time ever|no (?:other )?(?:mission|company|country|team|lab|group|trial|study|vaccine|drug|therapy|lander|rover|reactor|spacecraft|test)s? (?:has|have|is|are))\b/i;
+const recentYear = () => new Date().getUTCFullYear() - 1; // source years are whole years: this year or last
+const absoluteWithoutRecent = (text: string, years: (number | null | undefined)[]) => ABSOLUTE.test(text) && !years.some((y) => (y ?? 0) >= recentYear());
+async function claimCheck(headline: string, body: string, sources: ClaimSource[]): Promise<Claim> {
+  const list = sources.map((x, i) => x.news
+    ? `[${i + 1}] (${x.year ?? "n.d."}; statement by ${x.venue || "the organisation"}, from its own newsroom) ${x.title}\n${x.abstract.slice(0, 6000)}`
+    : `[${i + 1}] (${x.year ?? "n.d."}; ${x.venue || "unknown venue"}; ${x.first_author || "unknown author"}) ${x.title}\n${x.abstract.slice(0, 3000)}`).join("\n\n");
+  // Structured output and room to answer: an 800-token cap cut a third of the first audit's replies short.
+  const m = await claude.beta.messages.stream({
+    model: CLAIM_MODEL, max_tokens: 4000, output_config: { effort: "low", format: betaZodOutputFormat(ClaimSchema) },
+    system: `You check one short post for Parallax, a public feed about scientific progress, against the sources it cites (each with its year, venue, first author, title and abstract). Rule: every specific fact in the post (a number, place, date, scale, comparison or named thing) must be stated in, or follow directly from, those sources; the year, venue, authors and title in each source's header count as stated.
+Allow: fair paraphrase, rounding (2.59 as "about 2.6"), plain-language glosses of technical terms, and a second sentence that says in general terms why the result matters for the goal. Exception: when every source is a "statement by" an organisation, there is no such allowance: every sentence, the second too, must be stated in the release.
+Today is ${new Date().toISOString().slice(0, 10)}. A claim that something has never happened, has not yet happened, or that no one (or nothing) has done it ("never", "not yet", "no one has", "still no", "the first ever", "the only") is a claim about today: it counts as stated only if a source from the last 12 months says it. With only older sources, narrow it to what the source said, with its year ("A 2013 paper said no such test had been made public"), or remove it.
+A source marked "statement by" is that organisation's own news release: the post may report only what it says, and must say who says it ("NASA says", "UKAEA announced"; an agency or regulator may be the actor of its own decisions: "The FDA approved"). Its numbers must appear in the release as given, with their units; a number worked out from it (a percentage, total or year) is not stated. "First", "record", "largest" or "only" from a release counts only as the organisation's attributed claim. A plan, schedule or intention is not a result.
+Go through the headline and the post clause by clause (each claim, number, qualifier, cause and negation: "no decision has been made" and "has not yet" are claims too) and list in unsupported, word for word from the post, every clause the sources don't state; empty if every clause is supported.
+Flag only facts that are absent or contradicted, and scope errors: animals vs people, one site vs national, a model, design or calculation presented as a demonstration, a qualification model, prototype or test article presented as the flight hardware, a specific test (such as electromagnetic compatibility) broadened into a general one, a qualifier the source gives dropped from the headline or post ("proposed", "planned", "up to", "separate", "pilot", "prototype", "preliminary", "non-binding", "potential"), two distinct agreements, deals or actors merged into one, association presented as cause, a comparison with no baseline, an overstated result.
+result: "ok" only if unsupported is empty; "fixed" if removing or narrowing parts makes it right (give the corrected headline, at most 12 words, or 16 when it names who says it, and body, at most 2 short sentences; never add anything); "drop" if the main claim is absent or contradicted; "unsure" if an abstract stops mid-sentence and the claim could be in the missing part. note: one short sentence naming exactly what was wrong.`,
+    messages: [{ role: "user", content: `SOURCES:\n${list}\n\nHEADLINE: ${headline}\nPOST: ${body}` }],
+  // deno-lint-ignore no-explicit-any
+  } as any).finalMessage().then((m: unknown) => track(m, "research-cards-check"));
+  // deno-lint-ignore no-explicit-any
+  const out = (m as any).parsed_output as z.infer<typeof ClaimSchema> | null;
+  if (!out) return { result: "error", note: `check unreadable (${(m as { stop_reason?: string }).stop_reason ?? "no output"})` };
+  // "ok" with clauses the sources don't support is not ok.
+  if (out.result === "ok" && out.unsupported.length) return { result: "drop", headline: null, body: null, note: `unsupported: ${out.unsupported.slice(0, 3).join(" | ")}` };
+  // Belt and braces: an absolute claim that survives the check with no recent source is not saved.
+  const final = out.result === "fixed" ? `${out.headline ?? headline} ${out.body ?? body}` : `${headline} ${body}`;
+  if ((out.result === "ok" || out.result === "fixed") && absoluteWithoutRecent(final, sources.map((x) => x.year)))
+    return { result: "drop", headline: null, body: null, note: `"never / not yet / no one has" claim without a source from the last 12 months (${out.note})` };
+  return out;
+}
+
+// ---- end of the copied claim check.
+
 const dayUtc1 = (offset = 0) => new Date(Date.now() + 3600_000 + offset * 86_400_000).toISOString().slice(0, 10);
 
 // Anchor terms of a goal (#244's goals.query_anchor): (lunar OR Moon OR "fusion energy") -> lunar, moon, fusion energy.
@@ -59,112 +110,142 @@ function anchorTerms(anchor: string | null) {
   let m; while ((m = re.exec(anchor))) { const t = (m[1] ?? m[2]).trim(); if (t && !/^(AND|OR|NOT)$/.test(t)) terms.push(t.toLowerCase()); }
   return terms;
 }
+const unquote = (s: string) => s.replace(/^"|"$/g, "").toLowerCase();
+const hasTerm = (text: string, t: string) => new RegExp(`(^|[^a-z0-9])${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`, "i").test(text);
 const PREPRINT = /arxiv|biorxiv|medrxiv|chemrxiv|eartharxiv|research square|ssrn|preprints\.org|zenodo|authorea|osf preprints|techrxiv|psyarxiv/i;
 
-// Abstracts, free: OpenAlex for W ids (inverted index), PubMed efetch for pmid: ids.
-async function abstractOf(id: string, from: string): Promise<{ text: string; repository: boolean } | null> {
+type Abs = { text: string; repository: boolean; retracted: boolean; type: string | null };
+// The full abstract, free: OpenAlex for W ids (inverted index), PubMed efetch for pmid: ids.
+async function abstractOf(id: string, from: string): Promise<Abs | null> {
   try {
     if (id.startsWith("W")) {
-      const r = await fetch(`https://api.openalex.org/works/${id}?select=abstract_inverted_index,primary_location`, { headers: UA, signal: AbortSignal.timeout(20000) });
+      const r = await fetch(`https://api.openalex.org/works/${id}?select=abstract_inverted_index,primary_location,is_retracted,type`, { headers: UA, signal: AbortSignal.timeout(20000) });
       if (!r.ok) return null;
       const w = await r.json(), inv = w.abstract_inverted_index as Record<string, number[]> | null;
       if (!inv) return null;
       const words: string[] = [];
       for (const [word, pos] of Object.entries(inv)) for (const p of pos) words[p] = word;
-      return { text: words.join(" ").slice(0, 2500), repository: w.primary_location?.source?.type === "repository" };
+      return { text: words.filter(Boolean).join(" ").slice(0, 4000), repository: w.primary_location?.source?.type === "repository" || w.type === "preprint", retracted: w.is_retracted === true, type: w.type ?? null };
     }
     if (id.startsWith("pmid:")) {
       const r = await fetch(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=${encodeURIComponent(id.slice(5))}&rettype=abstract&retmode=text`, { headers: UA, signal: AbortSignal.timeout(20000) });
       if (!r.ok) return null;
       const t = (await r.text()).trim();
-      // PubMed's Entrez date (what published_on holds for pmid: papers) can be months after the paper first
-      // appeared online. If the record says it was e-published before the window, it isn't new: skip it.
+      // PubMed's Entrez date (published_on for pmid: papers) can be months after the paper first appeared
+      // online. If the record says it was e-published before the window, it isn't new: skip it.
       const ep = t.match(/Epub (\d{4}) ([A-Z][a-z]{2}) (\d{1,2})/);
       if (ep) {
         const mon = String("JanFebMarAprMayJunJulAugSepOctNovDec".indexOf(ep[2]) / 3 + 1).padStart(2, "0");
         if (`${ep[1]}-${mon}-${ep[3].padStart(2, "0")}` < from) return null;
       }
-      return t.length > 200 ? { text: t.slice(0, 2500), repository: false } : null;
+      return t.length > 200 ? { text: t.slice(0, 4000), repository: false, retracted: /\bretract(ed|ion)\b/i.test(t.slice(0, 300)), type: null } : null;
     }
   } catch { /* unreachable: no abstract */ }
   return null;
 }
 
+const TYPES = ["experiment", "trial", "observation", "model", "design", "review", "meta-analysis", "opinion"] as const;
+// The verbs each study type may use (QA rule 2). The line must use one of them.
+const VERB: Record<(typeof TYPES)[number], RegExp> = {
+  experiment: /\b(finds|found|reports|reported|measured|measures|tested|tests|shows that)\b/i,
+  trial: /\b(finds|found|reports|reported|measured|tested)\b/i,
+  observation: /\b(finds|found|reports|reported|measured|observed|observes)\b/i,
+  model: /\b(models|modelled|modeled|estimates|estimated|simulates|simulated|calculates|calculated)\b/i,
+  design: /\b(proposes|proposed|designs|designed)\b/i,
+  review: /\b(reviews|reviewed|summarises|summarizes)\b/i,
+  "meta-analysis": /\b(pooled|pools)\b/i,
+  opinion: /\b(argues|argued)\b/i,
+};
 const CardSchema = z.object({
-  usable: z.boolean(),                       // false if the abstracts don't support a plain, accurate line
-  line: z.string(),                          // one plain sentence, at most 25 words
-  papers: z.array(z.object({ id: z.string(), finding: z.string() })), // at most 20 words each
+  usable: z.boolean(),
+  study_type: z.enum(TYPES),
+  line: z.string(),
 });
-const SYSTEM = `You write one short card for Parallax, a public feed about scientific progress, for a curious non-expert.
-Input: a goal, the problems on its map that new papers touch, and 1–3 new papers (title, venue, date, abstract).
-Write:
-- line: ONE plain sentence (at most 25 words) saying what is new on this goal's problems, e.g. "Two new studies look at ..." or "A new study finds ...".
-- for each paper, finding: at most 20 words, starting "A study finds", "A study suggests", "A study reports" or "A review", saying only what its abstract says.
-Rules: use only facts in the abstracts or titles; keep qualifiers (in mice, in a model, in the lab, a small trial); never present a model, simulation, design or proposal as a demonstration; never say breakthrough, revolutionary, game-changing, first-ever, cure, or anything about the future (will, could soon). Numbers only if the abstract states them.
-If the abstracts are too thin or off-topic to say anything accurate, set usable to false.`;
-
-const HYPE = /\b(breakthrough|revolution\w*|game[- ]chang\w*|first[- ]ever|miracle|cure[sd]?|will|could soon|poised|unprecedented)\b/i;
-// Every number in the text must appear in the sources (as written, or with thousands separators removed).
+const SYSTEM = `You write the one-line summary of ONE new paper for a Parallax research card, for a curious non-expert.
+Input: the goal, the problem on its map the paper is linked to, and the paper (title, journal, date, type, full abstract).
+Output: study_type, and line: ONE sentence of at most 25 words saying what the paper did and found, from the abstract only.
+Verb by study type: experiment, trial or observation = "finds", "reports" or "measured"; model, simulation or calculation = "models", "estimates" or "simulates"; design or proposal = "proposes"; review = "reviews"; meta-analysis = "pooled N studies"; perspective or opinion = "argues".
+Start with "A study", "A modelling study", "A review", "A meta-analysis", "A design paper", "A trial" or "An opinion piece", as fits.
+Keep every hedge ("may", "suggests", "preliminary") and the scope (in mice, in cells, in a lab, in simulation, the sample size, one site, the trial phase).
+Numbers only exactly as the abstract gives them, with units; never work one out.
+Never: breakthrough, game-changing, revolutionary, solves, cure; "a step toward", "brings closer", "could solve", or anything about progress or a problem's status; health advice.
+"First", "never" or "no one has" only as the authors' claim ("the authors say it is the first ...").
+If the abstract is too thin, off-topic, or you can't say it accurately, set usable to false.`;
+const BANNED = /\b(breakthrough|game[- ]chang\w*|revolution\w*|solves?|solved|cures?|cured|step toward|steps toward|brings? (?:us )?closer|could solve|moves? the problem|paves? the way|will)\b/i;
+// Every number in the text must appear in the title or abstract (thousands separators ignored).
 function numbersOk(text: string, sources: string) {
   const src = sources.replace(/(\d),(\d{3})/g, "$1$2");
   return (text.replace(/(\d),(\d{3})/g, "$1$2").match(/\d+(\.\d+)?/g) ?? []).every((n) => src.includes(n));
 }
 
-async function cardFor(g: { id: number; slug: string; name: string; query_anchor: string | null }, used: Set<string>) {
-  const from = dayUtc1(-2), to = dayUtc1(0);
+// deno-lint-ignore no-explicit-any
+type Goal = { id: number; slug: string; name: string; query_anchor: string | null; query_exclude: string[] | null };
+async function cardFor(g: Goal, used: Set<string>) {
+  const from = dayUtc1(-7), to = dayUtc1(0);
   const [links, nodes] = await Promise.all([
-    db(`node_papers?goal_id=eq.${g.id}&select=node_key,rank,paper_id,papers!inner(id,title,venue,url,published_on,date_source)&papers.published_on=gte.${from}&papers.published_on=lte.${to}&limit=300`).catch(() => []),
+    db(`node_papers?goal_id=eq.${g.id}&select=node_key,rank,paper_id,papers!inner(id,title,venue,url,published_on,date_source,year)&papers.published_on=gte.${from}&papers.published_on=lte.${to}&limit=500`).catch(() => []),
     db(`nodes?goal_id=eq.${g.id}&parent_key=not.is.null&select=key,title,plain_title,status`),
   ]);
   const nodeOf = new Map(nodes.map((n: { key: string }) => [n.key, n]));
-  const terms = anchorTerms(g.query_anchor);
+  const terms = anchorTerms(g.query_anchor), exclude = (g.query_exclude ?? []).map(unquote);
   const statusW: Record<string, number> = { blocked: 3, in_progress: 2, open: 2, solved: 0 };
-  // Score: anchor terms in the title, the problem's status (blocked first), search rank, a named non-preprint venue.
+  // Order: anchor terms in the title, the problem's status (blocked first), search rank, a named journal.
   // deno-lint-ignore no-explicit-any
   const cands = (links ?? []).filter((l: any) => l.papers && !used.has(l.paper_id) && nodeOf.has(l.node_key)).map((l: any) => {
-    const t = String(l.papers.title ?? "").toLowerCase(), venue = String(l.papers.venue ?? "");
-    const anchor = terms.length ? terms.filter((x) => t.includes(x)).length : 1;
-    const score = anchor * 3 + (statusW[(nodeOf.get(l.node_key) as { status: string }).status] ?? 1) * 2 + Math.max(0, 5 - Number(l.rank ?? 5)) * 0.5 + (venue && !PREPRINT.test(venue) ? 1 : 0);
-    return { l, score, anchor };
-  }).filter((c: { anchor: number }) => c.anchor > 0).sort((a: { score: number }, b: { score: number }) => b.score - a.score);
-  const picked: { id: string; title: string; venue: string; published_on: string; url: string; node_key: string; abstract: string; preprint: boolean }[] = [];
+    const t = String(l.papers.title ?? ""), venue = String(l.papers.venue ?? "");
+    const inTitle = terms.filter((x) => hasTerm(t, x)).length;
+    const score = inTitle * 3 + (statusW[(nodeOf.get(l.node_key) as { status: string }).status] ?? 1) * 2 + Math.max(0, 5 - Number(l.rank ?? 5)) * 0.5 + (venue && !PREPRINT.test(venue) ? 1 : 0);
+    return { l, score };
+  }).sort((a: { score: number }, b: { score: number }) => b.score - a.score);
+  // The relevance check needs the abstract: anchor term in the title or abstract, no exclusion phrase.
+  const ok: { l: any; abs: Abs; preprint: boolean }[] = [];
   const seen = new Set<string>();
   for (const c of cands) {
-    if (picked.length >= 3) break;
+    if (ok.length >= 3 || seen.size >= 12) break;
     if (seen.has(c.l.paper_id)) continue; seen.add(c.l.paper_id);
-    const a = await abstractOf(c.l.paper_id, from); if (!a) continue;
-    const venue = String(c.l.papers.venue ?? "");
-    picked.push({ id: c.l.paper_id, title: c.l.papers.title, venue, published_on: c.l.papers.published_on, url: c.l.papers.url, node_key: c.l.node_key, abstract: a.text, preprint: a.repository || PREPRINT.test(venue) || c.l.papers.date_source === "arxiv" });
+    const abs = await abstractOf(c.l.paper_id, from);
+    if (!abs || abs.retracted) continue;
+    const text = `${c.l.papers.title} ${abs.text}`;
+    if (terms.length && !terms.some((x) => hasTerm(text, x))) continue;
+    if (exclude.some((x) => text.toLowerCase().includes(x))) continue;
+    ok.push({ l: c.l, abs, preprint: abs.repository || PREPRINT.test(String(c.l.papers.venue ?? "")) || c.l.papers.date_source === "arxiv" });
   }
-  if (!picked.length) return null;
-  const problems = [...new Set(picked.map((p) => p.node_key))].map((k) => { const n = nodeOf.get(k) as { plain_title?: string; title: string; status: string }; return `${k}: ${n.plain_title || n.title} (${n.status})`; }).join("\n");
-  const user = `GOAL: ${g.name}\nPROBLEMS TOUCHED:\n${problems}\n\nPAPERS:\n${picked.map((p) => `[${p.id}] ${p.title} (${p.venue || "unknown venue"}, ${p.published_on}${p.preprint ? ", preprint" : ""}) — problem ${p.node_key}\n${p.abstract}`).join("\n\n")}`;
-  const m = await claude.beta.messages.stream({ model: MODEL, max_tokens: 1500, output_config: { effort: "low", format: betaZodOutputFormat(CardSchema) }, system: SYSTEM, messages: [{ role: "user", content: user }] } as never).finalMessage().then(track);
+  if (!ok.length) return null;
+  const main = ok[0], n = nodeOf.get(main.l.node_key) as { plain_title?: string; title: string; status: string };
+  const p = main.l.papers;
+  const user = `GOAL: ${g.name}\nPROBLEM ON ITS MAP: ${n.plain_title || n.title}\n\nPAPER: ${p.title}\nJOURNAL: ${p.venue || "unknown"}\nPUBLISHED: ${p.published_on}\nTYPE: ${main.preprint ? "preprint (not peer reviewed)" : main.abs.type ?? "paper"}\nABSTRACT: ${main.abs.text}`;
+  const m = await claude.beta.messages.stream({ model: MODEL, max_tokens: 1200, output_config: { effort: "low", format: betaZodOutputFormat(CardSchema) }, system: SYSTEM, messages: [{ role: "user", content: user }] } as never).finalMessage().then((x: unknown) => track(x));
   // deno-lint-ignore no-explicit-any
   const out = (m as any).parsed_output as z.infer<typeof CardSchema> | null;
-  if (!out || !out.usable) return { skipped: "not usable" };
-  const sources = picked.map((p) => `${p.title} ${p.abstract}`).join(" ");
-  const texts = [out.line, ...out.papers.map((p) => p.finding)];
-  if (texts.some((t) => HYPE.test(t)) || !texts.every((t) => numbersOk(t, sources)) || out.line.split(/\s+/).length > 30) return { skipped: "failed the code checks" };
-  const findings = new Map(out.papers.map((p) => [p.id, p.finding]));
-  const titleOf = (k: string) => { const n = nodeOf.get(k) as { plain_title?: string; title: string } | undefined; return n ? n.plain_title || n.title : k; };
-  const papers = picked.filter((p) => findings.has(p.id)).map(({ abstract: _a, ...p }) => ({ ...p, node_title: titleOf(p.node_key), finding: findings.get(p.id) }));
-  if (!papers.length) return { skipped: "no paper kept" };
-  return { goal_id: g.id, day: to, line: out.line, papers, node_keys: [...new Set(papers.map((p) => p.node_key))], model: MODEL };
+  if (!out || !out.usable) return { skipped: "writer: not usable", paper: p.id };
+  const sources = `${p.title} ${main.abs.text}`;
+  const why = BANNED.test(out.line) ? "banned word" : !numbersOk(out.line, sources) ? "a number not in the abstract" : !VERB[out.study_type].test(out.line) ? `verb doesn't match a ${out.study_type}` : out.line.split(/\s+/).length > 30 ? "too long" : /\b(first|never|no one has)\b/i.test(out.line) && !/\bauthors?\b/i.test(out.line) ? "first/never not attributed to the authors" : null;
+  if (why) return { skipped: `code check: ${why}`, paper: p.id, line: out.line };
+  // The same claim check pulse uses, against the full abstract. Only ok or fixed goes on.
+  const chk = await claimCheck(out.line, "", [{ title: p.title, year: p.year ?? null, venue: p.venue ?? null, first_author: null, abstract: main.abs.text }]);
+  if (chk.result !== "ok" && chk.result !== "fixed") return { skipped: `claim check: ${chk.result}`, paper: p.id, line: out.line, note: chk.note ?? null };
+  const line = chk.result === "fixed" ? [chk.headline, chk.body].filter(Boolean).join(" ").trim() || out.line : out.line;
+  if (BANNED.test(line) || !numbersOk(line, sources)) return { skipped: "code check after the claim check", paper: p.id };
+  const pick = (x: { l: any; preprint: boolean }) => ({ id: x.l.paper_id, title: x.l.papers.title, venue: x.l.papers.venue ?? null, published_on: x.l.papers.published_on, date_source: x.l.papers.date_source ?? null, url: x.l.papers.url, preprint: x.preprint, node_key: x.l.node_key, node_title: (nodeOf.get(x.l.node_key) as { plain_title?: string; title: string }).plain_title || (nodeOf.get(x.l.node_key) as { title: string }).title });
+  return {
+    goal_id: g.id, day: to, line, study_type: out.study_type,
+    paper: pick(main), also: ok.slice(1).map(pick),
+    paper_ids: ok.map((x) => x.l.paper_id), node_keys: [...new Set(ok.map((x) => x.l.node_key))],
+    abstract: main.abs.text, check: chk.result, model: MODEL,
+  };
 }
 
-async function run(slug?: string, dry = false) {
+async function run(slug?: string, dry = false, sample = 0) {
   const cfg = JSON.parse((await db("app_config?key=eq.research_cards&select=value"))?.[0]?.value ?? '{"paused":false,"daily_cap":33}');
   if (cfg.paused && !dry) return { skipped: "paused" };
   const st = await db("rpc/parallax_budget_status", { method: "POST", body: {} }).catch(() => null);
   if (st && Number(st.left) < 4) return { skipped: "AI budget is low", left: st.left };
   const today = dayUtc1(0);
   const done = new Set((await db(`research_cards?day=eq.${today}&select=goal_id`)).map((r: { goal_id: number }) => r.goal_id));
-  // Papers already used in the last week's cards are not used again.
-  const recent = await db(`research_cards?day=gte.${dayUtc1(-7)}&select=papers`);
-  const used = new Set<string>(recent.flatMap((r: { papers: { id: string }[] }) => r.papers.map((p) => p.id)));
-  const goals = await db(`goals?status=eq.ready&retired_at=is.null&select=id,slug,name,query_anchor${slug ? `&slug=eq.${encodeURIComponent(slug)}` : ""}&order=id.asc`);
-  const cap = Math.max(0, Number(cfg.daily_cap ?? 33)) - done.size;
+  // One paper, one card, ever: every paper on any earlier card is out.
+  const used = new Set<string>((await db("research_cards?select=paper_ids&limit=100000")).flatMap((r: { paper_ids: string[] }) => r.paper_ids ?? []));
+  const goals: Goal[] = await db(`goals?status=eq.ready&retired_at=is.null&select=id,slug,name,query_anchor,query_exclude${slug ? `&slug=eq.${encodeURIComponent(slug)}` : ""}&order=id.asc`);
+  const cap = sample > 0 ? sample : Math.max(0, Number(cfg.daily_cap ?? 33)) - done.size;
   const out: unknown[] = [];
   let made = 0;
   for (const g of goals) {
@@ -173,11 +254,12 @@ async function run(slug?: string, dry = false) {
     const c = await cardFor(g, used).catch((e) => ({ error: String(e).slice(0, 160) }));
     if (c && "goal_id" in c) {
       made++;
+      for (const id of c.paper_ids) used.add(id);
       if (!dry) await db("research_cards?on_conflict=goal_id,day", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: c });
-      out.push(dry ? c : { slug: g.slug, papers: c.papers.length });
-    } else out.push({ slug: g.slug, ...(c ?? { skipped: "no dated paper" }) });
+      out.push(dry ? { slug: g.slug, ...c } : { slug: g.slug, paper: c.paper.id });
+    } else out.push({ slug: g.slug, ...(c ?? { skipped: "no fresh paper passes the checks" }) });
   }
-  return { day: today, made, cap: cfg.daily_cap, results: out };
+  return { day: today, made, cap: sample || cfg.daily_cap, results: out };
 }
 
 Deno.serve(async (req) => {
@@ -185,7 +267,7 @@ Deno.serve(async (req) => {
   if (!ADMIN || req.headers.get("x-parallax-admin") !== ADMIN) return json({ error: "not allowed" }, 403);
   const body = await req.json().catch(() => ({}));
   try {
-    return json(await run(typeof body.slug === "string" ? body.slug : undefined, body.dry === true));
+    return json(await run(typeof body.slug === "string" ? body.slug : undefined, body.dry === true || Number(body.sample) > 0, Math.min(Number(body.sample) || 0, 40)));
   } catch (e) {
     console.error("research-cards failed:", e instanceof Error ? e.message : e);
     return json({ error: e instanceof Error ? e.message.slice(0, 300) : "failed" }, 500);
