@@ -84,11 +84,13 @@ async function db(path: string, init: { method?: string; body?: unknown; prefer?
   return text ? JSON.parse(text) : null;
 }
 
-async function getJson(url: string, ms = 20000) {
+async function getJson(url: string, ms = 20000, retry = true): Promise<any> { // deno-lint-ignore no-explicit-any
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), ms);
   try {
     const r = await fetch(url, { signal: ctl.signal, headers: { "User-Agent": `Parallax/1.0 (${MAIL || "research map"})`, Accept: "application/json" } });
+    // OpenAlex answers 429 for a burst as well as for a spent daily allowance: one retry after a pause.
+    if (r.status === 429 && retry) { await r.body?.cancel(); clearTimeout(t); await new Promise((ok) => setTimeout(ok, 2500)); return getJson(url, ms, false); }
     if (!r.ok) throw new Error(`${new URL(url).host} answered ${r.status}`);
     return await r.json();
   } finally {
@@ -195,15 +197,16 @@ async function countGoal(slug?: string, dry = false) {
   });
   const Y1 = new Date().getUTCFullYear() - 1;
   // Problems still above 10x the goal's median for the last full year: logged for review (the site hides them).
-  const last = leaves.map((l, i) => ({ key: l.key, n: counts[i]?.[Y1] ?? 0, q: strictQuery(g, l) }));
-  const pos = last.map((x) => x.n).filter((n) => n > 0).sort((a, b) => a - b);
+  // A failed count is null (not 0): it is never written, held or shown as zero.
+  const last = leaves.map((l, i) => ({ key: l.key, n: counts[i] ? counts[i]![Y1] ?? 0 : null, q: strictQuery(g, l) }));
+  const pos = last.map((x) => x.n).filter((n): n is number => n != null && n > 0).sort((a, b) => a - b);
   const med = pos.length ? (pos.length % 2 ? pos[(pos.length - 1) / 2] : (pos[pos.length / 2 - 1] + pos[pos.length / 2]) / 2) : 0;
-  const holds = pos.length >= 3 ? last.filter((x) => x.n > 10 * med) : [];
+  const holds = pos.length >= 3 ? last.filter((x) => x.n != null && x.n > 10 * med) as { key: string; n: number; q: string }[] : [];
   if (dry) {
     const stored = await db(`node_field_years?goal_id=eq.${g.id}&year=eq.${Y1}&select=node_key,n`);
     // deno-lint-ignore no-explicit-any
     const was = (k: string) => stored.find((r: any) => r.node_key === k)?.n ?? null;
-    return { slug: g.slug, dry: true, year: Y1, goal_median: med, problems: last.map((x) => ({ key: x.key, stored: was(x.key), anchored: x.n, held: holds.some((h) => h.key === x.key), query: x.q })), errors: errors.slice(0, 4) };
+    return { slug: g.slug, dry: true, year: Y1, goal_median: med, failed: last.filter((x) => x.n == null).length, problems: last.map((x) => ({ key: x.key, stored: was(x.key), anchored: x.n, held: holds.some((h) => h.key === x.key), query: x.q })), errors: errors.slice(0, 22) };
   }
   // Replace, not add: a counted problem's old rows go first (a year the new search doesn't return must not linger).
   for (const [i, l] of leaves.entries()) {
