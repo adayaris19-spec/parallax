@@ -3357,16 +3357,31 @@ body.sxon{overflow:hidden}
 .yp-w .yp-wp{border-top-color:rgba(255,255,255,.1);color:#fff}.yp-w .yp-wp small{color:rgba(255,255,255,.6)}
 .yp-w .yp-src{background:rgba(255,255,255,.1);color:#fff}
 .yp-w a{color:inherit}
-.yp-grid .yp-w:nth-child(4n+2),.yp-grid .yp-w:nth-child(4n+3){background:linear-gradient(180deg,color-mix(in srgb,var(--wh) 9%,#fff) 0%,#fff 70%);color:#111214;border-color:rgba(20,24,60,.07);box-shadow:inset 0 1px 0 #fff,0 10px 26px -16px rgba(20,24,60,.22)}
-.yp-grid .yp-w:nth-child(4n+2) :is(.yp-wn,.yp-wt,.yp-wp),.yp-grid .yp-w:nth-child(4n+3) :is(.yp-wn,.yp-wt,.yp-wp){color:#111214}
-.yp-grid .yp-w:nth-child(4n+2) .yp-wn,.yp-grid .yp-w:nth-child(4n+3) .yp-wn{text-shadow:0 0 16px color-mix(in srgb,var(--wh) 35%,transparent)}
-.yp-grid .yp-w:nth-child(4n+2) :is(.yp-wl,.yp-wm,.yp-wm a,.yp-wn small,.yp-wp small),.yp-grid .yp-w:nth-child(4n+3) :is(.yp-wl,.yp-wm,.yp-wm a,.yp-wn small,.yp-wp small){color:#5B5F69}
-.yp-grid .yp-w:nth-child(4n+2) .yp-wbar,.yp-grid .yp-w:nth-child(4n+3) .yp-wbar{background:#EEF0F6}
-.yp-grid .yp-w:nth-child(4n+2) .yp-wbar i.unclear,.yp-grid .yp-w:nth-child(4n+3) .yp-wbar i.unclear{background:#A3A6AD}
-.yp-grid .yp-w:nth-child(4n+2) .yp-wp,.yp-grid .yp-w:nth-child(4n+3) .yp-wp{border-top-color:#ECECE9}
-.yp-grid .yp-w:nth-child(4n+2) .yp-wall,.yp-grid .yp-w:nth-child(4n+3) .yp-wall{background:#EEF0F6;color:#33363D}
+.yp-grid .yp-w[data-th=light]{background:linear-gradient(180deg,color-mix(in srgb,var(--wh) 9%,#fff) 0%,#fff 70%);color:#111214;border-color:rgba(20,24,60,.07);box-shadow:inset 0 1px 0 #fff,0 10px 26px -16px rgba(20,24,60,.22)}
+.yp-grid .yp-w[data-th=light] :is(.yp-wn,.yp-wt,.yp-wp){color:#111214}
+.yp-grid .yp-w[data-th=light] .yp-wn{text-shadow:0 0 16px color-mix(in srgb,var(--wh) 35%,transparent)}
+.yp-grid .yp-w[data-th=light] :is(.yp-wl,.yp-wm,.yp-wm a,.yp-wn small,.yp-wp small){color:#5B5F69}
+.yp-grid .yp-w[data-th=light] .yp-wbar{background:#EEF0F6}
+.yp-grid .yp-w[data-th=light] .yp-wbar i.unclear{background:#A3A6AD}
+.yp-grid .yp-w[data-th=light] .yp-wp{border-top-color:#ECECE9}
+.yp-grid .yp-w[data-th=light] .yp-wall{background:#EEF0F6;color:#33363D}
 .yp-w .yp-wall{background:rgba(255,255,255,.12);color:#fff;text-transform:none;letter-spacing:0}
 .yp-w.wide{grid-column:span 2;min-height:0}
+/* Goal colour: the goal's hue, deep enough for white 12px text (Design to confirm the tokens). */
+.yp-grid .yp-w[data-th=goal]{background:linear-gradient(180deg,hsl(var(--gh,232) 55% 34%) 0%,hsl(var(--gh,232) 50% 24%) 100%);color:#fff;border-color:rgba(255,255,255,.12)}
+.yp-grid .yp-w[data-th=goal] :is(.yp-wl,.yp-wm,.yp-wm a,.yp-wn small){color:rgba(255,255,255,.82)}
+/* Edit mode: 44px controls, a colour row, and drag (owner, Dec 29). */
+.yp-ws.ed .yp-w{padding-top:58px}
+.yp-wed{top:6px;right:6px}.yp-wed button{width:44px;height:44px;line-height:44px;font-size:16px}
+.yp-wth{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto;padding-top:8px}
+.yp-wth button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:600;background:rgba(127,127,127,.16)}
+.yp-wth button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px}
+.yp-wth button:focus-visible,.yp-wed button:focus-visible{outline:2px solid #8E97FF;outline-offset:2px}
+.yp-wth i{width:14px;height:14px;border-radius:50%;border:1px solid rgba(127,127,127,.6)}.yp-wth .sw-light{background:#fff}.yp-wth .sw-dark{background:#0E1016}.yp-wth .sw-auto{background:linear-gradient(90deg,#fff 50%,#0E1016 50%)}.yp-wth .sw-goal{background:hsl(var(--gh,232) 55% 34%)}
+.yp-ws.ed .yp-w,.yp-w.yp-hold{cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.yp-w.yp-ph{opacity:.25}
+.yp-drag{position:fixed;z-index:60;pointer-events:none;margin:0;transform:scale(1.04) rotate(-1deg);box-shadow:0 24px 48px -12px rgba(0,0,0,.45);transition:none}
+@media (prefers-reduced-motion:reduce){.yp-drag{transform:none}}
 @media (min-width:700px){.yp[data-yp]{max-width:720px}.yp[data-yp] .yp-s3{max-width:440px;margin-inline:auto}.yp-grid{grid-template-columns:repeat(3,1fr)}.yp-w.wide{grid-column:span 3}}
 .yp-from{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin:0 0 10px;padding:4px 10px 4px 8px;border-radius:999px;font-size:12px;font-weight:650;background:var(--soft);color:var(--t2)}
 .yp-from::before{content:"";width:12px;height:12px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box;background:conic-gradient(currentColor 0 25%,transparent 0)}
@@ -7474,7 +7489,8 @@ function ypWidget(w, i) {
   // Widgets in the mock's style (owner, Dec 29): a hero figure in the goal's colour. A widget with nothing to show is
   // hidden, or shows data across all goals with that label, never an empty "0 of 0".
   const t = YP.t, mine = new Set(YP.goals.map((g) => g.slug)), gOf = (id) => (goalsCache || []).find((g) => g.id === id), gS = (slug) => (goalsCache || []).find((g) => g.slug === slug);
-  const ed = YP.edit ? `<div class="yp-wed"><button type="button" data-ypmv="${i}:-1" aria-label="Move up">↑</button><button type="button" data-ypmv="${i}:1" aria-label="Move down">↓</button><button type="button" data-yprm="${i}" aria-label="Remove">×</button></div>` : '';
+  const th = w.theme || 'auto', ed = YP.edit ? `<div class="yp-wed"><button type="button" data-ypmv="${i}:-1" aria-label="Move up">↑</button><button type="button" data-ypmv="${i}:1" aria-label="Move down">↓</button><button type="button" data-yprm="${i}" aria-label="Remove">×</button></div>
+    <div class="yp-wth" role="group" aria-label="Colour">${YP_THEMES.map(([k, l]) => `<button type="button" data-ypth="${i}:${k}" aria-pressed="${th === k}" title="${l}"><i class="sw-${k}"></i><span>${l}</span></button>`).join('')}</div>` : '';
   const allL = '<span class="yp-wall">Across all goals</span>';
   let inner = '', slug = YP.goals[0]?.slug || 'parallax', dark = false;
   if (w.id === 'next') {
@@ -7566,7 +7582,7 @@ function ypWidget(w, i) {
     if (!YP.streak || YP.streak < 2) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Your streak</div><div class="yp-wm">Shows from two days in a row. Only you see it.</div></div>` : '';
     inner = `<div class="yp-wl">Your streak</div><div class="yp-wn">${YP.streak}<small>days in a row</small></div><div class="yp-wm">Only you see this.</div>`;
   }
-  return `<div class="yp-w${['posts', 'news', 'live', 'unlock', 'co2', 'quakes', 'back'].includes(w.id) ? ' wide' : ''}${dark ? ' dk' : ''}" data-ypw="${i}" style="--gh:${hue(slug)}">${ed}${inner}</div>`;
+  return `<div class="yp-w${['posts', 'news', 'live', 'unlock', 'co2', 'quakes', 'back'].includes(w.id) ? ' wide' : ''}" data-ypw="${i}" style="--gh:${hue(slug)}">${ed}${inner}</div>`;
 }
 // What would $X unlock: a log scale from the cheapest step to all of them.
 function ypUnlock(pos) {
@@ -7604,10 +7620,55 @@ function ypSince(iso) {
   const m = Math.max(1, Math.floor((Date.now() - Date.parse(iso)) / 60_000)), pl = (n, w) => `in the last ${n === 1 ? '' : `${n} `}${w}${n === 1 ? '' : 's'}`;
   return m < 60 ? pl(m, 'minute') : m < 1440 ? pl(Math.floor(m / 60), 'hour') : m < 10080 ? pl(Math.floor(m / 1440), 'day') : `since ${new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Etc/GMT-1' })}`;
 }
+// Widget colours (owner, Dec 29): Auto keeps the light/dark rhythm by position; the others are fixed per widget.
+const YP_THEMES = [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark'], ['goal', 'Goal']];
+function ypThemed(html, k) {
+  const i = Number((html.match(/data-ypw="(\d+)"/) || [])[1]), w = (YP.state.widgets || [])[i] || {}, auto = k % 4 === 1 || k % 4 === 2 ? 'light' : 'dark';
+  return html.replace('data-ypw="', `data-th="${w.theme && w.theme !== 'auto' ? w.theme : auto}" data-ypw="`);
+}
+// Free placement (owner, Dec 29), like a phone's home screen. A mouse or pen drags at once in Edit mode; touch needs a
+// 400 ms press (in or out of Edit), so a normal swipe still scrolls the page. The others slide aside; the order is saved
+// on drop. Hidden widgets keep their place in the saved list. The ↑/↓ buttons stay as the keyboard fallback.
+function ypDragWire(grid) {
+  const skip = (t) => t.closest('button,a,input,select,textarea,label,summary,.yp-gp,.yp-rng');
+  let st = null;
+  const end = (ok) => { if (!st) return; clearTimeout(st.timer); cancelAnimationFrame(st.raf); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel); document.removeEventListener('touchmove', block, { passive: false });
+    const s0 = st; st = null; if (!s0.on) { s0.el.classList.remove('yp-hold'); return; }
+    s0.ghost.remove(); s0.el.classList.remove('yp-ph');
+    const eat = (e) => { e.stopPropagation(); e.preventDefault(); }; addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat, { capture: true }), 60); // the click a drop makes
+    if (!ok) { ypRender(); return; }
+    const vis = [...grid.querySelectorAll(':scope > [data-ypw]')].map((e) => Number(e.dataset.ypw)), slots = [...vis].sort((a, b) => a - b), W = YP.state.widgets, out = W.slice();
+    slots.forEach((slotI, k) => { out[slotI] = W[vis[k]]; }); YP.state.widgets = out; ypSave(); ypRender(); };
+  const block = (e) => { if (st?.on) e.preventDefault(); };
+  const flip = (fn) => { const cs = [...grid.children], r0 = new Map(cs.map((c) => [c, c.getBoundingClientRect()])); fn();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (const c of cs) { if (c === st.el) continue; const a = r0.get(c), b = c.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top; if (!dx && !dy) continue;
+      c.style.transition = 'none'; c.style.transform = `translate(${dx}px,${dy}px)`; requestAnimationFrame(() => { c.style.transition = 'transform .25s cubic-bezier(.22,1,.36,1)'; c.style.transform = ''; }); } };
+  const start = () => { const el = st.el, r = el.getBoundingClientRect(); st.on = true; el.classList.remove('yp-hold');
+    const g = el.cloneNode(true); g.classList.add('yp-drag'); g.removeAttribute('data-ypw'); Object.assign(g.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    st.dx = st.x - r.left; st.dy = st.y - r.top; st.ghost = g; document.body.appendChild(g); el.classList.add('yp-ph'); navigator.vibrate?.(12); tick(); };
+  const tick = () => { if (!st?.on) return; const m = 64, v = st.y < m ? -12 : st.y > innerHeight - m ? 12 : 0; if (v) { scrollBy(0, v); place(); } st.raf = requestAnimationFrame(tick); };
+  const place = () => { const t = document.elementFromPoint(st.x, st.y)?.closest('.yp-grid > [data-ypw]'); if (!t || t === st.el || t.parentElement !== grid) return;
+    const r = t.getBoundingClientRect(), after = t.classList.contains('wide') ? st.y > r.top + r.height / 2 : st.y > r.bottom || (st.y > r.top && st.x > r.left + r.width / 2);
+    const ref = after ? t.nextSibling : t; if (ref === st.el || ref === st.el.nextSibling && !after) return; flip(() => grid.insertBefore(st.el, ref)); };
+  const move = (e) => { if (!st || e.pointerId !== st.id) return; const dx = e.clientX - st.x0, dy = e.clientY - st.y0; st.x = e.clientX; st.y = e.clientY;
+    if (!st.on) { if (st.touch && Math.hypot(dx, dy) > 8) { end(false); return; } if (!st.touch && Math.hypot(dx, dy) > 4) start(); return; }
+    e.preventDefault(); st.ghost.style.left = `${st.x - st.dx}px`; st.ghost.style.top = `${st.y - st.dy}px`; place(); };
+  const up = (e) => { if (st && e.pointerId === st.id) end(true); };
+  const cancel = (e) => { if (st && e.pointerId === st.id) end(st.on); };
+  grid.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('.yp-grid > [data-ypw]'); if (!el || st || e.button > 0 || skip(e.target)) return;
+    const touch = e.pointerType === 'touch'; if (!touch && !YP.edit) return;
+    st = { el, id: e.pointerId, touch, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, on: false };
+    addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', cancel); document.addEventListener('touchmove', block, { passive: false });
+    if (touch) { el.classList.add('yp-hold'); st.timer = setTimeout(() => { if (st && !st.on) start(); }, 400); }
+  });
+  grid.addEventListener('contextmenu', (e) => { if (st) e.preventDefault(); });
+}
 function ypGrid() {
   const ws = YP.state.widgets || [];
-  return `<section class="yp-ws"><div class="yp-wh"><h3>Widgets</h3><button type="button" class="yp-edit" data-ypedit>${YP.edit ? 'Done' : 'Edit'}</button></div>
-    <div class="yp-grid">${ws.length ? ws.map(ypWidget).filter(Boolean).map((h, k) => (k % 2 ? h.replace('class="yp-w', 'class="yp-w dk') : h)).join('') : '<p class="yp-wm">No widgets. Tap Edit to add some.</p>'}</div>
+  return `<section class="yp-ws${YP.edit ? ' ed' : ''}"><div class="yp-wh"><h3>Widgets</h3><button type="button" class="yp-edit" data-ypedit>${YP.edit ? 'Done' : 'Edit'}</button></div>
+    <div class="yp-grid">${ws.length ? ws.map(ypWidget).filter(Boolean).map(ypThemed).join('') : '<p class="yp-wm">No widgets. Tap Edit to add some.</p>'}</div>
     ${YP.edit ? `<button type="button" class="yp-add" data-ypadd>＋ Add a widget</button>${YP.open ? `<div class="yp-gal">${Object.entries(YP_WIDGETS).flatMap(([id, w]) => (id === 'posts' ? YP.goals.map((g) => [`posts:${g.slug}`, `${w.name} · @${g.handle}`, w.note]) : [[id, w.name, w.note]])).filter(([k]) => !ws.some((w) => (w.goal ? `${w.id}:${w.goal}` : w.id) === k)).map(([k, n, note]) => `<button type="button" data-ypnew="${esc(k)}"><b>${esc(n)}</b><small>${esc(note)}</small></button>`).join('') || '<p class="yp-wm">Every widget is already on your feed.</p>'}</div>` : ''}` : ''}</section>`;
 }
 
@@ -7695,6 +7756,8 @@ function ypWire(slot) {
   slot.querySelectorAll('[data-yprm]').forEach((b) => { b.onclick = () => { YP.state.widgets.splice(Number(b.dataset.yprm), 1); ypSave(); ypRender(); }; });
   slot.querySelectorAll('[data-ypmv]').forEach((b) => { b.onclick = () => { const [i, d] = b.dataset.ypmv.split(':').map(Number), w = YP.state.widgets, j = i + d; if (j < 0 || j >= w.length) return; [w[i], w[j]] = [w[j], w[i]]; ypSave(); ypRender(); }; });
   slot.querySelectorAll('[data-ypnew]').forEach((b) => { b.onclick = () => { const [id, goal] = b.dataset.ypnew.split(':'); YP.state.widgets.unshift(goal ? { id, goal } : { id }); YP.open = false; ypSave(); ypRender(); }; });
+  slot.querySelectorAll('[data-ypth]').forEach((b) => { b.onclick = () => { const [i, k] = b.dataset.ypth.split(':'), w = YP.state.widgets[Number(i)]; if (!w) return; if (k === 'auto') delete w.theme; else w.theme = k; ypSave(); ypRender(); }; });
+  const grid = slot.querySelector('.yp-grid'); if (grid) ypDragWire(grid);
   slot.querySelectorAll('[data-ypunlock]').forEach((r) => { r.oninput = () => { YP.unlockAt = Number(r.value); const box = r.parentElement.querySelector('[data-ypunl]'); if (box) box.innerHTML = ypUnlock(YP.unlockAt); }; });
   slot.querySelectorAll('[data-ypco2r]').forEach((r) => { r.oninput = () => { const box = r.parentElement.querySelector('[data-ypco2]'); if (box) box.innerHTML = ypCo2(Number(r.value)); }; });
   slot.querySelectorAll('[data-ypflip]').forEach((b) => { b.onclick = () => { const w = b.closest('.yp-w'), f = w.querySelector('.yp-bkf'), k = w.querySelector('.yp-bkb'), on = k.hidden; k.hidden = !on; f.hidden = on; b.textContent = on ? 'Back to the problem' : 'Who’s on it'; }; });
