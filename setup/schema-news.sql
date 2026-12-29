@@ -59,7 +59,7 @@ revoke all on news_feeds, news_items from anon, authenticated;
 -- Duplicates are told apart by normalised link (the news function normalises before saving).
 
 alter table papers add column if not exists published_on date;
-alter table papers add column if not exists date_source text;  -- crossref | arxiv | pubmed | none (no date found)
+alter table papers add column if not exists date_source text;  -- crossref-published | crossref-created | arxiv | pubmed-epub | pubmed-print | pubmed-entrez | none
 create index if not exists papers_undated on papers (year) where date_source is null;
 -- The news function's dates: [{id, published_on, date_source}].
 create or replace function parallax_set_paper_dates(dates jsonb) returns integer

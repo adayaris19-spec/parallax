@@ -64,7 +64,11 @@ The feed list, measured: [FEEDS.md](FEEDS.md).
 
 ## Real paper dates
 
-- **`papers.published_on`:** when a paper really first appeared. Sources, in order: Crossref "created" (when the DOI was registered), arXiv "published" (version 1), PubMed's Entrez date. `date_source` records which one, or `none`.
+- **`papers.published_on`:** when a paper first became public. `date_source` says which date was used, or `none`; `date_precision` (`day` / `month` / `year`) says how exact it is, so a month-only date isn't read as day-precise.
+  - Rule: the earliest day-precise publication date (Epub, online, print, issue). Failing that, a month- or year-only publication date (a journal issue reads as the 1st), but only if it's earlier than the record dates (PubMed's Entrez date, the DOI's registration). Otherwise the earliest record date.
+  - Crossref: published-online, published-print, published, issued or created (`crossref-published` / `crossref-created`).
+  - arXiv: version 1 (`arxiv`).
+  - PubMed: the Epub date, the publication date or the Entrez date (`pubmed-epub` / `pubmed-print` / `pubmed-entrez`). The Entrez date alone can be months late: pmid 43234539 has Epub 2026 Apr 29 and Entrez 2026 Dec 23 (fixed Dec 29).
   - Filled by `news` with `{"action":"dates"}`, about 2,000 papers a run, newest years first, for papers from 2025 on.
   - Run on a 10-minute cron until done, then hourly, which picks up new papers as the library adds them.
 - **Pulse, for every check:** looks up its new papers' Crossref dates in one request.
