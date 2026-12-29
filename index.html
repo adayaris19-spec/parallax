@@ -6818,10 +6818,10 @@ function ypItems() {
   const t = YP.t, mine = new Set(YP.goals.map((g) => g.slug)), gOf = (slug) => YP.goals.find((g) => g.slug === slug), items = [];
   const today = ypToday(), first = ypShift(today, -2);
   // A promise check is one event: its verdict card stands for it, so the kind=promise post the check writes is skipped.
-  const checked = new Set((t.catalysts_resolved || []).map((v) => v.id));
-  for (const p of YP.posts) { const g = YP.goals.find((x) => x.id === p.goal_id); if (p.kind === 'promise' && checked.has(`pr:${p.meta?.promise_id}`)) continue; if (g) items.push({ id: `post:${p.id}`, kind: 'post', day: ypDay(p.created_at), g, p }); }
+  const checked = new Set((t.catalysts_resolved || []).map((v) => v.id)), postOf = {};
+  for (const p of YP.posts) { const g = YP.goals.find((x) => x.id === p.goal_id); if (p.kind === 'promise' && checked.has(`pr:${p.meta?.promise_id}`)) { postOf[`pr:${p.meta.promise_id}`] = p.id; continue; } if (g) items.push({ id: `post:${p.id}`, kind: 'post', day: ypDay(p.created_at), g, p }); }
   for (const c of t.research_cards || []) if (mine.has(c.slug) && c.day >= first) items.push({ id: `rc:${c.goal_id}:${c.day}`, kind: 'rc', day: c.day, g: gOf(c.slug), c });
-  for (const v of t.catalysts_resolved || []) if (mine.has(v.slug) && v.checked_at && ypDay(v.checked_at) >= first) items.push({ id: `vd:${v.id}`, kind: 'verdict', day: ypDay(v.checked_at), g: gOf(v.slug), v });
+  for (const v of t.catalysts_resolved || []) if (mine.has(v.slug) && v.checked_at && ypDay(v.checked_at) >= first) items.push({ id: `vd:${v.id}`, kind: 'verdict', day: ypDay(v.checked_at), g: gOf(v.slug), v, post: postOf[v.id] });
   for (const a of t.money?.awards || []) if (mine.has(a.slug) && a.first_seen && ypDay(a.first_seen) >= first) items.push({ id: `aw:${a.url || a.title}`, kind: 'award', day: ypDay(a.first_seen), g: gOf(a.slug), a });
   // Make your call: only questions with a stored source and resolution rule (Manager and QA, Dec 29).
   const calls = (YP.plus?.coming || []).filter((q) => mine.has(q.slug) && safeUrl(q.source_url) && q.resolution_rule).slice(0, 2);
@@ -6840,7 +6840,7 @@ function ypCard(it, i) {
   let body = '', more = '';
   if (it.kind === 'post') {
     const p = it.p, pm = postPic(p), s0 = (p.sources || [])[0];
-    body = `${pm ? `<div class="yp-ph" style="background-image:url('${esc(pm.url).replace(/'/g, '%27')}')"><span>${picCredit(pm)}</span></div>` : ''}
+    body = `${pm ? `<div class="yp-ph" style="background-image:url('${esc(pm.url).replace(/'/g, '%27')}')"><span>${picCredit({ ...pm, credit: String(pm.credit || '').split('/').map((x) => x.trim()).filter((x) => x && !/^n\/?a$/i.test(x)).join(' / ') || pm.credit })}</span></div>` : ''}
       ${ypKick(KIND[p.kind] || p.kind, g, `<span class="yp-when">${esc(postWhen(p))}</span>`)}
       <h3 class="yp-h">${esc(p.headline)}</h3><p class="yp-s">${esc(firstSentenceOf(p.body || ''))}</p>
       ${s0 ? ypSrc(s0.url, [s0.venue, s0.year].filter(Boolean).join(', ') || 'Source') : ''}${s0 && (YP_PREPRINT.test(`${s0.venue || ''} ${s0.url || ''}`) || s0.source_type === 'preprint' || p.meta?.source_types === 'preprint') ? '<p class="yp-s"><em class="yp-pp">Preprint, not yet peer reviewed</em></p>' : ''}`;
@@ -6858,7 +6858,7 @@ function ypCard(it, i) {
     const v = it.v;
     body = `${ypKick('Promise checked', g)}<div class="yp-due">Due ${esc(v.date)} · checked ${esc(ypDm(v.checked_at))}</div>
       <p class="yp-q">“${esc(v.title)}”</p><div class="yp-vd ${esc(v.status)}">${esc(PSTATUS[v.status] || v.status)}</div>${v.verdict ? `<p class="yp-s">${esc(v.verdict)}</p>` : ''}`;
-    more = `<p>Promises are quoted word for word from the research and checked once their deadline passes, with sources.</p><p><a href="#/g/${encodeURIComponent(g.slug)}/promises">All promises on @${esc(g.handle)}</a></p>`;
+    more = `<p>Promises are quoted word for word from the research and checked once their deadline passes, with sources.</p>${it.post ? `<p><a href="#/p/${it.post}">Read the check and its sources</a></p>` : ''}<p><a href="#/g/${encodeURIComponent(g.slug)}/promises">All promises on @${esc(g.handle)}</a></p>`;
   } else if (it.kind === 'award') {
     const a = it.a;
     body = `${ypKick('Money moving', g)}<div class="yp-big"><b>${esc(usdShort(a.amount))}</b></div><p class="yp-s"><b>${esc(a.recipient)}</b>${a.agency ? ` · from ${esc(a.agency)}` : ''}</p><p class="yp-s">${esc(a.title || '')}</p>${a.problem ? `<p class="yp-s">On the problem: ${esc(a.problem)}</p>` : ''}${ypSrc(a.url, 'USAspending')}`;
