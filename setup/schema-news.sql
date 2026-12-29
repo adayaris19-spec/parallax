@@ -16,6 +16,8 @@ create table if not exists news_feeds (
   aliases text[],                     -- names a post may use for it ("NASA", "FIA"); null = the full name only
   goals text[],                       -- goal slugs this feed is about; null = many subjects (matched by goal words)
   terms text,                         -- licence / terms note
+  image_license text,                 -- licence of the feed's own pictures, only where it is clear (null = not used)
+  image_credit text,
   active boolean not null default true,
   etag text,
   last_modified text,
@@ -130,6 +132,14 @@ insert into news_feeds (name, url, kind, goals, terms) values
 on conflict (url) do nothing;
 
 -- The names a post may use for each publisher (QA, Dec 29: never a single word of the name, like "Fusion").
+-- Pictures the photo step may use as they are (setup/functions/media: an open licence and a credit), only where
+-- the licence is clear: NASA's own sites, and ESO (CC BY 4.0). Other feeds' pictures are not used.
+update news_feeds set image_license = 'NASA media (not copyrighted)', image_credit = 'NASA'
+  where url ~ '^https://(www|science)\.nasa\.gov/' and image_license is null;
+update news_feeds set image_license = 'NASA media (not copyrighted)', image_credit = 'NASA/JPL-Caltech'
+  where url ~ '^https://www\.jpl\.nasa\.gov/' and image_license is null;
+update news_feeds set image_license = 'CC BY 4.0', image_credit = 'ESO' where url ~ '^https://www\.eso\.org/' and image_license is null;
+
 update news_feeds f set aliases = v.a from (values
   ('NASA', '{"NASA"}'::text[]),
   ('NASA JPL', '{"JPL","NASA"}'::text[]),

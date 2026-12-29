@@ -96,7 +96,9 @@ type Rec = {
   text?: string;
   aliases?: string[];     // the names a post may use for the organisation (news_feeds.aliases)
   stype?: string;         // source type: paper | preprint | regulator | agency | lab | company | press
-  image?: string | null;  // the news item's own picture, when its feed gives one
+  // The news item's own picture, in the form the photo step uses as it is (setup/functions/media ownImage):
+  // only from feeds whose picture licence is clear (news_feeds.image_license), on that publisher's own site.
+  image?: { url: string; credit: string; license: string; source_url: string } | null;
   date?: string | null;   // YYYY-MM-DD: the item's date, or the paper's real first-appearance date
 };
 
@@ -278,6 +280,9 @@ const OLD_DAYS = 45;
 // (photo and plain-words rewrite), so the cap is on posts, not items: 2 a day until the budget refresh on
 // Jan 8 2027, then 5. The NEWS_POSTS_DAILY_CAP secret overrides both.
 const newsPostCap = () => Number(Deno.env.get("NEWS_POSTS_DAILY_CAP") ?? (Date.now() < Date.parse("2027-01-08T09:15:00Z") ? "2" : "5"));
+// A picture counts as the publisher's own only on its own site (nasa.gov for a nasa.gov story, not a third party's).
+const siteOf = (u: string) => { try { return new URL(u).hostname.split(".").slice(-2).join("."); } catch { return ""; } };
+const sameSite = (img: string, page: string) => !!siteOf(img) && siteOf(img) === siteOf(page);
 // Feed kinds (news_feeds.kind) as the source types QA asked for (docs/qa/news-guardrails.md, Dec 29).
 const STYPE: Record<string, string> = { regulator: "regulator", agency: "agency", health: "agency", lab: "lab", university: "lab", company: "company", trade: "press", nonprofit: "press" };
 // Sources that may be the actor of their own decisions or work ("The FDA approved", "NASA launched").
@@ -352,12 +357,13 @@ async function pulseGoal(goal: Goal, live = false, dry = false) {
   // deno-lint-ignore no-explicit-any
   const paused = (await db("news_settings?id=eq.1&select=paused").catch(() => []))?.[0]?.paused === true;
   // deno-lint-ignore no-explicit-any
-  const news: any[] = paused && !dry ? [] : await db(`news_items?goal_id=eq.${goal.id}&sent_at=is.null&select=id,url,title,summary,page_text,image_url,published_at,news_feeds(name,kind,aliases)&order=published_at.desc&limit=${NEWS_PER_CHECK}`).catch(() => []);
+  const news: any[] = paused && !dry ? [] : await db(`news_items?goal_id=eq.${goal.id}&sent_at=is.null&select=id,url,title,summary,page_text,image_url,published_at,news_feeds(name,kind,aliases,image_license,image_credit)&order=published_at.desc&limit=${NEWS_PER_CHECK}`).catch(() => []);
   for (const n of news) {
     const id = `N${n.id}`, org = n.news_feeds?.name ?? "";
     recs[id] = { id, title: n.title, year: Number(String(n.published_at).slice(0, 4)) || null, venue: org, url: n.url, first_author: org,
       abstract: String(n.summary || n.page_text || "").slice(0, 700), text: String(n.page_text || n.summary || "").slice(0, 6000), news: n.id, date: String(n.published_at).slice(0, 10),
-      stype: STYPE[n.news_feeds?.kind] ?? "press", image: n.image_url ?? null, aliases: n.news_feeds?.aliases?.length ? n.news_feeds.aliases : [org] };
+      stype: STYPE[n.news_feeds?.kind] ?? "press",
+      image: n.image_url && n.news_feeds?.image_license && sameSite(n.image_url, n.url) ? { url: n.image_url, credit: n.news_feeds.image_credit || org, license: n.news_feeds.image_license, source_url: n.url } : null, aliases: n.news_feeds?.aliases?.length ? n.news_feeds.aliases : [org] };
     (byLeaf["*news"] ??= []).push(id);
   }
   const newsIds = byLeaf["*news"] ?? [];

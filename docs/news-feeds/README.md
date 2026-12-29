@@ -55,7 +55,7 @@ The feed list, measured: [FEEDS.md](FEEDS.md).
      - Specific funding, contracts, sites and plans for the goal are announcements; generic ones are skipped.
 4. **Outcomes.** Each item is marked `sent_at` when a check reads it, then `outcome` = `used` or `not used`.
 5. **One switch** pauses the feeds and their use in pulse: `update news_settings set paused = true;` (and `false` to resume). Paper dating goes on.
-6. **Pictures.** A feed item's own picture (`media:content`, `media:thumbnail` or an image enclosure) is kept in `news_items.image_url` and on the post's source as `image`, so the photo step can skip making one.
+6. **Pictures.** A feed item's own picture (`media:content`, `media:thumbnail` or an image enclosure) is kept in `news_items.image_url`. It goes on the post's source as `image: {url, credit, license, source_url}`, the form the photo step (#241) uses with no AI, only when the feed's picture licence is clear (`news_feeds.image_license`: NASA's own sites and ESO for now) and the picture is on the publisher's own site. Other feeds' pictures go to the normal photo search.
 
 ## Real paper dates
 
