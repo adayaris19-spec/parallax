@@ -366,7 +366,10 @@ const pubmedDate = (s: unknown, src: string): Dated | null => {
 // the earliest record date (Manager, Dec 29).
 const RECORD = new Set(["pubmed-entrez", "crossref-created"]);
 function earliest(xs: (Dated | null)[]): Dated | null {
-  const ok = xs.filter((x): x is Dated => !!x && /^\d{4}-\d\d-\d\d$/.test(x.d)).sort((a, b) => a.d.localeCompare(b.d));
+  // A publication date after today is a future issue (Crossref published-print 2026-12-31), not when the paper
+  // appeared: ignored, so the next earliest date or the DOI's registration is used (QA, Dec 29).
+  const today = new Date().toISOString().slice(0, 10);
+  const ok = xs.filter((x): x is Dated => !!x && /^\d{4}-\d\d-\d\d$/.test(x.d) && (RECORD.has(x.src) || x.d <= today)).sort((a, b) => a.d.localeCompare(b.d));
   const pubDay = ok.find((x) => !RECORD.has(x.src) && x.prec >= 3);
   if (pubDay) return pubDay;
   const pubRough = ok.filter((x) => !RECORD.has(x.src)).sort((a, b) => b.prec - a.prec || a.d.localeCompare(b.d))[0];
