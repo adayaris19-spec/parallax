@@ -177,9 +177,12 @@ Never: breakthrough, game-changing, revolutionary, solves, cure; "a step toward"
 If the abstract is too thin, off-topic, or you can't say it accurately, set usable to false.`;
 const BANNED = /\b(breakthrough|game[- ]chang\w*|revolution\w*|solves?|solved|cures?|cured|step toward|steps toward|brings? (?:us )?closer|could solve|moves? the problem|paves? the way|will)\b/i;
 // Every number in the text must appear in the title or abstract (thousands separators ignored).
+// Whole numbers only (QA, Dec 29): both sides are split into number tokens and compared as values, so "5" doesn't
+// pass on "15" and "2.6" doesn't pass on "12.6". Thousands separators are dropped first ("1,000" is 1000).
+const numTokens = (x: string) => (x.replace(/(\d),(?=\d{3}\b)/g, "$1").match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 function numbersOk(text: string, sources: string) {
-  const src = sources.replace(/(\d),(\d{3})/g, "$1$2");
-  return (text.replace(/(\d),(\d{3})/g, "$1$2").match(/\d+(\.\d+)?/g) ?? []).every((n) => src.includes(n));
+  const src = new Set(numTokens(sources));
+  return numTokens(text).every((n) => src.has(n));
 }
 
 // deno-lint-ignore no-explicit-any
