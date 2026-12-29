@@ -209,7 +209,9 @@ async function pool<T, R>(items: T[], size: number, fn: (x: T) => Promise<R>): P
 const CLAIM_MODEL = Deno.env.get("CLAIMCHECK_MODEL") ?? "claude-sonnet-5-5";
 type Claim = { result: "ok" | "fixed" | "drop" | "unsure" | "error"; headline?: string | null; body?: string | null; note?: string | null };
 type ClaimSource = { title: string; year?: number | null; venue?: string | null; first_author?: string | null; abstract: string; news?: boolean };
-const ClaimSchema = z.object({ result: z.enum(["ok", "fixed", "drop", "unsure"]), headline: z.string().nullable(), body: z.string().nullable(), note: z.string() });
+// `unsupported` lists every clause of the post the sources don't state (QA, Dec 29: a dry-run post added "no final
+// investment decision has been made", which the release never said). A post with any is not saved as it was written.
+const ClaimSchema = z.object({ unsupported: z.array(z.string()), result: z.enum(["ok", "fixed", "drop", "unsure"]), headline: z.string().nullable(), body: z.string().nullable(), note: z.string() });
 // "Never / not yet / no one has" is a claim about today, and an old paper can't support it: a 2013 paper
 // saying no power had been beamed from orbit to the ground made a post false after Caltech did it in 2023
 // (QA, Dec 28). Such a claim needs a source from the last 12 months; otherwise it is narrowed to what the
@@ -228,14 +230,17 @@ async function claimCheck(headline: string, body: string, sources: ClaimSource[]
 Allow: fair paraphrase, rounding (2.59 as "about 2.6"), plain-language glosses of technical terms, and a second sentence that says in general terms why the result matters for the goal.
 Today is ${new Date().toISOString().slice(0, 10)}. A claim that something has never happened, has not yet happened, or that no one (or nothing) has done it ("never", "not yet", "no one has", "still no", "the first ever", "the only") is a claim about today: it counts as stated only if a source from the last 12 months says it. With only older sources, narrow it to what the source said, with its year ("A 2013 paper said no such test had been made public"), or remove it.
 A source marked "statement by" is that organisation's own news release: the post may report only what it says, and must say who says it ("NASA says", "UKAEA announced"; an agency or regulator may be the actor of its own decisions: "The FDA approved"). Its numbers must appear in the release as given, with their units; a number worked out from it (a percentage, total or year) is not stated. "First", "record", "largest" or "only" from a release counts only as the organisation's attributed claim. A plan, schedule or intention is not a result.
-Flag only facts that are absent or contradicted, and scope errors: animals vs people, one site vs national, a model, design or calculation presented as a demonstration, association presented as cause, a comparison with no baseline, an overstated result.
-result: "ok" if nothing needs changing; "fixed" if removing or narrowing parts makes it right (give the corrected headline, at most 12 words, and body, at most 2 short sentences; never add anything); "drop" if the main claim is absent or contradicted; "unsure" if an abstract stops mid-sentence and the claim could be in the missing part. note: one short sentence naming exactly what was wrong.`,
+Go through the post clause by clause (each claim, number, qualifier, cause and negation: "no decision has been made" and "has not yet" are claims too) and list in unsupported, word for word from the post, every clause the sources don't state; empty if every clause is supported.
+Flag only facts that are absent or contradicted, and scope errors: animals vs people, one site vs national, a model, design or calculation presented as a demonstration, a qualification model, prototype or test article presented as the flight hardware, a specific test (such as electromagnetic compatibility) broadened into a general one, association presented as cause, a comparison with no baseline, an overstated result.
+result: "ok" only if unsupported is empty; "fixed" if removing or narrowing parts makes it right (give the corrected headline, at most 12 words, and body, at most 2 short sentences; never add anything); "drop" if the main claim is absent or contradicted; "unsure" if an abstract stops mid-sentence and the claim could be in the missing part. note: one short sentence naming exactly what was wrong.`,
     messages: [{ role: "user", content: `SOURCES:\n${list}\n\nHEADLINE: ${headline}\nPOST: ${body}` }],
   // deno-lint-ignore no-explicit-any
   } as any).finalMessage().then(track("pulse-check"));
   // deno-lint-ignore no-explicit-any
   const out = (m as any).parsed_output as z.infer<typeof ClaimSchema> | null;
   if (!out) return { result: "error", note: `check unreadable (${(m as { stop_reason?: string }).stop_reason ?? "no output"})` };
+  // "ok" with clauses the sources don't support is not ok.
+  if (out.result === "ok" && out.unsupported.length) return { result: "drop", headline: null, body: null, note: `unsupported: ${out.unsupported.slice(0, 3).join(" | ")}` };
   // Belt and braces: an absolute claim that survives the check with no recent source is not saved.
   const final = out.result === "fixed" ? `${out.headline ?? headline} ${out.body ?? body}` : `${headline} ${body}`;
   if ((out.result === "ok" || out.result === "fixed") && absoluteWithoutRecent(final, sources.map((x) => x.year)))
@@ -401,6 +406,11 @@ Official news items are statements by the organisation that published them: word
 approved ..."), never as independent fact, and keep their qualifiers. Use the release's own numbers, as given,
 attributed; never work one out. No marketing words ("breakthrough", "game-changing", "revolutionary", "historic"),
 and no "achieves", "proves" or "solves" on a company's word alone.
+Keep exactly what the release says was done: the object (a qualification model, prototype, test article or flight
+unit), the kind of test or step (electromagnetic compatibility, thermal vacuum, hot fire, criticality), the stage
+and the scale. Never broaden ("qualification models passed electromagnetic compatibility tests", not "tests the
+controller"). Prefer the release's own words, and add nothing it doesn't say: no context, no negations ("no
+decision has been made") and no conclusions of your own.
 Official news is held to a different bar from papers: it rarely solves a problem, but people following this goal
 want to know when the work visibly moves. Kinds for news:
 - milestone: a concrete step on this goal's path that has happened, even if no problem in the tree is solved by

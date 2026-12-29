@@ -24,6 +24,9 @@ The feed list, measured: [FEEDS.md](FEEDS.md).
      - Never write about the future.
 3. **QA's guardrails** ([docs/qa/news-guardrails.md](https://github.com/adayaris19-spec/parallax/blob/claude/qa-news-guardrails/docs/qa/news-guardrails.md), Dec 29), applied before anything is saved:
    - **Claim check:** the same check, given the release's full text (up to 6,000 characters) with the publisher in the source header. Its numbers must appear as given, with no worked-out numbers, and superlatives only as the organisation's claim. The 12-month rule for "first / never" still applies.
+   - **Exact scope and nothing added (QA, after re-test 1):** the writer keeps what the release says was done: the object (qualification model, prototype, flight unit), the kind of test, the stage and the scale. It prefers the release's own words and adds no context, negations or conclusions.
+     - The claim check goes clause by clause and lists every clause the sources don't state, including negations like "no decision has been made".
+     - A post the check calls "ok" with any unsupported clause is dropped.
    - **Who says it:** posts use the organisation's full name or one of its defined names (`news_feeds.aliases`, e.g. "FIA", "F4E", "NASA"), never a single word of its name such as "Fusion".
      - Whenever a company, trade body, nonprofit or press office is among the sources, even next to a paper, its name must be within a few words of "says", "said", "announced", "reported" or "confirmed", or follow "according to".
      - An agency, lab or regulator on its own must be named, and may be the actor ("The FDA approved").
