@@ -346,8 +346,8 @@ async function readFeeds(probe: boolean, force = false) {
 // ---------------------------------------------------------------- paper dates
 // The date a paper first appeared: Crossref "created" (when its DOI was registered), arXiv "published"
 // (version 1), PubMed's Entrez date. Papers dated by none of them get date_source 'none' (not retried).
-// The date a paper first became public: the earliest of its dates, preferring ones with at least a month (a bare
-// year is used only when nothing finer exists). Crossref: published-online, published-print, published, issued
+// The date a paper first became public: the earliest of its dates, the most precise ones first (a day beats a month,
+// a month beats a year). Crossref: published-online, published-print, published, issued
 // and created (the DOI's registration). PubMed: the Epub date, the publication date and the Entrez date; the
 // Entrez date alone can be months late (pmid 43234539: Epub 2026 Apr 29, Entrez 2026 Dec 23; Dec 29).
 type Dated = { d: string; prec: number; src: string };
@@ -360,15 +360,25 @@ const pubmedDate = (s: unknown, src: string): Dated | null => {
   const mo = m[2] ? (MON[m[2].toLowerCase()] ?? Number(m[2])) : 0;
   return { d: `${m[1]}-${String(mo || 1).padStart(2, "0")}-${String(m[3] ?? 1).padStart(2, "0")}`, prec: m[3] ? 3 : mo ? 2 : 1, src };
 };
+// Publication dates (Epub, online, print, issue) come first: the earliest day-precise one. Without one, a month-
+// or year-only publication date (a journal issue reads as the 1st) is used only if it is earlier than the record
+// dates (PubMed's Entrez date, the DOI's registration), which are day-precise but can be months late; otherwise
+// the earliest record date (Manager, Dec 29).
+const RECORD = new Set(["pubmed-entrez", "crossref-created"]);
 function earliest(xs: (Dated | null)[]): Dated | null {
-  const ok = xs.filter((x): x is Dated => !!x && /^\d{4}-\d\d-\d\d$/.test(x.d));
-  const fine = ok.filter((x) => x.prec >= 2);
-  return (fine.length ? fine : ok).sort((a, b) => a.d.localeCompare(b.d))[0] ?? null;
+  const ok = xs.filter((x): x is Dated => !!x && /^\d{4}-\d\d-\d\d$/.test(x.d)).sort((a, b) => a.d.localeCompare(b.d));
+  const pubDay = ok.find((x) => !RECORD.has(x.src) && x.prec >= 3);
+  if (pubDay) return pubDay;
+  const pubRough = ok.filter((x) => !RECORD.has(x.src)).sort((a, b) => b.prec - a.prec || a.d.localeCompare(b.d))[0];
+  const rec = ok.find((x) => RECORD.has(x.src));
+  if (pubRough && (!rec || pubRough.d < rec.d)) return pubRough;
+  return rec ?? pubRough ?? null;
 }
 const crossrefDate = (it: Record<string, { "date-parts"?: number[][] }>) => earliest(["published-online", "published-print", "published", "issued", "created"].map((k) => partsDate(it[k]?.["date-parts"]?.[0], `crossref-${k === "created" ? "created" : "published"}`)));
 async function paperDates(limit = 2000) {
   const papers: { id: string; url: string | null }[] = await db(`papers?date_source=is.null&year=gte.2025&select=id,url&order=year.desc&limit=${limit}`);
-  const out = new Map<string, { published_on: string | null; date_source: string }>();
+  const out = new Map<string, { published_on: string | null; date_source: string; date_precision?: string | null }>();
+  const PREC = ["", "year", "month", "day"];
   const doiOf = (u: string | null) => u?.match(/doi\.org\/(10\.[^\s?#]+)/i)?.[1] ?? null;
   const arxivOf = (u: string | null) => u?.match(/arxiv\.org\/abs\/([^\s?#v]+)/i)?.[1] ?? u?.match(/10\.48550\/arxiv\.([^\s?#]+)/i)?.[1] ?? null;
   const pmidOf = (u: string | null) => u?.match(/pubmed\.ncbi\.nlm\.nih\.gov\/(\d+)/)?.[1] ?? null;
@@ -385,7 +395,7 @@ async function paperDates(limit = 2000) {
       for (const it of (await r.json()).message?.items ?? []) {
         const id = byDoi.get(String(it.DOI).toLowerCase());
         const d = crossrefDate(it);
-        if (id && d) out.set(id, { published_on: d.d, date_source: d.src });
+        if (id && d) out.set(id, { published_on: d.d, date_source: d.src, date_precision: PREC[Math.min(d.prec, 3)] });
       }
       for (const id of byDoi.values()) if (!out.has(id)) out.set(id, { published_on: null, date_source: "none" });
     } catch { /* try again next run */ }
@@ -400,7 +410,7 @@ async function paperDates(limit = 2000) {
         for (const e of (await r.text()).matchAll(/<entry>[\s\S]*?<\/entry>/g)) {
           const id = e[0].match(/<id>https?:\/\/arxiv\.org\/abs\/([^<]+?)(v\d+)?<\/id>/)?.[1]?.toLowerCase();
           const d = e[0].match(/<published>(\d{4}-\d\d-\d\d)/)?.[1];
-          if (id && d && byId.has(id)) out.set(byId.get(id)!, { published_on: d, date_source: "arxiv" });
+          if (id && d && byId.has(id)) out.set(byId.get(id)!, { published_on: d, date_source: "arxiv", date_precision: "day" });
         }
         for (const id of byId.values()) if (!out.has(id)) out.set(id, { published_on: null, date_source: "none" });
       }
@@ -419,7 +429,7 @@ async function paperDates(limit = 2000) {
           const x = res[pmid] ?? {};
           const ent = (x.history ?? []).find((h: { pubstatus: string }) => h.pubstatus === "entrez")?.date;
           const d = earliest([pubmedDate(x.epubdate, "pubmed-epub"), pubmedDate(x.pubdate, "pubmed-print"), pubmedDate(ent, "pubmed-entrez")]);
-          out.set(id, d ? { published_on: d.d, date_source: d.src } : { published_on: null, date_source: "none" });
+          out.set(id, d ? { published_on: d.d, date_source: d.src, date_precision: PREC[Math.min(d.prec, 3)] } : { published_on: null, date_source: "none" });
         }
       }
     } catch { /* next run */ }
@@ -427,7 +437,7 @@ async function paperDates(limit = 2000) {
   }
   // Papers with no DOI, arXiv or PubMed link can't be dated here.
   for (const p of papers) if (!doiOf(p.url) && !arxivOf(p.url) && !pmidOf(p.url)) out.set(p.id, { published_on: null, date_source: "none" });
-  const rows = [...out].map(([id, v]) => ({ id, ...v }));
+  const rows = [...out].map(([id, v]) => ({ id, date_precision: null, ...v }));
   for (let i = 0; i < rows.length; i += 500) await db("rpc/parallax_set_paper_dates", { method: "POST", body: { dates: rows.slice(i, i + 500) } });
   const tally: Record<string, number> = {};
   for (const r of rows) tally[r.date_source] = (tally[r.date_source] ?? 0) + 1;

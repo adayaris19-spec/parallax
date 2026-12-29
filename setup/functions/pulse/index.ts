@@ -172,8 +172,8 @@ async function openAlexSince(q: string, from: string): Promise<Rec[]> {
 // When each paper really first appeared: Crossref's "created" date (when the DOI was registered), 100 DOIs a
 // request. The archive's publication date can be a journal issue a year ahead, so a 2025 paper in a 2027
 // issue passed "published since the last check" every day; with its real date it is dropped as old.
-// The date a paper first became public: the earliest of its dates, preferring ones with at least a month (a bare
-// year is used only when nothing finer exists). Crossref: published-online, published-print, published, issued
+// The date a paper first became public: the earliest of its dates, the most precise ones first (a day beats a month,
+// a month beats a year). Crossref: published-online, published-print, published, issued
 // and created (the DOI's registration). PubMed: the Epub date, the publication date and the Entrez date; the
 // Entrez date alone can be months late (pmid 43234539: Epub 2026 Apr 29, Entrez 2026 Dec 23; Dec 29).
 type Dated = { d: string; prec: number; src: string };
@@ -186,10 +186,19 @@ const pubmedDate = (s: unknown, src: string): Dated | null => {
   const mo = m[2] ? (MON[m[2].toLowerCase()] ?? Number(m[2])) : 0;
   return { d: `${m[1]}-${String(mo || 1).padStart(2, "0")}-${String(m[3] ?? 1).padStart(2, "0")}`, prec: m[3] ? 3 : mo ? 2 : 1, src };
 };
+// Publication dates (Epub, online, print, issue) come first: the earliest day-precise one. Without one, a month-
+// or year-only publication date (a journal issue reads as the 1st) is used only if it is earlier than the record
+// dates (PubMed's Entrez date, the DOI's registration), which are day-precise but can be months late; otherwise
+// the earliest record date (Manager, Dec 29).
+const RECORD = new Set(["pubmed-entrez", "crossref-created"]);
 function earliest(xs: (Dated | null)[]): Dated | null {
-  const ok = xs.filter((x): x is Dated => !!x && /^\d{4}-\d\d-\d\d$/.test(x.d));
-  const fine = ok.filter((x) => x.prec >= 2);
-  return (fine.length ? fine : ok).sort((a, b) => a.d.localeCompare(b.d))[0] ?? null;
+  const ok = xs.filter((x): x is Dated => !!x && /^\d{4}-\d\d-\d\d$/.test(x.d)).sort((a, b) => a.d.localeCompare(b.d));
+  const pubDay = ok.find((x) => !RECORD.has(x.src) && x.prec >= 3);
+  if (pubDay) return pubDay;
+  const pubRough = ok.filter((x) => !RECORD.has(x.src)).sort((a, b) => b.prec - a.prec || a.d.localeCompare(b.d))[0];
+  const rec = ok.find((x) => RECORD.has(x.src));
+  if (pubRough && (!rec || pubRough.d < rec.d)) return pubRough;
+  return rec ?? pubRough ?? null;
 }
 const crossrefDate = (it: Record<string, { "date-parts"?: number[][] }>) => earliest(["published-online", "published-print", "published", "issued", "created"].map((k) => partsDate(it[k]?.["date-parts"]?.[0], `crossref-${k === "created" ? "created" : "published"}`)));
 async function crossrefDates(recs: Rec[]): Promise<Map<string, string>> {
