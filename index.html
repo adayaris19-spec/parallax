@@ -6815,7 +6815,7 @@ const ypShift = (d, n) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000
 const ypDm = (d) => new Date(`${String(d).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const ypPub = (p) => [p.venue, p.date_precision === 'month' ? monthLabel(String(p.published_on).slice(0, 7)) : p.published_on ? `Published ${ypDm(p.published_on)}` : ''].filter(Boolean).map(esc).join(' · ') + (p.preprint ? ' · <em class="yp-pp">Preprint, not yet peer reviewed</em>' : '');
 // The same preprint servers as the research-cards function (QA, Dec 29).
-const YP_PREPRINT = /arxiv|biorxiv|medrxiv|chemrxiv|eartharxiv|research square|researchsquare|ssrn|preprints\.org|zenodo|authorea|osf preprints|techrxiv|psyarxiv/i;
+const YP_PREPRINT = /arxiv|biorxiv|medrxiv|chemrxiv|eartharxiv|engrxiv|engineering archive|research square|researchsquare|ssrn|preprints\.org|zenodo|authorea|osf preprints|techrxiv|psyarxiv/i;
 const YP = { box: null, t: null, goals: [], posts: [], plus: null, extra: {}, state: { widgets: null, stack: { done: {}, kept: [] } }, day: null, edit: false, open: false };
 const YP_WIDGETS = {
   next: { name: 'Next due', note: 'The next date on your goals' },
