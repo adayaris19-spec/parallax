@@ -18,6 +18,7 @@ Which chat does what, so nothing gets mixed up. Every chat reads `CLAUDE.md`, th
 | Chat | Session | Job | Branch | Reports to |
 |---|---|---|---|---|
 | Parallax · Manager | `session_011LtQFHgkt9dr9DqDsA6GE6` | Runs the team: knows the whole project, keeps chats moving, starts and retires chats, keeps this file | `claude/shorts-pipeline` for now | the owner |
+| Parallax · QA · Full audit | `session_011LtQFFX8dSpEC5NFxBWLRJ` | Accuracy and quality: audits, claim and source checks, guardrails and spot checks for new content (news, research cards), SQL fixes with backup and undo (the Manager runs them), PR reviews. Read-only on the database | one `claude/qa-*` branch per job | Manager |
 | Parallax · Shorts · Pipeline | `session_011LtQFFqjpfeBZNxnJBkoik` | Shared shorts code: recipes, checks, render and save workflows. Makes no goal videos | `claude/shorts-pipeline` | Manager |
 | Parallax · Shorts · Space · Moon base | `session_011LtQFGm4KSXJsQ1GbXCB7z` | Moon base videos 2–6 (3 first) | `claude/shorts-pipeline` | Manager |
 | Parallax · Shorts · Earth · Coral reefs | `session_011LtQFGFeVQXNWkNvJYmKZK` | Coral reef videos 1–6 (1 first) | `claude/shorts-pipeline` | Manager |
