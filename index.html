@@ -7100,13 +7100,20 @@ async function ypLoad(t) {
     ids ? rest(`node_costs?goal_id=in.(${ids})&sourced=is.true&next_high=gt.0&select=goal_id,node_key,next_step,next_low,next_high,next_time,sources`).catch(() => []) : [],
     ids ? rest(`nodes?goal_id=in.(${ids})&select=goal_id,key,title,plain_title,status,blocker_kind,blocker,plain_blocker`).catch(() => []) : [],
     ids ? rest(`goal_orgs?goal_id=in.(${ids})&select=goal_id,name,city,state,website,donate_url,problems,position&order=position.asc`).catch(() => []) : [],
-    rest(`budget_facts?select=id,goal_id,fact,amount_usd,year,source_title,source_url&order=id.asc&limit=500`).catch(() => []),
+    ids ? rest(`budget_facts?goal_id=in.(${ids})&select=id,goal_id,fact,amount_usd,year,source_title,source_url&order=id.asc&limit=1000`).catch(() => []) : [],
     rest('goal_live?feed=eq.co2-mlo&select=data,observed_at&limit=1').catch(() => []),
   ]);
   const nodeOf = (gid, key) => (nodes || []).find((n) => n.goal_id === gid && n.key === key);
   YP.unlock = (costs || []).map((c) => ({ ...c, n: nodeOf(c.goal_id, c.node_key) })).filter((c) => c.n && c.n.status !== 'solved').sort((a, b) => a.next_high - b.next_high);
   YP.back = (nodes || []).filter((n) => n.status === 'blocked').map((n) => ({ n, orgs: (orgs || []).filter((o) => o.goal_id === n.goal_id && (o.problems || []).includes(n.key)) })).filter((x) => x.orgs.length);
-  YP.facts = (facts || []).filter((f, i, L) => L.findIndex((x) => x.amount_usd === f.amount_usd && x.source_url === f.source_url) === i); // one fact per source and amount (the table repeats some, e.g. 27/1676) YP.co2 = co2?.[0] || null;
+  // Number of the day uses only facts whose source is tagged to that one goal: many sources are tagged to several goals,
+  // some of them unrelated (Dec 29: a fusion neutron-source study on Spinal cord repair), until the tags are cleaned up.
+  const urls = [...new Set((facts || []).map((f) => f.source_url).filter(Boolean))], seen = {};
+  for (let k = 0; k < urls.length; k += 40) {
+    const part = urls.slice(k, k + 40).map((u) => `"${encodeURIComponent(u.replace(/"/g, ''))}"`).join(',');
+    for (const r of await rest(`budget_facts?source_url=in.(${part})&select=goal_id,source_url&limit=1000`).catch(() => [])) (seen[r.source_url] = seen[r.source_url] || new Set()).add(r.goal_id);
+  }
+  YP.facts = (facts || []).filter((f) => seen[f.source_url]?.size === 1).filter((f, i, L) => L.findIndex((x) => x.amount_usd === f.amount_usd && x.source_url === f.source_url) === i); // and one fact per source and amount YP.co2 = co2?.[0] || null;
   YP.live = (Array.isArray(lv) ? lv : []).sort((a, b) => YP.goals.findIndex((g) => g.id === a.goal_id) - YP.goals.findIndex((g) => g.id === b.goal_id)).filter((r, i, L) => r.data && L.findIndex((x) => x.feed === r.feed) === i);
   // Since your last visit, and a gentle private streak (days in a row); both kept on this device only.
   try {
@@ -7536,10 +7543,10 @@ function ypWidget(w, i) {
       <div class="yp-wyn"><button type="button" data-ypflip>Who’s on it</button>${B.length > 1 ? '<button type="button" data-ypbnext>Next</button>' : ''}</div>`;
   } else if (w.id === 'number') {
     // One fact a day: the day number picks it, so it changes daily and is the same for everyone that day.
-    const own = YP.facts.filter((f) => YP.goals.some((g) => g.id === f.goal_id)), L = own.length ? own : YP.facts;
+    const L = YP.facts;
     if (!L.length) return '';
     const f = L[Math.floor(Date.parse(`${ypToday()}T12:00:00Z`) / 86_400_000) % L.length], g = gOf(f.goal_id); slug = g?.slug || slug;
-    inner = `<div class="yp-wl">Number of the day${own.length ? '' : allL}</div>${f.amount_usd ? `<div class="yp-wn">${esc(usdShort(f.amount_usd))}</div>` : ''}<div class="yp-wt">${esc(f.fact)}</div><div class="yp-wm">@${esc(g?.handle || '')} · ${ypSrc(f.source_url, (() => { try { return new URL(f.source_url).hostname.replace(/^www\./, ''); } catch { return 'Source'; } })())}${f.year ? ` · ${f.year}` : ''}</div>`;
+    inner = `<div class="yp-wl">Number of the day</div>${f.amount_usd ? `<div class="yp-wn">${esc(usdShort(f.amount_usd))}</div>` : ''}<div class="yp-wt">${esc(f.fact)}</div><div class="yp-wm">@${esc(g?.handle || '')} · ${ypSrc(f.source_url, (() => { try { return new URL(f.source_url).hostname.replace(/^www\./, ''); } catch { return 'Source'; } })())}${f.year ? ` · ${f.year}` : ''}</div>`;
   } else if (w.id === 'co2') {
     const M = YP.co2?.data?.monthly;
     if (!M?.length) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">CO2 today</div><div class="yp-wm">The NOAA record is loading in the next hourly update.</div></div>` : '';
