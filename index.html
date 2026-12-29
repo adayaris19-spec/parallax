@@ -1973,6 +1973,14 @@ svg.gl .wedge.back{display:none}
 .fix-cost b{display:block;font-size:13px;font-weight:500;line-height:1.4;margin:2px 0}
 .fix-cost .mono{font-size:13px}
 .tl-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.rc{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0;background:var(--card)}
+.rc summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:4px}
+.rc summary b{font-size:15px;line-height:1.4}
+.rc-p{display:flex;gap:6px;flex-wrap:wrap}
+.rc ul{margin:10px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:10px}
+.rc li small{display:block;color:var(--muted);font-size:12px}
+.rc li span{display:block;font-size:14px}
+.rc-n{font-size:12px;color:var(--muted);margin:10px 0 0}
 .al-card{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0 14px;padding:12px 14px;border:1px solid var(--accent-line);border-radius:14px;background:var(--accent-soft)}
 .al-card p{margin:0;font-size:14px;line-height:1.45;flex:1 1 220px}
 .tl-act .btn{min-height:36px}.fix-cost .mono.big{display:block;font-size:20px;font-weight:600;margin:2px 0}
@@ -4937,6 +4945,14 @@ async function youView() {
   ]);
   const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: TZ });
   const gOf = (id) => G.get(String(id));
+  // Plus: today's research cards on the goals you follow (one per goal; none on a day with no dated paper).
+  let rcHtml = '';
+  try {
+    const t = term?.access ? term : await callFn('terminal').then((x) => (term = freshTerm(x))).catch(() => null);
+    const mine = (t?.research_cards || []).filter((c) => fol.some((g) => g.slug === c.slug));
+    const latest = []; for (const c of mine) if (!latest.some((x) => x.slug === c.slug)) latest.push(c);
+    if (latest.length) rcHtml = `<section class="yp-sec"><span class="lbl">New research on your problems</span>${latest.map((c) => researchCard(c)).join('')}</section>`;
+  } catch { /* no terminal: no cards */ }
   // Milestones: real events only. A watched problem solved, a watched promise judged, a problem solved on a followed goal.
   const miles = [];
   for (const n of nodes) if (n.status === 'solved') { const g = gOf(n.goal_id), p = wPosts.find((x) => String(x.goal_id) === String(n.goal_id) && x.node_key === n.key && x.kind === 'solved'); miles.push({ at: p?.created_at || '', h: 'A problem you watch was marked solved', m: `${g ? `@${g.handle} · ` : ''}${n.plain_title || n.title}`, href: g ? `#/g/${encodeURIComponent(g.slug)}/tree/${encodeURIComponent(n.key)}` : '#/you' }); }
@@ -4954,6 +4970,7 @@ async function youView() {
     || '<p class="yp-empty">Nothing watched yet. Tap “Watch” on a problem or “Remind me” on a promise.</p>';
   view.innerHTML = `<div class="yp"><h1 class="page-h">Your Parallax</h1><p class="yp-sub">${me ? 'What moved on what you care about.' : 'Kept on this device. Sign in to keep it everywhere.'}</p><span class="yp-lock">Only you can see this page</span>
     ${alertCard('When a promise you watch gets its verdict, a problem moves, or a date on your waiting list arrives.')}
+    ${rcHtml}
     <section class="yp-sec"><span class="lbl">Milestones</span>${mileHtml}</section>
     <section class="yp-sec"><span class="lbl">Your goals</span>${goalRows}</section>
     <section class="yp-sec"><span class="lbl">Watching</span>${watchRows}</section>
@@ -6336,6 +6353,14 @@ document.addEventListener('click', async (e) => {
   document.querySelectorAll('.al-card').forEach((x) => x.remove());
   toast(on ? 'Alerts are on.' : 'Alerts are off. You can allow them in your browser settings.');
 });
+// Daily research card (owner, Dec 29): one per goal per day, shared by all members, from papers with a real
+// first-publication date. The problem it touches links to the goal's map; tap to see the papers.
+function researchCard(c) {
+  const ps = (c.papers || []).map((p) => { const u = safeUrl(p.url);
+    return `<li><b>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : esc(p.title)}</b><small>${esc(p.venue || 'Unknown venue')} · ${esc(dayLabel(p.published_on))}${p.preprint ? ' · preprint, not yet peer reviewed' : ''}</small>${p.finding ? `<span>${esc(p.finding)}</span>` : ''}</li>`; }).join('');
+  const probs = [...new Map((c.papers || []).map((p) => [p.node_key, p.node_title || p.node_key])).entries()].map(([k, t]) => `<a class="hchip" href="#/g/${encodeURIComponent(c.slug)}/tree/${encodeURIComponent(k)}">${esc(t)}</a>`).join('');
+  return `<details class="rc"><summary><span class="lbl">New research · @${esc(c.goal)} · ${esc(dayLabel(c.day))}</span><b>${esc(c.line)}</b><span class="rc-p">${probs}</span></summary><ul>${ps}</ul><p class="rc-n">Plain summaries of each paper's abstract, written once for everyone. Open the paper for the full study.</p></details>`;
+}
 // Calendar item kinds: trial readouts, promises, launches (Launch Library 2), arrivals and flybys (JPL).
 const CAL_KIND = { trial: ['Readout', 'advance'], promise: ['Promise', 'promise'], launch: ['Launch', 'advance'], flyby: ['Arrival', 'advance'] };
 const dayLabel = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
