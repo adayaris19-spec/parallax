@@ -200,7 +200,15 @@ function earliest(xs: (Dated | null)[]): Dated | null {
   if (pubRough && (!rec || pubRough.d < rec.d)) return pubRough;
   return rec ?? pubRough ?? null;
 }
-const crossrefDate = (it: Record<string, { "date-parts"?: number[][] }>) => earliest(["published-online", "published-print", "published", "issued", "created"].map((k) => partsDate(it[k]?.["date-parts"]?.[0], `crossref-${k === "created" ? "created" : "published"}`)));
+// A re-deposit can rewrite a paper's publication fields years later (QA, Dec 29: a 2020 review, DOI created
+// 2021-06-22, re-deposited with 2026-12-28 dates). When the DOI was registered more than 12 months before the
+// chosen publication date, the registration date is the honest one.
+const crossrefDate = (it: Record<string, { "date-parts"?: number[][] }>) => {
+  const best = earliest(["published-online", "published-print", "published", "issued", "created"].map((k) => partsDate(it[k]?.["date-parts"]?.[0], `crossref-${k === "created" ? "created" : "published"}`)));
+  const made = partsDate(it.created?.["date-parts"]?.[0], "crossref-created");
+  if (best && made && made.prec >= 3 && Date.parse(best.d) - Date.parse(made.d) > 365 * 864e5) return made;
+  return best;
+};
 async function crossrefDates(recs: Rec[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   const byDoi = new Map<string, string>();
