@@ -117,9 +117,16 @@ async function openAlex(q: string, per: number, from?: string): Promise<Paper[]>
 
 // True research volume: papers per year across all of OpenAlex for a problem's search, in one
 // request (group_by), without downloading them. The goal page's bars and momentum use these.
-async function yearCounts(q: string, how: "search" | "abstract" = "abstract"): Promise<Record<number, number>> {
+// What counts (Manager and QA, Dec 29): journal articles and reviews only, never Zenodo. Zenodo self-uploads
+// and arXiv preprints made 2026 look twice 2025 on every Fusion problem (b1.4, anchored: 321 -> 575, of which
+// 97 Zenodo and 74 arXiv), and a preprint is counted again when its journal version appears. Preprints can
+// be counted separately (PREPRINT_COUNTS=1: one more request per problem, so a full recount costs twice as much).
+const COUNTED = "type:article|review,primary_location.source.id:!S4306400562";
+const PREPRINTS = "type:preprint,primary_location.source.id:!S4306400562";
+const PREPRINT_COUNTS = Deno.env.get("PREPRINT_COUNTS") === "1";
+async function yearCounts(q: string, how: "search" | "abstract" = "abstract", types = COUNTED): Promise<Record<number, number>> {
   const y1 = new Date().getUTCFullYear();
-  const f = `type:article|review|preprint,publication_year:2000-${y1}`;
+  const f = `${types},publication_year:2000-${y1}`;
   const p = new URLSearchParams(how === "search" ? { search: q, filter: f } : { filter: `${f},title_and_abstract.search:${q.replace(/[,:|]/g, " ")}` });
   p.set("group_by", "publication_year");
   if (MAIL) p.set("mailto", MAIL);
@@ -196,6 +203,11 @@ async function countGoal(slug?: string, dry = false) {
   const counts = await pool(leaves, 4, async (l) => {
     try { return await yearCounts(strictQuery(g, l), "search"); } catch (e) { errors.push(`${l.key}: ${e instanceof Error ? e.message : e}`); return null; }
   });
+  // Optional: preprints per year, kept apart (node_field_years.preprints, setup/schema-field-preprints.sql), never
+  // added to n. Every row carries the key or none does (PostgREST bulk inserts need the same keys).
+  const pre = PREPRINT_COUNTS ? await pool(leaves, 4, async (l) => {
+    try { return await yearCounts(strictQuery(g, l), "search", PREPRINTS); } catch { return null; }
+  }) : leaves.map(() => null);
   const Y1 = new Date().getUTCFullYear() - 1;
   // Problems still above 10x the goal's median for the last full year: logged for review (the site hides them).
   // A failed count is null (not 0): it is never written, held or shown as zero.
@@ -207,14 +219,14 @@ async function countGoal(slug?: string, dry = false) {
     const stored = await db(`node_field_years?goal_id=eq.${g.id}&year=eq.${Y1}&select=node_key,n`);
     // deno-lint-ignore no-explicit-any
     const was = (k: string) => stored.find((r: any) => r.node_key === k)?.n ?? null;
-    return { slug: g.slug, dry: true, year: Y1, goal_median: med, failed: last.filter((x) => x.n == null).length, problems: last.map((x) => ({ key: x.key, stored: was(x.key), anchored: x.n, held: holds.some((h) => h.key === x.key), query: x.q })), errors: errors.slice(0, 22) };
+    return { slug: g.slug, dry: true, year: Y1, counted: "articles and reviews, no Zenodo", goal_median: med, failed: last.filter((x) => x.n == null).length, problems: last.map((x) => ({ key: x.key, stored: was(x.key), anchored: x.n, held: holds.some((h) => h.key === x.key), query: x.q })), errors: errors.slice(0, 22) };
   }
   // Replace, not add: a counted problem's old rows go first (a year the new search doesn't return must not linger).
   for (const [i, l] of leaves.entries()) {
     if (!counts[i]) continue;
     await db(`node_field_years?goal_id=eq.${g.id}&node_key=eq.${encodeURIComponent(l.key)}`, { method: "DELETE", prefer: "return=minimal" });
   }
-  const rows = leaves.flatMap((l, i) => counts[i] ? Object.entries(counts[i]!).map(([y, n]) => ({ goal_id: g.id, node_key: l.key, year: Number(y), n })) : []);
+  const rows = leaves.flatMap((l, i) => counts[i] ? Object.entries(counts[i]!).map(([y, n]) => ({ goal_id: g.id, node_key: l.key, year: Number(y), n, ...(PREPRINT_COUNTS ? { preprints: pre[i] ? pre[i]![Number(y)] ?? 0 : null } : {}) })) : []);
   if (rows.length) await db("node_field_years?on_conflict=goal_id,node_key,year", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: rows });
   if (holds.length) await db("field_holds?on_conflict=goal_id,node_key,year", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: holds.map((h) => ({ goal_id: g.id, node_key: h.key, year: Y1, n: h.n, goal_median: med, query: h.q.slice(0, 2000), reviewed: false, at: new Date().toISOString() })) }).catch((e) => errors.push(`holds: ${e instanceof Error ? e.message : e}`));
   if (!errors.length) await db(`goals?id=eq.${g.id}`, { method: "PATCH", prefer: "return=minimal", body: { counts_at: new Date().toISOString() } });
