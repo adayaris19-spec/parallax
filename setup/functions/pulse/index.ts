@@ -90,6 +90,11 @@ type Rec = {
   url: string;
   first_author: string;
   abstract: string;
+  // Official news (the `news` function): the organisation's own statement, with the linked page's text for
+  // the claim check. Paper records carry `date` too when Crossref knows when the DOI was registered.
+  news?: number;          // news_items.id
+  text?: string;
+  date?: string | null;   // YYYY-MM-DD: the item's date, or the paper's real first-appearance date
 };
 
 function abstractFrom(inv: Record<string, number[]> | null | undefined): string {
@@ -157,6 +162,29 @@ async function openAlexSince(q: string, from: string): Promise<Rec[]> {
   }
 }
 
+// When each paper really first appeared: Crossref's "created" date (when the DOI was registered), 100 DOIs a
+// request. The archive's publication date can be a journal issue a year ahead, so a 2025 paper in a 2027
+// issue passed "published since the last check" every day; with its real date it is dropped as old.
+async function crossrefDates(recs: Rec[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const byDoi = new Map<string, string>();
+  for (const r of recs) { const d = r.url.match(/doi\.org\/(10\.[^\s?#]+)/i)?.[1]; if (d && !/^10\.(48550|5281)\//.test(d)) byDoi.set(d.toLowerCase(), r.id); }
+  const dois = [...byDoi.keys()];
+  for (let i = 0; i < dois.length; i += 100) {
+    const q = new URLSearchParams({ filter: dois.slice(i, i + 100).map((d) => `doi:${d}`).join(","), rows: "100", select: "DOI,created" });
+    try {
+      const r = await fetch(`https://api.crossref.org/works?${q}`, { headers: { "User-Agent": "Mozilla/5.0 (compatible; Parallax/1.0; +https://parallaxprogress.com)" }, signal: AbortSignal.timeout(15000) });
+      if (!r.ok) continue;
+      for (const it of (await r.json()).message?.items ?? []) {
+        const p: number[] | undefined = it.created?.["date-parts"]?.[0];
+        const id = byDoi.get(String(it.DOI).toLowerCase());
+        if (id && p?.[0]) out.set(id, `${p[0]}-${String(p[1] ?? 1).padStart(2, "0")}-${String(p[2] ?? 1).padStart(2, "0")}`);
+      }
+    } catch { /* no dates: keep the records as before */ }
+  }
+  return out;
+}
+
 async function pool<T, R>(items: T[], size: number, fn: (x: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
   let next = 0;
@@ -175,7 +203,7 @@ async function pool<T, R>(items: T[], size: number, fn: (x: T) => Promise<R>): P
 // Added Dec 28 after a QA sample found 15 of 44 posts saying more than their sources.
 const CLAIM_MODEL = Deno.env.get("CLAIMCHECK_MODEL") ?? "claude-sonnet-5-5";
 type Claim = { result: "ok" | "fixed" | "drop" | "unsure" | "error"; headline?: string | null; body?: string | null; note?: string | null };
-type ClaimSource = { title: string; year?: number | null; venue?: string | null; first_author?: string | null; abstract: string };
+type ClaimSource = { title: string; year?: number | null; venue?: string | null; first_author?: string | null; abstract: string; news?: boolean };
 const ClaimSchema = z.object({ result: z.enum(["ok", "fixed", "drop", "unsure"]), headline: z.string().nullable(), body: z.string().nullable(), note: z.string() });
 // "Never / not yet / no one has" is a claim about today, and an old paper can't support it: a 2013 paper
 // saying no power had been beamed from orbit to the ground made a post false after Caltech did it in 2023
@@ -185,13 +213,16 @@ const ABSOLUTE = /\b((?:has|have) (?:never|not yet|yet to)|never been|not yet be
 const recentYear = () => new Date().getUTCFullYear() - 1; // source years are whole years: this year or last
 const absoluteWithoutRecent = (text: string, years: (number | null | undefined)[]) => ABSOLUTE.test(text) && !years.some((y) => (y ?? 0) >= recentYear());
 async function claimCheck(headline: string, body: string, sources: ClaimSource[]): Promise<Claim> {
-  const list = sources.map((x, i) => `[${i + 1}] (${x.year ?? "n.d."}; ${x.venue || "unknown venue"}; ${x.first_author || "unknown author"}) ${x.title}\n${x.abstract.slice(0, 3000)}`).join("\n\n");
+  const list = sources.map((x, i) => x.news
+    ? `[${i + 1}] (${x.year ?? "n.d."}; statement by ${x.venue || "the organisation"}, from its own newsroom) ${x.title}\n${x.abstract.slice(0, 3000)}`
+    : `[${i + 1}] (${x.year ?? "n.d."}; ${x.venue || "unknown venue"}; ${x.first_author || "unknown author"}) ${x.title}\n${x.abstract.slice(0, 3000)}`).join("\n\n");
   // Structured output and room to answer: an 800-token cap cut a third of the first audit's replies short.
   const m = await claude.beta.messages.stream({
     model: CLAIM_MODEL, max_tokens: 4000, output_config: { effort: "low", format: betaZodOutputFormat(ClaimSchema) },
     system: `You check one short post for Parallax, a public feed about scientific progress, against the sources it cites (each with its year, venue, first author, title and abstract). Rule: every specific fact in the post (a number, place, date, scale, comparison or named thing) must be stated in, or follow directly from, those sources; the year, venue, authors and title in each source's header count as stated.
 Allow: fair paraphrase, rounding (2.59 as "about 2.6"), plain-language glosses of technical terms, and a second sentence that says in general terms why the result matters for the goal.
 Today is ${new Date().toISOString().slice(0, 10)}. A claim that something has never happened, has not yet happened, or that no one (or nothing) has done it ("never", "not yet", "no one has", "still no", "the first ever", "the only") is a claim about today: it counts as stated only if a source from the last 12 months says it. With only older sources, narrow it to what the source said, with its year ("A 2013 paper said no such test had been made public"), or remove it.
+A source marked "statement by" is that organisation's own news release: the post may report only what it says, and must say who says it ("NASA says", "UKAEA announced"); a plan, schedule or intention is not a result.
 Flag only facts that are absent or contradicted, and scope errors: animals vs people, one site vs national, a model, design or calculation presented as a demonstration, association presented as cause, a comparison with no baseline, an overstated result.
 result: "ok" if nothing needs changing; "fixed" if removing or narrowing parts makes it right (give the corrected headline, at most 12 words, and body, at most 2 short sentences; never add anything); "drop" if the main claim is absent or contradicted; "unsure" if an abstract stops mid-sentence and the claim could be in the missing part. note: one short sentence naming exactly what was wrong.`,
     messages: [{ role: "user", content: `SOURCES:\n${list}\n\nHEADLINE: ${headline}\nPOST: ${body}` }],
@@ -226,7 +257,18 @@ type Goal = { id: number; slug: string; name: string; handle: string; pulsed_at:
 // The research check runs through the Message Batches API (half price, same model and prompt):
 // one call gathers new research and submits it; a later call (10 minutes on) applies the answer.
 // {"slug": "...", "live": true} runs it at once instead, for testing.
-async function pulseGoal(goal: Goal, live = false) {
+// Official news items a check reads at most (newest first; the `news` function keeps at most 3 a goal a day).
+const NEWS_PER_CHECK = 6;
+// A paper whose DOI was registered this long before the last check is old, whatever its issue date says.
+const OLD_DAYS = 45;
+// Organisation names in a post: the full name or one of its distinctive words ("Cambridge", "DOE").
+const ORG_WEAK = new Set("the of us uk and for university national laboratory laboratories foundation office energy association research institute industry society agency department news".split(" "));
+const named = (text: string, org: string) => {
+  const t = text.toLowerCase();
+  return t.includes(org.toLowerCase()) || org.split(/[^A-Za-z0-9]+/).some((w) => w.length >= 3 && !ORG_WEAK.has(w.toLowerCase()) && new RegExp(`\\b${w}\\b`, "i").test(text));
+};
+
+async function pulseGoal(goal: Goal, live = false, dry = false) {
   const nodes: Node[] = await db(`nodes?goal_id=eq.${goal.id}&select=*&order=position.asc`);
   const leaves = nodes.filter((n) => n.parent_key);
   const since = (goal.pulsed_at ?? goal.mapped_at ?? new Date(Date.now() - 14 * 864e5).toISOString()).slice(0, 10);
@@ -250,23 +292,55 @@ async function pulseGoal(goal: Goal, live = false) {
       (byLeaf[l.key] ??= []).push(r.id);
     }
   });
+  // Real dates: drop papers that first appeared long before the last check (a future issue date made them
+  // look new); keep each paper's date for its post.
+  const cutoff = new Date(Date.parse(since) - OLD_DAYS * 864e5).toISOString().slice(0, 10);
+  const dates = await crossrefDates(Object.values(recs)).catch(() => new Map<string, string>());
+  let old = 0;
+  for (const [id, d] of dates) {
+    if (!recs[id]) continue;
+    recs[id].date = d;
+    if (d < cutoff) {
+      delete recs[id]; old++;
+      for (const k of Object.keys(byLeaf)) { byLeaf[k] = byLeaf[k].filter((x) => x !== id); if (!byLeaf[k].length) delete byLeaf[k]; }
+    }
+  }
+  // Official news for this goal, not yet read by a check (setup/functions/news). Any leaf may cite them.
+  // deno-lint-ignore no-explicit-any
+  const news: any[] = await db(`news_items?goal_id=eq.${goal.id}&sent_at=is.null&select=id,url,title,summary,page_text,published_at,news_feeds(name)&order=published_at.desc&limit=${NEWS_PER_CHECK}`).catch(() => []);
+  for (const n of news) {
+    const id = `N${n.id}`, org = n.news_feeds?.name ?? "";
+    recs[id] = { id, title: n.title, year: Number(String(n.published_at).slice(0, 4)) || null, venue: org, url: n.url, first_author: org,
+      abstract: String(n.summary || n.page_text || "").slice(0, 700), text: String(n.page_text || n.summary || "").slice(0, 4000), news: n.id, date: String(n.published_at).slice(0, 10) };
+    (byLeaf["*news"] ??= []).push(id);
+  }
+  const newsIds = byLeaf["*news"] ?? [];
+  const markSent = async () => {
+    if (dry || !newsIds.length) return;
+    await db(`news_items?id=in.(${newsIds.map((id) => recs[id].news).join(",")})`, { method: "PATCH", prefer: "return=minimal", body: { sent_at: new Date().toISOString() } }).catch(() => {});
+  };
   const now = new Date().toISOString();
   if (Object.keys(recs).length === 0) {
-    await db(`goals?id=eq.${goal.id}`, { method: "PATCH", body: { pulsed_at: now, updated_at: now } });
-    return { slug: goal.slug, new_records: 0, posts: 0 };
+    if (!dry) await db(`goals?id=eq.${goal.id}`, { method: "PATCH", body: { pulsed_at: now, updated_at: now } });
+    return { slug: goal.slug, new_records: 0, posts: 0, ...(old ? { old_papers_dropped: old } : {}) };
   }
-  const blocks = leaves.filter((l) => byLeaf[l.key]?.length).map((l) =>
+  const paperBlocks = leaves.filter((l) => byLeaf[l.key]?.length).map((l) =>
     `LEAF ${l.key} [${l.status}; ${l.blocker_kind}] ${l.title}\nWhat blocks it: ${l.blocker}\nNew records:\n` +
     byLeaf[l.key].map((id) => {
       const r = recs[id];
       return `[${r.id}] ${r.title} (${r.year ?? "n.d."}; ${r.first_author || "unknown author"}; ${r.venue || "unknown venue"}) ${r.abstract}`;
     }).join("\n")
   ).join("\n\n");
+  const blocks = paperBlocks + (newsIds.length
+    ? `${paperBlocks.length ? "\n\n" : ""}OFFICIAL NEWS (each item is a statement by the organisation named, from its own newsroom):\n` +
+      newsIds.map((id) => `[${id}] ${recs[id].venue}, ${recs[id].date}: ${recs[id].title}. ${recs[id].abstract}`).join("\n") +
+      `\n\nThe goal's leaves, any of which a news item may move:\n` + leaves.map((l) => `LEAF ${l.key} [${l.status}] ${l.title}`).join("\n")
+    : "");
   const system = `You work for Parallax, a public feed of human progress. People follow goals the way they
 follow accounts. Write plainly for a curious non-expert. Never invent facts, numbers, papers or people.
 Most new papers change nothing: posting nothing is the right answer most days.`;
   const content = `Goal: ${goal.name} (@${goal.handle})
-Research published since ${since} on the problems in this goal's tree:
+Research published since ${since} on the problems in this goal's tree${newsIds.length ? ", and official news" : ""}:
 
 ${blocks}
 
@@ -282,7 +356,12 @@ Every fact in the post must be in its records: no background from memory (histor
 dates, prices, countries, how the field usually works). Keep the record's scope: mice are not people,
 one hospital is not a country, a calculation or design is not a demonstration, a preprint is not peer
 reviewed, a link is not a cause, and a comparison names what it is compared with.
-"solved" needs at least two records from different research groups. At most 3 changes.`;
+"solved" needs at least two records from different research groups. At most 3 changes.${newsIds.length ? `
+Official news items are statements by the organisation that published them: word a change from one as theirs
+("NASA says ...", "UKAEA announced ..."), never as independent fact, and keep their qualifiers. A plan,
+schedule, contract, funding award, partnership, event, appointment or guidance is not progress; only something
+that has happened is (a test, launch, landing, measured result, approval, delivery or failure). Never write
+about the future ("will", "plans to"). A news change cites its [N...] ids and may be on any leaf.` : ""}`;
   const fmt = betaZodOutputFormat(ChangeSchema);
   if (!live) {
     try {
@@ -291,6 +370,7 @@ reviewed, a link is not a cause, and a comparison names what it is compared with
         system, messages: [{ role: "user", content }],
       } }] });
       await db("pulse_jobs", { method: "POST", prefer: "return=minimal", body: { batch_id: batch.id, goal_id: goal.id, recs, by_leaf: byLeaf } });
+      await markSent();
     } catch (e) {
       // If the model is unavailable (no credit, outage), skip this goal until tomorrow instead of
       // retrying it every ten minutes and spending the day's archive searches on it.
@@ -298,23 +378,24 @@ reviewed, a link is not a cause, and a comparison names what it is compared with
       return { slug: goal.slug, new_records: Object.keys(recs).length, posts: 0, note: `model unavailable: ${e instanceof Error ? e.message.slice(0, 120) : e}` };
     }
     await db(`goals?id=eq.${goal.id}`, { method: "PATCH", body: { pulsed_at: now, updated_at: now } });
-    return { slug: goal.slug, new_records: Object.keys(recs).length, submitted: true };
+    return { slug: goal.slug, new_records: Object.keys(recs).length, news: newsIds.length, submitted: true };
   }
   let msg;
   try {
     msg = await claude.beta.messages.stream({
       model: MODEL, max_tokens: 64000, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
       output_config: { effort: "medium", format: fmt }, system, messages: [{ role: "user", content }],
-    }).finalMessage().then(track("pulse"));
+    }).finalMessage().then(track(dry ? "pulse-dry" : "pulse"));
   } catch (e) {
-    await db(`goals?id=eq.${goal.id}`, { method: "PATCH", body: { pulsed_at: now, updated_at: now } });
+    if (!dry) await db(`goals?id=eq.${goal.id}`, { method: "PATCH", body: { pulsed_at: now, updated_at: now } });
     return { slug: goal.slug, new_records: Object.keys(recs).length, posts: 0, note: `model unavailable: ${e instanceof Error ? e.message.slice(0, 120) : e}` };
   }
   if (msg.stop_reason === "refusal" || msg.parsed_output == null) {
-    await db(`goals?id=eq.${goal.id}`, { method: "PATCH", body: { pulsed_at: now, updated_at: now } });
+    if (!dry) await db(`goals?id=eq.${goal.id}`, { method: "PATCH", body: { pulsed_at: now, updated_at: now } });
     return { slug: goal.slug, new_records: Object.keys(recs).length, posts: 0, note: msg.stop_reason };
   }
-  return applyChanges(goal, leaves, recs, byLeaf, msg.parsed_output.changes);
+  await markSent();
+  return { ...(await applyChanges(goal, leaves, recs, byLeaf, msg.parsed_output.changes, dry)), news: newsIds.length, ...(old ? { old_papers_dropped: old } : {}) };
 }
 
 // Collect finished research checks and apply them.
@@ -355,10 +436,12 @@ async function collect() {
   return out;
 }
 
-async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec>, byLeaf: Record<string, string[]>, changes: z.infer<typeof ChangeSchema>["changes"]) {
+async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec>, byLeaf: Record<string, string[]>, changes: z.infer<typeof ChangeSchema>["changes"], dry = false) {
   const now = new Date().toISOString();
   const leafByKey = new Map(leaves.map((l) => [l.key, l]));
-  const pub = (r: Rec) => ({ id: r.id, title: r.title, url: r.url, year: r.year, venue: r.venue, first_author: r.first_author });
+  const pub = (r: Rec) => ({ id: r.id, title: r.title, url: r.url, year: r.year, venue: r.venue, first_author: r.first_author, ...(r.date ? { date: r.date } : {}), ...(r.news ? { type: "news" } : {}) });
+  const newsIds = byLeaf["*news"] ?? [];
+  const usedNews = new Set<string>();
   const authors = (ids: string[]) => new Set(ids.map((id) => recs[id]?.first_author?.toLowerCase().trim()).filter(Boolean)).size;
 
   const posts = [];
@@ -368,27 +451,39 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
   for (const c of changes.slice(0, 3)) {
     const leaf = leafByKey.get(c.node_key);
     if (!leaf) { dropped.push({ node_key: c.node_key, why: "no such leaf" }); continue; }
-    const ids = c.source_ids.filter((id) => (byLeaf[c.node_key] ?? []).includes(id));
+    const ids = c.source_ids.filter((id) => (byLeaf[c.node_key] ?? []).includes(id) || newsIds.includes(id));
     if (ids.length === 0) { dropped.push({ node_key: c.node_key, why: "no source id from that leaf's new records", ids: c.source_ids.slice(0, 5) }); continue; } // every post must cite a real record
     // Nothing reaches the feed that its abstracts don't say (see claimCheck).
     const full = await fullAbstracts(ids).catch(() => new Map<string, string>());
-    const cc = await claimCheck(c.headline, c.body, ids.map((id) => ({ ...recs[id], abstract: full.get(id) ?? recs[id].abstract }))).catch(() => ({ result: "error", note: "check failed" }) as Claim);
+    const cc = await claimCheck(c.headline, c.body, ids.map((id) => recs[id].news
+      ? { title: recs[id].title, year: recs[id].year, venue: recs[id].venue, first_author: recs[id].first_author, abstract: recs[id].text || recs[id].abstract, news: true }
+      : { title: recs[id].title, year: recs[id].year, venue: recs[id].venue, first_author: recs[id].first_author, abstract: full.get(id) ?? recs[id].abstract })).catch(() => ({ result: "error", note: "check failed" }) as Claim);
     // New posts are strict: anything but ok or fixed stays out of the feed (the writer saw these same abstracts).
     if (cc.result !== "ok" && cc.result !== "fixed") { dropped.push({ node_key: c.node_key, why: `claim check: ${cc.note ?? "not in the abstracts"}`, ids }); continue; }
     if (cc.result === "fixed" && cc.headline && cc.body) { c.headline = cc.headline.slice(0, 160); c.body = cc.body.slice(0, 400); }
+    // A post from official news says who says it, and is about what has happened, not what will.
+    const said = `${c.headline} ${c.body}`;
+    if (ids.every((id) => recs[id].news) && !(ids.some((id) => named(said, recs[id].venue)) && /\b(says?|said|announced|announces|reports?|reported|confirm(s|ed)?|states?|stated|according to)\b/i.test(said))) {
+      dropped.push({ node_key: c.node_key, why: "news post does not say who says it", ids }); continue;
+    }
+    if (ids.some((id) => recs[id].news) && /\b(will|plans? to|is set to|are set to|expects? to|aims? to)\b/i.test(said)) {
+      dropped.push({ node_key: c.node_key, why: "news post about the future", ids }); continue;
+    }
     let kind: string = c.kind;
     let status = c.new_status === "unchanged" ? leaf.status : c.new_status;
     // Parallax rule: "solved" needs two independent sources, counting the leaf's existing evidence.
     if (status === "solved") {
       const prior = (leaf.evidence ?? []).map((e: { first_author?: string }) => e.first_author?.toLowerCase().trim()).filter(Boolean);
-      const all = new Set([...prior, ...ids.map((id) => recs[id].first_author.toLowerCase().trim()).filter(Boolean)]);
+      // An organisation's own news release can't count toward "solved".
+      const all = new Set([...prior, ...ids.filter((id) => !recs[id].news).map((id) => recs[id].first_author.toLowerCase().trim()).filter(Boolean)]);
       if (all.size < 2) {
         status = leaf.status === "solved" ? "solved" : "in_progress";
         if (kind === "solved") kind = "advance";
       }
     }
     const evidence = [...ids.map((id) => pub(recs[id])), ...(leaf.evidence ?? [])].slice(0, 12);
-    await db(`nodes?id=eq.${leaf.id}`, {
+    for (const id of ids) if (recs[id].news) usedNews.add(id);
+    if (!dry) await db(`nodes?id=eq.${leaf.id}`, {
       method: "PATCH",
       body: { status, evidence, independent_sources: new Set(evidence.map((e) => e.first_author?.toLowerCase().trim()).filter(Boolean)).size, updated_at: now },
     });
@@ -398,7 +493,15 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
       sources: ids.map((id) => pub(recs[id])), independent_sources: authors(ids),
     });
   }
+  if (dry) return { slug: goal.slug, dry: true, new_records: Object.keys(recs).length, returned: changes.length, posts, ...(dropped.length ? { dropped } : {}) };
   if (posts.length) await db("posts", { method: "POST", body: posts, prefer: "return=minimal" });
+  // What became of each news item the check read.
+  if (newsIds.length) {
+    const ids = (xs: string[]) => xs.map((id) => recs[id]?.news).filter(Boolean).join(",");
+    const unused = newsIds.filter((id) => !usedNews.has(id));
+    if (usedNews.size) await db(`news_items?id=in.(${ids([...usedNews])})`, { method: "PATCH", prefer: "return=minimal", body: { outcome: "posted" } }).catch(() => {});
+    if (unused.length) await db(`news_items?id=in.(${ids(unused)})`, { method: "PATCH", prefer: "return=minimal", body: { outcome: "not used" } }).catch(() => {});
+  }
 
   const score = (s?: string) => (s === "solved" ? 1 : s === "in_progress" ? 0.5 : 0);
   const progress = leaves.reduce((a, l) => a + score(l.status), 0) / Math.max(1, leaves.length);
@@ -461,8 +564,8 @@ Deno.serve(async (req) => {
     // deno-lint-ignore no-explicit-any
     const body: any = await req.json().catch(() => ({}));
     if (body.action === "claim_audit") return json(await claimAudit(Math.min(Math.max(Number(body.limit) || 30, 1), 40)));
-    const restarted = await restartStuck();
-    const collected = await collect().catch((e) => [{ error: String(e).slice(0, 120) }]);
+    const restarted = body.dry === true ? [] : await restartStuck();
+    const collected = body.dry === true ? [] : await collect().catch((e) => [{ error: String(e).slice(0, 120) }]);
     const cols = "id,slug,name,handle,pulsed_at,mapped_at,bottleneck_key,area";
     let goal;
     if (typeof body.slug === "string") {
@@ -478,7 +581,8 @@ Deno.serve(async (req) => {
         (PRIORITY_EVERY_HOURS > 0 && PRIORITY.has(g.area ?? "") && age(g) > PRIORITY_EVERY_HOURS * 3600_000) || age(g) > 7 * 86_400_000);
     }
     if (!goal) return json({ pulsed: null, collected, restarted });
-    const result = await pulseGoal(goal, body.live === true);
+    // {"slug": "...", "live": true, "dry": true}: a full check that saves nothing (news dry run).
+    const result = await pulseGoal(goal, body.live === true || body.dry === true, body.dry === true);
     return json({ pulsed: result, collected, restarted });
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : String(e) }, 500);

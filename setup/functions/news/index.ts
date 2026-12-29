@@ -1,0 +1,348 @@
+// PARALLAX news — Supabase Edge Function named `news` (no AI).
+//
+// Official news for the goals: agencies, labs, health bodies, companies and university press offices,
+// read from their own free RSS/Atom feeds (list: news_feeds, setup/schema-news.sql; measured in
+// docs/news-feeds/FEEDS.md). Items that match a goal are kept in news_items; the goal's next pulse check
+// reads them next to its new papers, and a post they lead to goes through the same claim check, worded
+// as the organisation's statement ("NASA says ...").
+//
+// Rules: only public feeds, read as an honest bot (ParallaxFeeds) that obeys robots.txt; conditional
+// requests (ETag / Last-Modified), so an unchanged feed costs one small request. We keep the headline,
+// link, date and the feed's summary, plus the linked page's text for the check; nothing is shown as is.
+//
+//   POST {}                    read every active feed (hourly, cron parallax-news)
+//   POST {"probe": true}       read every feed and report what would be kept, saving nothing
+//   POST {"action": "dates"}   date up to ~2,000 papers (papers.published_on): Crossref, arXiv, PubMed
+// Header x-parallax-admin: <ADMIN_TOKEN>.
+
+const SB = Deno.env.get("SUPABASE_URL")!;
+const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const ADMIN = Deno.env.get("ADMIN_TOKEN") ?? "";
+// The usual form for a named bot (some sites refuse requests that don't start with "Mozilla/5.0 (compatible;").
+const UA = "Mozilla/5.0 (compatible; ParallaxFeeds/1.0; +https://parallaxprogress.com)";
+// At most this many new items a day across all goals, and per goal, so the claim checks they can lead to
+// stay small (each check is about $0.005-0.01; a pulse check makes at most 3 posts).
+const DAILY_CAP = Number(Deno.env.get("NEWS_DAILY_CAP") ?? "20");
+const GOAL_DAILY_CAP = 3;
+const MAX_AGE_DAYS = 10; // older items are not news any more
+const DAY = 86_400_000;
+
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+
+async function db(path: string, init: { method?: string; body?: unknown; prefer?: string } = {}) {
+  const r = await fetch(`${SB}/rest/v1/${path}`, {
+    method: init.method ?? "GET",
+    headers: { apikey: SRK, Authorization: `Bearer ${SRK}`, "Content-Type": "application/json", ...(init.prefer ? { Prefer: init.prefer } : {}) },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  });
+  const text = await r.text();
+  if (!r.ok) throw new Error(`database ${r.status} on ${path.split("?")[0]}: ${text.slice(0, 200)}`);
+  return text ? JSON.parse(text) : null;
+}
+
+async function get(url: string, headers: Record<string, string> = {}, ms = 20000) {
+  return await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(ms), headers: { "User-Agent": UA, ...headers } });
+}
+
+async function pool<T, R>(items: T[], size: number, fn: (x: T) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(size, items.length) }, async () => {
+    while (next < items.length) { const i = next++; out[i] = await fn(items[i]); }
+  }));
+  return out;
+}
+
+// ---------------------------------------------------------------- robots.txt
+// The rules for our user agent (or "*"), longest match wins, Allow beats Disallow on a tie.
+const robotsCache = new Map<string, { allow: string[]; disallow: string[] } | null>();
+async function allowed(url: string): Promise<boolean> {
+  const u = new URL(url);
+  if (!robotsCache.has(u.host)) {
+    let rules: { allow: string[]; disallow: string[] } | null = null;
+    try {
+      const r = await get(`${u.protocol}//${u.host}/robots.txt`, {}, 10000);
+      if (r.ok) {
+        const groups: { agents: string[]; allow: string[]; disallow: string[] }[] = [];
+        let cur: (typeof groups)[number] | null = null, lastWasAgent = false;
+        for (const raw of (await r.text()).split(/\r?\n/)) {
+          const line = raw.replace(/#.*/, "").trim();
+          const m = line.match(/^([a-z-]+)\s*:\s*(.*)$/i);
+          if (!m) continue;
+          const [k, v] = [m[1].toLowerCase(), m[2].trim()];
+          if (k === "user-agent") {
+            if (!cur || !lastWasAgent) { cur = { agents: [], allow: [], disallow: [] }; groups.push(cur); }
+            cur.agents.push(v.toLowerCase()); lastWasAgent = true;
+          } else {
+            lastWasAgent = false;
+            if (!cur) continue;
+            if (k === "allow" && v) cur.allow.push(v);
+            if (k === "disallow" && v) cur.disallow.push(v);
+          }
+        }
+        const mine = groups.filter((g) => g.agents.some((a) => a !== "*" && "parallaxfeeds".includes(a)));
+        const pick = mine.length ? mine : groups.filter((g) => g.agents.includes("*"));
+        rules = { allow: pick.flatMap((g) => g.allow), disallow: pick.flatMap((g) => g.disallow) };
+      }
+    } catch { /* no robots.txt reachable: allowed */ }
+    robotsCache.set(u.host, rules);
+  }
+  const rules = robotsCache.get(u.host);
+  if (!rules) return true;
+  const path = u.pathname + u.search;
+  const hit = (p: string) => {
+    const rx = new RegExp("^" + p.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\\\$$/, "$"));
+    return rx.test(path) ? p.length : -1;
+  };
+  const a = Math.max(-1, ...rules.allow.map(hit)), d = Math.max(-1, ...rules.disallow.map(hit));
+  return d < 0 || a >= d;
+}
+
+// ---------------------------------------------------------------- feeds
+type Item = { title: string; url: string; summary: string; published: Date | null };
+const decode = (s: string) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, " ")
+  .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+  .replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
+  .replace(/\s+/g, " ").trim();
+function parseFeed(xml: string, base: string): Item[] {
+  const out: Item[] = [];
+  for (const m of xml.matchAll(/<(item|entry)\b[\s\S]*?<\/\1>/g)) {
+    const b = m[0];
+    const tag = (name: string) => b.match(new RegExp(`<${name}\\b[^>]*>([\\s\\S]*?)</${name}>`))?.[1] ?? "";
+    // Atom links are attributes; RSS links are text (RDF/RSS 1.0 too).
+    const href = b.match(/<link\b[^>]*rel="alternate"[^>]*href="([^"]+)"/)?.[1] ?? b.match(/<link\b[^>]*href="([^"]+)"/)?.[1] ?? (decode(tag("link")) || decode(tag("guid")));
+    const when = decode(tag("pubDate") || tag("published") || tag("dc:date") || tag("updated"));
+    const d = when ? new Date(when) : null;
+    const title = decode(tag("title")).slice(0, 300);
+    let url = "";
+    try { url = new URL(href.trim(), base).toString(); } catch { continue; }
+    if (!title || !/^https?:/.test(url)) continue;
+    out.push({ title, url, summary: decode(tag("description") || tag("summary") || tag("content")).slice(0, 1500), published: d && !isNaN(+d) ? d : null });
+  }
+  return out;
+}
+
+// The text of a news page, for the claim check: the article (or main) element if there is one.
+async function pageText(url: string): Promise<string> {
+  try {
+    if (!(await allowed(url))) return "";
+    const r = await get(url, { Accept: "text/html" }, 15000);
+    if (!r.ok || !(r.headers.get("content-type") ?? "").includes("html")) return "";
+    let h = (await r.text()).slice(0, 2_000_000).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<nav[\s\S]*?<\/nav>|<header[\s\S]*?<\/header>|<footer[\s\S]*?<\/footer>/gi, " ");
+    const main = h.match(/<article\b[\s\S]*?<\/article>/i)?.[0] ?? h.match(/<main\b[\s\S]*?<\/main>/i)?.[0];
+    if (main) h = main;
+    return decode(h).slice(0, 6000);
+  } catch { return ""; }
+}
+
+// ---------------------------------------------------------------- goals' words
+// Which goal an item is about. Headlines are short and general ("New brain for Galileo"), so the archive
+// search words the other functions use match far too much here (tested Dec 29: "Mars" matched "Marshall
+// Scholars"). Each goal has a short reviewed list of words that name its subject, plus the phrases already
+// validated for its problems (node_evidence grants terms). A goal without a list (a new one) uses the
+// distinctive words of its name, as whole words.
+const NEWS_WORDS: Record<string, string> = {
+  "moon-base": String.raw`\bartemis\b|\blunar\b|\bmoon\b|\bclps\b`,
+  "mars": String.raw`\bmars\b|\bmartian\b`,
+  "fusion": String.raw`\bfusion\b|tokamak|stellarator|\biter\b|\bnif\b|inertial confinement`,
+  "small-modular-reactors": String.raw`\bsmrs?\b|small modular|micro-?reactors?|advanced reactors?|nuclear reactors?|\breactor (design|licen[cs]e|construction|permit)`,
+  "human-connectome": String.raw`connectom|brain map|wiring diagram|whole[- ]brain|neural circuits?\b`,
+  "life-beyond-earth": String.raw`biosignature|technosignature|habitab|exoplanet|\beuropa\b|enceladus|astrobiolog|extraterrestrial|life beyond|alien life`,
+  "planetary-defense": String.raw`asteroid|near[- ]earth object|planetary defen[cs]e|apophis|\bdart\b|\bhera\b|\bcomets?\b|impact hazard`,
+  "clean-orbits": String.raw`debris|space junk|deorbit|space sustainab|collision avoid`,
+  "space-solar-power": String.raw`space[- ]based solar|space solar|solar power satellite|power beaming|beamed power|wireless power`,
+  "reusable-rockets": String.raw`reusab|booster (landing|recovery|catch)|starship|new glenn|neutron rocket|falcon 9|first[- ]stage (landing|recovery)`,
+  "useful-quantum-computing": String.raw`quantum comput|qubits?\b|quantum error|quantum advantage|quantum processor|quantum computer`,
+  "quantum-internet": String.raw`quantum network|quantum internet|entanglement distribution|quantum key distribution|quantum memor|quantum repeater|quantum communication`,
+  "room-temperature-superconductors": String.raw`superconduct`,
+  "solid-state-batteries": String.raw`solid[- ]state batter|solid electrolyte|lithium[- ]metal`,
+  "grid-storage": String.raw`grid[- ](scale )?storage|energy storage|long[- ]duration storage|battery storage|flow batter`,
+  "humanoid-robots": String.raw`humanoid|\brobots?\b|robotic`,
+  "carbon-removal": String.raw`carbon removal|carbon dioxide removal|direct air capture|\bcdr\b|co2 removal|carbon capture`,
+  "clean-air": String.raw`air quality|air pollution|\bpm2\.5\b|\bsmog\b|clean air`,
+  "clean-water": String.raw`drinking water|clean water|safe water|sanitation|desalinat|water access`,
+  "earthquake-early-warning": String.raw`earthquake|seismic|shakealert|\bquakes?\b`,
+  "feed-ten-billion": String.raw`food security|crop yield|\bcrops?\b|famine|hunger|fertili[sz]er|agricultur|food production`,
+  "restore-coral-reefs": String.raw`\bcorals?\b|\breefs?\b|bleaching`,
+  "end-malaria": String.raw`malaria|mosquito`,
+  "end-tuberculosis": String.raw`tuberculosis|\btb\b`,
+  "end-superbugs": String.raw`antimicrobial|antibiotic|superbug|\bamr\b|drug[- ]resistant|resistant (bacteria|infection)`,
+  "stop-pandemics": String.raw`pandemic|outbreak|\bh5n1\b|bird flu|avian (flu|influenza)|\bmpox\b|ebola|marburg|nipah|pathogen surveillance|genomic surveillance`,
+  "end-alzheimers": String.raw`alzheimer|dementia|amyloid`,
+  "slow-aging": String.raw`\baging\b|\bageing\b|longevity|lifespan|healthspan|senescen`,
+  "cancer-blood-test": String.raw`liquid biopsy|multi-cancer|cancer (screening|detection|blood test)|early detection of cancer|blood test`,
+  "restore-sight": String.raw`\bblind|retina|vision loss|restor\w* (sight|vision)|glaucoma|macular|optic nerve`,
+  "spinal-cord-repair": String.raw`spinal cord|paralys|paraplegi|tetraplegi|quadriplegi`,
+  "brain-computer-interfaces": String.raw`brain[- ]computer|brain implant|neuroprosthe|\bbci\b|neural implant`,
+};
+const WEAK = new Set(("a an the of on in to for from with that and or can do most every everyone everyday world worldwide global free end ending " +
+  "finding beyond earth life space human humans people living permanent base cheap safe clean healthy restored restoring cleared dangerous " +
+  "removing billions tons air city cities work power grid useful solve problems stopping before they spread early full map fully cure repairing").split(" "));
+const words = (q: string) => q.replace(/['’]s\b/g, "").replace(/[^\p{L}\p{N}\s-]/gu, " ").split(/\s+/).filter(Boolean).map((w) => w.toLowerCase());
+type GoalWords = { id: number; slug: string; rx: RegExp; phrases: string[] };
+async function goalWords(): Promise<GoalWords[]> {
+  const goals: { id: number; slug: string; name: string }[] = await db("goals?status=eq.ready&review=eq.approved&select=id,slug,name");
+  const ev = await db("node_evidence?source=eq.grants&select=goal_id,extra&limit=5000").catch(() => []);
+  return goals.map((g) => {
+    const own = words(g.name).filter((w) => w.length >= 4 && !WEAK.has(w)).map((w) => `\\b${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`);
+    const rx = new RegExp(NEWS_WORDS[g.slug] ?? (own.join("|") || "$^"), "i");
+    const phrases = [...new Set(ev.filter((e: { goal_id: number }) => e.goal_id === g.id).map((e: { extra: { terms?: string } }) => e.extra?.terms).filter(Boolean))] as string[];
+    // Only phrases that name the subject themselves ("lunar habitat", not "grid integration").
+    return { id: g.id, slug: g.slug, rx, phrases: phrases.filter((p) => rx.test(p)) };
+  });
+}
+// A feed about one goal: every item is a candidate (the check decides). A feed about several goals or many
+// subjects: the goal's words in the headline, or one of its phrases in the headline or summary.
+function matches(g: GoalWords, feedGoals: string[] | null, it: Item): boolean {
+  if (feedGoals?.length === 1) return feedGoals[0] === g.slug;
+  if (feedGoals && !feedGoals.includes(g.slug)) return false;
+  const text = `${it.title} ${it.summary}`.toLowerCase();
+  return g.rx.test(it.title) || g.phrases.some((p) => text.includes(p.toLowerCase()));
+}
+const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+type Feed = { id: number; name: string; url: string; kind: string; goals: string[] | null; etag: string | null; last_modified: string | null };
+
+async function readFeeds(probe: boolean) {
+  const feeds: Feed[] = await db("news_feeds?active=eq.true&select=id,name,url,kind,goals,etag,last_modified&order=id.asc");
+  const gw = await goalWords();
+  const since = Date.now() - MAX_AGE_DAYS * DAY;
+  const today = new Date(new Date().toISOString().slice(0, 10)).toISOString();
+  const recent: { goal_id: number; url: string; title: string; created_at: string }[] = await db(`news_items?created_at=gte.${new Date(Date.now() - 30 * DAY).toISOString()}&select=goal_id,url,title,created_at&limit=5000`);
+  const haveUrl = new Set(recent.map((r) => `${r.goal_id} ${r.url}`));
+  const haveTitle = new Set(recent.map((r) => `${r.goal_id} ${norm(r.title)}`));
+  const perGoal = new Map<number, number>();
+  for (const r of recent) if (r.created_at >= today) perGoal.set(r.goal_id, (perGoal.get(r.goal_id) ?? 0) + 1);
+  let left = DAILY_CAP - recent.filter((r) => r.created_at >= today).length;
+
+  const report: Record<string, unknown>[] = [];
+  const fresh: { feed: Feed; goal: GoalWords; it: Item }[] = [];
+  const results = await pool(feeds, 6, async (f) => {
+    if (!(await allowed(f.url))) return { f, status: "robots.txt disallows", items: [] as Item[] };
+    try {
+      const h: Record<string, string> = { Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml" };
+      if (!probe && f.etag) h["If-None-Match"] = f.etag;
+      if (!probe && f.last_modified) h["If-Modified-Since"] = f.last_modified;
+      const r = await get(f.url, h);
+      if (r.status === 304) return { f, status: "304", items: [] as Item[] };
+      if (!r.ok) return { f, status: `error ${r.status}`, items: [] as Item[] };
+      const items = parseFeed((await r.text()).slice(0, 5_000_000), f.url);
+      return { f, status: `200 ${items.length} items`, items, etag: r.headers.get("etag"), lm: r.headers.get("last-modified") };
+    } catch (e) {
+      return { f, status: `error ${String(e).slice(0, 80)}`, items: [] as Item[] };
+    }
+  });
+  for (const { f, status, items, etag, lm } of results as { f: Feed; status: string; items: Item[]; etag?: string | null; lm?: string | null }[]) {
+    if (!probe) await db(`news_feeds?id=eq.${f.id}`, { method: "PATCH", prefer: "return=minimal", body: { last_status: status, fetched_at: new Date().toISOString(), ...(etag !== undefined ? { etag, last_modified: lm ?? null } : {}) } });
+    let kept = 0;
+    for (const it of items) {
+      if (!it.published || +it.published < since || +it.published > Date.now() + DAY) continue;
+      for (const g of gw) {
+        if (!matches(g, f.goals, it)) continue;
+        if (haveUrl.has(`${g.id} ${it.url}`) || haveTitle.has(`${g.id} ${norm(it.title)}`)) continue;
+        haveUrl.add(`${g.id} ${it.url}`); haveTitle.add(`${g.id} ${norm(it.title)}`);
+        fresh.push({ feed: f, goal: g, it }); kept++;
+      }
+    }
+    report.push({ feed: f.name, url: f.url, status, kept });
+  }
+  // Newest first, within the daily caps; an item a post already cites is not news to us.
+  fresh.sort((a, b) => +b.it.published! - +a.it.published!);
+  const take: typeof fresh = [];
+  for (const x of fresh) {
+    if (left <= 0) break;
+    if ((perGoal.get(x.goal.id) ?? 0) >= GOAL_DAILY_CAP) continue;
+    const cited = await db(`posts?goal_id=eq.${x.goal.id}&sources=cs.${encodeURIComponent(JSON.stringify([{ url: x.it.url }]))}&select=id&limit=1`).catch(() => []);
+    if (cited.length) continue;
+    take.push(x); left--; perGoal.set(x.goal.id, (perGoal.get(x.goal.id) ?? 0) + 1);
+  }
+  if (probe) return { feeds: report, would_keep: take.map((x) => ({ goal: x.goal.slug, feed: x.feed.name, title: x.it.title, url: x.it.url, published: x.it.published })), matched: fresh.length };
+  const texts = await pool(take, 4, (x) => pageText(x.it.url));
+  const rows = take.map((x, i) => ({ feed_id: x.feed.id, goal_id: x.goal.id, url: x.it.url, title: x.it.title, summary: x.it.summary || null, page_text: texts[i] || null, published_at: x.it.published!.toISOString() }));
+  if (rows.length) await db("news_items?on_conflict=url,goal_id", { method: "POST", prefer: "return=minimal,resolution=ignore-duplicates", body: rows });
+  return { feeds: report.filter((r) => !String(r.status).startsWith("304")), kept: rows.map((r, i) => ({ goal: take[i].goal.slug, title: r.title })), matched: fresh.length };
+}
+
+// ---------------------------------------------------------------- paper dates
+// The date a paper first appeared: Crossref "created" (when its DOI was registered), arXiv "published"
+// (version 1), PubMed's Entrez date. Papers dated by none of them get date_source 'none' (not retried).
+const ymd = (p?: number[]) => (p?.[0] ? `${p[0]}-${String(p[1] ?? 1).padStart(2, "0")}-${String(p[2] ?? 1).padStart(2, "0")}` : null);
+async function paperDates(limit = 2000) {
+  const papers: { id: string; url: string | null }[] = await db(`papers?date_source=is.null&year=gte.2025&select=id,url&order=year.desc&limit=${limit}`);
+  const out = new Map<string, { published_on: string | null; date_source: string }>();
+  const doiOf = (u: string | null) => u?.match(/doi\.org\/(10\.[^\s?#]+)/i)?.[1] ?? null;
+  const arxivOf = (u: string | null) => u?.match(/arxiv\.org\/abs\/([^\s?#v]+)/i)?.[1] ?? u?.match(/10\.48550\/arxiv\.([^\s?#]+)/i)?.[1] ?? null;
+  const pmidOf = (u: string | null) => u?.match(/pubmed\.ncbi\.nlm\.nih\.gov\/(\d+)/)?.[1] ?? null;
+  const arx = papers.filter((p) => arxivOf(p.url)), pm = papers.filter((p) => !arxivOf(p.url) && pmidOf(p.url));
+  const dois = papers.filter((p) => !arxivOf(p.url) && !pmidOf(p.url) && doiOf(p.url));
+
+  // Crossref: 100 DOIs a request. DOIs Crossref doesn't hold (DataCite: Zenodo, figshare) come back missing.
+  await pool(Array.from({ length: Math.ceil(dois.length / 100) }, (_, i) => dois.slice(i * 100, i * 100 + 100)), 3, async (chunk) => {
+    const byDoi = new Map(chunk.map((p) => [doiOf(p.url)!.toLowerCase(), p.id]));
+    const q = new URLSearchParams({ filter: [...byDoi.keys()].map((d) => `doi:${d}`).join(","), rows: "100", select: "DOI,created" });
+    try {
+      const r = await get(`https://api.crossref.org/works?${q}`, { Accept: "application/json" }, 30000);
+      if (!r.ok) return;
+      for (const it of (await r.json()).message?.items ?? []) {
+        const id = byDoi.get(String(it.DOI).toLowerCase());
+        const d = ymd(it.created?.["date-parts"]?.[0]);
+        if (id && d) out.set(id, { published_on: d, date_source: "crossref" });
+      }
+      for (const id of byDoi.values()) if (!out.has(id)) out.set(id, { published_on: null, date_source: "none" });
+    } catch { /* try again next run */ }
+  });
+  // arXiv: 100 ids a request, one request at a time with a pause (arXiv's API terms: 1 request / 3 s).
+  for (let i = 0; i < arx.length; i += 100) {
+    const chunk = arx.slice(i, i + 100);
+    const byId = new Map(chunk.map((p) => [arxivOf(p.url)!.toLowerCase(), p.id]));
+    try {
+      const r = await get(`https://export.arxiv.org/api/query?id_list=${[...byId.keys()].join(",")}&max_results=100`, {}, 30000);
+      if (r.ok) {
+        for (const e of (await r.text()).matchAll(/<entry>[\s\S]*?<\/entry>/g)) {
+          const id = e[0].match(/<id>https?:\/\/arxiv\.org\/abs\/([^<]+?)(v\d+)?<\/id>/)?.[1]?.toLowerCase();
+          const d = e[0].match(/<published>(\d{4}-\d\d-\d\d)/)?.[1];
+          if (id && d && byId.has(id)) out.set(byId.get(id)!, { published_on: d, date_source: "arxiv" });
+        }
+        for (const id of byId.values()) if (!out.has(id)) out.set(id, { published_on: null, date_source: "none" });
+      }
+    } catch { /* next run */ }
+    if (i + 100 < arx.length) await new Promise((res) => setTimeout(res, 3100));
+  }
+  // PubMed: 200 ids a request; the Entrez date is when the record entered PubMed.
+  for (let i = 0; i < pm.length; i += 200) {
+    const chunk = pm.slice(i, i + 200);
+    const byId = new Map(chunk.map((p) => [pmidOf(p.url)!, p.id]));
+    try {
+      const r = await get(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=pubmed&retmode=json&id=${[...byId.keys()].join(",")}`, {}, 30000);
+      if (r.ok) {
+        const res = (await r.json()).result ?? {};
+        for (const [pmid, id] of byId) {
+          const ent = (res[pmid]?.history ?? []).find((h: { pubstatus: string }) => h.pubstatus === "entrez")?.date;
+          const d = ent ? String(ent).slice(0, 10).replace(/\//g, "-") : null;
+          out.set(id, d && /^\d{4}-\d\d-\d\d$/.test(d) ? { published_on: d, date_source: "pubmed" } : { published_on: null, date_source: "none" });
+        }
+      }
+    } catch { /* next run */ }
+    await new Promise((res) => setTimeout(res, 400)); // NCBI: at most 3 requests a second without a key
+  }
+  // Papers with no DOI, arXiv or PubMed link can't be dated here.
+  for (const p of papers) if (!doiOf(p.url) && !arxivOf(p.url) && !pmidOf(p.url)) out.set(p.id, { published_on: null, date_source: "none" });
+  const rows = [...out].map(([id, v]) => ({ id, ...v }));
+  for (let i = 0; i < rows.length; i += 500) await db("rpc/parallax_set_paper_dates", { method: "POST", body: { dates: rows.slice(i, i + 500) } });
+  const tally: Record<string, number> = {};
+  for (const r of rows) tally[r.date_source] = (tally[r.date_source] ?? 0) + 1;
+  return { looked_at: papers.length, dated: rows.filter((r) => r.published_on).length, tally };
+}
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST") return json({ error: "POST only" }, 405);
+  if (!ADMIN || req.headers.get("x-parallax-admin") !== ADMIN) return json({ error: "not allowed" }, 403);
+  try {
+    // deno-lint-ignore no-explicit-any
+    const body: any = await req.json().catch(() => ({}));
+    if (body.action === "dates") return json(await paperDates(Math.min(Number(body.limit) || 2000, 3000)));
+    return json(await readFeeds(body.probe === true));
+  } catch (e) {
+    return json({ error: e instanceof Error ? e.message : String(e) }, 500);
+  }
+});
