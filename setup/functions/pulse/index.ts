@@ -813,8 +813,9 @@ async function publishNews(dryRun = false) {
       merged.push({ ...brief(h), into: same.id });
       continue;
     }
-    await db("posts", { method: "POST", body: [h.held.post], prefer: "return=minimal" });
-    recent.push({ ...h.held.post, id: -1 });
+    // Keep the new post's real id, so a later pick in this run about the same event can add its source to it.
+    const made = await db("posts?select=id", { method: "POST", body: [h.held.post], prefer: "return=representation" });
+    recent.push({ ...h.held.post, id: made?.[0]?.id });
     if (h.held.node) {
       const { id, ...upd } = h.held.node;
       await db(`nodes?id=eq.${id}`, { method: "PATCH", body: { ...upd, updated_at: new Date().toISOString() } }).catch(() => {});
