@@ -94,6 +94,8 @@ type Rec = {
   // the claim check. Paper records carry `date` too when Crossref knows when the DOI was registered.
   news?: number;          // news_items.id
   text?: string;
+  stype?: string;         // source type: paper | preprint | regulator | agency | lab | company | press
+  image?: string | null;  // the news item's own picture, when its feed gives one
   date?: string | null;   // YYYY-MM-DD: the item's date, or the paper's real first-appearance date
 };
 
@@ -135,7 +137,7 @@ async function openAlexSince(q: string, from: string): Promise<Rec[]> {
     // Research articles and preprints only, without Zenodo (Dec 27: Mars's results were mostly
     // self-published concept papers there, which crowded out real work).
     filter: `has_abstract:true,from_publication_date:${from},type:article|preprint,primary_location.source.id:!S4306400562`,
-    select: "id,doi,title,publication_year,primary_location,authorships,abstract_inverted_index",
+    select: "id,doi,title,type,publication_year,primary_location,authorships,abstract_inverted_index",
   });
   if (MAIL) params.set("mailto", MAIL);
   if (OA_KEY) params.set("api_key", OA_KEY);
@@ -154,6 +156,8 @@ async function openAlexSince(q: string, from: string): Promise<Rec[]> {
       url: w.doi ?? w.primary_location?.landing_page_url ?? String(w.id ?? ""),
       first_author: w.authorships?.[0]?.author?.display_name ?? "",
       abstract: abstractFrom(w.abstract_inverted_index),
+      // Preprint vs published is always said (QA, Dec 29).
+      stype: w.type === "preprint" || /arxiv|biorxiv|medrxiv|research square|ssrn|preprint/i.test(w.primary_location?.source?.display_name ?? "") ? "preprint" : "paper",
     })).filter((x: Rec) => x.id && x.title);
   } catch {
     return [];
@@ -214,7 +218,7 @@ const recentYear = () => new Date().getUTCFullYear() - 1; // source years are wh
 const absoluteWithoutRecent = (text: string, years: (number | null | undefined)[]) => ABSOLUTE.test(text) && !years.some((y) => (y ?? 0) >= recentYear());
 async function claimCheck(headline: string, body: string, sources: ClaimSource[]): Promise<Claim> {
   const list = sources.map((x, i) => x.news
-    ? `[${i + 1}] (${x.year ?? "n.d."}; statement by ${x.venue || "the organisation"}, from its own newsroom) ${x.title}\n${x.abstract.slice(0, 3000)}`
+    ? `[${i + 1}] (${x.year ?? "n.d."}; statement by ${x.venue || "the organisation"}, from its own newsroom) ${x.title}\n${x.abstract.slice(0, 6000)}`
     : `[${i + 1}] (${x.year ?? "n.d."}; ${x.venue || "unknown venue"}; ${x.first_author || "unknown author"}) ${x.title}\n${x.abstract.slice(0, 3000)}`).join("\n\n");
   // Structured output and room to answer: an 800-token cap cut a third of the first audit's replies short.
   const m = await claude.beta.messages.stream({
@@ -222,7 +226,7 @@ async function claimCheck(headline: string, body: string, sources: ClaimSource[]
     system: `You check one short post for Parallax, a public feed about scientific progress, against the sources it cites (each with its year, venue, first author, title and abstract). Rule: every specific fact in the post (a number, place, date, scale, comparison or named thing) must be stated in, or follow directly from, those sources; the year, venue, authors and title in each source's header count as stated.
 Allow: fair paraphrase, rounding (2.59 as "about 2.6"), plain-language glosses of technical terms, and a second sentence that says in general terms why the result matters for the goal.
 Today is ${new Date().toISOString().slice(0, 10)}. A claim that something has never happened, has not yet happened, or that no one (or nothing) has done it ("never", "not yet", "no one has", "still no", "the first ever", "the only") is a claim about today: it counts as stated only if a source from the last 12 months says it. With only older sources, narrow it to what the source said, with its year ("A 2013 paper said no such test had been made public"), or remove it.
-A source marked "statement by" is that organisation's own news release: the post may report only what it says, and must say who says it ("NASA says", "UKAEA announced"); a plan, schedule or intention is not a result.
+A source marked "statement by" is that organisation's own news release: the post may report only what it says, and must say who says it ("NASA says", "UKAEA announced"; an agency or regulator may be the actor of its own decisions: "The FDA approved"). Its numbers must appear in the release as given, with their units; a number worked out from it (a percentage, total or year) is not stated. "First", "record", "largest" or "only" from a release counts only as the organisation's attributed claim. A plan, schedule or intention is not a result.
 Flag only facts that are absent or contradicted, and scope errors: animals vs people, one site vs national, a model, design or calculation presented as a demonstration, association presented as cause, a comparison with no baseline, an overstated result.
 result: "ok" if nothing needs changing; "fixed" if removing or narrowing parts makes it right (give the corrected headline, at most 12 words, and body, at most 2 short sentences; never add anything); "drop" if the main claim is absent or contradicted; "unsure" if an abstract stops mid-sentence and the claim could be in the missing part. note: one short sentence naming exactly what was wrong.`,
     messages: [{ role: "user", content: `SOURCES:\n${list}\n\nHEADLINE: ${headline}\nPOST: ${body}` }],
@@ -241,11 +245,14 @@ result: "ok" if nothing needs changing; "fixed" if removing or narrowing parts m
 const ChangeSchema = z.object({
   changes: z.array(z.object({
     node_key: z.string(),
-    kind: z.enum(["advance", "setback", "solved", "forgotten"]),
+    kind: z.enum(["advance", "setback", "solved", "forgotten", "announcement", "promise"]),
     new_status: z.enum(["solved", "in_progress", "blocked", "open", "unchanged"]),
     headline: z.string(),
     body: z.string(),
     source_ids: z.array(z.string()),
+    // Promises from official news only: the release's exact words and the year it names.
+    quote: z.string().nullable(),
+    due_year: z.number().int().nullable(),
   })),
 });
 
@@ -261,6 +268,10 @@ type Goal = { id: number; slug: string; name: string; handle: string; pulsed_at:
 const NEWS_PER_CHECK = 6;
 // A paper whose DOI was registered this long before the last check is old, whatever its issue date says.
 const OLD_DAYS = 45;
+// Feed kinds (news_feeds.kind) as the source types QA asked for (docs/qa/news-guardrails.md, Dec 29).
+const STYPE: Record<string, string> = { regulator: "regulator", agency: "agency", health: "agency", lab: "lab", university: "lab", company: "company", trade: "press", nonprofit: "press" };
+// Sources that can confirm a result on their own: research, and an agency, lab or regulator on its own work.
+const STRONG = new Set(["paper", "preprint", "regulator", "agency", "lab"]);
 // Organisation names in a post: the full name or one of its distinctive words ("Cambridge", "DOE").
 const ORG_WEAK = new Set("the of us uk and for university national laboratory laboratories foundation office energy association research institute industry society agency department news".split(" "));
 const named = (text: string, org: string) => {
@@ -307,11 +318,14 @@ async function pulseGoal(goal: Goal, live = false, dry = false) {
   }
   // Official news for this goal, not yet read by a check (setup/functions/news). Any leaf may cite them.
   // deno-lint-ignore no-explicit-any
-  const news: any[] = await db(`news_items?goal_id=eq.${goal.id}&sent_at=is.null&select=id,url,title,summary,page_text,published_at,news_feeds(name)&order=published_at.desc&limit=${NEWS_PER_CHECK}`).catch(() => []);
+  const paused = (await db("news_settings?id=eq.1&select=paused").catch(() => []))?.[0]?.paused === true;
+  // deno-lint-ignore no-explicit-any
+  const news: any[] = paused ? [] : await db(`news_items?goal_id=eq.${goal.id}&sent_at=is.null&select=id,url,title,summary,page_text,image_url,published_at,news_feeds(name,kind)&order=published_at.desc&limit=${NEWS_PER_CHECK}`).catch(() => []);
   for (const n of news) {
     const id = `N${n.id}`, org = n.news_feeds?.name ?? "";
     recs[id] = { id, title: n.title, year: Number(String(n.published_at).slice(0, 4)) || null, venue: org, url: n.url, first_author: org,
-      abstract: String(n.summary || n.page_text || "").slice(0, 700), text: String(n.page_text || n.summary || "").slice(0, 4000), news: n.id, date: String(n.published_at).slice(0, 10) };
+      abstract: String(n.summary || n.page_text || "").slice(0, 700), text: String(n.page_text || n.summary || "").slice(0, 6000), news: n.id, date: String(n.published_at).slice(0, 10),
+      stype: STYPE[n.news_feeds?.kind] ?? "press", image: n.image_url ?? null };
     (byLeaf["*news"] ??= []).push(id);
   }
   const newsIds = byLeaf["*news"] ?? [];
@@ -358,10 +372,21 @@ one hospital is not a country, a calculation or design is not a demonstration, a
 reviewed, a link is not a cause, and a comparison names what it is compared with.
 "solved" needs at least two records from different research groups. At most 3 changes.${newsIds.length ? `
 Official news items are statements by the organisation that published them: word a change from one as theirs
-("NASA says ...", "UKAEA announced ..."), never as independent fact, and keep their qualifiers. A plan,
-schedule, contract, funding award, partnership, event, appointment or guidance is not progress; only something
-that has happened is (a test, launch, landing, measured result, approval, delivery or failure). Never write
-about the future ("will", "plans to"). A news change cites its [N...] ids and may be on any leaf.` : ""}`;
+("NASA says ...", "Helion announced ..."; an agency or regulator may be the actor of its own decisions: "The FDA
+approved ..."), never as independent fact, and keep their qualifiers. Use the release's own numbers, as given,
+attributed; never work one out. No marketing words ("breakthrough", "game-changing", "revolutionary", "historic"),
+and no "achieves", "proves" or "solves" on a company's word alone. Kinds for news:
+- advance: something that has happened and can be checked (a test ran, a launch or landing happened, a regulator
+  approved, a result was published). A company's own claim of a result is an announcement unless a paper,
+  regulator or agency in these records reports it too.
+- setback: a delay, cancellation, failed test or rejection, as the organisation or regulator reports it.
+- promise: a dated commitment ("will launch in 2027"). Give quote = the release's exact words, copied, and
+  due_year = the year in them; headline and body say who promised what by when.
+- announcement: funding, contracts, partnerships, hires, events, guidance, undated plans, unconfirmed results.
+When in doubt, it is an announcement. Skip recaps, "year in review" items and re-announcements of known news.
+Apart from a promise, never write about the future ("will", "plans to"). A news change cites its [N...] ids
+and may be on any leaf. For changes that are not promises, quote and due_year are null.` : `
+quote and due_year are always null.`}`;
   const fmt = betaZodOutputFormat(ChangeSchema);
   if (!live) {
     try {
@@ -439,12 +464,21 @@ async function collect() {
 async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec>, byLeaf: Record<string, string[]>, changes: z.infer<typeof ChangeSchema>["changes"], dry = false) {
   const now = new Date().toISOString();
   const leafByKey = new Map(leaves.map((l) => [l.key, l]));
-  const pub = (r: Rec) => ({ id: r.id, title: r.title, url: r.url, year: r.year, venue: r.venue, first_author: r.first_author, ...(r.date ? { date: r.date } : {}), ...(r.news ? { type: "news" } : {}) });
+  const pub = (r: Rec) => ({ id: r.id, title: r.title, url: r.url, year: r.year, venue: r.venue, first_author: r.first_author,
+    source_type: r.stype ?? "paper", ...(r.date ? { date: r.date } : {}), ...(r.news ? { type: "news" } : {}), ...(r.image ? { image: r.image } : {}) });
   const newsIds = byLeaf["*news"] ?? [];
   const usedNews = new Set<string>();
   const authors = (ids: string[]) => new Set(ids.map((id) => recs[id]?.first_author?.toLowerCase().trim()).filter(Boolean)).size;
+  const flatText = (t: string) => t.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, " ").trim();
+  // Posts on this goal in the last 14 days: the same problem and organisation is one event (QA dedupe rule).
+  // deno-lint-ignore no-explicit-any
+  const lately: any[] = newsIds.length ? await db(`posts?goal_id=eq.${goal.id}&created_at=gte.${new Date(Date.now() - 14 * 864e5).toISOString()}&select=id,node_key,sources`).catch(() => []) : [];
 
-  const posts = [];
+  // deno-lint-ignore no-explicit-any
+  const posts: any[] = [];
+  // deno-lint-ignore no-explicit-any
+  const promises: any[] = [];
+  const attached: { post_id: number; ids: string[] }[] = [];
   // What the model returned and why anything was not posted, so "nothing moved" can be told apart
   // from a dropped change (kept in pulse_jobs.result and in the live response).
   const dropped: { node_key: string; why: string; ids?: string[] }[] = [];
@@ -453,7 +487,10 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     if (!leaf) { dropped.push({ node_key: c.node_key, why: "no such leaf" }); continue; }
     const ids = c.source_ids.filter((id) => (byLeaf[c.node_key] ?? []).includes(id) || newsIds.includes(id));
     if (ids.length === 0) { dropped.push({ node_key: c.node_key, why: "no source id from that leaf's new records", ids: c.source_ids.slice(0, 5) }); continue; } // every post must cite a real record
-    // Nothing reaches the feed that its abstracts don't say (see claimCheck).
+    const anyNews = ids.some((id) => recs[id].news), allNews = ids.every((id) => recs[id].news);
+    const strong = ids.some((id) => STRONG.has(recs[id].stype ?? "paper"));
+    if ((c.kind === "promise" || c.kind === "announcement") && !anyNews) { dropped.push({ node_key: c.node_key, why: `${c.kind} without an official news source`, ids }); continue; }
+    // Nothing reaches the feed that its abstracts (or the release's full text) don't say (see claimCheck).
     const full = await fullAbstracts(ids).catch(() => new Map<string, string>());
     const cc = await claimCheck(c.headline, c.body, ids.map((id) => recs[id].news
       ? { title: recs[id].title, year: recs[id].year, venue: recs[id].venue, first_author: recs[id].first_author, abstract: recs[id].text || recs[id].abstract, news: true }
@@ -461,16 +498,52 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     // New posts are strict: anything but ok or fixed stays out of the feed (the writer saw these same abstracts).
     if (cc.result !== "ok" && cc.result !== "fixed") { dropped.push({ node_key: c.node_key, why: `claim check: ${cc.note ?? "not in the abstracts"}`, ids }); continue; }
     if (cc.result === "fixed" && cc.headline && cc.body) { c.headline = cc.headline.slice(0, 160); c.body = cc.body.slice(0, 400); }
-    // A post from official news says who says it, and is about what has happened, not what will.
     const said = `${c.headline} ${c.body}`;
-    if (ids.every((id) => recs[id].news) && !(ids.some((id) => named(said, recs[id].venue)) && /\b(says?|said|announced|announces|reports?|reported|confirm(s|ed)?|states?|stated|according to)\b/i.test(said))) {
-      dropped.push({ node_key: c.node_key, why: "news post does not say who says it", ids }); continue;
+    // Official news guardrails (QA, Dec 29; docs/qa/news-guardrails.md).
+    if (allNews) {
+      // Who says it: an agency, lab or regulator by name (it may be the actor of its own decisions); a company,
+      // trade body or press office by name and with "says", "announced" or the like.
+      const ok = ids.some((id) => named(said, recs[id].venue) &&
+        (STRONG.has(recs[id].stype ?? "") || /\b(says?|said|announced|announces|reports?|reported|confirm(s|ed)?|states?|stated|according to)\b/i.test(said)));
+      if (!ok) { dropped.push({ node_key: c.node_key, why: "news post does not say who says it", ids }); continue; }
     }
-    if (ids.some((id) => recs[id].news) && /\b(will|plans? to|is set to|are set to|expects? to|aims? to)\b/i.test(said)) {
-      dropped.push({ node_key: c.node_key, why: "news post about the future", ids }); continue;
-    }
+    if (anyNews && /\b(breakthrough|game[- ]chang\w*|revolutionary|unprecedented|historic)\b/i.test(said)) { dropped.push({ node_key: c.node_key, why: "marketing language", ids }); continue; }
     let kind: string = c.kind;
-    let status = c.new_status === "unchanged" ? leaf.status : c.new_status;
+    // A company's (or press office's) own claim of a result is an announcement until research, an agency or a regulator reports it.
+    if (anyNews && !strong && (kind === "advance" || kind === "solved")) kind = "announcement";
+    if (kind === "announcement" && /\b(achiev\w*|proves?|proved|proven|solves?|solved)\b/i.test(said)) { dropped.push({ node_key: c.node_key, why: "result words on an organisation's word alone", ids }); continue; }
+
+    if (kind === "promise") {
+      // A dated commitment: the release's exact words, naming the year, go to promises (checked when due).
+      const q = String(c.quote ?? "").trim(), y = Number(c.due_year);
+      const src = ids.map((id) => recs[id]).find((r) => r.news && q.length >= 20 && flatText(r.text || r.abstract).includes(flatText(q)));
+      const made = src?.date ? Number(src.date.slice(0, 4)) : new Date().getUTCFullYear();
+      if (!src) { dropped.push({ node_key: c.node_key, why: "promise quote is not word for word in the release", ids }); continue; }
+      if (!(y >= made && y <= made + 50) || !q.includes(String(y))) { dropped.push({ node_key: c.node_key, why: "promise year is not in its quote", ids }); continue; }
+      const dup = await db(`promises?goal_id=eq.${goal.id}&due_year=eq.${y}&source->>url=eq.${encodeURIComponent(src.url)}&select=id&limit=1`).catch(() => []);
+      if (dup.length) { dropped.push({ node_key: c.node_key, why: "promise already recorded", ids }); continue; }
+      usedNews.add(src.id);
+      promises.push({ goal_id: goal.id, node_key: leaf.key, claim: c.body.slice(0, 400), quote: q.slice(0, 1000), made_year: made, due_year: y, source: pub(src), status: "pending" });
+      continue;
+    }
+    if (anyNews && /\b(will|plans? to|is set to|are set to|expects? to|aims? to)\b/i.test(said)) { dropped.push({ node_key: c.node_key, why: "news post about the future (a promise needs its quote and year)", ids }); continue; }
+
+    // Same problem, same organisation, within 14 days: one event. The new source joins the existing post.
+    if (anyNews) {
+      const orgs = new Set(ids.map((id) => recs[id].first_author.toLowerCase()));
+      const urls = new Set(ids.map((id) => recs[id].url));
+      const same = lately.find((p) => p.node_key === leaf.key && (p.sources ?? []).some((x: { first_author?: string; url?: string }) => orgs.has(String(x.first_author ?? "").toLowerCase()) || urls.has(String(x.url ?? ""))));
+      if (same) {
+        const have = new Set((same.sources ?? []).map((x: { url?: string }) => x.url));
+        const add = ids.filter((id) => !have.has(recs[id].url));
+        for (const id of ids) if (recs[id].news) usedNews.add(id);
+        if (add.length) { same.sources = [...(same.sources ?? []), ...add.map((id) => pub(recs[id]))]; attached.push({ post_id: same.id, ids: add }); }
+        dropped.push({ node_key: c.node_key, why: `same event as post ${same.id}${add.length ? ": source added to it" : ""}`, ids });
+        continue;
+      }
+    }
+
+    let status = c.new_status === "unchanged" || kind === "announcement" ? leaf.status : c.new_status;
     // Parallax rule: "solved" needs two independent sources, counting the leaf's existing evidence.
     if (status === "solved") {
       const prior = (leaf.evidence ?? []).map((e: { first_author?: string }) => e.first_author?.toLowerCase().trim()).filter(Boolean);
@@ -481,25 +554,36 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
         if (kind === "solved") kind = "advance";
       }
     }
-    const evidence = [...ids.map((id) => pub(recs[id])), ...(leaf.evidence ?? [])].slice(0, 12);
     for (const id of ids) if (recs[id].news) usedNews.add(id);
-    if (!dry) await db(`nodes?id=eq.${leaf.id}`, {
-      method: "PATCH",
-      body: { status, evidence, independent_sources: new Set(evidence.map((e) => e.first_author?.toLowerCase().trim()).filter(Boolean)).size, updated_at: now },
-    });
-    leaf.status = status;
+    // An announcement never moves a problem or joins its evidence.
+    if (kind !== "announcement") {
+      const evidence = [...ids.map((id) => pub(recs[id])), ...(leaf.evidence ?? [])].slice(0, 12);
+      if (!dry) await db(`nodes?id=eq.${leaf.id}`, {
+        method: "PATCH",
+        body: { status, evidence, independent_sources: new Set(evidence.map((e) => e.first_author?.toLowerCase().trim()).filter(Boolean)).size, updated_at: now },
+      });
+      leaf.status = status;
+    }
+    // The event's date (the newest source date) and when Parallax found it are kept apart.
+    const eventDate = ids.map((id) => recs[id].date).filter(Boolean).sort().pop() ?? null;
     posts.push({
       goal_id: goal.id, node_key: leaf.key, kind, headline: c.headline, body: c.body,
       sources: ids.map((id) => pub(recs[id])), independent_sources: authors(ids),
+      ...(anyNews || eventDate ? { meta: { event_date: eventDate, found_at: now, source_types: [...new Set(ids.map((id) => recs[id].stype ?? "paper"))] } } : {}),
     });
   }
-  if (dry) return { slug: goal.slug, dry: true, new_records: Object.keys(recs).length, returned: changes.length, posts, ...(dropped.length ? { dropped } : {}) };
+  if (dry) return { slug: goal.slug, dry: true, new_records: Object.keys(recs).length, returned: changes.length, posts, promises, attached, ...(dropped.length ? { dropped } : {}) };
   if (posts.length) await db("posts", { method: "POST", body: posts, prefer: "return=minimal" });
+  if (promises.length) await db("promises", { method: "POST", body: promises, prefer: "return=minimal" }).catch(() => {});
+  for (const a of attached) {
+    const p = lately.find((x) => x.id === a.post_id);
+    await db(`posts?id=eq.${a.post_id}`, { method: "PATCH", prefer: "return=minimal", body: { sources: p.sources } }).catch(() => {});
+  }
   // What became of each news item the check read.
   if (newsIds.length) {
     const ids = (xs: string[]) => xs.map((id) => recs[id]?.news).filter(Boolean).join(",");
     const unused = newsIds.filter((id) => !usedNews.has(id));
-    if (usedNews.size) await db(`news_items?id=in.(${ids([...usedNews])})`, { method: "PATCH", prefer: "return=minimal", body: { outcome: "posted" } }).catch(() => {});
+    if (usedNews.size) await db(`news_items?id=in.(${ids([...usedNews])})`, { method: "PATCH", prefer: "return=minimal", body: { outcome: "used" } }).catch(() => {});
     if (unused.length) await db(`news_items?id=in.(${ids(unused)})`, { method: "PATCH", prefer: "return=minimal", body: { outcome: "not used" } }).catch(() => {});
   }
 
@@ -513,7 +597,7 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     method: "PATCH",
     body: { pulsed_at: now, updated_at: now, progress, bottleneck_key: bottleneck },
   });
-  return { slug: goal.slug, new_records: Object.keys(recs).length, returned: changes.length, posts: posts.length, ...(dropped.length ? { dropped } : {}) };
+  return { slug: goal.slug, new_records: Object.keys(recs).length, returned: changes.length, posts: posts.length, ...(promises.length ? { promises: promises.length } : {}), ...(attached.length ? { attached: attached.length } : {}), ...(dropped.length ? { dropped } : {}) };
 }
 
 async function restartStuck() {

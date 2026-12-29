@@ -21,11 +21,27 @@ The feed list, measured: [FEEDS.md](FEEDS.md).
      - Keep qualifiers.
      - Plans, schedules, contracts, funding, partnerships, events and appointments are not progress; only things that happened are.
      - Never write about the future.
-3. **The same claim check, plus two code checks.** The checker reads the news page's text and is told the source is the organisation's own release.
-   - After the check, a post sourced only from news must name the organisation and say it says so; otherwise it is dropped.
-   - Any post with a news source that talks about the future ("will", "plans to") is dropped.
-   - News can't make a problem "solved": that still needs two independent research sources.
-4. **Outcomes.** Each item is marked `sent_at` when a check reads it, then `outcome` = `posted` or `not used`.
+3. **QA's guardrails** ([docs/qa/news-guardrails.md](https://github.com/adayaris19-spec/parallax/blob/claude/qa-news-guardrails/docs/qa/news-guardrails.md), Dec 29), applied before anything is saved:
+   - **Claim check:** the same check, given the release's full text (up to 6,000 characters) with the publisher in the source header. Its numbers must appear as given, with no worked-out numbers, and superlatives only as the organisation's claim. The 12-month rule for "first / never" still applies.
+   - **Who says it:** a post sourced only from news must name the organisation. A company, trade body, nonprofit or university press office must also be the speaker ("says", "announced"). An agency, lab or regulator may be the actor of its own decisions ("The FDA approved").
+   - **Kinds:**
+     - A company's claim of a result with no paper, agency, lab or regulator behind it becomes an **announcement**. Announcements are shown as "Announced", never move a problem's status, never join its evidence, and never count as progress.
+     - "Achieves", "proves" and "solves" on an organisation's word alone are dropped.
+     - Marketing words ("breakthrough", "game-changing", "revolutionary", "historic", "unprecedented") are dropped.
+   - **Future tense is a promise:**
+     - A dated commitment goes to `promises` with the release's exact words: the quote must be word for word in the release, and the year must be in the quote.
+     - Any other future tense in a news post is dropped.
+   - **News can't make a problem "solved":** that still needs two independent research sources.
+   - **Dedupe:**
+     - Links are normalised (lower-case host, no `utm_*` / `fbclid`, no AMP, no trailing slash).
+     - Recaps, "year in review" and round-ups are skipped.
+     - The same problem and organisation within 14 days is one event: the new source is added to the existing post.
+     - Retired goals are never matched.
+   - **Source type on every source:** paper, preprint, regulator, agency, lab, company or press. The app shows "company statement", "press release" or "preprint, not yet peer reviewed" next to the source.
+   - **Dates:** posts from news carry `meta.event_date` (the newest source's date) and `meta.found_at` (when Parallax found it).
+4. **Outcomes.** Each item is marked `sent_at` when a check reads it, then `outcome` = `used` or `not used`.
+5. **One switch** pauses the feeds and their use in pulse: `update news_settings set paused = true;` (and `false` to resume). Paper dating goes on.
+6. **Pictures.** A feed item's own picture (`media:content`, `media:thumbnail` or an image enclosure) is kept in `news_items.image_url` and on the post's source as `image`, so the photo step can skip making one.
 
 ## Real paper dates
 
@@ -45,7 +61,10 @@ From `ai_usage`, Dec 22–29: a claim check costs $0.0050 on average (about 1,30
 | Reading feeds, page texts, paper dates | $0 (free APIs, no AI) |
 | News in the pulse check: about 600 input tokens an item at batch price ($2/M) | at most 20 items, about $0.024 |
 | Claim checks: only for changes the writer proposes (at most 3 a check) | expected well under 20; at most 20 × $0.01 = $0.20 |
-| **Total** | **expected under $0.10; worst case about $0.25** |
+| **Total before posting** | **expected under $0.10; worst case about $0.25** |
+| After posting, per post (Manager, Dec 29): photo about $0.04 (none when the item has its own picture) and a plain-words rewrite about $0.04–0.08 | about $0.10 a post |
+
+The dry run reports would-be posts per goal × $0.10 on top.
 
 The cap (`NEWS_DAILY_CAP`, default 20) bounds the worst case. The dry run below measures the real rate before anything goes live.
 
@@ -61,4 +80,5 @@ The cap (`NEWS_DAILY_CAP`, default 20) bounds the worst case. The dry run below 
 
 - **No feed found for:** ITER, Commonwealth Fusion, Helion, ESA's debris and exploration pages, ISRO, CNSA, Allen Institute, Janelia, NIH BRAIN, CEPI, USGS, Astroscale, ClearSpace, Neuralink. WHO's news feed stopped on Oct 10.
 - **EurekAlert** refuses bots (403). Some company investor-relations feeds (Intuitive Machines, GRAIL, QuantumScape) also refused the named bot in testing. They stay in the list and are reported as errors in `news_feeds.last_status`.
+- **The app still shows when a post was saved,** not `meta.event_date`. Showing the event date, and "Published <date>" for anything over 90 days old, is an app follow-up. Feed items are at most 10 days old when found, so the 90-day rule can't trigger from feeds.
 - **Weekly goals wait longer.** A goal checked weekly (no followers, visits or priority area) reads its news at its next check, up to a week later.

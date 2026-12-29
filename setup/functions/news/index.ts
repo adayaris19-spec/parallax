@@ -13,6 +13,7 @@
 //   POST {}                    read every active feed (hourly, cron parallax-news)
 //   POST {"probe": true}       read every feed and report what would be kept, saving nothing
 //   POST {"action": "dates"}   date up to ~2,000 papers (papers.published_on): Crossref, arXiv, PubMed
+// Pause switch (feeds and their use in pulse; paper dates go on): update news_settings set paused = true;
 // Header x-parallax-admin: <ADMIN_TOKEN>.
 
 const SB = Deno.env.get("SUPABASE_URL")!;
@@ -99,7 +100,20 @@ async function allowed(url: string): Promise<boolean> {
 }
 
 // ---------------------------------------------------------------- feeds
-type Item = { title: string; url: string; summary: string; published: Date | null };
+type Item = { title: string; url: string; summary: string; published: Date | null; image: string | null };
+// One key per item (QA dedupe rule): lower-case host, no tracking parameters, no AMP variant, no trailing slash.
+function normUrl(u: string): string {
+  try {
+    const x = new URL(u);
+    x.hostname = x.hostname.toLowerCase().replace(/^amp\./, "");
+    x.hash = "";
+    for (const k of [...x.searchParams.keys()]) if (/^(utm_|fbclid|gclid|mc_|ref$|amp$|outputType$)/i.test(k)) x.searchParams.delete(k);
+    x.pathname = x.pathname.replace(/\/amp\/?$/, "/").replace(/\/+$/, "") || "/";
+    return x.toString();
+  } catch { return u; }
+}
+// Recaps and round-ups restate known news (QA: re-announcements make no post).
+const RECAP = /year in review|\b(19|20)\d\d in review|look(ing)? back|recap|round-?up|highlights of|top \d+|best of|this week in|weekly digest|newsletter|\bapod\b/i;
 const decode = (s: string) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]+>/g, " ")
   .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
   .replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
@@ -117,7 +131,11 @@ function parseFeed(xml: string, base: string): Item[] {
     let url = "";
     try { url = new URL(href.trim(), base).toString(); } catch { continue; }
     if (!title || !/^https?:/.test(url)) continue;
-    out.push({ title, url, summary: decode(tag("description") || tag("summary") || tag("content")).slice(0, 1500), published: d && !isNaN(+d) ? d : null });
+    // The item's own picture (media:content / media:thumbnail / an image enclosure), so the post needs no made one.
+    const img = b.match(/<media:(?:content|thumbnail)\b[^>]*url="([^"]+)"/)?.[1] ?? b.match(/<enclosure\b[^>]*type="image\/[^"]*"[^>]*url="([^"]+)"/)?.[1] ?? b.match(/<enclosure\b[^>]*url="([^"]+\.(?:jpe?g|png|webp))"/i)?.[1] ?? null;
+    let image: string | null = null;
+    try { image = img ? new URL(img.replace(/&amp;/g, "&"), base).toString() : null; } catch { /* none */ }
+    out.push({ title, url: normUrl(url), summary: decode(tag("description") || tag("summary") || tag("content")).slice(0, 1500), published: d && !isNaN(+d) ? d : null, image });
   }
   return out;
 }
@@ -204,6 +222,9 @@ const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 type Feed = { id: number; name: string; url: string; kind: string; goals: string[] | null; etag: string | null; last_modified: string | null };
 
 async function readFeeds(probe: boolean) {
+  // One switch pauses everything (QA): update news_settings set paused = true;
+  const st = (await db("news_settings?id=eq.1&select=paused").catch(() => []))?.[0];
+  if (st?.paused && !probe) return { paused: true };
   const feeds: Feed[] = await db("news_feeds?active=eq.true&select=id,name,url,kind,goals,etag,last_modified&order=id.asc");
   const gw = await goalWords();
   const since = Date.now() - MAX_AGE_DAYS * DAY;
@@ -236,7 +257,7 @@ async function readFeeds(probe: boolean) {
     if (!probe) await db(`news_feeds?id=eq.${f.id}`, { method: "PATCH", prefer: "return=minimal", body: { last_status: status, fetched_at: new Date().toISOString(), ...(etag !== undefined ? { etag, last_modified: lm ?? null } : {}) } });
     let kept = 0;
     for (const it of items) {
-      if (!it.published || +it.published < since || +it.published > Date.now() + DAY) continue;
+      if (!it.published || +it.published < since || +it.published > Date.now() + DAY || RECAP.test(it.title)) continue;
       for (const g of gw) {
         if (!matches(g, f.goals, it)) continue;
         if (haveUrl.has(`${g.id} ${it.url}`) || haveTitle.has(`${g.id} ${norm(it.title)}`)) continue;
@@ -258,7 +279,7 @@ async function readFeeds(probe: boolean) {
   }
   if (probe) return { feeds: report, would_keep: take.map((x) => ({ goal: x.goal.slug, feed: x.feed.name, title: x.it.title, url: x.it.url, published: x.it.published })), matched: fresh.length };
   const texts = await pool(take, 4, (x) => pageText(x.it.url));
-  const rows = take.map((x, i) => ({ feed_id: x.feed.id, goal_id: x.goal.id, url: x.it.url, title: x.it.title, summary: x.it.summary || null, page_text: texts[i] || null, published_at: x.it.published!.toISOString() }));
+  const rows = take.map((x, i) => ({ feed_id: x.feed.id, goal_id: x.goal.id, url: x.it.url, title: x.it.title, summary: x.it.summary || null, page_text: texts[i] || null, image_url: x.it.image, published_at: x.it.published!.toISOString() }));
   if (rows.length) await db("news_items?on_conflict=url,goal_id", { method: "POST", prefer: "return=minimal,resolution=ignore-duplicates", body: rows });
   return { feeds: report.filter((r) => !String(r.status).startsWith("304")), kept: rows.map((r, i) => ({ goal: take[i].goal.slug, title: r.title })), matched: fresh.length };
 }

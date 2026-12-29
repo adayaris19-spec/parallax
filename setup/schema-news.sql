@@ -12,7 +12,7 @@ create table if not exists news_feeds (
   id bigint generated always as identity primary key,
   name text not null,                 -- who publishes it, as posts name them ("NASA", "UKAEA")
   url text not null unique,
-  kind text not null,                 -- agency | lab | health | company | university | trade | nonprofit
+  kind text not null,                 -- regulator | agency | health | lab | university | company | trade | nonprofit
   goals text[],                       -- goal slugs this feed is about; null = many subjects (matched by goal words)
   terms text,                         -- licence / terms note
   active boolean not null default true,
@@ -30,18 +30,30 @@ create table if not exists news_items (
   title text not null,
   summary text,                       -- the feed's own summary (private, for the check only)
   page_text text,                     -- the linked page's text, for the claim check (private)
+  image_url text,                     -- the item's own picture from the feed, if any (the post then needs no made one)
   published_at timestamptz,
   created_at timestamptz not null default now(),
   sent_at timestamptz,                -- given to a pulse check
-  outcome text,                       -- posted | not used
+  outcome text,                       -- used (a post, promise or added source) | not used
   unique (url, goal_id)
 );
 create index if not exists news_items_goal_new on news_items (goal_id, created_at) where sent_at is null;
+
+-- The one switch that pauses the feeds and their use in pulse (QA, Dec 29): update news_settings set paused = true;
+create table if not exists news_settings (
+  id int primary key default 1 check (id = 1),
+  paused boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+insert into news_settings (id) values (1) on conflict do nothing;
+alter table news_settings enable row level security;
+revoke all on news_settings from anon, authenticated;
 
 -- Private: only the service role (the functions) reads or writes these.
 alter table news_feeds enable row level security;
 alter table news_items enable row level security;
 revoke all on news_feeds, news_items from anon, authenticated;
+-- Duplicates are told apart by normalised link (the news function normalises before saving).
 
 alter table papers add column if not exists published_on date;
 alter table papers add column if not exists date_source text;  -- crossref | arxiv | pubmed | none (no date found)
@@ -84,9 +96,9 @@ insert into news_feeds (name, url, kind, goals, terms) values
   ('IAEA', 'https://www.iaea.org/feeds/topnews', 'agency', '{fusion,small-modular-reactors}', 'UN agency; our own summary, linked'),
   ('US DOE Office of Nuclear Energy', 'https://www.energy.gov/ne/rss.xml', 'agency', '{small-modular-reactors}', 'US government work, public domain'),
   ('World Nuclear News', 'https://www.world-nuclear-news.org/rss', 'trade', '{small-modular-reactors,fusion}', 'World Nuclear Association (industry); our own summary, linked'),
-  ('US NRC', 'https://www.nrc.gov/public-involve/rss?feed=news', 'agency', '{small-modular-reactors}', 'US government work, public domain'),
+  ('US NRC', 'https://www.nrc.gov/public-involve/rss?feed=news', 'regulator', '{small-modular-reactors}', 'US government work, public domain'),
   ('NIH', 'https://www.nih.gov/news-releases/feed.xml', 'health', null, 'US government work, public domain'),
-  ('US FDA', 'https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/press-releases/rss.xml', 'health', null, 'US government work, public domain'),
+  ('US FDA', 'https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/press-releases/rss.xml', 'regulator', null, 'US government work, public domain'),
   ('CDC', 'https://tools.cdc.gov/api/v2/resources/media/132608.rss', 'health', null, 'US government work, public domain'),
   ('Gates Foundation', 'https://www.gatesfoundation.org/rss', 'nonprofit', null, 'foundation; our own summary, linked'),
   ('GARDP', 'https://gardp.org/feed/', 'nonprofit', '{end-superbugs}', 'nonprofit; our own summary, linked'),

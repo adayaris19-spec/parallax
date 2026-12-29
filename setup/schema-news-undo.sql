@@ -4,6 +4,7 @@ select cron.unschedule('parallax-news') where exists (select 1 from cron.job whe
 select cron.unschedule('parallax-paper-dates') where exists (select 1 from cron.job where jobname = 'parallax-paper-dates');
 drop table if exists news_items;
 drop table if exists news_feeds;
+drop table if exists news_settings;
 drop function if exists parallax_set_paper_dates(jsonb);
 drop index if exists papers_undated;
 alter table papers drop column if exists date_source;
