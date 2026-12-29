@@ -201,7 +201,9 @@ const DEBRIS = /[{}\[\]"`]|\\n|":/;
 const PLACE: Record<string, RegExp> = { mars: /\b(mars|martian)\b/i, "moon-base": /\b(moon|lunar|cislunar|selenian)\b/i };
 // Health goals: a card must say who or what was studied (QA, Dec 29).
 const HEALTH = new Set(["cancer-blood-test", "end-alzheimers", "end-malaria", "end-superbugs", "end-tuberculosis", "restore-sight", "slow-aging", "spinal-cord-repair", "stop-pandemics", "brain-computer-interfaces"]);
-const SETTING = /\b(patients?|people|participants?|adults?|children|volunteers?|humans?|mice|mouse|rats?|primates?|monkeys?|pigs?|dogs?|zebrafish|animals?|cells?|tissues?|organoids?|samples?|in vitro|in vivo|in lab|lab tests?|cohort|trial|isolates?|strains?)\b/i;
+// A species or human word, or an explicit lab setting. A bare "cells", "tissue" or "samples" doesn't say who (QA, Dec 29:
+// "…to foam cells" passed while the abstract never said animals or people). Datasets and recordings count for decoding work.
+const SETTING = /\b(patients?|people|participants?|adults?|children|volunteers?|humans?|mice|mouse|rats?|primates?|monkeys?|pigs?|dogs?|zebrafish|animals?|in vitro|in vivo|in lab|lab tests?|in cells|cell cultures?|cultured cells|patient samples|clinical samples|cohort|trial|datasets?|recordings?|isolates?|strains?)\b/i;
 const QUAL = /\b(for|in) (most|some)\b|\bin part\b|\bon recordings\b/i;
 // Display only (QA, Dec 29): "1474.00" reads "1,474". A 4-digit year (1800–2100) keeps no separator.
 const showNums = (l: string) => l.replace(/\b(\d+)\.0+\b/g, "$1").replace(/\b\d{4,}\b/g, (n) => (n.length === 4 && +n >= 1800 && +n <= 2100 ? n : Number(n).toLocaleString("en-US")));
