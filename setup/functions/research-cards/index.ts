@@ -113,6 +113,8 @@ function anchorTerms(anchor: string | null) {
 }
 const unquote = (s: string) => s.replace(/^"|"$/g, "").toLowerCase();
 const hasTerm = (text: string, t: string) => new RegExp(`(^|[^a-z0-9])${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`, "i").test(text);
+// Self-published uploads are not papers for a card (Design and QA, Dec 29): skipped entirely.
+const SELF_PUBLISHED = /\b(zenodo|figshare)\b/i;
 const PREPRINT = /arxiv|biorxiv|medrxiv|chemrxiv|eartharxiv|research square|ssrn|preprints\.org|zenodo|authorea|osf preprints|techrxiv|psyarxiv/i;
 
 type Abs = { text: string; repository: boolean; retracted: boolean; type: string | null };
@@ -183,16 +185,18 @@ function numbersOk(text: string, sources: string) {
 type Goal = { id: number; slug: string; name: string; query_anchor: string | null; query_exclude: string[] | null };
 async function cardFor(g: Goal, used: Set<string>) {
   const from = dayUtc1(-7), to = dayUtc1(0);
-  const [links, nodes] = await Promise.all([
-    db(`node_papers?goal_id=eq.${g.id}&select=node_key,rank,paper_id,papers!inner(id,title,venue,url,published_on,date_source,year)&papers.published_on=gte.${from}&papers.published_on=lte.${to}&limit=500`).catch(() => []),
-    db(`nodes?goal_id=eq.${g.id}&parent_key=not.is.null&select=key,title,plain_title,status`),
+  const [links, nodes, month] = await Promise.all([
+    db(`node_papers?goal_id=eq.${g.id}&select=node_key,rank,paper_id,papers!inner(id,title,venue,url,published_on,date_source,year,first_author)&papers.published_on=gte.${from}&papers.published_on=lte.${to}&limit=500`).catch(() => []),
+    db(`nodes?goal_id=eq.${g.id}&parent_key=not.is.null&select=key,parent_key,title,plain_title,status`),
+    // This month's dated papers per problem, for the card's "where it landed" row (Design, Dec 29).
+    db(`node_papers?goal_id=eq.${g.id}&select=node_key,papers!inner(published_on)&papers.published_on=gte.${dayUtc1(0).slice(0, 8)}01&limit=5000`).catch(() => []),
   ]);
   const nodeOf = new Map(nodes.map((n: { key: string }) => [n.key, n]));
   const terms = anchorTerms(g.query_anchor), exclude = (g.query_exclude ?? []).map(unquote);
   const statusW: Record<string, number> = { blocked: 3, in_progress: 2, open: 2, solved: 0 };
   // Order: anchor terms in the title, the problem's status (blocked first), search rank, a named journal.
   // deno-lint-ignore no-explicit-any
-  const cands = (links ?? []).filter((l: any) => l.papers && !used.has(l.paper_id) && nodeOf.has(l.node_key)).map((l: any) => {
+  const cands = (links ?? []).filter((l: any) => l.papers && !used.has(l.paper_id) && nodeOf.has(l.node_key) && !SELF_PUBLISHED.test(String(l.papers.venue ?? "")) && !SELF_PUBLISHED.test(String(l.papers.url ?? ""))).map((l: any) => {
     const t = String(l.papers.title ?? ""), venue = String(l.papers.venue ?? "");
     const inTitle = terms.filter((x) => hasTerm(t, x)).length;
     const score = inTitle * 3 + (statusW[(nodeOf.get(l.node_key) as { status: string }).status] ?? 1) * 2 + Math.max(0, 5 - Number(l.rank ?? 5)) * 0.5 + (venue && !PREPRINT.test(venue) ? 1 : 0);
@@ -223,14 +227,18 @@ async function cardFor(g: Goal, used: Set<string>) {
   const why = BANNED.test(out.line) ? "banned word" : !numbersOk(out.line, sources) ? "a number not in the abstract" : !VERB[out.study_type].test(out.line) ? `verb doesn't match a ${out.study_type}` : out.line.split(/\s+/).length > 30 ? "too long" : /\b(first|never|no one has)\b/i.test(out.line) && !/\bauthors?\b/i.test(out.line) ? "first/never not attributed to the authors" : null;
   if (why) return { skipped: `code check: ${why}`, paper: p.id, line: out.line };
   // The same claim check pulse uses, against the full abstract. Only ok or fixed goes on.
-  const chk = await claimCheck(out.line, "", [{ title: p.title, year: p.year ?? null, venue: p.venue ?? null, first_author: null, abstract: main.abs.text }]);
+  const chk = await claimCheck(out.line, "", [{ title: p.title, year: p.year ?? null, venue: p.venue ?? null, first_author: p.first_author ?? null, abstract: main.abs.text }]);
   if (chk.result !== "ok" && chk.result !== "fixed") return { skipped: `claim check: ${chk.result}`, paper: p.id, line: out.line, note: chk.note ?? null };
   const line = chk.result === "fixed" ? [chk.headline, chk.body].filter(Boolean).join(" ").trim() || out.line : out.line;
   if (BANNED.test(line) || !numbersOk(line, sources)) return { skipped: "code check after the claim check", paper: p.id };
-  const pick = (x: { l: any; preprint: boolean }) => ({ id: x.l.paper_id, title: x.l.papers.title, venue: x.l.papers.venue ?? null, published_on: x.l.papers.published_on, date_source: x.l.papers.date_source ?? null, url: x.l.papers.url, preprint: x.preprint, node_key: x.l.node_key, node_title: (nodeOf.get(x.l.node_key) as { plain_title?: string; title: string }).plain_title || (nodeOf.get(x.l.node_key) as { title: string }).title });
+  const pick = (x: { l: any; preprint: boolean }) => ({ id: x.l.paper_id, title: x.l.papers.title, first_author: x.l.papers.first_author ?? null, venue: x.l.papers.venue ?? null, published_on: x.l.papers.published_on, date_source: x.l.papers.date_source ?? null, url: x.l.papers.url, preprint: x.preprint, node_key: x.l.node_key, node_title: (nodeOf.get(x.l.node_key) as { plain_title?: string; title: string }).plain_title || (nodeOf.get(x.l.node_key) as { title: string }).title });
   return {
     goal_id: g.id, day: to, line, study_type: out.study_type,
     paper: pick(main), also: ok.slice(1).map(pick),
+    // The main paper's branch: each problem with its count of dated papers this month (0 included).
+    branch: (() => { const par = (nodeOf.get(main.l.node_key) as { parent_key: string }).parent_key, cnt = new Map<string, number>();
+      for (const r of month ?? []) cnt.set(r.node_key, (cnt.get(r.node_key) ?? 0) + 1);
+      return nodes.filter((x: { parent_key: string }) => x.parent_key === par).map((x: { key: string; plain_title?: string; title: string; status: string }) => ({ node_key: x.key, node_title: x.plain_title || x.title, status: x.status, papers_this_month: cnt.get(x.key) ?? 0 })); })(),
     paper_ids: ok.map((x) => x.l.paper_id), node_keys: [...new Set(ok.map((x) => x.l.node_key))],
     abstract: main.abs.text, check: chk.result, model: MODEL,
   };

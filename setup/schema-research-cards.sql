@@ -9,8 +9,9 @@ create table if not exists research_cards (
   day date not null,                        -- UTC+1 day the card is for
   line text not null,                       -- the one-liner about ONE paper, after the code checks and the claim check
   study_type text not null,                 -- experiment | trial | observation | model | design | review | meta-analysis | opinion
-  paper jsonb not null,                     -- {id, title, venue, published_on, date_source, url, preprint, node_key, node_title}
+  paper jsonb not null,                     -- {id, title, first_author, venue, published_on, date_source, url, preprint, node_key, node_title}
   also jsonb not null default '[]',         -- other qualifying papers that day: titles and links only, no summary
+  branch jsonb not null default '[]',       -- the main paper's branch: [{node_key, node_title, status, papers_this_month}]
   paper_ids text[] not null,                -- every paper on the card (one paper, one card, ever)
   node_keys text[] not null default '{}',   -- the problems it touches
   abstract text not null,                   -- the abstract the line was written from (for audit)

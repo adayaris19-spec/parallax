@@ -93,7 +93,7 @@ async function build(full: boolean) {
     // Promises judged in the last 90 days, shown with their verdict in the calendar (owner, Dec 28).
     db(`promises?status=neq.pending&checked_at=gte.${new Date(Date.now() - 90 * 86_400_000).toISOString()}&select=id,goal_id,node_key,claim,due_year,status,verdict,checked_at&order=checked_at.desc&limit=60`).catch(() => []),
     // Daily research cards (research-cards function): today's and yesterday's, one per goal, shared by all.
-    db(`research_cards?day=gte.${new Date(Date.now() + 3600_000 - 86_400_000).toISOString().slice(0, 10)}&select=goal_id,day,line,study_type,paper,also,node_keys&order=day.desc&limit=100`).catch(() => []),
+    db(`research_cards?day=gte.${new Date(Date.now() + 3600_000 - 86_400_000).toISOString().slice(0, 10)}&select=goal_id,day,line,study_type,paper,also,branch,node_keys&order=day.desc&limit=100`).catch(() => []),
   ]);
   // Pro-only data the free site never shows (market and evidence functions).
   const [money, awardRows, pipeRows] = await Promise.all([
