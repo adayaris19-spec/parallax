@@ -3226,7 +3226,6 @@ body.sxon{overflow:hidden}
 .yp-hero b{font-size:64px;font-weight:300;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .yp-hero span{font-size:18px;font-weight:500;color:var(--t2)}
 .yp-cap{margin-top:6px;font-size:14px;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.yp-c .yp-line,.yp-c .yp-q,.yp-c .yp-q2{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .yp-c .yp-q2{font-size:24px}
 .yp-c .yp-in>*{flex-shrink:0}
 .yp-c .yp-line,.yp-c .yp-q{font-size:17px;line-height:1.28;margin-top:10px}.yp-c .yp-hero{margin-top:10px}.yp-c .yp-hero b{font-size:60px}
@@ -3257,7 +3256,7 @@ body.sxon{overflow:hidden}
 .yp-v .dr{stroke-dasharray:1;stroke-dashoffset:1}.yp-v .pop{opacity:0}
 .yp-c.drawn .yp-v .dr{stroke-dashoffset:0;transition:stroke-dashoffset .3s cubic-bezier(.22,1,.36,1) var(--dl,0s)}
 .yp-c.drawn .yp-v .pop{opacity:1;transition:opacity .16s ease-out var(--dl,0s)}
-.yp-c.nt .yp-v .dr,.yp-c.nt .yp-v .pop{transition:none!important}
+.yp-c.yp-nt .yp-v .dr,.yp-c.yp-nt .yp-v .pop{transition:none!important}
 @media (prefers-reduced-motion:reduce){.yp-v .dr{stroke-dashoffset:0}.yp-v .pop{opacity:1}.yp-c .yp-more{animation:none}}
 .yp-c .yp-more{position:absolute;left:0;right:0;top:0;bottom:70px;z-index:3;overflow-y:auto;overscroll-behavior-y:contain;padding:18px 20px 16px;border-radius:28px 28px 0 0;animation:ypsheet .32s cubic-bezier(.22,1,.36,1)}
 .yp-c.lt .yp-more{background:#fff}.yp-c.dk .yp-more{background:#181A22}.yp-c .yp-more[hidden]{display:none}
@@ -3278,6 +3277,41 @@ body.sxon{overflow:hidden}
 .ypx-more .tl-side{position:static;max-width:none;margin:0 0 16px}
 .ypx .mr-key,.ypx .rip{border-radius:20px}
 .ypx .tl-main>.fp-ch>span:not(.pstrip-a){display:none} /* the hero already says what's next */
+/* Card fronts v2 (Design, Dec 29): the visual takes the space the text leaves; no empty band; each fact once. */
+.yp-c .yp-in>.yp-v[data-yv]{flex:0 1 auto;min-height:92px;margin:6px -20px 0;padding:0;position:relative;display:flex;flex-direction:column}
+.yp-v[data-yv] .yp-vs{flex:1;min-height:0;overflow:hidden}
+.yp-v[data-yv] .yp-vs svg{display:block;width:100%;height:100%;max-height:none}
+.yp-v[data-yv] .yp-ro{position:absolute;left:12px;right:12px;bottom:2px;min-height:0;padding:7px 10px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .15s;white-space:normal}
+.yp-v[data-yv].has .yp-ro{opacity:1}.lt .yp-v[data-yv] .yp-ro{background:#F1F2F6}.dk .yp-v[data-yv] .yp-ro{background:#22252F}
+.yp-foot{margin-top:8px;display:flex}.yp-foot .yp-src{margin-top:0}
+/* Each card is as tall as it needs, up to 536px; a photo post is 536px and its photo takes the space. */
+.yp-c{height:auto;max-height:536px;align-self:start}.yp-c.ph{height:536px}
+.yp-c.ph .yp-in>.yp-ph{flex:1 1 180px;min-height:150px;height:auto}
+/* No visual and no photo: the card is as tall as its text. */
+.yp-c.fit .yp-bar{margin-top:6px}
+.yp-c .yp-h.big{font-size:24px;line-height:1.16;margin-top:12px}
+/* Light cards carry a heavier figure than dark ones, so they read the same weight. */
+.lt .yp-hero b{font-weight:400}
+/* Verdicts: the word in the verdict colour, one line of context, the full quote. */
+.yp-c.vd-kept{--lit:#14955F}.yp-c.vd-broken{--lit:#E0484E}.yp-c.vd-partly{--lit:#D08A12}.yp-c.vd-unclear{--lit:#8A8E96}
+.yp-c.dk.vd-kept{--lit:#3DDC97}.yp-c.dk.vd-broken{--lit:#FF6B7A}.yp-c.dk.vd-partly{--lit:#F5B84B}.yp-c.dk.vd-unclear{--lit:#A3A6AD}
+.yp-c .yp-vw b{font-size:50px;font-weight:700;letter-spacing:-.04em;color:var(--lit)}.dk .yp-vw b{text-shadow:0 0 22px color-mix(in srgb,var(--lit) 45%,transparent)}
+.yp-ctx{margin:8px 0 0;font-size:15px;line-height:1.35;color:var(--t2)}
+.yp-c .yp-q.full{font-weight:600}
+.yp-v .gap{stroke:var(--t1);stroke-opacity:.6;stroke-width:2;stroke-dasharray:1;fill:none}
+.yp-c.drawn .yp-v .gap{stroke-dasharray:3 4}
+.yp-v .brk{stroke:var(--t1);stroke-width:1.5;fill:none}
+.yp-v .ck{fill:var(--t2);stroke:none}
+.yp-v rect.lit{stroke:none}
+.yp-v .rd{stroke:none;cursor:pointer}.yp-v .rd.me{stroke:var(--t2);stroke-width:2}
+.yp-v .st-kept{fill:#14955F}.yp-v .st-broken{fill:#E0484E}.yp-v .st-partly{fill:#D08A12}.yp-v .st-unclear{fill:#A3A6AD}
+.dk .yp-v .st-kept{fill:#3DDC97}.dk .yp-v .st-broken{fill:#FF6B7A}.dk .yp-v .st-partly{fill:#F5B84B}
+.yp-v .ps{fill:var(--soft);opacity:.45}.yp-v .dn{fill:var(--t1);font-size:12px}
+.yp-v .bq{fill:color-mix(in srgb,var(--lit) 30%,transparent);cursor:pointer}
+.yp-c .yp-in>.yp-yn{margin-top:8px}
+/* No line-clamps on a front: whole parts are dropped instead (ypTrim). */
+.yp-c .yp-cap{white-space:normal;overflow:visible;text-overflow:clip}
+.yp-c .yp-bar{margin-top:6px}.yp-c.ph .yp-bar{margin-top:auto}
 /* Dec 29 (owner: "this looks dead"): filled-in cards say their date; the follow-more card; widgets in the glass style. */
 .yp-from{margin-left:auto;font-size:12px;font-weight:600;padding:3px 8px;border-radius:8px;background:var(--soft);color:var(--t2)}
 .yp-sug{display:grid;gap:8px;margin-top:16px}
@@ -7111,45 +7145,101 @@ function ypSuggest() {
 const ypKick = (label, g, extra = '') => `<div class="yp-k"><b>${esc(label)}</b>${g ? `<a class="yp-g" href="#/g/${encodeURIComponent(g.slug)}" style="--gh:${hue(g.slug)}"><i></i>@${esc(g.handle)}</a>` : ''}${extra}</div>`;
 const ypSrc = (url, label) => (safeUrl(url) ? `<a class="yp-src" href="${esc(url)}" target="_blank" rel="noopener">${esc(label)} ↗</a>` : '');
 
+// ---- Card fronts v2 (Design, Dec 29, owner via Manager): every fact once on the front, the visual fills the space the
+// text leaves (it is drawn at the measured size, see ypFit), and posts without a photo get a visual from their own data.
+const YPV = {};
+const ypWords = (s) => String(s || '').trim().split(/\s+/).filter(Boolean).length;
+// A quote of more than about 25 words is shortened, marked with "…": first a ", which/who … ," aside, then the first clause.
+function ypQuote(s) {
+  let q = String(s || '').trim();
+  if (ypWords(q) <= 26) return q;
+  q = q.replace(/,\s+(which|who|including|such as)\b[^,]*,\s*/i, ' … ');
+  if (ypWords(q) <= 26) return q;
+  const m = q.match(/^(.+?)[,;:—–]\s/), cut = m && ypWords(m[1]) >= 8 ? m[1] : q.split(/\s+/).slice(0, 22).join(' ');
+  return `${cut.replace(/[\s,;:.…]+$/, '')}…`;
+}
+// The first sentence of the body that adds something the headline doesn't say: few of the same words and none of its numbers.
+function ypFresh(head, body) {
+  const W = (s) => new Set((String(s).toLowerCase().match(/[a-z0-9][a-z0-9,.'’-]*[a-z0-9]/g) || []).filter((w) => w.length > 3 || /\d/.test(w)));
+  const N = (s) => new Set((String(s).match(/\d[\d,.]*/g) || []).map((x) => x.replace(/[,.]+$/, ''))), hw = W(head), hn = N(head);
+  for (const s of String(body || '').match(/[^.!?]+(?:[.!?](?=\s|$)|$)/g) || []) {
+    const t = s.trim(), w = [...W(t)], n = [...N(t)];
+    if (!t || !w.length) continue;
+    if (w.filter((x) => hw.has(x)).length / w.length >= 0.3) continue;
+    if (n.some((x) => hn.has(x))) continue;
+    return t;
+  }
+  return '';
+}
+// The visual a post without a photo gets, from the post's own text and sources. Null when there is nothing honest to draw.
+function ypPostVis(p) {
+  const head = String(p.headline || ''), text = `${head} ${p.body || ''}`, posted = new Date(p.created_at || Date.now());
+  const pc = head.match(/(\d+(?:\.\d+)?)\s?%\s+of\b/);
+  if (pc && +pc[1] > 0 && +pc[1] < 100) return { type: 'share', v: +pc[1] };
+  const top = posted.getUTCFullYear() + 50, ys = [...new Set((text.match(/\b(1[89]\d\d|20\d\d)\b/g) || []).map(Number))].filter((y) => y <= top).sort((a, b) => a - b);
+  if (ys.length >= 2) return { type: 'span', ys: ys.slice(0, 5), posted };
+  const sy = [...new Set((p.sources || []).map((s) => +s.year).filter((y) => y > 1800 && y <= posted.getUTCFullYear()))].sort((a, b) => a - b);
+  if (sy.length && sy[0] < posted.getUTCFullYear()) return { type: 'age', ys: sy.slice(0, 5), posted, kind: p.kind };
+  return null;
+}
+const ypCalRows = (c) => { const ym = String(c.paper?.published_on || c.day).slice(0, 7), [Y, M] = ym.split('-').map(Number); return Math.ceil((new Date(Date.UTC(Y, M, 0)).getUTCDate() + (new Date(Date.UTC(Y, M - 1, 1)).getUTCDay() + 6) % 7) / 7); };
+const ypTw = (s, px = 12) => String(s).length * px * 0.56;
+// A photo credit with nothing left once "n/a" is removed names the site the photo came from.
+const ypCredit = (m) => { const c = String(m.credit || '').replace(/\s*\/\s*n\/?a\b/gi, '').replace(/^n\/?a(\s*\/\s*|$)/i, '').trim(); if (c) return c; try { return new URL(m.source_url).hostname.replace(/^www\./, ''); } catch { return 'source'; } };
+const ypYrs = (n) => { if (n >= 1) { const y = Math.round(n); return `${y} year${y === 1 ? '' : 's'}`; } const m = Math.max(1, Math.round(n * 12)); return `${m} month${m === 1 ? '' : 's'}`; };
+const ypFy = (d) => { const t = new Date(d); return t.getUTCFullYear() + (t.getUTCMonth() + (t.getUTCDate() - 1) / 31) / 12; };
+
 function ypCard(it, i) {
   const dark = i % 2 === 1, g = it.g;
-  let body = '', more = '';
+  let body = '', more = '', cls = '', vis = null;
+  const V = (fn, aria, nat) => { YPV[it.id] = fn; vis = true; return `<div class="yp-v" data-yv="${esc(it.id)}" style="flex-basis:${Math.round(nat)}px"><div class="yp-vs" role="img" aria-label="${esc(aria)}"></div><div class="yp-ro" aria-live="polite"></div></div>`; };
   if (it.kind === 'post') {
-    const p = it.p, pm = postPic(p), s0 = (p.sources || [])[0];
-    body = `${pm ? `<div class="yp-ph" style="background-image:url('${esc(pm.url).replace(/'/g, '%27')}')"><span>${picCredit({ ...pm, credit: String(pm.credit || '').replace(/\s*\/\s*n\/?a\b/gi, '').replace(/^n\/?a\s*\/\s*/i, '').trim() || pm.credit })}</span></div>` : ''}
+    const p = it.p, pm = postPic(p), s0 = (p.sources || [])[0], fresh = ypFresh(p.headline, p.body), pv = pm ? null : ypPostVis(p);
+    const pre = s0 && (YP_PREPRINT.test(`${s0.venue || ''} ${s0.url || ''}`) || s0.source_type === 'preprint' || p.meta?.source_types === 'preprint');
+    // The year sits in the visual when there is one, so the source chip names only the venue.
+    const src = s0 ? ypSrc(s0.url, (pv ? s0.venue : [s0.venue, s0.year].filter(Boolean).join(', ')) || 'Source') : '';
+    body = `${pm ? `<div class="yp-ph" style="background-image:url('${esc(pm.url).replace(/'/g, '%27')}')"><span>${picCredit({ ...pm, credit: ypCredit(pm) })}</span></div>` : ''}
       ${ypKick(KIND[p.kind] || p.kind, g, `<span class="yp-when">${esc(postWhen(p))}</span>`)}
-      <h3 class="yp-h">${esc(p.headline)}</h3><p class="yp-s">${esc(firstSentenceOf(p.body || ''))}</p>
-      ${s0 ? ypSrc(s0.url, [s0.venue, s0.year].filter(Boolean).join(', ') || 'Source') : ''}${s0 && (YP_PREPRINT.test(`${s0.venue || ''} ${s0.url || ''}`) || s0.source_type === 'preprint' || p.meta?.source_types === 'preprint') ? '<p class="yp-s"><em class="yp-pp">Preprint, not yet peer reviewed</em></p>' : ''}`;
+      <h3 class="yp-h${pm ? '' : ' big'}">${esc(p.headline)}</h3>${fresh ? `<p class="yp-s">${esc(fresh)}</p>` : ''}
+      ${pre ? '<p class="yp-fn"><em class="yp-pp">Preprint, not yet peer reviewed</em></p>' : ''}
+      ${pv ? V((w, h) => ypVisPost(pv, w, h), pv.type === 'share' ? 'The share in the headline, one square per percent' : 'The years in this post on a timeline', pv.type === 'share' ? 124 : 108) : ''}${src ? `<div class="yp-foot">${src}</div>` : ''}`;
+    if (pm) cls = 'ph';
     more = `${p.body ? `<p>${esc(p.body)}</p>` : ''}<p><a href="#/p/${p.id}">Open the post</a></p>`;
   } else if (it.kind === 'rc') {
     const c = it.c, mx = Math.max(1, ...(c.branch || []).map((b) => b.papers_this_month || 0)), main = (c.branch || []).find((b) => (c.node_keys || []).includes(b.node_key));
     const br = (c.branch || []).length ? `<div class="yp-br"><div class="yp-brh">This branch · new papers this month</div>${c.branch.map((b) => { const lit = (c.node_keys || []).includes(b.node_key);
       return `<details class="yp-bi${lit ? ' lit' : ''}" style="--gh:${hue(g.slug)}"><summary><span>${esc(b.node_title)}${lit ? ' <em>this card</em>' : ''}</span><i><b style="width:${Math.round(((b.papers_this_month || 0) / mx) * 100)}%"></b></i><strong>${b.papers_this_month || 0}</strong></summary>${(b.papers || []).length ? b.papers.slice(0, lit ? 8 : 3).map((x) => `<a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">${esc(x.title)}<small>${ypPub(x)}</small></a>`).join('') : '<p>No new papers on this problem this month.</p>'}</details>`; }).join('')}</div>` : '';
-    // Front (Design, Dec 29): the problem's count this month, the line, and the month calendar with this paper's day lit.
     body = `${ypKick('New research', g)}${main ? `<div class="yp-hero"><b>${main.papers_this_month || 0}</b><span>${main.papers_this_month === 1 ? 'paper' : 'papers'}</span></div><div class="yp-cap">this month on: ${esc(main.node_title)}</div>` : ''}
-      <p class="yp-line">${esc(c.line)}</p>${c.paper?.preprint ? '<p class="yp-fn"><em class="yp-pp">Preprint, not yet peer reviewed</em></p>' : ''}${ypVisResearch(c, ypToday())}`;
+      <p class="yp-line">${esc(c.line)}</p>${c.paper?.preprint ? '<p class="yp-fn"><em class="yp-pp">Preprint, not yet peer reviewed</em></p>' : ''}${V((w, h) => ypVisResearch(c, ypToday(), w, h), 'This month so far: days with a new paper on this problem; the day of this card’s paper is lit', ypCalRows(c) * 44 + 34)}`;
     more = `<div class="yp-due">Published ${esc(ypDm(c.paper?.published_on || c.day))} · ${esc(c.study_type || '')}</div>
       <div class="yp-pa"><a href="${esc(safeUrl(c.paper?.url) || '#')}" target="_blank" rel="noopener">${esc(c.paper?.title || '')}</a><small>${ypPub(c.paper || {})}</small></div>${br}
       <p class="yp-fn">Written once for everyone from the abstract.</p>
       ${(c.also || []).length ? `<p><b>Also new on this goal</b></p>${c.also.map((x) => `<p><a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">${esc(x.title)}</a><br><small>${ypPub(x)}</small></p>`).join('')}` : ''}<p>One research card per goal per day, only when a paper on the goal was published in the last 7 days. The line is about one paper; the others are titles and links.</p>`;
   } else if (it.kind === 'verdict') {
-    const v = it.v, pid = Number(String(v.id).replace('pr:', '')), rows = YP.extra.promiseRows.filter((p) => p.goal_id === g.id && p.made_year && p.due_year);
-    body = `${ypKick('Promise checked', g)}<div class="yp-hero"><b style="font-size:52px">${esc(PSTATUS[v.status] || v.status)}</b></div><div class="yp-cap">due ${esc(v.date)} · checked ${esc(ypDm(v.checked_at))}</div>
-      <p class="yp-q">“${esc(v.title)}”</p>${rows.length ? ypVisPromises(rows, [pid], new Date().getUTCFullYear(), 'this promise') : ''}`;
-    more = `${v.verdict ? `<p>${esc(v.verdict)}</p>` : ''}<p>Promises are quoted word for word from the research and checked once their deadline passes, with sources.</p>${it.post ? `<p><a href="#/p/${it.post}">Read the check and its sources</a></p>` : ''}<p><a href="#/g/${encodeURIComponent(g.slug)}/promises">All promises on @${esc(g.handle)}</a></p>`;
+    const v = it.v, pid = Number(String(v.id).replace('pr:', '')), rows = YP.extra.promiseRows.filter((p) => p.goal_id === g.id);
+    const row = rows.find((p) => p.id === pid) || {}, made = row.made_year || null, due = +v.date || row.due_year, judged = rows.filter((p) => p.status && p.status !== 'pending' && p.checked_at);
+    cls = `vd vd-${esc(v.status)}`;
+    // "Broken" and one line of context; the full quote; the promise on its own axis (made → due → checked).
+    body = `${ypKick('Promise checked', g)}<div class="yp-hero yp-vw"><b>${esc(PSTATUS[v.status] || v.status)}</b></div>${v.verdict ? `<p class="yp-ctx">${esc(firstSentenceOf(v.verdict))}</p>` : ''}
+      <p class="yp-q full">“${esc(ypQuote(row.claim || v.title))}”</p>${due ? V((w, h) => ypVisVerdict({ made, due, checked: v.checked_at, status: v.status, id: pid }, judged, g, w, h), `The promise on a timeline: made ${made || ''}, due ${due}, checked ${ypDm(v.checked_at)}`, judged.length >= 2 ? 150 : 108) : ''}`;
+    more = `${v.verdict ? `<p>${esc(v.verdict)}</p>` : ''}${row.claim && ypQuote(row.claim) !== row.claim ? `<p><b>The promise</b><br>“${esc(row.claim)}”</p>` : ''}<p>Promises are quoted word for word from the research and checked once their deadline passes, with sources.</p>${it.post ? `<p><a href="#/p/${it.post}">Read the check and its sources</a></p>` : ''}<p><a href="#/g/${encodeURIComponent(g.slug)}/promises">All promises on @${esc(g.handle)}</a></p>`;
   } else if (it.kind === 'award') {
     const a = it.a;
-    body = `${ypKick('Money moving', g)}<div class="yp-big"><b>${esc(usdShort(a.amount))}</b></div><p class="yp-s"><b>${esc(a.recipient)}</b>${a.agency ? ` · from ${esc(a.agency)}` : ''}</p><p class="yp-s">${esc(a.title || '')}</p>${a.problem ? `<p class="yp-s">On the problem: ${esc(a.problem)}</p>` : ''}${ypSrc(a.url, 'USAspending')}`;
+    body = `${ypKick('Money moving', g)}<div class="yp-hero"><b>${esc(usdShort(a.amount))}</b></div><div class="yp-cap"><b>${esc(a.recipient)}</b>${a.agency ? ` · from ${esc(a.agency)}` : ''}</div>
+      ${a.title ? `<p class="yp-line">${esc(a.title)}</p>` : ''}${a.problem ? `<p class="yp-s">On the problem: ${esc(a.problem)}</p>` : ''}
+      <div class="yp-foot">${ypSrc(a.url, 'USAspending')}</div>`;
     more = '<p>Public US grants and contracts that name this goal’s problems, from USAspending.gov.</p>';
   } else if (it.kind === 'call') {
     const q = it.q, pick = YP.calls?.[q.key];
-    body = `${ypKick('Make your call', g)}<p class="yp-q2">${esc(q.question)}</p><div class="yp-cap">“${esc(q.title)}”</div>${ypVisCall(q)}
+    body = `${ypKick('Make your call', g)}<p class="yp-q2">${esc(q.question)}</p><p class="yp-q">“${esc(ypQuote(q.title))}”</p>${V((w, h) => ypVisCall(q, new Date(), w, h), 'Timeline to the date this call resolves', 112)}
       <div class="yp-yn">${['yes', 'no'].map((k) => `<button type="button" data-ypcall="${esc(q.key)}:${k}" class="${pick === k ? 'on' : ''}"${pick ? ' disabled' : ''}>${k === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div>
       ${pick ? `<p class="yp-lock">Locked: ${pick === 'yes' ? 'Yes' : 'No'}. You’ll see the result when it resolves.</p>` : ''}`;
     more = `<p><b>How this resolves</b></p><p>${esc(q.resolution_rule)}</p><p>Calls are for fun and for tracking your own judgement. No money is staked.</p>${ypSrc(q.source_url, q.kind === 'trial' ? 'ClinicalTrials.gov' : 'The source')}`;
   } else if (it.kind === 'due') {
-    const c = it.c;
-    body = `${ypKick('Coming up', g)}<div class="yp-big"><b>${esc(ypDm(c.day))}</b></div><p class="yp-h">${esc(c.title)}</p>${c.detail ? `<p class="yp-s">${esc(c.detail)}</p>` : ''}${ypSrc(c.url, 'Source')}`;
+    const c = it.c, n = Math.round((Date.parse(`${c.day}T12:00:00Z`) - Date.parse(`${ypToday()}T12:00:00Z`)) / 86_400_000);
+    const others = (YP.t?.catalysts || []).filter((x) => x.id !== c.id && x.day && YP.goals.some((y) => y.slug === x.slug));
+    body = `${ypKick('Coming up', g)}<div class="yp-hero"><b>${n <= 0 ? 'Today' : n}</b>${n > 0 ? `<span>${n === 1 ? 'day' : 'days'} to go</span>` : ''}</div>
+      <h3 class="yp-h">${esc(c.title)}</h3>${c.detail ? `<p class="yp-s">${esc(c.detail)}</p>` : ''}${V((w, h) => ypVisDue(c, others, ypToday(), w, h), 'The next two weeks, with this date lit', 24 + Math.ceil(((new Date(`${ypToday()}T12:00:00Z`).getUTCDay() + 6) % 7 + 15) / 7) * 44)}<div class="yp-foot">${ypSrc(c.url, 'Source')}</div>`;
     more = '<p>Dates come from Launch Library 2, ClinicalTrials.gov and the promises Parallax tracks. Add it to your waiting list in the Calendar to get an alert when it is settled.</p>';
   }
   if (it.kind === 'follow') {
@@ -7157,9 +7247,10 @@ function ypCard(it, i) {
       <div class="yp-sug">${it.sug.map(({ g: x, n }) => `<button type="button" data-ypfollow="${esc(x.slug)}" style="--gh:${hue(x.slug)}"><span><b>${esc(x.name)}</b><small>${n} post${n === 1 ? '' : 's'} in 30 days</small></span><em>Follow</em></button>`).join('')}</div>`;
     more = '<p>Your stack shows what moved on the goals you follow. Following one more goal adds its posts, research and dates to your stack.</p>';
   }
-  // A filled-in card from an earlier day says so, with its own date.
+  // No photo and no visual: the card is as tall as its text, so there is no empty band.
+  if (!vis && cls !== 'ph') cls += ' fit';
   if (it.from) body = `<span class="yp-from">From ${esc(new Date(`${it.from}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }))}</span>` + body.replace(/<span class="yp-when">[^<]*<\/span>/, '');
-  return `<article class="yp-c ${dark ? 'dk' : 'lt'}${it.from ? ' yp-old' : ''}${it.kind === 'follow' ? ' yp-follow' : ''}" data-ypi="${esc(it.id)}" style="--gh:${hue(g ? g.slug : 'parallax')}"><div class="yp-in">${body}</div>
+  return `<article class="yp-c ${dark ? 'dk' : 'lt'} ${cls}${it.from ? ' yp-old' : ''}${it.kind === 'follow' ? ' yp-follow' : ''}" data-ypi="${esc(it.id)}" style="--gh:${hue(g ? g.slug : 'parallax')}"><div class="yp-in">${body}</div>
     <div class="yp-more" hidden>${more}</div>
     <div class="yp-bar"><button type="button" class="yp-mo" data-ypmore aria-label="Details and source">…</button><button type="button" class="yp-keep" data-ypkeep>Keep</button><button type="button" class="yp-got" data-ypgot>Got it ✓</button></div></article>`;
 }
@@ -7188,53 +7279,154 @@ function ypStack() {
 // Pure functions: each returns the card's visual; the readout is one delegated click handler.
 const ypE = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ypDmS = (d) => new Date(`${String(d).slice(0, 10)}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const ypGlow = (id, sd = 3) => `<defs><filter id="ypg${id}" filterUnits="userSpaceOnUse" x="-20" y="-20" width="340" height="300"><feGaussianBlur stdDeviation="${sd}"/></filter></defs>`;
 const ypUnder = (mark, id) => mark.replace(/<(\w+) /, `<$1 filter="url(#ypg${id})" aria-hidden="true" `).replace(/class="/, 'class="glow ').replace(/ data-t="[^"]*"/, '').replace(/ pathLength="1"/, '') + mark;
-function ypVisResearch(c, today = new Date().toISOString().slice(0, 10)) {
+// ---- Visuals, drawn at the size measured on the card (W × H px), so text is real px and nothing is left empty.
+const ypSvg = (w, h, g) => `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${g}</svg>`;
+const ypGlowW = (id, w, h, sd = 3) => `<defs><filter id="ypg${id}" filterUnits="userSpaceOnUse" x="-20" y="-20" width="${w + 40}" height="${h + 40}"><feGaussianBlur stdDeviation="${sd}"/></filter></defs>`;
+const ypCut = (s, n) => (String(s).length > n ? `${String(s).slice(0, n - 1)}…` : String(s));
+
+// A checked promise: the promised window as one thick lit bar in the verdict colour (made → due), the time after it
+// to the check, and, when there is room, every judged promise on the goal as a dot (this one ringed).
+function ypVisVerdict(p, judged, g, W, H) {
+  const L = 20, R = W - 20, a = p.made || p.due, b = p.due + 1, ck = ypFy(p.checked), end = Math.max(b, ck), id = `vd${p.id}`;
+  const after = ck - b, cut = after > Math.max(3, (b - a) * 1.4), xb = cut ? L + (R - L) * 0.56 : null;
+  const X = (t) => (cut ? (t <= b ? L + ((t - a) / (b - a || 1)) * (xb - L) : t >= ck ? R : xb + 26 + ((t - b) / (ck - b)) * (R - xb - 26)) : L + ((t - a) / (end - a || 1)) * (R - L));
+  const VN = { kept: 'kept', partly: 'partly kept', broken: 'broken', unclear: 'unclear' };
+  const rec = judged.length >= 2 && H >= 140, blockH = 74 + (rec ? 66 : 0), y0 = Math.max(8, (H - blockH) / 2) + 18;
+  let s = ypGlowW(id, W, H, 3.2);
+  const x1 = X(a), x2 = Math.max(X(b), x1 + 22);
+  s += `<line x1="${L}" x2="${R}" y1="${y0 + 7}" y2="${y0 + 7}" class="ax"/>`;
+  const bar = `<rect x="${x1}" y="${y0}" width="${x2 - x1}" height="14" rx="7" class="lit pop" style="--dl:120ms" data-t="${ypE(`Made ${a} · due by the end of ${p.due}`)}"/>`;
+  s += bar.replace('<rect ', `<rect filter="url(#ypg${id})" aria-hidden="true" `).replace('class="lit pop"', 'class="lit glow pop"').replace(/ data-t="[^"]*"/, '') + bar;
+  if (p.made) s += `<text x="${x1}" y="${y0 - 8}" class="lab pop" style="--dl:260ms">made ${p.made}</text>`;
+  s += `<text x="${x2}" y="${y0 - 8}" text-anchor="${p.made && x2 - x1 < 110 ? 'start' : 'end'}" dx="${p.made && x2 - x1 < 110 ? 8 : 0}" class="lab pop" style="--dl:300ms">due ${p.due}</text>`;
+  if (after > 0.05) {
+    s += `<line x1="${x2 + 6}" x2="${R - 6}" y1="${y0 + 7}" y2="${y0 + 7}" pathLength="1" class="dr gap" style="--dl:360ms"/>`;
+    if (cut) s += `<path d="M${xb + 8} ${y0 + 1}l6 12M${xb + 15} ${y0 + 1}l6 12" class="brk"/>`;
+    const gt = `checked ${ypYrs(after)} after the deadline`, gw = ypTw(gt), gc = Math.min(cut ? (xb + 26 + R) / 2 : (x2 + R) / 2, R - gw / 2);
+    s += `<text x="${gc}" y="${y0 + 32}" text-anchor="middle" class="axl pop" style="--dl:420ms">${gt}</text>`;
+  }
+  const xc = X(ck);
+  s += `<circle cx="${xc}" cy="${y0 + 7}" r="5.5" class="ck pop" style="--dl:460ms" data-t="Checked ${ypE(ypDm(p.checked))}"/><text x="${R}" y="${y0 + 32 + (after > 0.05 ? 16 : 0)}" text-anchor="end" class="axl pop" style="--dl:460ms">${after > 0.05 ? '' : 'checked '}${ypE(ypDm(p.checked))}</text>`;
+  if (rec) {
+    const rs = [...judged].sort((u, v) => (u.due_year || 0) - (v.due_year || 0) || u.id - v.id), n = rs.length, k = rs.filter((x) => x.status === p.status).length;
+    const step = Math.min(24, (R - L) / Math.max(1, n - 1)), yr = y0 + 92;
+    const rl = [`${k} of ${n} checked promises on this goal ${k === 1 ? 'was' : 'were'} ${VN[p.status] || p.status}`, `${k} of ${n} checked on this goal: ${VN[p.status] || p.status}`].find((t) => ypTw(t) <= R - L) || `${k} of ${n}: ${VN[p.status] || p.status}`;
+    s += `<text x="${L}" y="${yr - 16}" class="axl">${ypE(rl)}</text>`;
+    rs.forEach((x, i) => { const cx = L + 6 + i * step, me = x.id === p.id;
+      s += `<circle cx="${cx}" cy="${yr}" r="${me ? 7 : 5.5}" class="rd st-${ypE(x.status)}${me ? ' me' : ''} pop" style="--dl:${520 + i * 16}ms" data-t="${ypE(`${x.made_year || ''} → ${x.due_year} · ${VN[x.status] || x.status} · “${ypCut(x.claim, 80)}”`)}"/>`; });
+  }
+  return ypSvg(W, H, s);
+}
+
+// A post without a photo: the share in its headline as 100 squares, or the years it names on one axis.
+function ypVisPost(pv, W, H) {
+  const L = 20, R = W - 20, id = 'po';
+  if (pv.type === 'share') {
+    const cols = 20, rows = 5, gap = 4, cw = Math.min((R - L - (cols - 1) * gap) / cols, (H - 40 - (rows - 1) * gap) / rows), gw = cols * cw + (cols - 1) * gap, x0 = (W - gw) / 2, y0 = Math.max(6, (H - 28 - rows * cw - (rows - 1) * gap) / 2);
+    const n = Math.round(pv.v); let s = ypGlowW(id, W, H, 2.6), lit = '';
+    for (let k = 0; k < 100; k++) { const c = Math.floor(k / rows), r = k % rows, x = x0 + c * (cw + gap), y = y0 + r * (cw + gap);
+      const sq = `<rect x="${x}" y="${y}" width="${cw}" height="${cw}" rx="${Math.min(4, cw / 4)}" class="${k < n ? 'lit' : 'ec'} pop" style="--dl:${k * 5}ms"/>`;
+      if (k < n) lit += sq; else s += sq; }
+    s += `<g filter="url(#yp${'g' + id})" class="glow" aria-hidden="true">${lit}</g>${lit}`;
+    s += `<text x="${x0}" y="${y0 + rows * cw + (rows - 1) * gap + 22}" class="axl">each square is 1%</text>`;
+    return ypSvg(W, H, s);
+  }
+  const now = ypFy(pv.posted), ys = pv.ys, a = ys[0], last = ys[ys.length - 1], b = Math.max(last, pv.type === 'age' ? now : last);
+  const pad = (b - a) * 0.04 || 1, X = (t) => L + 8 + ((t - a) / (b - a || 1)) * (R - L - 16), y = Math.round(H / 2) + 2;
+  const nowIn = now > a && now < b + pad;
+  let s = ypGlowW(id, W, H, 3) + `<line x1="${L}" x2="${R}" y1="${y}" y2="${y}" class="ax"/>`;
+  const span = `<line x1="${X(a)}" x2="${X(b)}" y1="${y}" y2="${y}" pathLength="1" class="dr lit" style="--dl:100ms"/>`;
+  s += span.replace('<line ', `<line filter="url(#ypg${id})" aria-hidden="true" `).replace('class="dr lit"', 'class="dr lit glow"') + span;
+  const dy = (n) => `${n} year${n === 1 ? '' : 's'}`, gapT = pv.type === 'age' ? (ys.length > 1 ? `sources from ${dy(pv.posted.getUTCFullYear() - a)} before this post` : `${dy(pv.posted.getUTCFullYear() - a)} before this post`) : `${dy(last - a)} apart`;
+  s += `<text x="${(X(a) + X(b)) / 2}" y="${y - 18}" text-anchor="middle" class="lab pop" style="--dl:380ms">${gapT}</text>`;
+  ys.forEach((t, k) => { const x = X(t), anchor = k === 0 ? 'start' : k === ys.length - 1 && pv.type !== 'age' ? 'end' : 'middle';
+    if (pv.type === 'age' && k > 0 && X(t) > X(now) - 70) return;
+    s += `<circle cx="${x}" cy="${y}" r="6" class="lit pop" style="--dl:${200 + k * 80}ms"/><text x="${x}" y="${y + 26}" text-anchor="${anchor}" dx="${anchor === 'start' ? -6 : anchor === 'end' ? 6 : 0}" class="axl pop" style="--dl:${200 + k * 80}ms">${t}</text>`; });
+  if (pv.type === 'age') s += `<circle cx="${X(now)}" cy="${y}" r="5" class="ck pop" style="--dl:320ms"/><text x="${X(now)}" y="${y + 26}" text-anchor="end" dx="6" class="axl pop" style="--dl:320ms">this post</text>`;
+  else if (nowIn && pv.type === 'span' && now < last) s += `<line x1="${X(now)}" x2="${X(now)}" y1="${y - 10}" y2="${y + 10}" class="now"/><text x="${X(now)}" y="${y + 44}" text-anchor="middle" class="axl">today</text>`;
+  return ypSvg(W, H, s);
+}
+
+// Research: the month calendar, cells sized to the space.
+function ypVisResearch(c, today = new Date().toISOString().slice(0, 10), W = 300, H = 190) {
   const b = (c.branch || []).find((x) => (c.node_keys || []).includes(x.node_key)) || {}, by = {};
   const ym = String(c.paper?.published_on || c.day).slice(0, 7);
-  // Only day-precise dates get a day cell: a month-only date (shown as the 1st) would light the wrong day.
   for (const p of b.papers || []) if (p.date_precision !== 'month' && String(p.published_on).slice(0, 7) === ym) (by[+String(p.published_on).slice(8, 10)] ||= []).push(p);
   const [Y, M] = ym.split('-').map(Number), days = new Date(Date.UTC(Y, M, 0)).getUTCDate(), off = (new Date(Date.UTC(Y, M - 1, 1)).getUTCDay() + 6) % 7;
-  const td = today.slice(0, 7) === ym ? +today.slice(8, 10) : days, main = +String(c.paper?.published_on || '').slice(8, 10);
-  const cw = 38, ch = 30, gx = (300 - 7 * cw) / 2, rows = Math.ceil((days + off) / 7), at = (d) => { const k = d + off - 1; return [gx + (k % 7) * cw, 8 + Math.floor(k / 7) * ch]; };
-  let g = ypGlow('rc', 3.2), lit = '';
+  const td = today.slice(0, 7) === ym ? +today.slice(8, 10) : days, main = +String(c.paper?.published_on || '').slice(8, 10), rows = Math.ceil((days + off) / 7);
+  const keyH = 26, cw = Math.min(52, (W - 32) / 7), ch = Math.max(24, Math.min(cw * 0.9, (H - keyH - 6) / rows)), gx = (W - 7 * cw) / 2, gy = Math.max(2, (H - keyH - rows * ch) / 2);
+  const at = (d) => { const k = d + off - 1; return [gx + (k % 7) * cw, gy + Math.floor(k / 7) * ch]; };
+  let g = ypGlowW('rc', W, H, 3.2), lit = '';
   for (let d = 1; d <= days; d++) { const [x, y] = at(d), ps = by[d], hi = d === main, fut = d > td, t = ps ? ps.map((p) => `${ypDmS(p.published_on)} · ${p.venue || ''}: ${p.title}`).join(' / ') : '';
     const r = `<rect x="${x + 3}" y="${y + 3}" width="${cw - 6}" height="${ch - 6}" rx="7" class="${hi ? 'lit' : ps ? 'pc' : fut ? 'fc' : 'ec'} pop" style="--dl:${Math.min(d, td) * 14}ms"${ps ? ` data-t="${ypE(t)}"` : ''}/>`;
     if (hi) lit = r; else g += r;
     if (d === td) { g += `<rect x="${x + 1.5}" y="${y + 1.5}" width="${cw - 3}" height="${ch - 3}" rx="8.5" class="to"/>`; if (!hi) g += `<text x="${x + cw / 2}" y="${y + ch / 2 + 4.5}" text-anchor="middle" class="tn">${d}</text>`; } }
   if (lit) { const [x, y] = at(main); g += ypUnder(lit, 'rc') + `<text x="${x + cw / 2}" y="${y + ch / 2 + 4.5}" text-anchor="middle" class="hn pop" style="--dl:${main * 14}ms">${main}</text>`; }
-  const h = 8 + rows * ch + 4;
-  return `<div class="yp-v"><svg viewBox="0 0 300 ${h}" role="img" aria-label="This month so far: days with a new paper on this problem; the day of this card's paper is lit">${g}</svg>
-    <div class="yp-key"><span><i></i>${/^review$/i.test(c.study_type || '') ? 'this review' : 'this paper'}</span><span><i class="o"></i>other papers</span><span><i class="t"></i>today</span></div><div class="yp-ro">Tap a day for its paper</div></div>`;
+  const ky = gy + rows * ch + 18, kx = gx + 3;
+  g += `<rect x="${kx}" y="${ky - 10}" width="11" height="11" rx="3" class="lit"/><text x="${kx + 17}" y="${ky}" class="axl">${/^review$/i.test(c.study_type || '') ? 'this review' : 'this paper'}</text>`;
+  g += `<rect x="${kx + 108}" y="${ky - 10}" width="11" height="11" rx="3" class="pc"/><text x="${kx + 125}" y="${ky}" class="axl">other papers</text>`;
+  g += `<rect x="${kx + 226}" y="${ky - 10}" width="11" height="11" rx="3" class="to"/><text x="${kx + 243}" y="${ky}" class="axl">today</text>`;
+  return ypSvg(W, H, g);
 }
-function ypVisPromises(rows, litIds = [], thisYear = new Date().getUTCFullYear(), label = '') {
-  const lo = Math.floor((Math.min(...rows.map((p) => p.made_year)) - 2) / 5) * 5, hi = Math.ceil((Math.max(thisYear, ...rows.map((p) => p.due_year)) + 2) / 5) * 5, X = (y) => 22 + ((y - lo) / (hi - lo)) * 256;
-  const rs = [...rows].sort((a, b) => a.due_year - b.due_year || a.made_year - b.made_year), pitch = Math.min(22, 170 / Math.max(1, rs.length)), top = 12, L = new Set(litIds);
-  const VN = { kept: 'kept', partly: 'partly kept', broken: 'broken', unclear: 'unclear', pending: 'still pending' };
-  let g = ypGlow('pr', 2.4) + `<line x1="${X(thisYear)}" x2="${X(thisYear)}" y1="4" y2="${top + rs.length * pitch + 2}" class="now"/>`, ly = 0, lx = 0;
-  rs.forEach((p, i) => { const y = top + i * pitch, on = L.has(p.id), ln = `<line x1="${X(p.made_year)}" x2="${X(p.due_year)}" y1="${y}" y2="${y}" pathLength="1" class="dr ${on ? 'lit' : p.status === 'pending' ? 'pe' : 'mu'}" style="--dl:${i * 18}ms"/>`;
-    g += on ? ypUnder(ln, 'pr') : ln;
-    g += `<rect x="0" y="${y - pitch / 2}" width="300" height="${pitch}" class="hit" data-t="${ypE(`${p.made_year} → ${p.due_year} · ${VN[p.status] || p.status}${p.checked_at ? ` · checked ${ypDmS(p.checked_at)}` : ''} · “${String(p.claim).slice(0, 90)}${String(p.claim).length > 90 ? '…' : ''}”`)}"/>`;
-    if (on) { ly = Math.max(ly, y); lx = Math.max(lx, X(p.due_year)); } });
-  if (L.size && label) g += `<text x="${Math.min(lx + 10, 210)}" y="${ly + 4.5}" class="lab pop" style="--dl:420ms">${ypE(label)}</text>`;
-  const yb = top + rs.length * pitch + 18; g += `<text x="${X(lo)}" y="${yb}" class="axl">${lo}</text><text x="${X(hi)}" y="${yb}" text-anchor="end" class="axl">${hi}</text>`;
-  return `<div class="yp-v"><svg viewBox="0 0 300 ${yb + 4}" role="img" aria-label="Each promise as a line from the year it was made to the year it is due; the lit one is this card's">${g}</svg><div class="yp-ro">Tap a line for that promise</div></div>`;
+
+// A call: from the promise (or today) to the day it resolves; the lit mark says how long is left.
+function ypVisCall(q, now = new Date(), W = 300, H = 100) {
+  const yr = ypFy(now), made = +(String(q.detail || '').match(/Promised in (\d{4})/) || [])[1] || null;
+  const due = q.kind === 'trial' ? (q.date.length >= 10 ? ypFy(q.date) : +q.date.slice(0, 4) + (+q.date.slice(5, 7) - 1) / 12) : +q.date + 0.99, a = made ?? yr, b = Math.max(due, yr + 0.1);
+  const L = 22, R = W - 22, X = (v) => L + ((v - a) / (b - a || 1)) * (R - L), B = Math.round(H / 2) + 4;
+  let g = ypGlowW('call', W, H, 2.4) + `<line x1="${L - 12}" x2="${R + 12}" y1="${B}" y2="${B}" class="ax"/>`;
+  if (made) g += `<line x1="${X(a)}" x2="${X(yr)}" y1="${B}" y2="${B}" pathLength="1" class="dr mu"/>`;
+  g += `<line x1="${X(yr)}" x2="${X(due)}" y1="${B}" y2="${B}" pathLength="1" class="dr gap" style="--dl:200ms"/>`;
+  g += `<circle cx="${X(yr)}" cy="${B}" r="5" class="ck pop" style="--dl:300ms" data-t="Today"/>`;
+  const dl = `<line x1="${X(due)}" x2="${X(due)}" y1="${B - 26}" y2="${B + 14}" class="lit pop" style="--dl:420ms"/>`;
+  const lt = String(q.date).slice(0, 7) === now.toISOString().slice(0, 7) ? 'due this month' : due <= yr ? 'due now' : `${ypYrs(due - yr)} left`; g += ypUnder(dl, 'call') + `<text x="${Math.min(W - 4, Math.max(4 + ypTw(lt, 13), X(due) + 4))}" y="${B - 34}" text-anchor="end" class="lab pop" style="--dl:420ms">${lt}</text>`;
+  if (made) g += `<text x="${X(a)}" y="${B + 30}" class="axl">promised ${made}</text>`;
+  g += `<text x="${X(yr)}" y="${B + 30}" text-anchor="${made ? 'middle' : 'start'}" class="axl">today</text>`;
+  return ypSvg(W, H, g);
 }
-function ypVisCall(q, now = new Date()) {
-  const ym = (d) => new Date(`${d.slice(0, 7)}-15T12:00:00Z`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }), yr = now.getUTCFullYear() + now.getUTCMonth() / 12, made = +(String(q.detail || '').match(/Promised in (\d{4})/) || [])[1] || null;
-  const due = q.kind === 'trial' ? +q.date.slice(0, 4) + (+q.date.slice(5, 7) - 1) / 12 : +q.date + 0.99, a = made ?? yr, b = Math.max(due, yr + 0.1), X = (v) => 20 + ((v - a) / (b - a)) * 236, B = 62;
-  let g = ypGlow('call', 2.4) + `<line x1="8" x2="292" y1="${B}" y2="${B}" class="ax"/><line x1="${X(a)}" x2="${X(yr)}" y1="${B}" y2="${B}" pathLength="1" class="dr mu"/>`;
-  g += `<circle cx="${X(yr)}" cy="${B}" r="5" class="mu pop" style="--dl:300ms;fill:rgba(127,127,127,.7);stroke:none" data-t="Today"/>`;
-  const dl = `<line x1="${X(due)}" x2="${X(due)}" y1="${B - 30}" y2="${B + 16}" class="lit pop" style="--dl:420ms" data-t="${ypE(q.kind === 'trial' ? `Readout due ${ym(q.date)}` : `Due ${q.date}: the call resolves then`)}"/>`;
-  g += ypUnder(dl, 'call') + `<text x="${X(due)}" y="${B - 36}" text-anchor="middle" class="lab pop" style="--dl:420ms">${ypE(q.kind === 'trial' ? ym(q.date) : `due ${q.date}`)}</text>`;
-  g += made ? `<text x="${X(a)}" y="${B + 32}" class="axl">promised ${made}</text><text x="${X(yr)}" y="${B + 32}" text-anchor="middle" class="axl">today</text>` : `<text x="${X(yr)}" y="${B + 32}" class="axl">today</text>`;
-  return `<div class="yp-v"><svg viewBox="0 0 300 100" role="img" aria-label="Timeline to the date this call resolves">${g}</svg><div class="yp-ro">Tap the timeline for dates</div></div>`;
+
+// Coming up: the next two weeks by day; this date lit, other dates on your goals soft, today ringed.
+function ypVisDue(c, others, today, W, H) {
+  const t0 = Date.parse(`${today}T12:00:00Z`), off = (new Date(t0).getUTCDay() + 6) % 7, start = t0 - off * 86_400_000, end = t0 + 14 * 86_400_000;
+  const rows = Math.ceil((off + 15) / 7), headH = 20, cw = Math.min(52, (W - 32) / 7), ch = Math.max(26, Math.min(cw * 0.9, (H - headH - 4) / rows)), gx = (W - 7 * cw) / 2, gy = headH + Math.max(0, (H - headH - rows * ch) / 2);
+  const day = (k) => new Date(start + k * 86_400_000).toISOString().slice(0, 10), oth = {};
+  for (const x of others) (oth[x.day] ||= []).push(x);
+  let g = ypGlowW('due', W, H, 3.2), lit = '';
+  ['M', 'T', 'W', 'T', 'F', 'S', 'S'].forEach((d, k) => { g += `<text x="${gx + k * cw + cw / 2}" y="${gy - 8}" text-anchor="middle" class="axl">${d}</text>`; });
+  for (let k = 0; k < rows * 7; k++) { const d = day(k), ms = start + k * 86_400_000, x = gx + (k % 7) * cw, y = gy + Math.floor(k / 7) * ch, hi = d === c.day, past = ms < t0, out = ms > end;
+    if (out && !hi) continue;
+    const o = oth[d], r = `<rect x="${x + 3}" y="${y + 3}" width="${cw - 6}" height="${ch - 6}" rx="7" class="${hi ? 'lit' : o ? 'pc' : past ? 'ps' : 'ec'} pop" style="--dl:${k * 14}ms"${o ? ` data-t="${ypE(o.map((z) => `${ypDmS(z.day)} · @${z.goal}: ${z.title}`).join(' / '))}"` : ''}/>`;
+    if (hi) lit = r; else g += r;
+    if (d === today) g += `<rect x="${x + 1.5}" y="${y + 1.5}" width="${cw - 3}" height="${ch - 3}" rx="8.5" class="to"/>`;
+    if (!hi) g += `<text x="${x + cw / 2}" y="${y + ch / 2 + 4.5}" text-anchor="middle" class="${d === today ? 'tn' : 'dn'}">${+d.slice(8, 10)}</text>`; }
+  const k = Math.round((Date.parse(`${c.day}T12:00:00Z`) - start) / 86_400_000);
+  if (lit) g += ypUnder(lit, 'due') + `<text x="${gx + (k % 7) * cw + cw / 2}" y="${gy + Math.floor(k / 7) * ch + ch / 2 + 4.5}" text-anchor="middle" class="hn pop" style="--dl:${k * 14}ms">${+c.day.slice(8, 10)}</text>`;
+  return ypSvg(W, H, g);
+}
+
+// Draw every visual in root at its measured size; again when the size changes.
+// No text is cut on a front: when a card's text and visual don't fit in 536px, whole parts go, least needed first:
+// the body sentence, then the visual. Each removed part is still in the sheet ("…").
+function ypTrim(c) {
+  const i = c.querySelector('.yp-in'); if (!i || !i.clientHeight) return;
+  for (const sel of ['.yp-in>.yp-s', '.yp-in>.yp-v[data-yv]']) { if (i.scrollHeight <= i.clientHeight + 1) return; for (const e of c.querySelectorAll(sel)) e.remove(); }
+}
+function ypFit(root) {
+  if (!root) return;
+  for (const c of root.matches?.('.yp-c') ? [root] : root.querySelectorAll('.yp-c')) ypTrim(c);
+  for (const v of root.querySelectorAll('.yp-v[data-yv]')) {
+    const f = YPV[v.dataset.yv], s = v.querySelector('.yp-vs'), w = Math.round(s?.clientWidth || 0), h = Math.round(s?.clientHeight || 0);
+    if (!f || !w || !h || v._wh === `${w}x${h}`) continue;
+    v._wh = `${w}x${h}`; s.innerHTML = f(w, h);
+  }
 }
 const ypDrawn = new Set();
-function ypOneScreen(card) { if (!card || card._yp1) return; card._yp1 = 1; const id = card.dataset.ypi;
-  if (ypDrawn.has(id) || matchMedia('(prefers-reduced-motion: reduce)').matches) { card.classList.add('nt', 'drawn'); return; }
+function ypOneScreen(card) { if (!card) return; ypFit(card.parentElement || card); if (card._yp1) return; card._yp1 = 1; const id = card.dataset.ypi;
+  if (ypDrawn.has(id) || matchMedia('(prefers-reduced-motion: reduce)').matches) { card.classList.add('yp-nt', 'drawn'); return; }
   ypDrawn.add(id); requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add('drawn'))); }
+let ypFitT = 0;
+addEventListener('resize', () => { clearTimeout(ypFitT); ypFitT = setTimeout(() => ypFit(document), 120); });
 document.addEventListener('click', (e) => { const t = e.target.closest('.yp-v [data-t]'); if (!t) return; const v = t.closest('.yp-v');
   v.querySelectorAll('.sel').forEach((x) => x.classList.remove('sel')); t.classList.add('sel'); v.querySelector('.yp-ro').textContent = t.getAttribute('data-t'); v.classList.add('has'); });
 // ---- widgets: small cards you place, all from live data
