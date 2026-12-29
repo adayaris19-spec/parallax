@@ -84,7 +84,8 @@ async function build(full: boolean) {
   // Research volume, public funding, trials and promises: for the goal index, radar and calendar.
   const Y1 = new Date().getUTCFullYear() - 1;
   const [fieldYears, evidence, duePromises, goalDates, judgedPromises] = await Promise.all([
-    db(`node_field_years?year=gte.${Y1 - 5}&year=lte.${Y1}&select=goal_id,node_key,year,n&limit=50000`).catch(() => []),
+    // 12 years, the window the goal page shows, so the outlier guard holds the same problems here as there.
+    db(`node_field_years?year=gte.${Y1 - 11}&year=lte.${Y1}&select=goal_id,node_key,year,n&limit=100000`).catch(() => []),
     db("node_evidence?select=goal_id,node_key,source,count,amount_cents,extra&limit=20000").catch(() => []),
     db(`promises?status=eq.pending&due_year=gte.${Y1 + 1}&due_year=lte.${Y1 + 3}&select=id,goal_id,node_key,claim,made_year,due_year&order=due_year.asc&limit=500`).catch(() => []),
     // Launches and computed space milestones (missions function, setup/schema-goal-dates.sql).
@@ -98,12 +99,13 @@ async function build(full: boolean) {
     db("grant_awards?select=goal_id,award_id,node_key,recipient,agency,amount,start_date,description,url,first_seen&order=amount.desc&limit=3000").catch(() => []),
     db("trial_pipeline?select=goal_id,nct,node_key,title,phase,status,sponsor,sponsor_class,completion,enrollment&limit=30000").catch(() => []),
   ]);
-  // Outlier guard (QA, Dec 29; the same rule as the site's fieldOutliers): a problem with any year above 10x the
+  // Outlier guard (QA, Dec 29; the same rule and the same 12 years as the site's fieldOutliers): a problem with any year above 10x the
   // median of its goal's non-zero counts that year is left out (its numbers show as "—") until its count is
   // reviewed and listed in FIELD_REVIEWED. Loose library searches pulled in off-topic papers.
   const held = fieldOutliers(fieldYears, new Map(goals.map((g: { id: number; slug: string }) => [g.id, g.slug])));
   const fy = new Map<string, { recent: number; prior: number; last: number }>();
-  for (const r of fieldYears.filter((r: { goal_id: number; node_key: string }) => !held.has(`${r.goal_id}/${r.node_key}`))) {
+  // The numbers themselves still use the last 6 years, as before.
+  for (const r of fieldYears.filter((r: { goal_id: number; node_key: string; year: number }) => r.year >= Y1 - 5 && !held.has(`${r.goal_id}/${r.node_key}`))) {
     const k = `${r.goal_id}/${r.node_key}`, v = fy.get(k) ?? { recent: 0, prior: 0, last: 0 };
     if (r.year > Y1 - 3) v.recent += r.n; else v.prior += r.n;
     if (r.year === Y1) v.last = r.n;
