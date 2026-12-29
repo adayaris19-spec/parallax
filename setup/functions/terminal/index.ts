@@ -98,8 +98,12 @@ async function build(full: boolean) {
     db("grant_awards?select=goal_id,award_id,node_key,recipient,agency,amount,start_date,description,url,first_seen&order=amount.desc&limit=3000").catch(() => []),
     db("trial_pipeline?select=goal_id,nct,node_key,title,phase,status,sponsor,sponsor_class,completion,enrollment&limit=30000").catch(() => []),
   ]);
+  // Outlier guard (QA, Dec 29; the same rule as the site's fieldOutliers): a problem with any year above 10x the
+  // median of its goal's non-zero counts that year is left out (its numbers show as "—") until its count is
+  // reviewed and listed in FIELD_REVIEWED. Loose library searches pulled in off-topic papers.
+  const held = fieldOutliers(fieldYears, new Map(goals.map((g: { id: number; slug: string }) => [g.id, g.slug])));
   const fy = new Map<string, { recent: number; prior: number; last: number }>();
-  for (const r of fieldYears) {
+  for (const r of fieldYears.filter((r: { goal_id: number; node_key: string }) => !held.has(`${r.goal_id}/${r.node_key}`))) {
     const k = `${r.goal_id}/${r.node_key}`, v = fy.get(k) ?? { recent: 0, prior: 0, last: 0 };
     if (r.year > Y1 - 3) v.recent += r.n; else v.prior += r.n;
     if (r.year === Y1) v.last = r.n;
@@ -626,6 +630,25 @@ async function build(full: boolean) {
     body: JSON.stringify({ full_access: full, body, at: new Date().toISOString() }),
   }).catch(() => {});
   return body;
+}
+
+// Problems whose count was checked by hand and is right, as "<goal slug>:<node key>" (keep in step with index.html).
+const FIELD_REVIEWED = new Set<string>([]);
+export function fieldOutliers(rows: { goal_id: number; node_key: string; year: number; n: number }[], slugOf: Map<number, string>) {
+  const by = new Map<string, number[]>();
+  for (const r of rows) if (r.n > 0) { const k = `${r.goal_id}/${r.year}`; (by.get(k) ?? by.set(k, []).get(k)!).push(r.n); }
+  const med = new Map<string, number>();
+  for (const [k, ns] of by) {
+    if (ns.length < 3) continue;
+    ns.sort((a, b) => a - b);
+    med.set(k, ns.length % 2 ? ns[(ns.length - 1) / 2] : (ns[ns.length / 2 - 1] + ns[ns.length / 2]) / 2);
+  }
+  const held = new Set<string>();
+  for (const r of rows) {
+    const m = med.get(`${r.goal_id}/${r.year}`);
+    if (m != null && r.n > 10 * m && !FIELD_REVIEWED.has(`${slugOf.get(r.goal_id)}:${r.node_key}`)) held.add(`${r.goal_id}/${r.node_key}`);
+  }
+  return held;
 }
 
 Deno.serve(async (req) => {

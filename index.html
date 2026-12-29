@@ -4270,6 +4270,11 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   const yearNow = new Date().getFullYear(), Y1 = yearNow - 1; // last full year
   const yrs = {};
   for (const r of nodeYears) (yrs[r.node_key] ||= {})[r.year] = r.n;
+  // Outlier guard (QA, Dec 29): loose library searches pulled in off-topic papers (sensor fusion, SLAM...), so a
+  // few problems show counts tens of times their goal's. A problem with any shown year above 10x the goal's median
+  // for that year shows "—" until its count is reviewed, and is left out of the goal's totals and heat.
+  const held = fieldOutliers(g.slug, yrs, Y1 - 11, Y1);
+  for (const k of held) delete yrs[k];
   const sumY = (k, a, b) => { let s = 0; for (let y = a; y <= b; y++) s += yrs[k]?.[y] || 0; return s; };
   const recentOf = (k) => sumY(k, Y1 - 3, Y1), earlyOf = (k) => sumY(k, Y1 - 7, Y1 - 4);
   const goalRatio = leaves.reduce((a, l) => a + recentOf(l.key), 0) / Math.max(1, leaves.reduce((a, l) => a + earlyOf(l.key), 0));
@@ -4280,7 +4285,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   const hot = byMom.filter((l) => momOf(l.key) >= 1.25).slice(0, 4), cold = byMom.filter((l) => momOf(l.key) <= 0.8).reverse().slice(0, 4);
   const libYears = Array.from({ length: 12 }, (_, i) => Y1 - 11 + i).map((y) => ({ y, n: leaves.reduce((a, l) => a + (yrs[l.key]?.[y] || 0), 0) }));
   const libGrowth = Math.round((goalRatio - 1) * 100);
-  goalCtx.field = { yrs, recentOf, momOf, momWord, links: nodeLinks, Y1, any: Object.keys(yrs).length > 0, real: fieldReal };
+  goalCtx.field = { yrs, held, recentOf, momOf, momWord, links: nodeLinks, Y1, any: Object.keys(yrs).length > 0, real: fieldReal };
 
   const ymax = Math.max(1, ...libYears.map((x) => x.n));
   const hero = `<section class="gx space"><canvas class="stars" aria-hidden="true"></canvas>${(heroMedia || g.media)?.url ? `<div class="gx-bg">${bgMedia(heroMedia || g.media, g.slug)}</div>` : ''}
@@ -4478,6 +4483,7 @@ function fieldPanel(key) {
   const l = leaves.find((x) => x.key === key); if (!l) return;
   const b = branches.find((x) => x.key === l.parent_key);
   const years = Array.from({ length: 12 }, (_, i) => F.Y1 - 11 + i);
+  const isHeld = F.held?.has(l.key);
   const vals = years.map((y) => F.yrs[l.key]?.[y] || 0), vmax = Math.max(1, ...vals);
   const total = Object.values(F.yrs[l.key] || {}).reduce((a, n) => a + n, 0);
   const m = F.momOf(l.key), word = F.momWord(m);
@@ -4491,7 +4497,7 @@ function fieldPanel(key) {
     ${text ? `<p>${esc(text)}</p>` : ''}
     <div class="fs-res"><div class="fs-rh"><span class="kick">Research per year</span>${total >= 6 ? `<b class="mono ${word === 'Heating up' ? 'up' : word === 'Going quiet' ? 'down' : ''}">${word} · ×${m.toFixed(1)}</b>` : ''}</div>
       <div class="fs-cols" aria-hidden="true">${vals.map((v, i) => `<i style="height:${Math.max(3, v / vmax * 100).toFixed(0)}%"${i >= 8 ? ' class="on"' : ''}></i>`).join('')}</div>
-      <div class="fs-ax mono"><span>${years[0]}</span><span>${F.real && total ? `${(F.yrs[l.key]?.[F.Y1] || 0).toLocaleString()} papers published in ${F.Y1}` : total ? `${total.toLocaleString()} papers in the library` : F.any ? 'No papers found for this problem yet' : 'Building the research library…'}</span><span>${years[years.length - 1]}</span></div></div>
+      <div class="fs-ax mono"><span>${years[0]}</span><span>${isHeld ? '— · this count is being checked' : F.real && total ? `${(F.yrs[l.key]?.[F.Y1] || 0).toLocaleString()} papers published in ${F.Y1}` : total ? `${total.toLocaleString()} papers in the library` : F.any ? 'No papers found for this problem yet' : 'Building the research library…'}</span><span>${years[years.length - 1]}</span></div></div>
     ${(() => { const c = goalCtx.costs?.[l.key]; return c ? `<div class="fs-cost"><span class="kick">What it would take</span><p><b>Next step:</b> ${esc(c.next_step)}</p><div class="fs-cn"><span><small>Next step</small><b class="mono">${esc(usdRange(c.next_low, c.next_high))}</b></span>${l.status !== 'solved' && c.not_costed ? '<span><small>To solve it</small><b>Not costed</b></span>' : l.status !== 'solved' && (c.solve_low || c.solve_high) ? `<span><small>To solve it</small><b class="mono">${esc(usdRange(c.solve_low, c.solve_high))}</b></span>` : ''}<span><small>Confidence</small><b>${esc((c.confidence || 'low').replace(/^./, (x) => x.toUpperCase()))}</b></span></div></div>` : l.status === 'solved' ? '' : `<div class="fs-cost"><span class="kick">What it would take</span><p class="muted">Parallax is researching the cost of the next step and of solving it. Estimates appear here within a few hours.</p></div>`; })()}
     ${evidenceBrief(goalCtx.evidence?.[l.key])}
     ${linked.length ? `<div class="fs-links"><span class="kick">Shares research with</span>${linked.map((x) => `<button type="button" data-pick="${esc(x.k)}"><span>${esc(x.l.title)}</span><b class="mono">${x.n} papers</b></button>`).join('')}</div>` : ''}
@@ -7192,6 +7198,22 @@ function giveBox(g, gv) {
   </section>`;
 }
 document.addEventListener('click', (e) => { const t = e.target.closest('[data-togive]'); if (t) { e.preventDefault(); document.querySelector('.sheet-back')?.remove(); document.body.classList.remove('noscroll'); document.getElementById('give')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; } const b = e.target.closest('[data-gvmore]'); if (b) { b.closest('.gv-list').querySelectorAll('.gv-org.hide').forEach((x) => x.classList.remove('hide')); b.remove(); } });
+
+// ------------------------------------------------------------ research counts: outlier guard
+// Problems whose count was checked by hand and is right, as "<goal slug>:<node key>" (empty until reviewed).
+const FIELD_REVIEWED = new Set([]);
+// The problems to hold back: any year from a to b above 10x the median of that year's non-zero counts
+// across the goal's problems. yrs = {node_key: {year: n}}.
+function fieldOutliers(slug, yrs, a, b) {
+  const held = new Set();
+  for (let y = a; y <= b; y++) {
+    const ns = Object.values(yrs).map((r) => r[y] || 0).filter((n) => n > 0).sort((p, q) => p - q);
+    if (ns.length < 3) continue;
+    const med = ns.length % 2 ? ns[(ns.length - 1) / 2] : (ns[ns.length / 2 - 1] + ns[ns.length / 2]) / 2;
+    for (const [k, r] of Object.entries(yrs)) if ((r[y] || 0) > 10 * med && !FIELD_REVIEWED.has(`${slug}:${k}`)) held.add(k);
+  }
+  return held;
+}
 
 // ------------------------------------------------------------ funding
 // One clear block wherever money comes up: who gets it, what it is for, how much and how far along,
