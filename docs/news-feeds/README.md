@@ -31,6 +31,11 @@ The feed list, measured: [FEEDS.md](FEEDS.md).
      - For news, both sentences come from the release. There is no "why it matters" line: the claim check drops its allowance when every source is an organisation's statement. Agreements are named as what they are ("sign an MoU to explore …").
      - The future-tense check reads only the headline and the first sentence, so a future background line can't drop a real past event. The writer leaves future background out anyway.
      - A company alone can give a milestone only for an observable event: a launch, landing, deployment, rollout or static fire. It must be worded as the company's statement, with no result words ("validated", "proved", "record") and no performance figures; otherwise it's an announcement.
+   - **Re-test 4 fixes (QA, Dec 29):**
+     - Qualifiers that change the meaning ("proposed", "planned", "up to", "separate", "pilot", "prototype", "preliminary", "non-binding") stay, in the headline too.
+     - Distinct agreements, deals or actors are never merged.
+     - For a company, trade body, nonprofit or press source, every sentence, the headline included, says who says it ("World Nuclear News reports …", or "it says" after the first naming); otherwise the post is dropped. Such a headline may use up to 16 words.
+     - The clause check tests the headline as well as the body.
    - **Who says it:** posts use the organisation's full name or one of its defined names (`news_feeds.aliases`, e.g. "FIA", "F4E", "NASA"), never a single word of its name such as "Fusion".
      - Whenever a company, trade body, nonprofit or press office is among the sources, even next to a paper, its name must be within a few words of "says", "said", "announced", "reported" or "confirmed", or follow "according to".
      - An agency, lab or regulator on its own must be named, and may be the actor ("The FDA approved").

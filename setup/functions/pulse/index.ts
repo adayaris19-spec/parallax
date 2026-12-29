@@ -232,9 +232,9 @@ async function claimCheck(headline: string, body: string, sources: ClaimSource[]
 Allow: fair paraphrase, rounding (2.59 as "about 2.6"), plain-language glosses of technical terms, and a second sentence that says in general terms why the result matters for the goal. Exception: when every source is a "statement by" an organisation, there is no such allowance: every sentence, the second too, must be stated in the release.
 Today is ${new Date().toISOString().slice(0, 10)}. A claim that something has never happened, has not yet happened, or that no one (or nothing) has done it ("never", "not yet", "no one has", "still no", "the first ever", "the only") is a claim about today: it counts as stated only if a source from the last 12 months says it. With only older sources, narrow it to what the source said, with its year ("A 2013 paper said no such test had been made public"), or remove it.
 A source marked "statement by" is that organisation's own news release: the post may report only what it says, and must say who says it ("NASA says", "UKAEA announced"; an agency or regulator may be the actor of its own decisions: "The FDA approved"). Its numbers must appear in the release as given, with their units; a number worked out from it (a percentage, total or year) is not stated. "First", "record", "largest" or "only" from a release counts only as the organisation's attributed claim. A plan, schedule or intention is not a result.
-Go through the post clause by clause (each claim, number, qualifier, cause and negation: "no decision has been made" and "has not yet" are claims too) and list in unsupported, word for word from the post, every clause the sources don't state; empty if every clause is supported.
-Flag only facts that are absent or contradicted, and scope errors: animals vs people, one site vs national, a model, design or calculation presented as a demonstration, a qualification model, prototype or test article presented as the flight hardware, a specific test (such as electromagnetic compatibility) broadened into a general one, association presented as cause, a comparison with no baseline, an overstated result.
-result: "ok" only if unsupported is empty; "fixed" if removing or narrowing parts makes it right (give the corrected headline, at most 12 words, and body, at most 2 short sentences; never add anything); "drop" if the main claim is absent or contradicted; "unsure" if an abstract stops mid-sentence and the claim could be in the missing part. note: one short sentence naming exactly what was wrong.`,
+Go through the headline and the post clause by clause (each claim, number, qualifier, cause and negation: "no decision has been made" and "has not yet" are claims too) and list in unsupported, word for word from the post, every clause the sources don't state; empty if every clause is supported.
+Flag only facts that are absent or contradicted, and scope errors: animals vs people, one site vs national, a model, design or calculation presented as a demonstration, a qualification model, prototype or test article presented as the flight hardware, a specific test (such as electromagnetic compatibility) broadened into a general one, a qualifier the source gives dropped from the headline or post ("proposed", "planned", "up to", "separate", "pilot", "prototype", "preliminary", "non-binding", "potential"), two distinct agreements, deals or actors merged into one, association presented as cause, a comparison with no baseline, an overstated result.
+result: "ok" only if unsupported is empty; "fixed" if removing or narrowing parts makes it right (give the corrected headline, at most 12 words, or 16 when it names who says it, and body, at most 2 short sentences; never add anything); "drop" if the main claim is absent or contradicted; "unsure" if an abstract stops mid-sentence and the claim could be in the missing part. note: one short sentence naming exactly what was wrong.`,
     messages: [{ role: "user", content: `SOURCES:\n${list}\n\nHEADLINE: ${headline}\nPOST: ${body}` }],
   // deno-lint-ignore no-explicit-any
   } as any).finalMessage().then(track("pulse-check"));
@@ -424,6 +424,12 @@ the second gives a further fact from it (what the agreement covers, what comes n
 your own "why it matters". Name agreements as what they are: "sign an MoU to explore ...", "agree to study ...",
 not "team with ... on construction". Write purpose clauses without result words: "to test ...", not "to prove ...".
 Leave future background out entirely ("Starship will support Artemis"): only what happened.
+Keep every qualifier that changes the meaning, in the headline as well as the body: "proposed", "planned", "up to",
+"separate", "pilot", "prototype", "preliminary", "non-binding" ("agreements on a proposed project for 12 reactors",
+not "agreements for 12 reactors"). Never merge distinct agreements, deals or actors into one ("Amazon also signed a
+separate 20-year power purchase agreement", not "the agreements also include a power purchase agreement").
+For a company, trade body, nonprofit or press office, every sentence says who says it, the headline too
+("World Nuclear News reports ...", "Rocket Lab says ..."); such a headline may use up to 16 words.
 Official news is held to a different bar from papers: it rarely solves a problem, but people following this goal
 want to know when the work visibly moves. Kinds for news:
 - milestone: a concrete step on this goal's path that has happened, even if no problem in the tree is solved by
@@ -567,6 +573,14 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     // Official news guardrails (QA, Dec 29; docs/qa/news-guardrails.md).
     // Who says it, whenever a company, trade body, nonprofit or press office is among the sources (even with a
     // paper beside it); an agency, lab or regulator alone must be named and may be the actor.
+    // ... and in every sentence, the headline included ("X says ...", or "it says" / "the company says" after the
+    // first naming), so no claim of theirs reads as fact (Manager, Dec 29).
+    const sentences = [c.headline, ...c.body.split(/(?<=[.!?])\s+/)].map((x) => x.trim()).filter(Boolean);
+    const names = companySrc.flatMap((id) => recs[id].aliases ?? [recs[id].venue]);
+    const own = new RegExp(`\\b(it|they|the (company|firm|release|report|statement|association|foundation|institute|university|organi[sz]ation))\\b(?:[^A-Za-z0-9.]+[A-Za-z0-9'-]+){0,2}?[^A-Za-z0-9.]+(?:${SAY}|adds|added)\\b`, "i");
+    if (companySrc.length && sentences.some((x) => !speaks(x, names) && !own.test(x))) {
+      dropped.push({ node_key: c.node_key, why: "a sentence from a company or press source does not say who says it", ids }); continue;
+    }
     if (companySrc.length ? !companySrc.some((id) => speaks(said, recs[id].aliases ?? [recs[id].venue]))
       : allNews && !ids.some((id) => mentions(said, recs[id].aliases ?? [recs[id].venue]))) {
       dropped.push({ node_key: c.node_key, why: "news post does not say who says it", ids }); continue;
