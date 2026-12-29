@@ -200,7 +200,15 @@ function earliest(xs: (Dated | null)[]): Dated | null {
   if (pubRough && (!rec || pubRough.d < rec.d)) return pubRough;
   return rec ?? pubRough ?? null;
 }
-const crossrefDate = (it: Record<string, { "date-parts"?: number[][] }>) => earliest(["published-online", "published-print", "published", "issued", "created"].map((k) => partsDate(it[k]?.["date-parts"]?.[0], `crossref-${k === "created" ? "created" : "published"}`)));
+// A re-deposit can rewrite a paper's publication fields years later (QA, Dec 29: a 2020 review, DOI created
+// 2021-06-22, re-deposited with 2026-12-28 dates). When the DOI was registered more than 12 months before the
+// chosen publication date, the registration date is the honest one.
+const crossrefDate = (it: Record<string, { "date-parts"?: number[][] }>) => {
+  const best = earliest(["published-online", "published-print", "published", "issued", "created"].map((k) => partsDate(it[k]?.["date-parts"]?.[0], `crossref-${k === "created" ? "created" : "published"}`)));
+  const made = partsDate(it.created?.["date-parts"]?.[0], "crossref-created");
+  if (best && made && made.prec >= 3 && Date.parse(best.d) - Date.parse(made.d) > 365 * 864e5) return made;
+  return best;
+};
 async function crossrefDates(recs: Rec[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   const byDoi = new Map<string, string>();
@@ -563,7 +571,10 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     source_type: r.stype ?? "paper", ...(r.date ? { date: r.date } : {}), ...(r.news ? { type: "news" } : {}), ...(r.image ? { image: r.image } : {}) });
   const newsIds = byLeaf["*news"] ?? [];
   const usedNews = new Set<string>();
-  const laterNews = new Set<string>(); // held back by the daily post cap: read again by a later check
+  // News changes that pass every check are not posted here but held on their news item; publishNews posts the
+  // best waiting ones across all goals within the daily cap (Manager, Dec 29).
+  // deno-lint-ignore no-explicit-any
+  const held: { primary: number; others: number[]; row: any }[] = [];
   const authors = (ids: string[]) => new Set(ids.map((id) => recs[id]?.first_author?.toLowerCase().trim()).filter(Boolean)).size;
   const flatText = (t: string) => t.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\s+/g, " ").trim();
   // Posts on this goal in the last 14 days: the same problem and organisation is one event (QA dedupe rule).
@@ -575,11 +586,6 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
   // deno-lint-ignore no-explicit-any
   const promises: any[] = [];
   const attached: { post_id: number; ids: string[] }[] = [];
-  // How many news posts today's cap still allows (counted from the posts saved since midnight UTC).
-  const day = new Date().toISOString().slice(0, 10);
-  let newsLeft = newsIds.length
-    ? newsPostCap() - ((await db(`posts?created_at=gte.${day}&sources=cs.${encodeURIComponent('[{"type":"news"}]')}&select=id`).catch(() => [])) as unknown[]).length
-    : 0;
   // What the model returned and why anything was not posted, so "nothing moved" can be told apart
   // from a dropped change (kept in pulse_jobs.result and in the live response).
   const dropped: { node_key: string; why: string; ids?: string[] }[] = [];
@@ -668,8 +674,6 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
       }
     }
 
-    if (anyNews && newsLeft <= 0) { for (const id of ids) if (recs[id].news) laterNews.add(id); dropped.push({ node_key: c.node_key, why: `daily cap of ${newsPostCap()} news posts reached`, ids }); continue; }
-    if (anyNews) newsLeft--;
     const still = kind === "announcement" || kind === "milestone"; // never move a problem
     let status = c.new_status === "unchanged" || still ? leaf.status : c.new_status;
     // Parallax rule: "solved" needs two independent sources, counting the leaf's existing evidence.
@@ -682,7 +686,24 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
         if (kind === "solved") kind = "advance";
       }
     }
-    for (const id of ids) if (recs[id].news) usedNews.add(id);
+    // The event's date (the newest source date) and when Parallax found it are kept apart.
+    const eventDate = ids.map((id) => recs[id].date).filter(Boolean).sort().pop() ?? null;
+    const post = {
+      goal_id: goal.id, node_key: leaf.key, kind, headline: c.headline, body: c.body,
+      sources: ids.map((id) => pub(recs[id])), independent_sources: authors(ids),
+      ...(anyNews || eventDate ? { meta: { event_date: eventDate, found_at: now, source_types: [...new Set(ids.map((id) => recs[id].stype ?? "paper"))] } } : {}),
+    };
+    if (anyNews) {
+      // Held for publishNews, with the problem update it would make and the date it stops being news: 21 days
+      // after the event for agency, lab and regulator sources, 10 for the rest (the news function's windows).
+      const slow = ids.some((id) => ["agency", "lab", "regulator"].includes(recs[id].stype ?? ""));
+      const expires = new Date(Date.parse(eventDate ?? now) + (slow ? 21 : 10) * 864e5).toISOString();
+      const evidence = [...ids.map((id) => pub(recs[id])), ...(leaf.evidence ?? [])].slice(0, 12);
+      const node = still ? null : { id: leaf.id, status, evidence, independent_sources: new Set(evidence.map((e) => e.first_author?.toLowerCase().trim()).filter(Boolean)).size };
+      const newsOf = ids.map((id) => recs[id].news).filter(Boolean) as number[];
+      held.push({ primary: newsOf[0], others: newsOf.slice(1), row: { post, node, kind, expires } });
+      continue;
+    }
     // An announcement or milestone never moves a problem or joins its evidence.
     if (!still) {
       const evidence = [...ids.map((id) => pub(recs[id])), ...(leaf.evidence ?? [])].slice(0, 12);
@@ -692,15 +713,9 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
       });
       leaf.status = status;
     }
-    // The event's date (the newest source date) and when Parallax found it are kept apart.
-    const eventDate = ids.map((id) => recs[id].date).filter(Boolean).sort().pop() ?? null;
-    posts.push({
-      goal_id: goal.id, node_key: leaf.key, kind, headline: c.headline, body: c.body,
-      sources: ids.map((id) => pub(recs[id])), independent_sources: authors(ids),
-      ...(anyNews || eventDate ? { meta: { event_date: eventDate, found_at: now, source_types: [...new Set(ids.map((id) => recs[id].stype ?? "paper"))] } } : {}),
-    });
+    posts.push(post);
   }
-  if (dry) return { slug: goal.slug, dry: true, new_records: Object.keys(recs).length, returned: changes.length, posts, promises, attached, ...(dropped.length ? { dropped } : {}) };
+  if (dry) return { slug: goal.slug, dry: true, new_records: Object.keys(recs).length, returned: changes.length, posts, held: held.map((h) => h.row), promises, attached, ...(dropped.length ? { dropped } : {}) };
   if (posts.length) await db("posts", { method: "POST", body: posts, prefer: "return=minimal" });
   if (promises.length) await db("promises", { method: "POST", body: promises, prefer: "return=minimal" }).catch(() => {});
   for (const a of attached) {
@@ -710,8 +725,13 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
   // What became of each news item the check read.
   if (newsIds.length) {
     const ids = (xs: string[]) => xs.map((id) => recs[id]?.news).filter(Boolean).join(",");
-    const unused = newsIds.filter((id) => !usedNews.has(id) && !laterNews.has(id));
-    if (laterNews.size) await db(`news_items?id=in.(${ids([...laterNews])})`, { method: "PATCH", prefer: "return=minimal", body: { sent_at: null } }).catch(() => {});
+    const heldIds = new Set(held.flatMap((h) => [h.primary, ...h.others]).map((n) => `N${n}`));
+    for (const h of held) {
+      await db(`news_items?id=eq.${h.primary}`, { method: "PATCH", prefer: "return=minimal", body: { held: h.row, held_at: new Date().toISOString(), outcome: "held" } }).catch(() => {});
+      if (h.others.length) await db(`news_items?id=in.(${h.others.join(",")})`, { method: "PATCH", prefer: "return=minimal", body: { outcome: "used" } }).catch(() => {});
+    }
+    for (const id of heldIds) usedNews.delete(id);
+    const unused = newsIds.filter((id) => !usedNews.has(id) && !heldIds.has(id));
     if (usedNews.size) await db(`news_items?id=in.(${ids([...usedNews])})`, { method: "PATCH", prefer: "return=minimal", body: { outcome: "used" } }).catch(() => {});
     if (unused.length) await db(`news_items?id=in.(${ids(unused)})`, { method: "PATCH", prefer: "return=minimal", body: { outcome: "not used" } }).catch(() => {});
   }
@@ -726,7 +746,92 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     method: "PATCH",
     body: { pulsed_at: now, updated_at: now, progress, bottleneck_key: bottleneck },
   });
-  return { slug: goal.slug, new_records: Object.keys(recs).length, returned: changes.length, posts: posts.length, ...(promises.length ? { promises: promises.length } : {}), ...(attached.length ? { attached: attached.length } : {}), ...(dropped.length ? { dropped } : {}) };
+  return { slug: goal.slug, new_records: Object.keys(recs).length, returned: changes.length, posts: posts.length, ...(held.length ? { news_held: held.length } : {}), ...(promises.length ? { promises: promises.length } : {}), ...(attached.length ? { attached: attached.length } : {}), ...(dropped.length ? { dropped } : {}) };
+}
+
+// ---------------------------------------------------------------- news publishing (Manager, Dec 29)
+// Every run: post the best held news changes across all goals within the daily cap. Milestones, setbacks and
+// advances first; then the one closest to leaving its news window (so nothing ages out); then the oldest held.
+// At most 1 announcement a day, and only from 18:00 UTC, so it can't take a slot a milestone needs later.
+// Held changes past their window are marked "expired". {"action": "news_queue"} shows the picks without posting.
+const KIND_RANK: Record<string, number> = { milestone: 0, setback: 0, advance: 0, solved: 0, forgotten: 1, announcement: 2 };
+const ANNOUNCE_FROM_UTC_HOUR = 18;
+// deno-lint-ignore no-explicit-any
+export function pickNews(heldRows: any[], postedToday: { kind: string }[], cap: number, now: Date) {
+  const live = heldRows.filter((h) => !h.held?.expires || Date.parse(h.held.expires) >= +now);
+  const expired = heldRows.filter((h) => !live.includes(h));
+  const ranked = [...live].sort((a, b) => (KIND_RANK[a.held.kind] ?? 1) - (KIND_RANK[b.held.kind] ?? 1) ||
+    Date.parse(a.held.expires ?? "9999") - Date.parse(b.held.expires ?? "9999") || Date.parse(a.held_at) - Date.parse(b.held_at));
+  let left = cap - postedToday.length;
+  let announced = postedToday.filter((p) => p.kind === "announcement").length;
+  // deno-lint-ignore no-explicit-any
+  const picks: any[] = [];
+  for (const h of ranked) {
+    if (left <= 0) break;
+    if (h.held.kind === "announcement") {
+      if (now.getUTCHours() < ANNOUNCE_FROM_UTC_HOUR || announced >= 1) continue;
+      announced++;
+    }
+    picks.push(h); left--;
+  }
+  return { picks, expired, waiting: ranked.filter((h) => !picks.includes(h)) };
+}
+// The same event as a post already made (QA's rule, as in applyChanges): same goal and problem within 14 days,
+// and the same link, or the same organisation with a shared number or two shared distinctive words. Held changes
+// come from different checks, so two releases of one event (DOE and WNN on MARVEL) could otherwise both post.
+// deno-lint-ignore no-explicit-any
+function sameEvent(a: any, b: any): boolean {
+  if (a.goal_id !== b.goal_id || a.node_key !== b.node_key) return false;
+  const sa: { url?: string; first_author?: string; title?: string }[] = a.sources ?? [], sb: typeof sa = b.sources ?? [];
+  if (sa.some((x) => x.url && sb.some((y) => y.url === x.url))) return true;
+  const orgs = new Set(sa.map((x) => String(x.first_author ?? "").toLowerCase()).filter(Boolean));
+  const bOrgs = sb.map((y) => String(y.first_author ?? "").toLowerCase());
+  const skip = new Set([...orgs, ...bOrgs].flatMap((o) => o.split(/[^a-z0-9]+/)));
+  const ta = [a.headline ?? "", ...sa.map((x) => x.title ?? "")].join(" "), tb = [b.headline ?? "", ...sb.map((x) => x.title ?? "")].join(" ");
+  const mine = specifics(ta, skip), theirs = specifics(tb, skip);
+  const shared = [...mine].filter((w) => theirs.has(w));
+  if (bOrgs.some((o) => orgs.has(o))) return shared.some((w) => /^\d/.test(w)) || shared.length >= 2;
+  // Different publishers (DOE and World Nuclear News on MARVEL): the same named thing and another shared word.
+  const content = (t: string) => new Set(t.toLowerCase().match(/[a-z]{6,}/g)?.filter((w) => !COMMON.has(w) && !skip.has(w)) ?? []);
+  const ca = content(ta), cb = content(tb);
+  return shared.length >= 1 && [...ca].filter((w) => cb.has(w) && !shared.includes(w)).length >= 1;
+}
+async function publishNews(dryRun = false) {
+  const paused = (await db("news_settings?id=eq.1&select=paused").catch(() => []))?.[0]?.paused === true;
+  if (paused) return { paused: true };
+  const day = new Date().toISOString().slice(0, 10);
+  const today = await db(`posts?created_at=gte.${day}&sources=cs.${encodeURIComponent('[{"type":"news"}]')}&select=id,kind`).catch(() => []);
+  const heldRows = await db("news_items?outcome=eq.held&held=not.is.null&select=id,goal_id,title,held,held_at&order=held_at.asc&limit=200").catch(() => []);
+  const { picks, expired, waiting } = pickNews(heldRows, today, newsPostCap(), new Date());
+  const brief = (h: { id: number; held: { kind: string; expires: string; post: { headline: string } } }) => ({ item: h.id, kind: h.held.kind, expires: h.held.expires?.slice(0, 10), headline: h.held.post.headline });
+  if (dryRun) return { cap: newsPostCap(), posted_today: today.length, would_post: picks.map(brief), would_expire: expired.map(brief), waiting: waiting.map(brief) };
+  if (expired.length) await db(`news_items?id=in.(${expired.map((h: { id: number }) => h.id).join(",")})`, { method: "PATCH", prefer: "return=minimal", body: { outcome: "expired" } }).catch(() => {});
+  const done = [], merged = [];
+  const goalIds = [...new Set(picks.map((h: { goal_id: number }) => h.goal_id))];
+  // deno-lint-ignore no-explicit-any
+  const recent: any[] = goalIds.length ? await db(`posts?goal_id=in.(${goalIds.join(",")})&created_at=gte.${new Date(Date.now() - 14 * 864e5).toISOString()}&select=id,goal_id,node_key,headline,sources`).catch(() => []) : [];
+  for (const h of picks) {
+    const same = recent.find((p) => sameEvent(h.held.post, p));
+    if (same) {
+      // One event: the new source joins the post already made, and the slot stays free for the next run.
+      const have = new Set((same.sources ?? []).map((x: { url?: string }) => x.url));
+      const add = (h.held.post.sources ?? []).filter((x: { url?: string }) => !have.has(x.url));
+      if (add.length) { same.sources = [...(same.sources ?? []), ...add]; await db(`posts?id=eq.${same.id}`, { method: "PATCH", prefer: "return=minimal", body: { sources: same.sources } }).catch(() => {}); }
+      await db(`news_items?id=eq.${h.id}`, { method: "PATCH", prefer: "return=minimal", body: { outcome: "used" } }).catch(() => {});
+      merged.push({ ...brief(h), into: same.id });
+      continue;
+    }
+    // Keep the new post's real id, so a later pick in this run about the same event can add its source to it.
+    const made = await db("posts?select=id", { method: "POST", body: [h.held.post], prefer: "return=representation" });
+    recent.push({ ...h.held.post, id: made?.[0]?.id });
+    if (h.held.node) {
+      const { id, ...upd } = h.held.node;
+      await db(`nodes?id=eq.${id}`, { method: "PATCH", body: { ...upd, updated_at: new Date().toISOString() } }).catch(() => {});
+    }
+    await db(`news_items?id=eq.${h.id}`, { method: "PATCH", prefer: "return=minimal", body: { outcome: "posted" } }).catch(() => {});
+    done.push(brief(h));
+  }
+  return { posted: done, ...(merged.length ? { merged } : {}), expired: expired.length, waiting: waiting.length };
 }
 
 async function restartStuck() {
@@ -776,9 +881,11 @@ Deno.serve(async (req) => {
   try {
     // deno-lint-ignore no-explicit-any
     const body: any = await req.json().catch(() => ({}));
+    if (body.action === "news_queue") return json(await publishNews(true));
     if (body.action === "claim_audit") return json(await claimAudit(Math.min(Math.max(Number(body.limit) || 30, 1), 40)));
     const restarted = body.dry === true ? [] : await restartStuck();
     const collected = body.dry === true ? [] : await collect().catch((e) => [{ error: String(e).slice(0, 120) }]);
+    const published = body.dry === true ? null : await publishNews().catch((e) => ({ error: String(e).slice(0, 120) }));
     const cols = "id,slug,name,handle,pulsed_at,mapped_at,bottleneck_key,area";
     let goal;
     if (typeof body.slug === "string") {
@@ -797,10 +904,10 @@ Deno.serve(async (req) => {
       goal = candidates.find((g: { id: number; pulsed_at: string | null; area?: string | null }) => !g.pulsed_at || (att.get(g.id) ?? 0) > 0 || withNews.has(g.id) ||
         (PRIORITY_EVERY_HOURS > 0 && PRIORITY.has(g.area ?? "") && age(g) > PRIORITY_EVERY_HOURS * 3600_000) || age(g) > 7 * 86_400_000);
     }
-    if (!goal) return json({ pulsed: null, collected, restarted });
+    if (!goal) return json({ pulsed: null, collected, restarted, published });
     // {"slug": "...", "live": true, "dry": true}: a full check that saves nothing (news dry run).
     const result = await pulseGoal(goal, body.live === true || body.dry === true, body.dry === true);
-    return json({ pulsed: result, collected, restarted });
+    return json({ pulsed: result, collected, restarted, published });
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : String(e) }, 500);
   }

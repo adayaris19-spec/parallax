@@ -58,7 +58,14 @@ The feed list, measured: [FEEDS.md](FEEDS.md).
      - A milestone sits on the closest problem and never changes its status or evidence.
      - From a company alone, it becomes an announcement.
      - Specific funding, contracts, sites and plans for the goal are announcements; generic ones are skipped.
-4. **Outcomes.** Each item is marked `sent_at` when a check reads it, then `outcome` = `used` or `not used`.
+4. **Publishing (Manager, Dec 29).** A news change that passes every check isn't posted at once. It's held on its news item (`held`: the post, any problem update, its kind, and the day it stops being news: 21 days after the event for agency, lab and regulator sources, 10 for the rest).
+   - Each pulse run posts the best held changes across all goals, within the daily cap of 2 news posts.
+   - Order: milestones, setbacks and advances first; then the one closest to its window's end; then the oldest held.
+   - At most 1 announcement a day, and only from 18:00 UTC, so it can't take a slot a later milestone needs.
+   - Held changes past their window are marked `expired`.
+   - Before posting, a held change is checked against the goal's posts from the last 14 days. On the same event (same problem, and the same link; or the same publisher with a shared number or two distinctive words; or another publisher naming the same thing with another shared word, like DOE's and World Nuclear News's MARVEL reports), its source joins the existing post instead.
+   - `{"action":"news_queue"}` on pulse shows what would post now, without posting.
+   - Outcomes: `used` (a source of a posted, held or promised change), `not used`, `held`, `posted`, `expired`.
 5. **One switch** pauses the feeds and their use in pulse: `update news_settings set paused = true;` (and `false` to resume). Paper dating goes on.
 6. **Pictures.** A feed item's own picture (`media:content`, `media:thumbnail` or an image enclosure) is kept in `news_items.image_url`. It goes on the post's source as `image: {url, credit, license, source_url}`, the form the photo step (#241) uses with no AI, only when the feed's picture licence is clear (`news_feeds.image_license`: NASA's own sites and ESO for now) and the picture is on the publisher's own site. Other feeds' pictures go to the normal photo search.
 
@@ -66,6 +73,7 @@ The feed list, measured: [FEEDS.md](FEEDS.md).
 
 - **`papers.published_on`:** when a paper first became public. `date_source` says which date was used, or `none`; `date_precision` (`day` / `month` / `year`) says how exact it is, so a month-only date isn't read as day-precise.
   - Rule: the earliest day-precise publication date (Epub, online, print, issue). Failing that, a month- or year-only publication date (a journal issue reads as the 1st), but only if it's earlier than the record dates (PubMed's Entrez date, the DOI's registration). Otherwise the earliest record date.
+  - Re-deposits (QA, Dec 29): if a DOI was registered more than 12 months before the chosen publication date, the registration date (`crossref-created`) is used, so a re-deposited old paper can't look new.
   - Crossref: published-online, published-print, published, issued or created (`crossref-published` / `crossref-created`).
   - arXiv: version 1 (`arxiv`).
   - PubMed: the Epub date, the publication date or the Entrez date (`pubmed-epub` / `pubmed-print` / `pubmed-entrez`). The Entrez date alone can be months late: pmid 43234539 has Epub 2026 Apr 29 and Entrez 2026 Dec 23 (fixed Dec 29).

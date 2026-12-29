@@ -83,7 +83,7 @@ async function build(full: boolean) {
   ]);
   // Research volume, public funding, trials and promises: for the goal index, radar and calendar.
   const Y1 = new Date().getUTCFullYear() - 1;
-  const [fieldYears, evidence, duePromises, goalDates, judgedPromises] = await Promise.all([
+  const [fieldYears, evidence, duePromises, goalDates, judgedPromises, researchCards] = await Promise.all([
     // 12 years, the window the goal page shows, so the outlier guard holds the same problems here as there.
     db(`node_field_years?year=gte.${Y1 - 11}&year=lte.${Y1}&select=goal_id,node_key,year,n&limit=100000`).catch(() => []),
     db("node_evidence?select=goal_id,node_key,source,count,amount_cents,extra&limit=20000").catch(() => []),
@@ -92,6 +92,8 @@ async function build(full: boolean) {
     db("goal_dates?select=id,goal_id,node_key,kind,date,title,detail,url,source&order=date.asc&limit=500").catch(() => []),
     // Promises judged in the last 90 days, shown with their verdict in the calendar (owner, Dec 28).
     db(`promises?status=neq.pending&checked_at=gte.${new Date(Date.now() - 90 * 86_400_000).toISOString()}&select=id,goal_id,node_key,claim,due_year,status,verdict,checked_at&order=checked_at.desc&limit=60`).catch(() => []),
+    // Daily research cards (research-cards function): the last 3 days (the stack's day strip), one per goal, shared by all.
+    db(`research_cards?day=gte.${new Date(Date.now() + 3600_000 - 2 * 86_400_000).toISOString().slice(0, 10)}&select=goal_id,day,line,study_type,paper,also,branch,node_keys&order=day.desc&limit=100`).catch(() => []),
   ]);
   // Pro-only data the free site never shows (market and evidence functions).
   const [money, awardRows, pipeRows] = await Promise.all([
@@ -603,6 +605,8 @@ async function build(full: boolean) {
     catalysts: full ? catalysts : [],
     catalysts_recent: full ? recentCatalysts : [],
     catalysts_resolved: full ? resolved : [],
+    // deno-lint-ignore no-explicit-any
+    research_cards: full ? researchCards.map((c: any) => { const g = goalOf.get(c.goal_id); return g ? { ...c, slug: g.slug, goal: g.handle } : null; }).filter(Boolean) : [],
     catalysts_total: catalysts.length,
     answers: full ? answers : null, // the plain-language findings are part of what Plus delivers
     money: full ? { goals: moneyGoals, awards } : null,
