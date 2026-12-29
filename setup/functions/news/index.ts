@@ -240,9 +240,12 @@ async function goalWords(): Promise<GoalWords[]> {
 }
 // A feed about one goal: every item is a candidate (the check decides). A feed about several goals or many
 // subjects: the goal's words in the headline, or one of its phrases in the headline or summary.
+// A feed's goals are its main goals, not its only ones: NASA's Artemis feed carried "SpaceX Super Heavy Booster
+// Heads to Launch Pad", which is reusable-rockets news too (re-test 5). Another goal gets the item when its words
+// are in the headline.
 function matches(g: GoalWords, feedGoals: string[] | null, it: Item): boolean {
-  if (feedGoals?.length === 1) return feedGoals[0] === g.slug;
-  if (feedGoals && !feedGoals.includes(g.slug)) return false;
+  if (feedGoals?.length === 1 && feedGoals[0] === g.slug) return true;
+  if (feedGoals && !feedGoals.includes(g.slug)) return g.rx.test(it.title);
   const text = `${it.title} ${it.summary}`.toLowerCase();
   return g.rx.test(it.title) || g.phrases.some((p) => text.includes(p.toLowerCase()));
 }
@@ -310,14 +313,15 @@ async function readFeeds(probe: boolean, force = false) {
   // already cites is not news to us.
   fresh.sort((a, b) => score(b.feed, b.it) - score(a.feed, a.it) || +b.it.published! - +a.it.published!);
   const take: typeof fresh = [];
-  const perFeed = new Map<number, number>();
-  for (const r of recent) if (r.created_at >= today && r.feed_id) perFeed.set(r.feed_id!, (perFeed.get(r.feed_id!) ?? 0) + 1);
+  // Per feed, distinct stories count (one story kept for two goals is one).
+  const perFeed = new Map<number, Set<string>>();
+  for (const r of recent) if (r.created_at >= today && r.feed_id) (perFeed.get(r.feed_id) ?? perFeed.set(r.feed_id, new Set()).get(r.feed_id)!).add(r.url);
   for (const x of fresh) {
     if (left <= 0) break;
-    if ((perGoal.get(x.goal.id) ?? 0) >= GOAL_DAILY_CAP || (perFeed.get(x.feed.id) ?? 0) >= FEED_DAILY_CAP) continue;
+    if ((perGoal.get(x.goal.id) ?? 0) >= GOAL_DAILY_CAP || (!perFeed.get(x.feed.id)?.has(x.it.url) && (perFeed.get(x.feed.id)?.size ?? 0) >= FEED_DAILY_CAP)) continue;
     const cited = await db(`posts?goal_id=eq.${x.goal.id}&sources=cs.${encodeURIComponent(JSON.stringify([{ url: x.it.url }]))}&select=id&limit=1`).catch(() => []);
     if (cited.length) continue;
-    take.push(x); left--; perGoal.set(x.goal.id, (perGoal.get(x.goal.id) ?? 0) + 1); perFeed.set(x.feed.id, (perFeed.get(x.feed.id) ?? 0) + 1);
+    take.push(x); left--; perGoal.set(x.goal.id, (perGoal.get(x.goal.id) ?? 0) + 1); (perFeed.get(x.feed.id) ?? perFeed.set(x.feed.id, new Set()).get(x.feed.id)!).add(x.it.url);
   }
   if (probe) return { feeds: report, would_keep: take.map((x) => ({ goal: x.goal.slug, feed: x.feed.name, score: score(x.feed, x.it), title: x.it.title, url: x.it.url, published: x.it.published })), matched: fresh.length };
   // A feed's ETag / Last-Modified is kept only when this run took every item it matched: otherwise an item held
