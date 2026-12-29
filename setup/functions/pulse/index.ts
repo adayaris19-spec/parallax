@@ -172,20 +172,40 @@ async function openAlexSince(q: string, from: string): Promise<Rec[]> {
 // When each paper really first appeared: Crossref's "created" date (when the DOI was registered), 100 DOIs a
 // request. The archive's publication date can be a journal issue a year ahead, so a 2025 paper in a 2027
 // issue passed "published since the last check" every day; with its real date it is dropped as old.
+// The date a paper first became public: the earliest of its dates, preferring ones with at least a month (a bare
+// year is used only when nothing finer exists). Crossref: published-online, published-print, published, issued
+// and created (the DOI's registration). PubMed: the Epub date, the publication date and the Entrez date; the
+// Entrez date alone can be months late (pmid 43234539: Epub 2026 Apr 29, Entrez 2026 Dec 23; Dec 29).
+type Dated = { d: string; prec: number; src: string };
+const MON: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+const partsDate = (p: number[] | undefined, src: string): Dated | null =>
+  p?.[0] ? { d: `${p[0]}-${String(p[1] ?? 1).padStart(2, "0")}-${String(p[2] ?? 1).padStart(2, "0")}`, prec: p.length, src } : null;
+const pubmedDate = (s: unknown, src: string): Dated | null => {
+  const m = String(s ?? "").match(/^(\d{4})(?:[ /]([A-Za-z]{3}|\d{1,2}))?(?:[ /](\d{1,2}))?/);
+  if (!m) return null;
+  const mo = m[2] ? (MON[m[2].toLowerCase()] ?? Number(m[2])) : 0;
+  return { d: `${m[1]}-${String(mo || 1).padStart(2, "0")}-${String(m[3] ?? 1).padStart(2, "0")}`, prec: m[3] ? 3 : mo ? 2 : 1, src };
+};
+function earliest(xs: (Dated | null)[]): Dated | null {
+  const ok = xs.filter((x): x is Dated => !!x && /^\d{4}-\d\d-\d\d$/.test(x.d));
+  const fine = ok.filter((x) => x.prec >= 2);
+  return (fine.length ? fine : ok).sort((a, b) => a.d.localeCompare(b.d))[0] ?? null;
+}
+const crossrefDate = (it: Record<string, { "date-parts"?: number[][] }>) => earliest(["published-online", "published-print", "published", "issued", "created"].map((k) => partsDate(it[k]?.["date-parts"]?.[0], `crossref-${k === "created" ? "created" : "published"}`)));
 async function crossrefDates(recs: Rec[]): Promise<Map<string, string>> {
   const out = new Map<string, string>();
   const byDoi = new Map<string, string>();
   for (const r of recs) { const d = r.url.match(/doi\.org\/(10\.[^\s?#]+)/i)?.[1]; if (d && !/^10\.(48550|5281)\//.test(d)) byDoi.set(d.toLowerCase(), r.id); }
   const dois = [...byDoi.keys()];
   for (let i = 0; i < dois.length; i += 100) {
-    const q = new URLSearchParams({ filter: dois.slice(i, i + 100).map((d) => `doi:${d}`).join(","), rows: "100", select: "DOI,created" });
+    const q = new URLSearchParams({ filter: dois.slice(i, i + 100).map((d) => `doi:${d}`).join(","), rows: "100", select: "DOI,created,published,published-online,published-print,issued" });
     try {
       const r = await fetch(`https://api.crossref.org/works?${q}`, { headers: { "User-Agent": "Mozilla/5.0 (compatible; Parallax/1.0; +https://parallaxprogress.com)" }, signal: AbortSignal.timeout(15000) });
       if (!r.ok) continue;
       for (const it of (await r.json()).message?.items ?? []) {
-        const p: number[] | undefined = it.created?.["date-parts"]?.[0];
+        const d = crossrefDate(it);
         const id = byDoi.get(String(it.DOI).toLowerCase());
-        if (id && p?.[0]) out.set(id, `${p[0]}-${String(p[1] ?? 1).padStart(2, "0")}-${String(p[2] ?? 1).padStart(2, "0")}`);
+        if (id && d) out.set(id, d.d);
       }
     } catch { /* no dates: keep the records as before */ }
   }
