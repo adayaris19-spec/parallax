@@ -140,18 +140,44 @@ function parseFeed(xml: string, base: string): Item[] {
   return out;
 }
 
-// The text of a news page, for the claim check: the article (or main) element if there is one.
+// The text of a news page, for the claim check: the <article> element if it holds the story. Otherwise (ESA:
+// the first <article> is a 62-character related-story card) only the page's own paragraphs: <p> of 60+
+// characters outside asides, menus, modals and blocks named related, teaser, more, promo, card, cookie or share,
+// so a number or quote from another story on the page can't pass as this release's (QA, Dec 29).
+const SKIP_TAG = new Set(["aside", "nav", "header", "footer", "figure", "figcaption", "form", "button", "dialog"]);
+const SKIP_CLASS = /related|teaser|more|promo|card|cookie|share|social|modal|newsletter|subscribe|sidebar|menu|breadcrumb|gallery|caption|credit|banner|footer|header/i;
+// Site boilerplate that sits in plain paragraphs (ESA: "Subscribe to our newsletter ...").
+const BOILER = /subscribe|newsletter|sign up|cookies?\b|follow us|chatbot|all rights reserved|privacy (policy|notice)|terms of use|share this/i;
+const VOID = new Set(["br", "img", "hr", "input", "meta", "link", "source", "wbr", "area", "col", "embed", "param", "track"]);
+function ownParagraphs(html: string): string {
+  const out: string[] = [];
+  const stack: boolean[] = []; // true = inside a skipped block
+  let para: string[] | null = null;
+  for (const m of html.matchAll(/<(\/?)([a-zA-Z][a-zA-Z0-9-]*)([^>]*)>|([^<]+)/g)) {
+    if (m[4] !== undefined) { if (para && !stack.includes(true)) para.push(m[4]); continue; }
+    const close = m[1] === "/", tag = m[2].toLowerCase(), attrs = m[3] ?? "";
+    if (VOID.has(tag) || attrs.trim().endsWith("/")) continue;
+    if (!close) {
+      const cls = (attrs.match(/\b(?:class|id)="([^"]*)"/g) ?? []).join(" ");
+      stack.push(SKIP_TAG.has(tag) || SKIP_CLASS.test(cls));
+      if (tag === "p") para = [];
+    } else {
+      if (tag === "p" && para) { const t = decode(para.join(" ")); if (t.length >= 60 && !BOILER.test(t)) out.push(t); para = null; }
+      stack.pop();
+    }
+  }
+  return out.join("\n");
+}
 async function pageText(url: string): Promise<string> {
   try {
     if (!(await allowed(url))) return "";
     const r = await get(url, { Accept: "text/html" }, 15000);
     if (!r.ok || !(r.headers.get("content-type") ?? "").includes("html")) return "";
-    let h = (await r.text()).slice(0, 2_000_000).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<nav[\s\S]*?<\/nav>|<header[\s\S]*?<\/header>|<footer[\s\S]*?<\/footer>/gi, " ");
-    // The article (or main) element, unless it holds almost nothing (ESA pages: a 62-character <article>).
-    for (const m of [h.match(/<article\b[\s\S]*?<\/article>/i)?.[0], h.match(/<main\b[\s\S]*?<\/main>/i)?.[0]]) {
-      if (m && decode(m).length >= 400) return decode(m).slice(0, 6000);
-    }
-    return decode(h.match(/<body\b[\s\S]*<\/body>/i)?.[0] ?? h).slice(0, 6000);
+    const h = (await r.text()).slice(0, 2_000_000).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/gi, " ");
+    const art = h.match(/<article\b[\s\S]*?<\/article>/i)?.[0];
+    if (art && decode(art.replace(/<(nav|aside|header|footer)\b[\s\S]*?<\/\1>/gi, " ")).length >= 400) return decode(art.replace(/<(nav|aside|header|footer)\b[\s\S]*?<\/\1>/gi, " ")).slice(0, 6000);
+    const scope = h.match(/<main\b[\s\S]*<\/main>/i)?.[0] ?? h.match(/<body\b[\s\S]*<\/body>/i)?.[0] ?? h;
+    return ownParagraphs(scope).slice(0, 6000);
   } catch { return ""; }
 }
 
