@@ -114,9 +114,12 @@ async function getJson(url: string, ms = 15000, headers: Record<string, string> 
 const https = (u: string) => u.replace(/^http:/, "https:").replace(/ /g, "%20");
 
 // ------------------------------------------------------------ sources
+// Dec 29 (QA, post 463 read "NASA / n/a"): placeholder values count as missing; then the center, then plain "NASA"
+const realName = (x?: string) => { const v = String(x ?? "").trim(); return v && !/^(n\/?a|none|unknown|not available|-+|\?+)$/i.test(v) ? v : ""; };
 const nasaCredit = (m: { photographer?: string; secondary_creator?: string; center?: string }) => {
-  const who = [m.photographer, m.secondary_creator].find((x) => x && !/nasa/i.test(x));
-  return who ? `NASA / ${String(who).slice(0, 60)}` : `NASA${m.center ? ` / ${m.center}` : ""}`;
+  const who = [m.photographer, m.secondary_creator].map(realName).find((x) => x && !/nasa/i.test(x));
+  const center = realName(m.center);
+  return who ? `NASA / ${who.slice(0, 60)}` : `NASA${center ? ` / ${center}` : ""}`;
 };
 async function nasa(q: string): Promise<Cand[]> {
   const d = await getJson(`https://images-api.nasa.gov/search?q=${encodeURIComponent(q)}&media_type=image&page_size=8`);
