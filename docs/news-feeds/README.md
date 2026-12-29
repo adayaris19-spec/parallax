@@ -106,4 +106,4 @@ The cap (`NEWS_DAILY_CAP`, default 20) bounds the worst case. The dry run below 
 - **No feed found for:** ITER, Commonwealth Fusion, Helion, ESA's debris and exploration pages, ISRO, CNSA, Allen Institute, Janelia, NIH BRAIN, CEPI, USGS, Astroscale, ClearSpace, Neuralink. WHO's news feed stopped on Oct 10.
 - **EurekAlert** refuses bots (403). Some company investor-relations feeds (Intuitive Machines, GRAIL, QuantumScape) also refused the named bot in testing. They stay in the list and are reported as errors in `news_feeds.last_status`.
 - **Dates in the app:** a post whose event (`meta.event_date`) is 2 or more days before Parallax found it shows "Published 17 Dec"; others show how long ago it was found. Feeds still sort by when it was found.
-- **Weekly goals wait longer.** A goal checked weekly (no followers, visits or priority area) reads its news at its next check, up to a week later.
+- **Goals with unread news are checked at the normal 20-hour interval,** even ones otherwise checked weekly (no followers, visits or priority area), so their news doesn't wait a week.

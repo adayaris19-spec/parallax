@@ -475,7 +475,9 @@ want to know when the work visibly moves. Kinds for news:
 - announcement: a specific funding award, contract, partnership, site or plan for this goal (a named mission,
   reactor, site or amount), or a company's claim of a result no paper, agency or regulator confirms.
   new_status "unchanged". Skip generic ones (strategy statements, "momentum", outreach).
-Skip talks, interviews, pictures, events, recaps and re-announcements of known news. A milestone or
+Return one change for EACH distinct real event that qualifies (up to the 3 changes), not only the biggest: two
+news items about different events on this goal are two changes; two items about the same event are one change
+citing both. Skip talks, interviews, pictures, events, recaps and re-announcements of known news. A milestone or
 announcement from a company is shown as the company's statement. Apart from a promise, never write about the
 future ("will", "plans to"): say what happened ("arrived at the pad for a tanking test"). A news change cites
 its [N...] ids and may be on any leaf. For changes that are not promises, quote and due_year are null.` : `
@@ -788,7 +790,11 @@ Deno.serve(async (req) => {
       const candidates = await db(`goals?status=eq.ready&or=(pulsed_at.is.null,pulsed_at.lt.${due})&select=${cols}&order=pulsed_at.asc.nullsfirst&limit=50`);
       const att = new Map<number, number>((await db(`goal_attention?select=goal_id,score`).catch(() => [])).map((r: { goal_id: number; score: number }) => [r.goal_id, r.score]));
       const age = (g: { pulsed_at: string | null }) => Date.now() - new Date(g.pulsed_at ?? 0).getTime();
-      goal = candidates.find((g: { id: number; pulsed_at: string | null; area?: string | null }) => !g.pulsed_at || (att.get(g.id) ?? 0) > 0 ||
+      // A goal with official news not yet read is due at the normal interval too, so its news doesn't wait for a
+      // weekly check (Manager, Dec 29: Super Heavy and MARVEL waited on reusable-rockets and SMR). Not while paused.
+      const paused = (await db("news_settings?id=eq.1&select=paused").catch(() => []))?.[0]?.paused === true;
+      const withNews = new Set<number>(paused ? [] : (await db("news_items?sent_at=is.null&select=goal_id&limit=1000").catch(() => [])).map((r: { goal_id: number }) => r.goal_id));
+      goal = candidates.find((g: { id: number; pulsed_at: string | null; area?: string | null }) => !g.pulsed_at || (att.get(g.id) ?? 0) > 0 || withNews.has(g.id) ||
         (PRIORITY_EVERY_HOURS > 0 && PRIORITY.has(g.area ?? "") && age(g) > PRIORITY_EVERY_HOURS * 3600_000) || age(g) > 7 * 86_400_000);
     }
     if (!goal) return json({ pulsed: null, collected, restarted });
