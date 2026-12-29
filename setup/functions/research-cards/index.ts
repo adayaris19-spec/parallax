@@ -215,7 +215,9 @@ function analysedN(abstract: string) {
   // "Among 30 samples tested … 29 genotyped", and the 6.8% was of the 29).
   const V = "(?:successfully\\s+)?(?:analy[sz]ed|genotyped|sequenced|tested)";
   const res = [new RegExp(`\\b(\\d[\\d,]*)\\s+(?:[A-Za-z-]+\\s+){0,3}(?:were|was)\\s+${V}\\b`, "gi"), new RegExp(`\\b${V}\\s+(?:a total of\\s+)?(\\d[\\d,]*)\\b`, "gi"), new RegExp(`\\b(\\d[\\d,]*)\\s+(?:[A-Za-z-]+\\s+){0,2}${V}\\b`, "gi")];
-  const ns = res.flatMap((re) => [...abstract.matchAll(re)].map((m) => Number(m[1].replace(/,/g, "")))).filter((n) => n > 1 && n < 1e7 && !(n >= 1900 && n <= 2100));
+  // Shares given as fractions ("2/29") name their denominator too (QA, Dec 29).
+  const fr = [...abstract.matchAll(/\b\d{1,6}\s*\/\s*(\d{1,7})\b/g)].map((m) => Number(m[1]));
+  const ns = [...fr, ...res.flatMap((re) => [...abstract.matchAll(re)].map((m) => Number(m[1].replace(/,/g, ""))))].filter((n) => n > 1 && n < 1e7 && !(n >= 1900 && n <= 2100));
   return ns.length ? Math.min(...ns) : null;
 }
 // Places that belong to one goal: a paper whose title is about another goal's place is not this goal's card
