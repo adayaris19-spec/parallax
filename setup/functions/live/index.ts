@@ -94,21 +94,30 @@ async function don(): Promise<Item> {
   return { feed: "who-don", observed_at: v[0].PublicationDateAndTime, data: { kind: "list", headline: "Disease Outbreak News",
     items: v.map((x: { Title: string; PublicationDateAndTime: string; ItemDefaultUrl: string }) => ({ title: x.Title, at: x.PublicationDateAndTime, url: `https://www.who.int/emergencies/disease-outbreak-news/item${x.ItemDefaultUrl}` })), credit: "World Health Organization", source: "WHO Disease Outbreak News", source_url: "https://www.who.int/emergencies/disease-outbreak-news" } };
 }
-// The condition each health goal is searched by on ClinicalTrials.gov. Shown on the widget, so the count can be checked.
-const TRIALS: Record<string, string> = {
 // Only exact condition terms: ClinicalTrials.gov widens loose ones (on Dec 29, "blindness" matched a lymphedema study and
-// "aging" a sepsis one), so cancer-blood-test, slow-aging and restore-sight have no trials feed.
-  "end-malaria": "malaria", "end-tuberculosis": "tuberculosis", "end-alzheimers": "Alzheimer disease",
-  "spinal-cord-repair": "spinal cord injuries", "end-superbugs": "antimicrobial resistance",
+// "aging" a sepsis one), so cancer-blood-test, slow-aging and restore-sight have no trials feed. Even then the search
+// also matches keywords, so a study counts only when its own conditions list names the term (QA, Dec 29: the TB tile
+// counted an elastography study). `match` is that test; `label` says it on the tile.
+const TRIALS: Record<string, { term: string; match: RegExp; label: string }> = {
+  "end-malaria": { term: "malaria", match: /malaria/i, label: "malaria" },
+  "end-tuberculosis": { term: "tuberculosis", match: /tubercul/i, label: "tuberculosis" },
+  "end-alzheimers": { term: "Alzheimer disease", match: /alzheimer/i, label: "Alzheimer’s" },
+  "spinal-cord-repair": { term: "spinal cord injuries", match: /spinal cord injur/i, label: "spinal cord injury" },
+  "end-superbugs": { term: "antimicrobial resistance", match: /(antimicrobial|antibiotic|antibacterial|multi-?drug|carbapenem|methicillin|vancomycin|colistin|drug)[- ]?resist/i, label: "drug-resistant infection" },
 };
-async function trials(term: string): Promise<Item> {
-  const from = day(new Date(Date.now() - 14 * 86_400_000));
-  const d = await get(`https://clinicaltrials.gov/api/v2/studies?query.cond=${encodeURIComponent(term)}&filter.advanced=${encodeURIComponent(`AREA[StudyFirstPostDate]RANGE[${from},MAX]`)}&countTotal=true&pageSize=3&sort=StudyFirstPostDate:desc&fields=NCTId,BriefTitle,StudyFirstPostDate`);
-  const st = d.studies ?? [];
-  return { feed: "ctgov-new", observed_at: st[0]?.protocolSection?.statusModule?.studyFirstPostDateStruct?.date ? `${st[0].protocolSection.statusModule.studyFirstPostDateStruct.date}T12:00:00Z` : null, data: {
-    kind: "number", value: Number(d.totalCount ?? st.length), unit: `new trial${Number(d.totalCount) === 1 ? "" : "s"} in 2 weeks`, headline: `New studies on ClinicalTrials.gov for “${term}”`, since: from,
-    items: st.map((x: { protocolSection: { identificationModule: { nctId: string; briefTitle: string }; statusModule: { studyFirstPostDateStruct: { date: string } } } }) => ({ title: x.protocolSection.identificationModule.briefTitle, at: x.protocolSection.statusModule.studyFirstPostDateStruct.date, url: `https://clinicaltrials.gov/study/${x.protocolSection.identificationModule.nctId}` })),
-    credit: "ClinicalTrials.gov", source: "ClinicalTrials.gov", source_url: `https://clinicaltrials.gov/search?cond=${encodeURIComponent(term)}` } };
+type Study = { protocolSection: { identificationModule: { nctId: string; briefTitle: string }; statusModule: { studyFirstPostDateStruct: { date: string } }; conditionsModule?: { conditions?: string[] } } };
+async function trials(t: { term: string; match: RegExp; label: string }): Promise<Item> {
+  const from = day(new Date(Date.now() - 14 * 86_400_000)), all: Study[] = [];
+  let tok = "";
+  for (let k = 0; k < 5; k++) { // up to 500 studies; a 14-day window is far below that for these terms
+    const d = await get(`https://clinicaltrials.gov/api/v2/studies?query.cond=${encodeURIComponent(t.term)}&filter.advanced=${encodeURIComponent(`AREA[StudyFirstPostDate]RANGE[${from},MAX]`)}&pageSize=100&sort=StudyFirstPostDate:desc&fields=NCTId,BriefTitle,StudyFirstPostDate,Condition${tok ? `&pageToken=${tok}` : ""}`);
+    all.push(...(d.studies ?? [])); tok = d.nextPageToken ?? ""; if (!tok) break;
+  }
+  const st = all.filter((x) => (x.protocolSection.conditionsModule?.conditions ?? []).some((c) => t.match.test(c)));
+  return { feed: "ctgov-new", observed_at: st[0] ? `${st[0].protocolSection.statusModule.studyFirstPostDateStruct.date}T12:00:00Z` : null, data: {
+    kind: "number", value: st.length, unit: `new stud${st.length === 1 ? "y" : "ies"} in 2 weeks`, headline: `First posted on ClinicalTrials.gov with ${t.label} among the listed conditions`, since: from,
+    items: st.slice(0, 3).map((x) => ({ title: x.protocolSection.identificationModule.briefTitle, at: x.protocolSection.statusModule.studyFirstPostDateStruct.date, url: `https://clinicaltrials.gov/study/${x.protocolSection.identificationModule.nctId}` })),
+    credit: "ClinicalTrials.gov", source: "ClinicalTrials.gov", source_url: `https://clinicaltrials.gov/search?cond=${encodeURIComponent(t.term)}` } };
 }
 
 async function run(probe: boolean) {
@@ -117,7 +126,7 @@ async function run(probe: boolean) {
   const jobs: [string[], () => Promise<Item>][] = [
     [["mars", "life-beyond-earth"], mars], [["carbon-removal"], co2], [["earthquake-early-warning"], quakes], [["restore-coral-reefs"], coral],
     [["reusable-rockets"], landing], [["small-modular-reactors"], nuclear], [["stop-pandemics"], don],
-    ...Object.entries(TRIALS).map(([slug, term]) => [[slug], () => trials(term)] as [string[], () => Promise<Item>]),
+    ...Object.entries(TRIALS).map(([slug, t]) => [[slug], () => trials(t)] as [string[], () => Promise<Item>]),
   ];
   const out: Record<string, unknown> = {}, rows: unknown[] = [];
   for (const [slugs, fn] of jobs) {
