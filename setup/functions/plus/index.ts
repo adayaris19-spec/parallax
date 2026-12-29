@@ -26,6 +26,10 @@ async function userId(req: Request): Promise<string | null> {
   return typeof u?.id === "string" ? u.id : null;
 }
 
+// Resolution rules, stored with every question (schema-call-sources.sql has the same words for the backfill).
+const TRIAL_RULE = "Resolves after the trial's primary completion month, from ClinicalTrials.gov. Results posted with a p-value under 0.05 for the main outcome: yes. All at or above 0.05, or stopped early (unless it stopped because it worked): no. Withdrawn before it started: void.";
+const promiseRule = (y: number) => `Resolves after ${y} from Parallax's promise check, which cites its sources: kept is yes; partly kept or broken is no; unclear stays open.`;
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
@@ -38,7 +42,7 @@ Deno.serve(async (req) => {
       db("briefs?select=week,content&order=id.desc&limit=1"),
       db("goals?status=eq.ready&select=id,slug,handle,name"),
       db("node_evidence?source=eq.trials&select=goal_id,node_key,extra"),
-      db(`promises?status=eq.pending&due_year=gte.${Y}&due_year=lte.${Y + 2}&select=id,goal_id,node_key,claim,made_year,due_year&order=due_year.asc&limit=200`),
+      db(`promises?status=eq.pending&due_year=gte.${Y}&due_year=lte.${Y + 2}&select=id,goal_id,node_key,claim,made_year,due_year,source&order=due_year.asc&limit=200`),
       db("prediction_counts?select=key,yes,no"),
       db("prediction_results?select=key,outcome,note,resolved_at,source_url"),
       uid ? db(`predictions?user_id=eq.${uid}&select=key,choice`) : Promise.resolve([]),
@@ -51,28 +55,29 @@ Deno.serve(async (req) => {
     for (const e of evidence) for (const t of e.extra?.upcoming ?? []) {
       const g = goalOf.get(e.goal_id); if (!g || seen.has(t.nct)) continue; seen.add(t.nct);
       coming.push({ key: `trial:${t.nct}`, kind: "trial", date: t.date, goal: g.handle, slug: g.slug, node: e.node_key, title: t.title, detail: [t.phase, t.sponsor].filter(Boolean).join(" · "), url: `https://clinicaltrials.gov/study/${t.nct}`,
-        question: `Will this ${t.phase || "trial"} meet its main goal?` });
+        question: `Will this ${t.phase || "trial"} meet its main goal?`, source_url: `https://clinicaltrials.gov/study/${t.nct}`, resolution_rule: TRIAL_RULE });
     }
     for (const p of promises) {
-      const g = goalOf.get(p.goal_id); if (!g) continue;
+      // A question needs a stored source (Manager and QA, Dec 29): a promise without a source URL isn't asked.
+      const g = goalOf.get(p.goal_id), src = typeof p.source?.url === "string" && p.source.url ? p.source.url : null; if (!g || !src) continue;
       coming.push({ key: `promise:${p.id}`, kind: "promise", date: String(p.due_year), goal: g.handle, slug: g.slug, node: p.node_key, title: p.claim, detail: `Promised in ${p.made_year}, due ${p.due_year}`, url: null,
-        question: `Will this promise be kept by ${p.due_year}?` });
+        question: `Will this promise be kept by ${p.due_year}?`, source_url: src, resolution_rule: promiseRule(p.due_year) });
     }
     coming.sort((a, b) => a.date.localeCompare(b.date));
     // Remember every question shown, so it can be resolved after it leaves "Coming up" (resolve function).
     if (coming.length) await fetch(`${SB}/rest/v1/prediction_questions?on_conflict=key`, {
       method: "POST", headers: { apikey: SRK, Authorization: `Bearer ${SRK}`, "Content-Type": "application/json", Prefer: "resolution=ignore-duplicates,return=minimal" },
-      body: JSON.stringify(coming.map((c) => ({ key: c.key, kind: c.kind, title: c.title, question: c.question, url: c.url, due: c.date, goal_id: goals.find((g) => g.slug === c.slug)?.id ?? null, node_key: c.node }))),
+      body: JSON.stringify(coming.map((c) => ({ key: c.key, kind: c.kind, title: c.title, question: c.question, url: c.url, source_url: c.source_url, resolution_rule: c.resolution_rule, due: c.date, goal_id: goals.find((g) => g.slug === c.slug)?.id ?? null, node_key: c.node }))),
     }).catch(() => {});
     // Settled questions: the person's own calls, and anything settled in the last 60 days.
     const comingKeys = new Set(coming.map((c) => c.key));
     const myKeys = new Set(mine.map((m: { key: string }) => m.key));
     const recent = Date.now() - 60 * 86_400_000;
     const wanted = [...new Set([...results.filter((r) => myKeys.has(r.key) || new Date(r.resolved_at).getTime() > recent).map((r) => r.key), ...[...myKeys].filter((k) => !comingKeys.has(k))])];
-    const qs = wanted.length ? await db(`prediction_questions?key=in.(${wanted.map((k) => `"${k}"`).join(",")})&select=key,kind,title,question,url,due,goal_id,status_note`) : [];
-    const card = (q: { key: string; kind: string; title: string; question: string; url: string | null; due: string; goal_id: number; status_note: string | null }) => {
+    const qs = wanted.length ? await db(`prediction_questions?key=in.(${wanted.map((k) => `"${k}"`).join(",")})&select=key,kind,title,question,url,source_url,resolution_rule,due,goal_id,status_note`) : [];
+    const card = (q: { key: string; kind: string; title: string; question: string; url: string | null; source_url: string | null; resolution_rule: string | null; due: string; goal_id: number; status_note: string | null }) => {
       const g = goalOf.get(q.goal_id);
-      return g ? { key: q.key, kind: q.kind, date: q.due, goal: g.handle, slug: g.slug, title: q.title, question: q.question, url: q.url, status_note: q.status_note } : null;
+      return g ? { key: q.key, kind: q.kind, date: q.due, goal: g.handle, slug: g.slug, title: q.title, question: q.question, url: q.url, source_url: q.source_url, resolution_rule: q.resolution_rule, status_note: q.status_note } : null;
     };
     const settled = qs.filter((q: { key: string }) => results.some((r) => r.key === q.key)).map(card).filter(Boolean)
       .sort((a, b) => String(results.find((r) => r.key === b!.key)?.resolved_at).localeCompare(String(results.find((r) => r.key === a!.key)?.resolved_at)));
