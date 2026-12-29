@@ -3329,7 +3329,7 @@ body.sxon{overflow:hidden}
 .yp-wp{display:flex;gap:12px;align-items:flex-start}.yp-wp>span:last-child{display:grid;gap:3px;min-width:0}.yp-wp b{font-weight:600;font-size:14.5px;line-height:1.3}
 .yp-wpi{flex:none;width:72px;height:72px;border-radius:14px;background:#ccc center/cover}
 /* The mock's carousel (Design, Dec 29): one row, the next card peeking, dots; cleared cards fade out of the row. */
-.yp-rail{display:grid;grid-auto-flow:column;grid-auto-columns:88%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 12px;scroll-padding:0 16px;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.yp-rail{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:88%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:4px 16px 12px;scroll-padding:0 16px;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 .yp-rail::-webkit-scrollbar{display:none}
 .yp-rail>*{scroll-snap-align:start}
 .yp-rail>.yp-c{animation:none;transform:scale(.96);opacity:.55;transition:transform .6s cubic-bezier(.22,1,.36,1),opacity .6s cubic-bezier(.22,1,.36,1);touch-action:pan-x pan-y}
@@ -7100,13 +7100,20 @@ async function ypLoad(t) {
     ids ? rest(`node_costs?goal_id=in.(${ids})&sourced=is.true&next_high=gt.0&select=goal_id,node_key,next_step,next_low,next_high,next_time,sources`).catch(() => []) : [],
     ids ? rest(`nodes?goal_id=in.(${ids})&select=goal_id,key,title,plain_title,status,blocker_kind,blocker,plain_blocker`).catch(() => []) : [],
     ids ? rest(`goal_orgs?goal_id=in.(${ids})&select=goal_id,name,city,state,website,donate_url,problems,position&order=position.asc`).catch(() => []) : [],
-    rest(`budget_facts?select=id,goal_id,fact,amount_usd,year,source_title,source_url&order=id.asc&limit=500`).catch(() => []),
+    ids ? rest(`budget_facts?goal_id=in.(${ids})&select=id,goal_id,fact,amount_usd,year,source_title,source_url&order=id.asc&limit=1000`).catch(() => []) : [],
     rest('goal_live?feed=eq.co2-mlo&select=data,observed_at&limit=1').catch(() => []),
   ]);
   const nodeOf = (gid, key) => (nodes || []).find((n) => n.goal_id === gid && n.key === key);
   YP.unlock = (costs || []).map((c) => ({ ...c, n: nodeOf(c.goal_id, c.node_key) })).filter((c) => c.n && c.n.status !== 'solved').sort((a, b) => a.next_high - b.next_high);
   YP.back = (nodes || []).filter((n) => n.status === 'blocked').map((n) => ({ n, orgs: (orgs || []).filter((o) => o.goal_id === n.goal_id && (o.problems || []).includes(n.key)) })).filter((x) => x.orgs.length);
-  YP.facts = facts || []; YP.co2 = co2?.[0] || null;
+  // Number of the day uses only facts whose source is tagged to that one goal: many sources are tagged to several goals,
+  // some of them unrelated (Dec 29: a fusion neutron-source study on Spinal cord repair), until the tags are cleaned up.
+  const urls = [...new Set((facts || []).map((f) => f.source_url).filter(Boolean))], seen = {};
+  for (let k = 0; k < urls.length; k += 40) {
+    const part = urls.slice(k, k + 40).map((u) => `"${encodeURIComponent(u.replace(/"/g, ''))}"`).join(',');
+    for (const r of await rest(`budget_facts?source_url=in.(${part})&select=goal_id,source_url&limit=1000`).catch(() => [])) (seen[r.source_url] = seen[r.source_url] || new Set()).add(r.goal_id);
+  }
+  YP.facts = (facts || []).filter((f) => seen[f.source_url]?.size === 1).filter((f, i, L) => L.findIndex((x) => x.amount_usd === f.amount_usd && x.source_url === f.source_url) === i); // and one fact per source and amount YP.co2 = co2?.[0] || null;
   YP.live = (Array.isArray(lv) ? lv : []).sort((a, b) => YP.goals.findIndex((g) => g.id === a.goal_id) - YP.goals.findIndex((g) => g.id === b.goal_id)).filter((r, i, L) => r.data && L.findIndex((x) => x.feed === r.feed) === i);
   // Since your last visit, and a gentle private streak (days in a row); both kept on this device only.
   try {
@@ -7536,10 +7543,10 @@ function ypWidget(w, i) {
       <div class="yp-wyn"><button type="button" data-ypflip>Who’s on it</button>${B.length > 1 ? '<button type="button" data-ypbnext>Next</button>' : ''}</div>`;
   } else if (w.id === 'number') {
     // One fact a day: the day number picks it, so it changes daily and is the same for everyone that day.
-    const own = YP.facts.filter((f) => YP.goals.some((g) => g.id === f.goal_id)), L = own.length ? own : YP.facts;
+    const L = YP.facts;
     if (!L.length) return '';
     const f = L[Math.floor(Date.parse(`${ypToday()}T12:00:00Z`) / 86_400_000) % L.length], g = gOf(f.goal_id); slug = g?.slug || slug;
-    inner = `<div class="yp-wl">Number of the day${own.length ? '' : allL}</div>${f.amount_usd ? `<div class="yp-wn">${esc(usdShort(f.amount_usd))}</div>` : ''}<div class="yp-wt">${esc(f.fact)}</div><div class="yp-wm">@${esc(g?.handle || '')} · ${ypSrc(f.source_url, (() => { try { return new URL(f.source_url).hostname.replace(/^www\./, ''); } catch { return 'Source'; } })())}${f.year ? ` · ${f.year}` : ''}</div>`;
+    inner = `<div class="yp-wl">Number of the day</div>${f.amount_usd ? `<div class="yp-wn">${esc(usdShort(f.amount_usd))}</div>` : ''}<div class="yp-wt">${esc(f.fact)}</div><div class="yp-wm">@${esc(g?.handle || '')} · ${ypSrc(f.source_url, (() => { try { return new URL(f.source_url).hostname.replace(/^www\./, ''); } catch { return 'Source'; } })())}${f.year ? ` · ${f.year}` : ''}</div>`;
   } else if (w.id === 'co2') {
     const M = YP.co2?.data?.monthly;
     if (!M?.length) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">CO2 today</div><div class="yp-wm">The NOAA record is loading in the next hourly update.</div></div>` : '';
@@ -7563,12 +7570,12 @@ function ypWidget(w, i) {
 }
 // What would $X unlock: a log scale from the cheapest step to all of them.
 function ypUnlock(pos) {
-  const L = YP.unlock || [], lo = Math.max(1e4, L[0]?.next_high || 1e5), hi = L.reduce((a, c) => a + c.next_high, 0) || lo, raw = lo * Math.pow(hi / lo, pos / 100), mag = Math.pow(10, Math.max(0, Math.floor(Math.log10(raw)) - 1)), x = Math.round(raw / mag) * mag;
+  const L = YP.unlock || [], lo = Math.max(1e4, L[0]?.next_high || 1e5), hi = L.reduce((a, c) => a + c.next_high, 0) || lo, raw = lo * Math.pow(hi / lo, pos / 100), mag = Math.pow(10, Math.max(0, Math.floor(Math.log10(raw)) - 1)), x = pos >= 100 ? hi : Math.ceil(raw / mag) * mag; // the far end is the exact total, so "all" is reachable
   let sum = 0; const cov = []; for (const c of L) { if (sum + c.next_high > x) break; sum += c.next_high; cov.push(c); }
   const nx = L[cov.length], gOf = (id) => (goalsCache || []).find((g) => g.id === id), row = (c) => { const s0 = (c.sources || [])[0], g = gOf(c.goal_id);
-    return `<div class="yp-ur"><b>${esc(c.next_step)}</b><small>${esc(usdRange(c.next_low, c.next_high))} · @${esc(g?.handle || '')}${s0?.url ? ` · ${ypSrc(s0.url, 'Source')}` : ''}</small></div>`; };
-  return `<div class="yp-wn">${esc(usdShort(x))}</div><div class="yp-wm">${cov.length ? `covers <b>${cov.length} of ${L.length}</b> sourced next steps on your goals, cheapest first, at the top of each range` : `The cheapest sourced next step on your goals needs up to ${esc(usdShort(L[0].next_high))}`}</div>
-    ${cov.slice(-2).reverse().map(row).join('')}${nx ? `<div class="yp-wm">Next in line: ${esc(nx.next_step)}, up to ${esc(usdShort(nx.next_high))}</div>` : '<div class="yp-wm">That covers every sourced next step on your goals.</div>'}`;
+    return `<div class="yp-ur"><b>${esc(String(c.next_step).replace(/[.\s]+$/, ''))}</b><small>${esc(usdRange(c.next_low, c.next_high))} · @${esc(g?.handle || '')}${s0?.url ? ` · ${ypSrc(s0.url, 'Source')}` : ''}</small></div>`; };
+  return `<div class="yp-wn">${esc(usdShort(x))}</div><div class="yp-wm">${cov.length ? `covers <b>${cov.length} of ${L.length}</b> sourced next step${L.length === 1 ? '' : 's'} on your goals, cheapest first, at the top of each range` : `The cheapest sourced next step on your goals needs up to ${esc(usdShort(L[0].next_high))}`}</div>
+    ${cov.slice(-2).reverse().map(row).join('')}${nx ? `<div class="yp-wm">Next in line: ${esc(String(nx.next_step).replace(/[.\s]+$/, ''))}, up to ${esc(usdShort(nx.next_high))}</div>` : '<div class="yp-wm">That covers every sourced next step on your goals.</div>'}`;
 }
 // CO2 today: NOAA's monthly means as a line; the marker follows the scrubber.
 function ypCo2(k) {
@@ -7632,7 +7639,10 @@ function ypRender() {
 }
 const ypRoll = (el, to, ms = 500) => { if (!el) return; const from = Number(el.textContent) || 0; if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = to; return; }
   const t0 = performance.now(), step = (t) => { const p = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(from + (to - from) * e); if (p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
-function ypRowIdx(row) { const x = row.scrollLeft + 16; let b = 0; [...row.children].forEach((c, k, a) => { if (Math.abs(c.offsetLeft - x) < Math.abs(a[b].offsetLeft - x)) b = k; }); return b; }
+// Positions are measured from the first card, so the rail's padding or centring doesn't matter (QA, Dec 29: on iPad the
+// end card never became active). At the far end of the scroll, the last card is the active one.
+function ypRowIdx(row) { const cs = [...row.children]; if (!cs.length) return 0; if (row.scrollLeft >= row.scrollWidth - row.clientWidth - 2) return cs.length - 1;
+  const x0 = cs[0].offsetLeft, x = row.scrollLeft; let b = 0; cs.forEach((c, k) => { if (Math.abs(c.offsetLeft - x0 - x) < Math.abs(cs[b].offsetLeft - x0 - x)) b = k; }); return b; }
 function ypRowSync(row, force) { if (row._busy && !force) return; const cs = [...row.children], i = ypRowIdx(row); if (i === row._i && !force) return; row._i = i;
   cs.forEach((c, k) => c.classList.toggle('act', k === i));
   const dots = row.parentElement.querySelector('[data-ypdots]'); if (dots) dots.innerHTML = cs.map((c, k) => `<i class="${k === i ? 'on' : ''}${c.classList.contains('yp-end') ? ' e' : ''}"></i>`).join('');
@@ -7641,8 +7651,8 @@ function ypRowWire(slot) { const row = slot.querySelector('[data-yprow]'); if (!
   row.addEventListener('scroll', () => requestAnimationFrame(() => ypRowSync(row)), { passive: true }); if (typeof ypFit === 'function') ypFit(row); ypRowSync(row, true); }
 function ypRowClear(card, left) { const row = card.parentElement; row._busy = 1; card.classList.add('yp-out');
   ypRoll(row.closest('.yp-s3')?.querySelector('.yp-n b'), left, 500);
-  setTimeout(() => { const after = [...row.children].filter((c) => c.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_PRECEDING), x0 = after.map((c) => c.getBoundingClientRect().left), keep = card.offsetLeft;
-    row.style.scrollSnapType = 'none'; card.remove(); row.scrollLeft = keep - 16;
+  setTimeout(() => { const after = [...row.children].filter((c) => c.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_PRECEDING), x0 = after.map((c) => c.getBoundingClientRect().left), keep = card.offsetLeft - row.children[0].offsetLeft;
+    row.style.scrollSnapType = 'none'; card.remove(); row.scrollLeft = keep;
     after.forEach((c, k) => { c.style.transition = 'none'; c.style.transform = `translateX(${x0[k] - c.getBoundingClientRect().left}px) scale(.96)`; });
     void row.offsetWidth; after.forEach((c) => { c.style.transition = 'transform .6s cubic-bezier(.22,1,.36,1), opacity .6s cubic-bezier(.22,1,.36,1)'; c.style.transform = ''; });
     setTimeout(() => { after.forEach((c) => { c.style.transition = ''; }); row.style.scrollSnapType = ''; }, 650);
