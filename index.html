@@ -3394,6 +3394,17 @@ function plain(x) {
   return x;
 }
 
+// A post's date is the event's date (QA, Dec 29): when the event (meta.event_date: the release or paper date) is
+// 2+ days before Parallax found it (created_at), show "Published 17 Dec"; otherwise how long ago it was found.
+// Feeds still sort by created_at, the "found at" time, which is what "new" means.
+function postWhen(p) {
+  const ev = p && p.meta && p.meta.event_date;
+  if (ev && /^\d{4}-\d\d-\d\d$/.test(ev)) {
+    const e = new Date(ev + 'T12:00:00Z'), found = new Date(p.created_at);
+    if (found - e >= 2 * 86400000) return `Published ${e.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}${e.getUTCFullYear() !== found.getUTCFullYear() ? ' ' + e.getUTCFullYear() : ''}`;
+  }
+  return ago(p.created_at);
+}
 function ago(iso) {
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
   if (s < 60) return 'now';
@@ -3745,19 +3756,19 @@ function postCard(p, g, compact = false, { recap = true } = {}) {
     // type. A picture only when it's a real photo; no decorative gradient cover.
     const line = firstSentenceOf(p.plain_body || p.body || '');
     return `<article class="post compact pc${pic ? ' pc-pic' : ''}">
-    <a class="pc-a" href="${target}">${pic ? `<span class="pc-img" style="${coverStyle}" role="img" aria-label=""></span>` : ''}<span class="pc-k">${kindLabel}<time datetime="${esc(p.created_at)}">${esc(ago(p.created_at))}</time></span>${big}<h3>${esc(p.plain_headline || p.headline)}</h3>${line && line !== (p.plain_headline || p.headline) ? `<p class="pc-l">${esc(line)}</p>` : ''}</a>${credit}${alsoLine}
+    <a class="pc-a" href="${target}">${pic ? `<span class="pc-img" style="${coverStyle}" role="img" aria-label=""></span>` : ''}<span class="pc-k">${kindLabel}<time datetime="${esc(p.created_at)}">${esc(postWhen(p))}</time></span>${big}<h3>${esc(p.plain_headline || p.headline)}</h3>${line && line !== (p.plain_headline || p.headline) ? `<p class="pc-l">${esc(line)}</p>` : ''}</a>${credit}${alsoLine}
     <div class="post-f">${more || '<span></span>'}<span class="spacer"></span>${shareBtn}</div>
   </article>`;
   }
   if (false) {
     return `<article class="post compact">
     <a class="${coverCls}" href="${target}" style="${coverStyle}">${kindLabel}${edMark}${big}<h3>${esc(p.headline)}</h3></a>${credit}${alsoLine}
-    <div class="post-f">${more || '<span></span>'}<span class="spacer"></span><time class="when" datetime="${esc(p.created_at)}">${esc(ago(p.created_at))}</time>${shareBtn}</div>
+    <div class="post-f">${more || '<span></span>'}<span class="spacer"></span><time class="when" datetime="${esc(p.created_at)}">${esc(postWhen(p))}</time>${shareBtn}</div>
   </article>`;
   }
   // The big cover only when there's a real photo (owner, Dec 28). Without one, the dense row: kind and
   // date as small type, the headline, one line on what it means. No empty gradient box.
-  const whenT = `<time class="when" datetime="${esc(p.created_at)}">${esc(ago(p.created_at))}</time>`;
+  const whenT = `<time class="when" datetime="${esc(p.created_at)}">${esc(postWhen(p))}</time>`;
   const line = pic ? '' : firstSentenceOf(p.plain_body || p.body || '');
   const body = pic ? `<a class="${coverCls}" href="${target}" style="${coverStyle}">${kindLabel}${edMark}${big}<h3>${esc(p.headline)}</h3></a>${credit}`
     : `<a class="pc-a" href="${target}"><span class="pc-k">${kindLabel}${whenT}</span>${big}<h3>${esc(p.plain_headline || p.headline)}</h3>${line && line !== (p.plain_headline || p.headline) ? `<p class="pc-l">${esc(line)}</p>` : ''}</a>`;
@@ -3779,7 +3790,7 @@ function postItem(p, g, leaves = [], { open = true } = {}) {
   const inner = `${text ? `<p class="pit-b">${esc(text)}</p>` : ''}
     ${leaf ? `<a class="pit-on" href="#/g/${encodeURIComponent(g.slug)}/tree/${encodeURIComponent(leaf.key)}">About: <b>${esc(leaf.plain_title || leaf.title)}</b> →</a>` : ''}
     ${srcs ? `<details class="pit-src"><summary>${(p.sources || []).length} source${(p.sources || []).length === 1 ? '' : 's'}${backed}</summary><ul class="srcs">${srcs}</ul></details>` : ''}`;
-  const head = `<span class="sig ${esc(p.kind)}">${esc(POST_SIGN[p.kind] || p.kind)}</span><b class="pit-t">${esc(p.plain_headline || p.headline)}</b><time class="mono">${esc(ago(p.created_at))}</time>`;
+  const head = `<span class="sig ${esc(p.kind)}">${esc(POST_SIGN[p.kind] || p.kind)}</span><b class="pit-t">${esc(p.plain_headline || p.headline)}</b><time class="mono">${esc(postWhen(p))}</time>`;
   return open ? `<article class="pit k-${esc(p.kind)}" id="post-${p.id}"><div class="pit-h">${head}</div>${inner}</article>`
     : `<details class="pit chg-pit k-${esc(p.kind)}" id="post-${p.id}"><summary class="pit-h">${head}</summary>${inner}</details>`;
 }
@@ -4378,7 +4389,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   // What changed lately: the latest few moves, one line each (all of them are under Posts).
   const recent = posts.filter((p) => !['mapped', 'promise'].includes(p.kind)).slice(0, 3);
   const news = recent.length ? `<section class="gs gnews"><div class="kick">Latest</div>
-    <div class="lt">${recent.map((p) => `<a class="lt-r" href="${base}/posts"><span class="sig ${esc(p.kind)}">${esc(POST_SIGN[p.kind] || p.kind)}</span><b>${esc(p.plain_headline || p.headline)}</b>${p.plain_body || p.body ? `<span class="lt-s">${esc(firstSentence(p.plain_body || p.body))}</span>` : ''}<time class="mono">${esc(ago(p.created_at))}</time></a>`).join('')}</div>
+    <div class="lt">${recent.map((p) => `<a class="lt-r" href="${base}/posts"><span class="sig ${esc(p.kind)}">${esc(POST_SIGN[p.kind] || p.kind)}</span><b>${esc(p.plain_headline || p.headline)}</b>${p.plain_body || p.body ? `<span class="lt-s">${esc(firstSentence(p.plain_body || p.body))}</span>` : ''}<time class="mono">${esc(postWhen(p))}</time></a>`).join('')}</div>
     <a class="more" href="${base}/posts">All ${posts.length} posts →</a></section>` : '';
   // Below the field: the rest, one tap away.
   const more = goalIdeas.length ? `<section class="gs glinks"><a class="glink" href="#/lab/${encodeURIComponent(g.slug)}"><b>${goalIdeas.length} big idea${goalIdeas.length === 1 ? '' : 's'} to judge</b><span>For labs and experts →</span></a></section>` : '';

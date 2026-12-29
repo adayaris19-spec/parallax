@@ -8,7 +8,7 @@ The feed list, measured: [FEEDS.md](FEEDS.md).
 
 1. **`news` function, hourly.** It reads every active feed in `news_feeds` (55 feeds: agencies, labs, health bodies, companies, university press offices).
    - It reads as a named bot (`ParallaxFeeds/1.0`), obeys robots.txt, and sends conditional requests (ETag / Last-Modified), so an unchanged feed costs one small request. A feed's ETag is kept only when the run took every item it matched, so an item held back by a cap is read again next hour. `{"force": true}` ignores them.
-   - It keeps items from the last 10 days that match a goal:
+   - It keeps items that match a goal from the last 10 days, or 21 days for agency, lab, regulator and health feeds, which publish less often. Every item needs the goal's words, even in a feed scoped to that goal (in the headline or summary there; in the headline elsewhere):
      - A feed about one goal: every item is a candidate.
      - A feed about several goals or many subjects: the goal's words must be in the headline, or one of the goal's validated phrases in the headline or summary. Each goal has a reviewed word list in `NEWS_WORDS`. A new goal without a list uses the distinctive words of its name.
    - It skips low-value items by headline: talks, interviews, pictures of the day, events, explainers, appointments, finance notices, media advisories, exhibits, question headlines. It ranks the rest: items reporting something done or decided first, then agency, lab and regulator feeds, then feeds about one goal, then newest. No feed gives more than 2 items a day.
@@ -101,5 +101,5 @@ The cap (`NEWS_DAILY_CAP`, default 20) bounds the worst case. The dry run below 
 
 - **No feed found for:** ITER, Commonwealth Fusion, Helion, ESA's debris and exploration pages, ISRO, CNSA, Allen Institute, Janelia, NIH BRAIN, CEPI, USGS, Astroscale, ClearSpace, Neuralink. WHO's news feed stopped on Oct 10.
 - **EurekAlert** refuses bots (403). Some company investor-relations feeds (Intuitive Machines, GRAIL, QuantumScape) also refused the named bot in testing. They stay in the list and are reported as errors in `news_feeds.last_status`.
-- **The app still shows when a post was saved,** not `meta.event_date`. Showing the event date, and "Published <date>" for anything over 90 days old, is an app follow-up. Feed items are at most 10 days old when found, so the 90-day rule can't trigger from feeds.
+- **Dates in the app:** a post whose event (`meta.event_date`) is 2 or more days before Parallax found it shows "Published 17 Dec"; others show how long ago it was found. Feeds still sort by when it was found.
 - **Weekly goals wait longer.** A goal checked weekly (no followers, visits or priority area) reads its news at its next check, up to a week later.

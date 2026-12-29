@@ -26,6 +26,10 @@ const UA = "Mozilla/5.0 (compatible; ParallaxFeeds/1.0; +https://parallaxprogres
 const DAILY_CAP = Number(Deno.env.get("NEWS_DAILY_CAP") ?? "20");
 const GOAL_DAILY_CAP = 3;
 const MAX_AGE_DAYS = 10; // older items are not news any more
+// Agencies, labs, regulators and health bodies publish less often and their steps matter longer (QA, Dec 29:
+// F4E's ITER port-plug item of Dec 17 fell outside 10 days).
+const SLOW_KINDS = new Set(["agency", "lab", "regulator", "health"]);
+const maxAgeDays = (f: { kind: string }) => (SLOW_KINDS.has(f.kind) ? 21 : MAX_AGE_DAYS);
 const DAY = 86_400_000;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -199,12 +203,12 @@ const NEWS_WORDS: Record<string, string> = {
   "space-solar-power": String.raw`space[- ]based solar|space solar|solar power satellite|power beaming|beamed power|wireless power`,
   // Starship's booster is named without "Starship" in headlines ("SpaceX Super Heavy Booster Heads to Launch Pad").
   "reusable-rockets": String.raw`reusab|booster (landing|recovery|catch|reuse|reflight)|starship|super heavy|new glenn|neutron rocket|falcon (9|heavy)|first[- ]stage (landing|recovery|reuse)`,
-  "useful-quantum-computing": String.raw`quantum comput|qubits?\b|quantum error|quantum advantage|quantum processor|quantum computer`,
+  "useful-quantum-computing": String.raw`quantum comput|qubits?\b|quantum processor`,
   "quantum-internet": String.raw`quantum network|quantum internet|entanglement distribution|quantum key distribution|quantum memor|quantum repeater|quantum communication`,
   "room-temperature-superconductors": String.raw`superconduct`,
   "solid-state-batteries": String.raw`solid[- ]state batter|solid electrolyte|lithium[- ]metal`,
   "grid-storage": String.raw`grid[- ](scale )?storage|energy storage|long[- ]duration storage|battery storage|flow batter`,
-  "humanoid-robots": String.raw`humanoid|\brobots?\b|robotic`,
+  "humanoid-robots": String.raw`humanoid|legged robot|bipedal|\bbiped`,
   "carbon-removal": String.raw`carbon removal|carbon dioxide removal|direct air capture|\bcdr\b|co2 removal|carbon capture`,
   "clean-air": String.raw`air quality|air pollution|\bpm2\.5\b|\bsmog\b|clean air`,
   "clean-water": String.raw`drinking water|clean water|safe water|sanitation|desalinat|water access`,
@@ -243,16 +247,18 @@ async function goalWords(): Promise<GoalWords[]> {
 // A feed's goals are its main goals, not its only ones: NASA's Artemis feed carried "SpaceX Super Heavy Booster
 // Heads to Launch Pad", which is reusable-rockets news too (re-test 5). Another goal gets the item when its words
 // are in the headline.
+// Every item needs the goal's words (QA, Dec 29: IBM Research's feed, scoped to quantum computing, gave an AI
+// post). In a feed scoped to the goal they may be in the headline or the summary; elsewhere in the headline.
 function matches(g: GoalWords, feedGoals: string[] | null, it: Item): boolean {
-  if (feedGoals?.length === 1 && feedGoals[0] === g.slug) return true;
-  if (feedGoals && !feedGoals.includes(g.slug)) return g.rx.test(it.title);
+  if (feedGoals?.includes(g.slug)) return g.rx.test(`${it.title} ${it.summary}`) || g.phrases.some((p) => `${it.title} ${it.summary}`.toLowerCase().includes(p.toLowerCase()));
+  if (feedGoals) return g.rx.test(it.title);
   const text = `${it.title} ${it.summary}`.toLowerCase();
   return g.rx.test(it.title) || g.phrases.some((p) => text.includes(p.toLowerCase()));
 }
 // Worth a check (dry run, Dec 29: the 20-item cap filled with talks, pictures of the day and field reports
 // while real milestones waited). Talks, interviews, pictures, events, explainers, appointments, finance
 // notices and question headlines are skipped; items that report something done or decided go first.
-const LOW = /\b(tedx?|talks?|podcast|conversation|interview|q&a|picture of the (day|week)|image of the (day|week)|photos?|gallery|videos?|webinar|livestream|field report|events?|conference|gathering|summit|symposium|workshop|yearbook|statistical|newsletter|guidance|consultation|jobs?|hiring|appoint\w*|named|scholars?|fellows?|fellowship|prize|a minute with|meet the|spotlight|explainer|how to|what is|offering|shares|stock|earnings|quarter|webcast|students?|education|outreach|anniversary|celebrat\w*|holiday|coverage|media advisory|watch live|to air|broadcast|exhibit\w*)\b|\?\s*$/i;
+const LOW = /\b(tedx?|talks?|podcast|conversation|interview|q&a|picture of the (day|week)|image of the (day|week)|photos?|gallery|videos?|webinar|livestream|field report|events?|conference|gathering|summit|symposium|workshop|yearbook|statistical|newsletter|guidance|consultation|jobs?|hiring|appoint\w*|named|scholars?|fellows?|fellowship|prize|a minute with|meet the|spotlight|explainer|how to|what is|offering|shares|stock|earnings|quarter|webcast|students?|education|outreach|anniversary|celebrat\w*|holiday|coverage|media advisory|invites? media|media (accreditation|invit\w*)|watch live|to air|broadcast|exhibit\w*)\b|\?\s*$/i;
 const ACT = /\b(launch\w*|land(s|ed|ing)|test(s|ed|ing)?|tanking|fir(es|ed|ing)|achiev\w*|criticality|approv\w*|clear(s|ed)|licen[cs]\w*|permit\w*|complet\w*|deliver\w*|arriv\w*|install\w*|assembl\w*|stack\w*|roll(s|ed)? out|rollout|result\w*|trial|phase [1-3i]+|demonstrat\w*|detect\w*|discover\w*|measur\w*|fail\w*|delay\w*|cancel\w*|scrub\w*|anomal\w*|recover\w*|dock\w*|deploy\w*|break(s)? ground|construction|begins|starts|reach(es|ed)|record)\b/i;
 const ACTOR_KINDS = new Set(["regulator", "agency", "health", "lab"]);
 const score = (f: Feed, it: Item) => (ACT.test(it.title) ? 2 : 0) + (ACTOR_KINDS.has(f.kind) ? 1 : 0) + (f.goals?.length ? 1 : 0);
@@ -268,7 +274,6 @@ async function readFeeds(probe: boolean, force = false) {
   if (st?.paused && !probe && !force) return { paused: true };
   const feeds: Feed[] = await db("news_feeds?active=eq.true&select=id,name,url,kind,goals,etag,last_modified&order=id.asc");
   const gw = await goalWords();
-  const since = Date.now() - MAX_AGE_DAYS * DAY;
   const today = new Date(new Date().toISOString().slice(0, 10)).toISOString();
   const recent: { goal_id: number; feed_id: number; url: string; title: string; created_at: string }[] = await db(`news_items?created_at=gte.${new Date(Date.now() - 30 * DAY).toISOString()}&select=goal_id,feed_id,url,title,created_at&limit=5000`);
   const haveUrl = new Set(recent.map((r) => `${r.goal_id} ${r.url}`));
@@ -299,7 +304,7 @@ async function readFeeds(probe: boolean, force = false) {
     validators.set(f.id, { status, etag, lm });
     let kept = 0;
     for (const it of items) {
-      if (!it.published || +it.published < since || +it.published > Date.now() + DAY || RECAP.test(it.title)) continue;
+      if (!it.published || +it.published < Date.now() - maxAgeDays(f) * DAY || +it.published > Date.now() + DAY || RECAP.test(it.title)) continue;
       for (const g of gw) {
         if (!matches(g, f.goals, it) || LOW.test(it.title)) continue;
         if (haveUrl.has(`${g.id} ${it.url}`) || haveTitle.has(`${g.id} ${norm(it.title)}`)) continue;
