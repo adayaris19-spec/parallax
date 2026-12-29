@@ -57,7 +57,8 @@ const DAY = 86400_000, LIFE_DAYS = 7, WINDOW_DAYS = 14, PER_RUN = 4;
 // archive stories (Dec 28): when fewer than ARCHIVE_BELOW stories are live, one past promise a run, at most ARCHIVE_PER_DAY a day.
 const ARCHIVE_BELOW = 6, ARCHIVE_PER_DAY = 3, ARCHIVE_REPEAT_DAYS = 60;
 // spotlight quick hits (Dec 28): when the judge says "not now", its single strongest post can still be a quick hit
-const SPOTLIGHT_PER_DAY = 4, RECHECK_HOURS = 24, RECHECK_DAYS = 7;
+// RECHECK_HOURS is 23, not 24: a goal checked at :53 would otherwise miss the next day's :53 run by seconds and slip an hour a day
+const SPOTLIGHT_PER_DAY = 4, RECHECK_HOURS = 23, RECHECK_DAYS = 7;
 // Dec 28 (volume): the hourly run stops making new stories once scenes has spent this much AI today (UTC+1 day),
 // so steadier volume stays inside the approved budget. Caps count only the pipeline's own stories that are still in
 // play (checking, pending, live): a rejected story or a reviewer's edit (cost 0) leaves room for another.
@@ -582,6 +583,9 @@ export function trimLong(st: Any) {
   let n = 0;
   for (const b of st.beats ?? []) {
     if (plainLen(b.line) > 90) { const parts = String(b.line).split(/(?<=[.!?])\s+/); while (parts.length > 1 && plainLen(parts.join(" ")) > 90) parts.pop(); if (parts.join(" ") !== b.line) { b.line = parts.join(" "); n++; } }
+    // Dec 29 (story 37): a beat over 30 words with a quote card keeps the quote's first clause (still word for word)
+    const words = () => `${b.headline} ${b.line} ${b.card_title} ${b.card_value} ${b.card_label} ${b.card_quote}`.replace(/\[\[|\]\]|\*\*/g, "").split(/\s+/).filter(Boolean).length;
+    if (b.card_quote && words() > 30) { const m = String(b.card_quote).match(/^(.+?)[:;,]\s/); if (m && m[1].split(/\s+/).length >= 5) { b.card_quote = m[1]; n++; } }
   }
   return n;
 }
