@@ -147,9 +147,11 @@ async function pageText(url: string): Promise<string> {
     const r = await get(url, { Accept: "text/html" }, 15000);
     if (!r.ok || !(r.headers.get("content-type") ?? "").includes("html")) return "";
     let h = (await r.text()).slice(0, 2_000_000).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<nav[\s\S]*?<\/nav>|<header[\s\S]*?<\/header>|<footer[\s\S]*?<\/footer>/gi, " ");
-    const main = h.match(/<article\b[\s\S]*?<\/article>/i)?.[0] ?? h.match(/<main\b[\s\S]*?<\/main>/i)?.[0];
-    if (main) h = main;
-    return decode(h).slice(0, 6000);
+    // The article (or main) element, unless it holds almost nothing (ESA pages: a 62-character <article>).
+    for (const m of [h.match(/<article\b[\s\S]*?<\/article>/i)?.[0], h.match(/<main\b[\s\S]*?<\/main>/i)?.[0]]) {
+      if (m && decode(m).length >= 400) return decode(m).slice(0, 6000);
+    }
+    return decode(h.match(/<body\b[\s\S]*<\/body>/i)?.[0] ?? h).slice(0, 6000);
   } catch { return ""; }
 }
 
@@ -217,19 +219,28 @@ function matches(g: GoalWords, feedGoals: string[] | null, it: Item): boolean {
   const text = `${it.title} ${it.summary}`.toLowerCase();
   return g.rx.test(it.title) || g.phrases.some((p) => text.includes(p.toLowerCase()));
 }
+// Worth a check (dry run, Dec 29: the 20-item cap filled with talks, pictures of the day and field reports
+// while real milestones waited). Talks, interviews, pictures, events, explainers, appointments, finance
+// notices and question headlines are skipped; items that report something done or decided go first.
+const LOW = /\b(tedx?|talks?|podcast|conversation|interview|q&a|picture of the (day|week)|image of the (day|week)|photos?|gallery|videos?|webinar|livestream|field report|events?|conference|gathering|summit|symposium|workshop|yearbook|statistical|newsletter|guidance|consultation|jobs?|hiring|appoint\w*|named|scholars?|fellows?|fellowship|prize|a minute with|meet the|spotlight|explainer|how to|what is|offering|shares|stock|earnings|quarter|webcast|students?|education|outreach|anniversary|celebrat\w*|holiday|coverage|media advisory|watch live|to air|broadcast|exhibit\w*)\b|\?\s*$/i;
+const ACT = /\b(launch\w*|land(s|ed|ing)|test(s|ed|ing)?|tanking|fir(es|ed|ing)|achiev\w*|criticality|approv\w*|clear(s|ed)|licen[cs]\w*|permit\w*|complet\w*|deliver\w*|arriv\w*|install\w*|assembl\w*|stack\w*|roll(s|ed)? out|rollout|result\w*|trial|phase [1-3i]+|demonstrat\w*|detect\w*|discover\w*|measur\w*|fail\w*|delay\w*|cancel\w*|scrub\w*|anomal\w*|recover\w*|dock\w*|deploy\w*|break(s)? ground|construction|begins|starts|reach(es|ed)|record)\b/i;
+const ACTOR_KINDS = new Set(["regulator", "agency", "health", "lab"]);
+const score = (f: Feed, it: Item) => (ACT.test(it.title) ? 2 : 0) + (ACTOR_KINDS.has(f.kind) ? 1 : 0) + (f.goals?.length ? 1 : 0);
+const FEED_DAILY_CAP = 2; // no single feed fills the day
+
 const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
 type Feed = { id: number; name: string; url: string; kind: string; goals: string[] | null; etag: string | null; last_modified: string | null };
 
-async function readFeeds(probe: boolean) {
+async function readFeeds(probe: boolean, force = false) {
   // One switch pauses everything (QA): update news_settings set paused = true;
   const st = (await db("news_settings?id=eq.1&select=paused").catch(() => []))?.[0];
-  if (st?.paused && !probe) return { paused: true };
+  if (st?.paused && !probe && !force) return { paused: true };
   const feeds: Feed[] = await db("news_feeds?active=eq.true&select=id,name,url,kind,goals,etag,last_modified&order=id.asc");
   const gw = await goalWords();
   const since = Date.now() - MAX_AGE_DAYS * DAY;
   const today = new Date(new Date().toISOString().slice(0, 10)).toISOString();
-  const recent: { goal_id: number; url: string; title: string; created_at: string }[] = await db(`news_items?created_at=gte.${new Date(Date.now() - 30 * DAY).toISOString()}&select=goal_id,url,title,created_at&limit=5000`);
+  const recent: { goal_id: number; feed_id: number; url: string; title: string; created_at: string }[] = await db(`news_items?created_at=gte.${new Date(Date.now() - 30 * DAY).toISOString()}&select=goal_id,feed_id,url,title,created_at&limit=5000`);
   const haveUrl = new Set(recent.map((r) => `${r.goal_id} ${r.url}`));
   const haveTitle = new Set(recent.map((r) => `${r.goal_id} ${norm(r.title)}`));
   const perGoal = new Map<number, number>();
@@ -259,7 +270,7 @@ async function readFeeds(probe: boolean) {
     for (const it of items) {
       if (!it.published || +it.published < since || +it.published > Date.now() + DAY || RECAP.test(it.title)) continue;
       for (const g of gw) {
-        if (!matches(g, f.goals, it)) continue;
+        if (!matches(g, f.goals, it) || LOW.test(it.title)) continue;
         if (haveUrl.has(`${g.id} ${it.url}`) || haveTitle.has(`${g.id} ${norm(it.title)}`)) continue;
         haveUrl.add(`${g.id} ${it.url}`); haveTitle.add(`${g.id} ${norm(it.title)}`);
         fresh.push({ feed: f, goal: g, it }); kept++;
@@ -267,17 +278,20 @@ async function readFeeds(probe: boolean) {
     }
     report.push({ feed: f.name, url: f.url, status, kept });
   }
-  // Newest first, within the daily caps; an item a post already cites is not news to us.
-  fresh.sort((a, b) => +b.it.published! - +a.it.published!);
+  // Done-or-decided items first, then newest, within the daily caps (all, per goal, per feed); an item a post
+  // already cites is not news to us.
+  fresh.sort((a, b) => score(b.feed, b.it) - score(a.feed, a.it) || +b.it.published! - +a.it.published!);
   const take: typeof fresh = [];
+  const perFeed = new Map<number, number>();
+  for (const r of recent) if (r.created_at >= today && r.feed_id) perFeed.set(r.feed_id!, (perFeed.get(r.feed_id!) ?? 0) + 1);
   for (const x of fresh) {
     if (left <= 0) break;
-    if ((perGoal.get(x.goal.id) ?? 0) >= GOAL_DAILY_CAP) continue;
+    if ((perGoal.get(x.goal.id) ?? 0) >= GOAL_DAILY_CAP || (perFeed.get(x.feed.id) ?? 0) >= FEED_DAILY_CAP) continue;
     const cited = await db(`posts?goal_id=eq.${x.goal.id}&sources=cs.${encodeURIComponent(JSON.stringify([{ url: x.it.url }]))}&select=id&limit=1`).catch(() => []);
     if (cited.length) continue;
-    take.push(x); left--; perGoal.set(x.goal.id, (perGoal.get(x.goal.id) ?? 0) + 1);
+    take.push(x); left--; perGoal.set(x.goal.id, (perGoal.get(x.goal.id) ?? 0) + 1); perFeed.set(x.feed.id, (perFeed.get(x.feed.id) ?? 0) + 1);
   }
-  if (probe) return { feeds: report, would_keep: take.map((x) => ({ goal: x.goal.slug, feed: x.feed.name, title: x.it.title, url: x.it.url, published: x.it.published })), matched: fresh.length };
+  if (probe) return { feeds: report, would_keep: take.map((x) => ({ goal: x.goal.slug, feed: x.feed.name, score: score(x.feed, x.it), title: x.it.title, url: x.it.url, published: x.it.published })), matched: fresh.length };
   const texts = await pool(take, 4, (x) => pageText(x.it.url));
   const rows = take.map((x, i) => ({ feed_id: x.feed.id, goal_id: x.goal.id, url: x.it.url, title: x.it.title, summary: x.it.summary || null, page_text: texts[i] || null, image_url: x.it.image, published_at: x.it.published!.toISOString() }));
   if (rows.length) await db("news_items?on_conflict=url,goal_id", { method: "POST", prefer: "return=minimal,resolution=ignore-duplicates", body: rows });
@@ -362,7 +376,8 @@ Deno.serve(async (req) => {
     // deno-lint-ignore no-explicit-any
     const body: any = await req.json().catch(() => ({}));
     if (body.action === "dates") return json(await paperDates(Math.min(Number(body.limit) || 2000, 3000)));
-    return json(await readFeeds(body.probe === true));
+    // {"force": true}: one run while paused, for a test (pulse uses the items only in dry runs until unpaused).
+    return json(await readFeeds(body.probe === true, body.force === true));
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : String(e) }, 500);
   }

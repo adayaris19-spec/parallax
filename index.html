@@ -106,7 +106,7 @@ main{max-width:680px;margin:0 auto;padding:0 20px 96px}
 .kind{--k:var(--faint);display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;color:var(--muted);margin:15px 0 5px;letter-spacing:.005em}
 .kind::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--k);flex:none}
 .kind.bottleneck{--k:var(--blocked)} .kind.advance,.kind.solved{--k:var(--solved)} .kind.setback{--k:var(--progress)}
-.kind.forgotten{--k:var(--accent)} .kind.mapped{--k:var(--ink)} .kind.promise,.kind.announcement{--k:var(--ink2)}
+.kind.forgotten{--k:var(--accent)} .kind.mapped{--k:var(--ink)} .kind.promise,.kind.announcement{--k:var(--ink2)} .kind.milestone{--k:var(--accent)}
 .post h3{font-size:18.5px;line-height:1.32;margin:0 0 8px;letter-spacing:-.016em}
 .post p{margin:0 0 10px;color:var(--ink2);font-size:15px}
 .quote{margin:10px 0 12px;padding:12px 14px;border-left:2px solid var(--ink);background:var(--sunk);border-radius:0 12px 12px 0;font-size:14.5px;color:var(--ink2);line-height:1.5}
@@ -2979,7 +2979,7 @@ body.sxon{overflow:hidden}
    headline, hairlines instead of boxes on wide screens. */
 .pc-k .kind{font:500 10.5px/1 var(--m);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);gap:7px}
 .pc-k .kind::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
-.pc-k .kind.advance::before,.pc-k .kind.solved::before{background:var(--solved)}.pc-k .kind.announcement::before{background:var(--faint)}.pc-k .kind.setback::before,.pc-k .kind.bottleneck::before{background:var(--blocked)}
+.pc-k .kind.advance::before,.pc-k .kind.solved::before{background:var(--solved)}.pc-k .kind.announcement::before{background:var(--faint)}.pc-k .kind.milestone::before{background:var(--accent)}.pc-k .kind.setback::before,.pc-k .kind.bottleneck::before{background:var(--blocked)}
 .pc-k .kind>i,.pc-k .kind .dot{display:none}
 .pc h3{font-size:17px;font-weight:600;letter-spacing:-.022em;line-height:1.28}
 .pc .big{font-family:var(--f);font-weight:300;letter-spacing:-.05em;font-size:34px;line-height:1}
@@ -3683,7 +3683,7 @@ const goalById = (list, id) => list.find((g) => g.id === id);
 // ------------------------------------------------------------ post card
 // Source types from official news (Dec 29): say whose word it is, and preprint vs published.
 const SRC_TYPE = { company: 'company statement', press: 'press release', preprint: 'preprint, not yet peer reviewed' };
-const KIND = { community: 'Community work', mapped: 'New goal', bottleneck: 'Bottleneck', advance: 'Advance', setback: 'Setback', solved: 'Branch solved', forgotten: 'Forgotten idea', promise: 'Promise check', announcement: 'Announced' };
+const KIND = { community: 'Community work', mapped: 'New goal', bottleneck: 'Bottleneck', advance: 'Advance', setback: 'Setback', solved: 'Branch solved', forgotten: 'Forgotten idea', promise: 'Promise check', announcement: 'Announced', milestone: 'Milestone' };
 const PSTATUS = { kept: 'Kept', partly: 'Partly kept', broken: 'Broken', pending: 'Not due yet', unclear: 'Unclear' };
 function quoteBlock(q, paper, made) {
   const u = safeUrl(paper && paper.url);
@@ -3770,7 +3770,7 @@ function postCard(p, g, compact = false, { recap = true } = {}) {
 }
 
 // A post on a goal page: what happened, in plain words, right there (the Recap video is for the feed).
-const POST_SIGN = { advance: 'Step forward', solved: 'Solved', setback: 'Setback', bottleneck: 'Bottleneck', forgotten: 'Old idea', promise: 'Promise check', mapped: 'New', community: 'Member work', announcement: 'Announced' };
+const POST_SIGN = { advance: 'Step forward', solved: 'Solved', setback: 'Setback', bottleneck: 'Bottleneck', forgotten: 'Old idea', promise: 'Promise check', mapped: 'New', community: 'Member work', announcement: 'Announced', milestone: 'Milestone' };
 function postItem(p, g, leaves = [], { open = true } = {}) {
   const leaf = p.node_key && leaves.find((l) => l.key === p.node_key);
   const srcs = (p.sources || []).slice(0, 6).map((x) => { const u = safeUrl(x.url), meta = [x.year, x.venue, SRC_TYPE[x.source_type]].filter(Boolean).join(', '); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}${meta ? ` <span>(${esc(meta)})</span>` : ''}</li>`; }).join('');
@@ -5401,7 +5401,7 @@ function exportCsv(which) {
 }
 
 const KIND_ORDER = ['knowledge', 'materials', 'funding', 'instruments', 'attention', 'unknown'];
-const SIG_LABEL = { advance: 'Advance', solved: 'Solved', setback: 'Setback', bottleneck: 'Bottleneck', promise: 'Promise', forgotten: 'Forgotten', announcement: 'Announced' };
+const SIG_LABEL = { advance: 'Advance', solved: 'Solved', setback: 'Setback', bottleneck: 'Bottleneck', promise: 'Promise', forgotten: 'Forgotten', announcement: 'Announced', milestone: 'Milestone' };
 const whenAgo = (iso) => { const a = ago(iso); return a === 'now' ? 'now' : /^\d/.test(a) ? `${a} ago` : a; };
 const growthTxt = (g) => (g == null ? '—' : `${g >= 0 ? '+' : ''}${Math.round(g * 100)}%`);
 const fmtN = (n) => (n == null ? '—' : n >= 10000 ? `${(n / 1000).toFixed(0)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));

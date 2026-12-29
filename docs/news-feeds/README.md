@@ -11,6 +11,7 @@ The feed list, measured: [FEEDS.md](FEEDS.md).
    - It keeps items from the last 10 days that match a goal:
      - A feed about one goal: every item is a candidate.
      - A feed about several goals or many subjects: the goal's words must be in the headline, or one of the goal's validated phrases in the headline or summary. Each goal has a reviewed word list in `NEWS_WORDS`. A new goal without a list uses the distinctive words of its name.
+   - It skips low-value items by headline: talks, interviews, pictures of the day, events, explainers, appointments, finance notices, media advisories, exhibits, question headlines. It ranks the rest: items reporting something done or decided first, then agency, lab and regulator feeds, then feeds about one goal, then newest. No feed gives more than 2 items a day.
    - It skips items that duplicate one we already have (same link, or same headline for that goal) or that a post already cites.
    - Caps: at most 20 new items a day in all, and 3 per goal.
    - For each kept item it saves the linked page's text, for the claim check.
@@ -41,6 +42,10 @@ The feed list, measured: [FEEDS.md](FEEDS.md).
      - Retired goals are never matched.
    - **Source type on every source:** paper, preprint, regulator, agency, lab, company or press. The app shows "company statement", "press release" or "preprint, not yet peer reviewed" next to the source.
    - **Dates:** posts from news carry `meta.event_date` (the newest source's date) and `meta.found_at` (when Parallax found it).
+   - **The bar for news (after the Dec 29 dry run, which made 0 posts from 8 items):** news rarely solves a problem, so a concrete step that has happened gets a new kind, **milestone**, shown as "Milestone". Examples: hardware built, tested or moved to the pad; a launch, landing or test fire; a reactor reaching criticality; a licence or approval; a trial started.
+     - A milestone sits on the closest problem and never changes its status or evidence.
+     - From a company alone, it becomes an announcement.
+     - Specific funding, contracts, sites and plans for the goal are announcements; generic ones are skipped.
 4. **Outcomes.** Each item is marked `sent_at` when a check reads it, then `outcome` = `used` or `not used`.
 5. **One switch** pauses the feeds and their use in pulse: `update news_settings set paused = true;` (and `false` to resume). Paper dating goes on.
 6. **Pictures.** A feed item's own picture (`media:content`, `media:thumbnail` or an image enclosure) is kept in `news_items.image_url` and on the post's source as `image`, so the photo step can skip making one.

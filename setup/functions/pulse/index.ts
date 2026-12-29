@@ -246,7 +246,7 @@ result: "ok" if nothing needs changing; "fixed" if removing or narrowing parts m
 const ChangeSchema = z.object({
   changes: z.array(z.object({
     node_key: z.string(),
-    kind: z.enum(["advance", "setback", "solved", "forgotten", "announcement", "promise"]),
+    kind: z.enum(["advance", "setback", "solved", "forgotten", "milestone", "announcement", "promise"]),
     new_status: z.enum(["solved", "in_progress", "blocked", "open", "unchanged"]),
     headline: z.string(),
     body: z.string(),
@@ -344,7 +344,7 @@ async function pulseGoal(goal: Goal, live = false, dry = false) {
   // deno-lint-ignore no-explicit-any
   const paused = (await db("news_settings?id=eq.1&select=paused").catch(() => []))?.[0]?.paused === true;
   // deno-lint-ignore no-explicit-any
-  const news: any[] = paused ? [] : await db(`news_items?goal_id=eq.${goal.id}&sent_at=is.null&select=id,url,title,summary,page_text,image_url,published_at,news_feeds(name,kind,aliases)&order=published_at.desc&limit=${NEWS_PER_CHECK}`).catch(() => []);
+  const news: any[] = paused && !dry ? [] : await db(`news_items?goal_id=eq.${goal.id}&sent_at=is.null&select=id,url,title,summary,page_text,image_url,published_at,news_feeds(name,kind,aliases)&order=published_at.desc&limit=${NEWS_PER_CHECK}`).catch(() => []);
   for (const n of news) {
     const id = `N${n.id}`, org = n.news_feeds?.name ?? "";
     recs[id] = { id, title: n.title, year: Number(String(n.published_at).slice(0, 4)) || null, venue: org, url: n.url, first_author: org,
@@ -376,7 +376,8 @@ async function pulseGoal(goal: Goal, live = false, dry = false) {
     : "");
   const system = `You work for Parallax, a public feed of human progress. People follow goals the way they
 follow accounts. Write plainly for a curious non-expert. Never invent facts, numbers, papers or people.
-Most new papers change nothing: posting nothing is the right answer most days.`;
+Most new papers change nothing: posting nothing is the right answer most days. Official news has its own bar,
+explained below.`;
   const content = `Goal: ${goal.name} (@${goal.handle})
 Research published since ${since} on the problems in this goal's tree${newsIds.length ? ", and official news" : ""}:
 
@@ -399,17 +400,24 @@ Official news items are statements by the organisation that published them: word
 ("NASA says ...", "Helion announced ..."; an agency or regulator may be the actor of its own decisions: "The FDA
 approved ..."), never as independent fact, and keep their qualifiers. Use the release's own numbers, as given,
 attributed; never work one out. No marketing words ("breakthrough", "game-changing", "revolutionary", "historic"),
-and no "achieves", "proves" or "solves" on a company's word alone. Kinds for news:
-- advance: something that has happened and can be checked (a test ran, a launch or landing happened, a regulator
-  approved, a result was published). A company's own claim of a result is an announcement unless a paper,
-  regulator or agency in these records reports it too.
+and no "achieves", "proves" or "solves" on a company's word alone.
+Official news is held to a different bar from papers: it rarely solves a problem, but people following this goal
+want to know when the work visibly moves. Kinds for news:
+- milestone: a concrete step on this goal's path that has happened, even if no problem in the tree is solved by
+  it: hardware built, tested, shipped or moved to the pad; a launch, landing, docking or test fire; a reactor
+  reaching criticality; a licence, permit or approval granted; a trial started or finished. Put it on the
+  closest leaf with new_status "unchanged".
+- advance: news that really moves a leaf (a measured result on the problem itself), as for papers.
 - setback: a delay, cancellation, failed test or rejection, as the organisation or regulator reports it.
 - promise: a dated commitment ("will launch in 2027"). Give quote = the release's exact words, copied, and
   due_year = the year in them; headline and body say who promised what by when.
-- announcement: funding, contracts, partnerships, hires, events, guidance, undated plans, unconfirmed results.
-When in doubt, it is an announcement. Skip recaps, "year in review" items and re-announcements of known news.
-Apart from a promise, never write about the future ("will", "plans to"). A news change cites its [N...] ids
-and may be on any leaf. For changes that are not promises, quote and due_year are null.` : `
+- announcement: a specific funding award, contract, partnership, site or plan for this goal (a named mission,
+  reactor, site or amount), or a company's claim of a result no paper, agency or regulator confirms.
+  new_status "unchanged". Skip generic ones (strategy statements, "momentum", outreach).
+Skip talks, interviews, pictures, events, recaps and re-announcements of known news. A milestone or
+announcement from a company is shown as the company's statement. Apart from a promise, never write about the
+future ("will", "plans to"): say what happened ("arrived at the pad for a tanking test"). A news change cites
+its [N...] ids and may be on any leaf. For changes that are not promises, quote and due_year are null.` : `
 quote and due_year are always null.`}`;
   const fmt = betaZodOutputFormat(ChangeSchema);
   if (!live) {
@@ -520,7 +528,7 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     const anyNews = ids.some((id) => recs[id].news), allNews = ids.every((id) => recs[id].news);
     const confirmed = ids.some((id) => CONFIRM.has(recs[id].stype ?? "paper"));
     const companySrc = ids.filter((id) => recs[id].news && !ACTOR.has(recs[id].stype ?? ""));
-    if ((c.kind === "promise" || c.kind === "announcement") && !anyNews) { dropped.push({ node_key: c.node_key, why: `${c.kind} without an official news source`, ids }); continue; }
+    if ((c.kind === "promise" || c.kind === "announcement" || c.kind === "milestone") && !anyNews) { dropped.push({ node_key: c.node_key, why: `${c.kind} without an official news source`, ids }); continue; }
     // Nothing reaches the feed that its abstracts (or the release's full text) don't say (see claimCheck).
     const full = await fullAbstracts(ids).catch(() => new Map<string, string>());
     const cc = await claimCheck(c.headline, c.body, ids.map((id) => recs[id].news
@@ -540,7 +548,7 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     if (anyNews && /\b(breakthrough|game[- ]chang\w*|revolutionary|unprecedented|historic)\b/i.test(said)) { dropped.push({ node_key: c.node_key, why: "marketing language", ids }); continue; }
     let kind: string = c.kind;
     // A company's (or press office's) own claim of a result is an announcement until research, an agency or a regulator reports it.
-    if (companySrc.length && !confirmed && (kind === "advance" || kind === "solved")) kind = "announcement";
+    if (companySrc.length && !confirmed && (kind === "advance" || kind === "solved" || kind === "milestone")) kind = "announcement";
     if (kind === "announcement" && /\b(achiev\w*|proves?|proved|proven|solves?|solved)\b/i.test(said)) { dropped.push({ node_key: c.node_key, why: "result words on an organisation's word alone", ids }); continue; }
 
     if (kind === "promise") {
@@ -585,7 +593,8 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
 
     if (anyNews && newsLeft <= 0) { for (const id of ids) if (recs[id].news) laterNews.add(id); dropped.push({ node_key: c.node_key, why: `daily cap of ${newsPostCap()} news posts reached`, ids }); continue; }
     if (anyNews) newsLeft--;
-    let status = c.new_status === "unchanged" || kind === "announcement" ? leaf.status : c.new_status;
+    const still = kind === "announcement" || kind === "milestone"; // never move a problem
+    let status = c.new_status === "unchanged" || still ? leaf.status : c.new_status;
     // Parallax rule: "solved" needs two independent sources, counting the leaf's existing evidence.
     if (status === "solved") {
       const prior = (leaf.evidence ?? []).map((e: { first_author?: string }) => e.first_author?.toLowerCase().trim()).filter(Boolean);
@@ -597,8 +606,8 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
       }
     }
     for (const id of ids) if (recs[id].news) usedNews.add(id);
-    // An announcement never moves a problem or joins its evidence.
-    if (kind !== "announcement") {
+    // An announcement or milestone never moves a problem or joins its evidence.
+    if (!still) {
       const evidence = [...ids.map((id) => pub(recs[id])), ...(leaf.evidence ?? [])].slice(0, 12);
       if (!dry) await db(`nodes?id=eq.${leaf.id}`, {
         method: "PATCH",
