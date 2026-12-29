@@ -6224,8 +6224,11 @@ function simTidy(svg) {
   const fol = new Set(localFollows.get()), gs = [...svg.querySelectorAll('.glab')];
   const sr = svg.getBoundingClientRect(), K = sr.width / svg.viewBox.baseVal.width || 1;
   gs.forEach((g) => { const t = g.querySelector('text'); if (!t) return; t.style.visibility = ''; t.setAttribute('dx', 0); g.classList.toggle('mine', fol.has(g.dataset.slug));
-    // Keep each name inside the picture: nudge it in from the edge.
-    const r = t.getBoundingClientRect(); if (r.right > sr.right - 2) t.setAttribute('dx', ((sr.right - 2 - r.right) / K).toFixed(1)); else if (r.left < sr.left + 2) t.setAttribute('dx', ((sr.left + 2 - r.left) / K).toFixed(1)); });
+    // Keep each name inside the picture: nudge it in from the edge, sideways and, for names above or below a dot near
+    // the top or bottom, up or down (QA, Dec 29: @Fusion clipped at 820 and 1024 with four goals followed).
+    t.removeAttribute('transform');
+    const r = t.getBoundingClientRect(); if (r.right > sr.right - 2) t.setAttribute('dx', ((sr.right - 2 - r.right) / K).toFixed(1)); else if (r.left < sr.left + 2) t.setAttribute('dx', ((sr.left + 2 - r.left) / K).toFixed(1));
+    const ty = r.bottom > sr.bottom - 2 ? (sr.bottom - 2 - r.bottom) / K : r.top < sr.top + 2 ? (sr.top + 2 - r.top) / K : 0; if (ty) t.setAttribute('transform', `translate(0,${ty.toFixed(1)})`); });
   const pri = (g) => (fol.has(g.dataset.slug) ? 2 : 0) + (g.classList.contains('alone') ? 0 : 1), shown = [];
   // Goal dots (rings and photos) are obstacles too: a name never sits on another goal's dot.
   for (const r of svg.querySelectorAll('.gn.goal .ring')) shown.push(r.getBoundingClientRect());
