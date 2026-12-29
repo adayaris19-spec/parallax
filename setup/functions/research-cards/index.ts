@@ -118,7 +118,17 @@ const hasTerm = (text: string, t: string) => new RegExp(`(^|[^a-z0-9])${t.replac
 const SELF_PUBLISHED = /\b(zenodo|figshare)\b/i;
 const PREPRINT = /arxiv|biorxiv|medrxiv|chemrxiv|eartharxiv|engrxiv|engineering archive|research square|ssrn|preprints\.org|zenodo|authorea|osf preprints|techrxiv|psyarxiv/i;
 
-type Abs = { text: string; repository: boolean; retracted: boolean; type: string | null };
+type Abs = { text: string; repository: boolean; retracted: boolean; type: string | null; venueOk: boolean };
+// A source's total works in OpenAlex, cached for the run.
+const worksCache = new Map<string, number>();
+async function sourceWorks(id?: string | null) {
+  if (!id) return 0;
+  if (worksCache.has(id)) return worksCache.get(id) as number;
+  const r = await fetch(`https://api.openalex.org/sources/${String(id).replace(/^https?:\/\/openalex\.org\//, "")}?select=works_count`, { headers: UA, signal: AbortSignal.timeout(15000) }).then((x) => (x.ok ? x.json() : null), () => null);
+  const n = Number(r?.works_count ?? 0);
+  worksCache.set(id, n);
+  return n;
+}
 // The full abstract, free: OpenAlex for W ids (inverted index), PubMed efetch for pmid: ids.
 async function abstractOf(id: string, from: string): Promise<Abs | null> {
   try {
@@ -132,13 +142,21 @@ async function abstractOf(id: string, from: string): Promise<Abs | null> {
       // An old paper whose publication fields were re-deposited reads as new (QA, Dec 29: a 2020 review, Crossref record
       // created 2021-06-22, came back dated 2026-12-28). Skip it when its Crossref record was created more than 12 months
       // before the window starts.
+      let crPublisher = "";
       const doi = String(w.doi ?? "").replace(/^https?:\/\/doi\.org\//i, "");
       if (doi) {
         const cr = await fetch(`https://api.crossref.org/works/${encodeURIComponent(doi)}`, { headers: UA, signal: AbortSignal.timeout(15000) }).then((x) => (x.ok ? x.json() : null), () => null);
         const c = cr?.message?.created?.["date-time"];
+        if (cr?.message?.publisher) crPublisher = String(cr.message.publisher);
         if (c && Date.parse(c) < Date.parse(`${from}T00:00:00Z`) - 365 * 86_400_000) return null;
       }
-      return { text: words.filter(Boolean).join(" ").slice(0, 4000), repository: w.primary_location?.source?.type === "repository" || w.type === "preprint", retracted: w.is_retracted === true, type: w.type ?? null };
+      // Venue floor (Manager and QA, Dec 29): the source is in DOAJ, is a known preprint server, has a named host
+      // organisation in OpenAlex (an established publisher), or has published at least 200 works. A Crossref publisher
+      // alone isn't enough: nearly every DOI-minting outlet has one (the "Journal of Eco Astronomy" did).
+      const src = w.primary_location?.source ?? null;
+      const venueOk = src?.is_in_doaj === true || PREPRINT.test(`${src?.display_name ?? ""} ${w.primary_location?.landing_page_url ?? ""}`) || !!src?.host_organization_name || (await sourceWorks(src?.id)) >= 200;
+      if (!venueOk) console.log(`venue floor skipped ${id}: ${src?.display_name ?? "no source"} (${src?.id ?? "-"}; Crossref publisher ${crPublisher || "none"})`);
+      return { text: words.filter(Boolean).join(" ").slice(0, 4000), repository: src?.type === "repository" || w.type === "preprint", retracted: w.is_retracted === true, type: w.type ?? null, venueOk };
     }
     if (id.startsWith("pmid:")) {
       const r = await fetch(`https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=${encodeURIComponent(id.slice(5))}&rettype=abstract&retmode=text`, { headers: UA, signal: AbortSignal.timeout(20000) });
@@ -151,7 +169,7 @@ async function abstractOf(id: string, from: string): Promise<Abs | null> {
         const mon = String("JanFebMarAprMayJunJulAugSepOctNovDec".indexOf(ep[2]) / 3 + 1).padStart(2, "0");
         if (`${ep[1]}-${mon}-${ep[3].padStart(2, "0")}` < from) return null;
       }
-      return t.length > 200 ? { text: t.slice(0, 4000), repository: false, retracted: /\bretract(ed|ion)\b/i.test(t.slice(0, 300)), type: null } : null;
+      return t.length > 200 ? { text: t.slice(0, 4000), repository: false, retracted: /\bretract(ed|ion)\b/i.test(t.slice(0, 300)), type: null, venueOk: true } : null; // PubMed-indexed
     }
   } catch { /* unreachable: no abstract */ }
   return null;
@@ -180,7 +198,8 @@ Input: the goal, the problem on its map the paper is linked to, and the paper (t
 Output: study_type, and line: ONE plain sentence of about 15 words (never more than 20) saying what the paper did and found, from the abstract only. Plain text only: no quotes, brackets or braces.
 Verb by study type: experiment, trial or observation = "finds", "reports" or "measured"; model, simulation or calculation = "models", "estimates", "simulates" or "predicts"; design or proposal = "proposes" or "presents"; review = "reviews", "surveys", "summarises" or "finds"; meta-analysis = "pooled N studies"; perspective or opinion = "argues".
 The paper must be about this goal. If it is about another place or goal (for example Mars when the goal is the Moon), set usable to false.
-Start with "A study", "A modelling study", "A review", "A meta-analysis", "A design paper", "A trial" or "An opinion piece", as fits.
+Write exactly one sentence, ending with one full stop.
+Start with "A study", "A modelling study", "A review", "A meta-analysis", "A design paper", "A trial" or "An opinion piece", as fits, and give a concrete finding (what was measured, found or proposed), not a topic.
 Keep every hedge ("may", "suggests", "preliminary") and the scope (in mice, in cells, in a lab, in simulation, the sample size, one site, the trial phase).
 Keep qualifiers such as "for most", "in most", "for some", "some" or "in part", and the test setting ("on recordings", "in a 48-hour test case"), exactly where the abstract has them.
 If the abstract reports a trade-off or downside in the same or the next sentence as the main result, include it, even past 15 words (20 at most).
@@ -223,6 +242,9 @@ function analysedN(abstract: string) {
 // Places that belong to one goal: a paper whose title is about another goal's place is not this goal's card
 // (Dec 29: a Martian regolith paper landed on @MoonBase).
 const PLACE: Record<string, RegExp> = { mars: /\b(mars|martian)\b/i, "moon-base": /\b(moon|lunar|cislunar|selenian)\b/i };
+// The line opens with what kind of paper it is (Manager, Dec 29: "Review of afforestation cases … finds justice
+// trade-offs" got through as a headline).
+const OPENER = /^(?:A|An)\s+(?:new\s+|small\s+|large\s+|\d[\d,]*-\w+\s+)?(?:[\w-]+\s+){0,3}?(?:study|review|meta-analysis|trial|design paper|opinion piece|perspective|survey|analysis|modell?ing study|simulation study|experiment|preprint)\b/i;
 // Health goals: a card must say who or what was studied (QA, Dec 29).
 const HEALTH = new Set(["cancer-blood-test", "end-alzheimers", "end-malaria", "end-superbugs", "end-tuberculosis", "restore-sight", "slow-aging", "spinal-cord-repair", "stop-pandemics", "brain-computer-interfaces"]);
 // A species or human word, or an explicit lab setting. A bare "cells", "tissue" or "samples" doesn't say who (QA, Dec 29:
@@ -272,7 +294,7 @@ async function cardFor(g: Goal, used: Set<string>) {
     if (ok.length >= 3 || seen.size >= 12) break;
     if (seen.has(c.l.paper_id)) continue; seen.add(c.l.paper_id);
     const abs = await abstractOf(c.l.paper_id, from);
-    if (!abs || abs.retracted) continue;
+    if (!abs || abs.retracted || !abs.venueOk) continue;
     const text = `${c.l.papers.title} ${abs.text}`;
     if (terms.length && !terms.some((x) => hasTerm(text, x))) continue;
     if (exclude.some((x) => text.toLowerCase().includes(x))) continue;
@@ -286,7 +308,7 @@ async function cardFor(g: Goal, used: Set<string>) {
   const sources = `${p.title} ${main.abs.text}`;
   const write = async (msgs: { role: "user" | "assistant"; content: string }[]) => {
     // A short cap: the output is one sentence (Dec 29: one reply ran on for 40 sentences).
-    const m = await claude.beta.messages.stream({ model: MODEL, max_tokens: 400, output_config: { effort: "low", format: betaZodOutputFormat(CardSchema) }, system: SYSTEM, messages: msgs } as never).finalMessage().then((x: unknown) => track(x));
+    const m = await claude.beta.messages.stream({ model: MODEL, max_tokens: 300, output_config: { effort: "low", format: betaZodOutputFormat(CardSchema) }, system: SYSTEM, messages: msgs } as never).finalMessage().then((x: unknown) => track(x));
     // deno-lint-ignore no-explicit-any
     const o = (m as any).parsed_output as z.infer<typeof CardSchema> | null;
     return o ? { ...o, line: tidy(o.line) } : null;
@@ -296,6 +318,7 @@ async function cardFor(g: Goal, used: Set<string>) {
     : /\bin vitro\b/i.test(main.abs.text) && !/\bin vivo\b|\b(mice|patients|rats|animals?)\b/i.test(main.abs.text) && !/\b(in vitro|in lab|lab tests?|cells?)\b/i.test(o.line) ? "the work is in vitro only: say \"in lab tests\" or \"in cells\""
     : QUAL.test(main.abs.text) && !QUAL.test(o.line) ? "the abstract qualifies the result (for most / for some / on recordings): keep that qualifier"
     : /\d\s*%/.test(o.line) && analysedN(main.abs.text) && !numTokens(o.line).includes(analysedN(main.abs.text) as number) ? `the share is of ${analysedN(main.abs.text)} analysed items: say "of ${analysedN(main.abs.text)} analysed …"`
+    : !OPENER.test(o.line) ? 'start with "A study", "A review", "A modelling study", "A trial", "A meta-analysis", "A design paper" or "An opinion piece", then a concrete finding'
     : /[.!?]\s+\S/.test(o.line.replace(/\b(e\.g|i\.e|et al|vs|approx|ca|Dr|St|No|Fig)\./gi, "")) ? "two sentences: write one sentence" : null;
   // More than 2 sentence ends (also "flown.The") is a degenerate reply: dropped before any check.
   const runOn = (l: string) => (l.match(/[.!?](?:\s+|(?=[A-Z]))/g) ?? []).length > 2;
