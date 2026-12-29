@@ -3441,9 +3441,11 @@ body.sxon{overflow:hidden}
 .yp-w .yp-wt{display:block;-webkit-line-clamp:unset;overflow:visible;color:var(--wink)}
 .yp-w .yp-wm{line-height:1.4}
 .yp-w .yp-wm .yp-src{vertical-align:middle;margin:3px 0}
+.yp-w .yp-wm a:not(.yp-src){position:relative;display:inline-block}.yp-w .yp-wm a:not(.yp-src)::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:44px;transform:translateY(-50%)}
+.yp-w .yp-wm .yp-src+*,.yp-w .yp-wm .yp-src{white-space:nowrap}
 .yp-w a.yp-wt{position:relative}.yp-w a.yp-wt::after{content:"";position:absolute;left:0;right:0;top:-11px;bottom:-11px}
 /* A widget with a slider glows on the slider's thumb only. */
-.yp-w:has(.yp-rng) .yp-wn{text-shadow:none}
+.yp-grid .yp-w:has(.yp-rng) .yp-wn.yp-wn{text-shadow:none}
 .yp-w .yp-wn{color:var(--wink)}
 /* Swipe rows: Goal posts and Live. */
 .yp-w .yp-gp{margin:10px -16px 0;padding:0 16px 6px;gap:10px;scroll-padding:0 16px;grid-auto-columns:80%}
@@ -3487,10 +3489,10 @@ body.sxon{overflow:hidden}
 .yp-w .yp-wyn button{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-height:44px;padding:0 14px;border-radius:14px;text-align:center;font-size:15px;font-weight:650;background:var(--wsoft);color:var(--wink);box-shadow:inset 0 0 0 1px var(--wline)}
 .yp-w .yp-wyn button:first-child{background:var(--wbtn);color:var(--wbtnt);box-shadow:none}
 .yp-w .yp-wyn button:focus-visible{outline:2px solid var(--wlit);outline-offset:2px}
-/* CO2 today: the record in the goal's colour; the glow sits on the month marker. */
+/* CO2 today: the record in the goal's colour; the month marker is ringed (the glow is the slider's). */
 .yp-w .yp-co2v{position:relative;margin:10px 0 6px}.yp-w .yp-co2 svg{width:100%;height:104px;margin:0;overflow:visible}
 .yp-w .yp-co2 polyline{stroke:var(--wlit);stroke-width:1.8;opacity:.85;stroke-linejoin:round}
-.yp-w .yp-co2v i{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--wink);box-shadow:0 0 0 2.5px var(--wlit),0 0 10px var(--wlit);pointer-events:none}
+.yp-w .yp-co2v i{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--wink);box-shadow:0 0 0 2.5px var(--wlit);pointer-events:none}
 .yp-w .yp-co2 .yp-wm b{color:var(--wink)}
 /* Quakes near you: rings and dots; the dots carry the light. */
 .yp-w .yp-qk{gap:16px;margin-top:8px}
@@ -7678,7 +7680,7 @@ function ypWidget(w, i) {
     if (!YP.streak || YP.streak < 2) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Your streak</div><div class="yp-wm">Shows from two days in a row. Only you see it.</div></div>` : '';
     inner = `<div class="yp-wl">Your streak</div><div class="yp-wn">${YP.streak}<small>days in a row</small></div><div class="yp-wm">Only you see this.</div>`;
   }
-  return `<div class="yp-w${['posts', 'news', 'live', 'unlock', 'co2', 'quakes', 'back'].includes(w.id) ? ' wide' : ''}${dark ? ' dk' : ''}" data-ypw="${i}" style="--gh:${hue(slug)}">${ed}${inner}</div>`;
+  return `<div class="yp-w${['posts', 'news', 'live', 'unlock', 'co2', 'quakes', 'back', 'call'].includes(w.id) ? ' wide' : ''}${dark ? ' dk' : ''}" data-ypw="${i}" style="--gh:${hue(slug)}">${ed}${inner}</div>`;
 }
 // What would $X unlock: a log scale from the cheapest step to all of them.
 function ypUnlock(pos) {
