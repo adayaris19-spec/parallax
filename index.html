@@ -3317,17 +3317,20 @@ svg.gl .wnode.quiet text{display:none}
 svg.gl .wnode.quiet:is(.hl,.sel,:hover,:focus-within) text{display:inline}
 svg.gl .wnode.mine .ring{stroke:var(--accent,#3D4BF2);stroke-width:2.4}
 svg.gl .wnode.mine text{fill:var(--ink);font-weight:700}
+svg.gl .wnode.mine.back{opacity:.55}svg.gl .wnode.mine.back text{display:inline}
 svg.gl .wedge .ln{stroke-linecap:round}
 svg.gl .wedge.weak .ln{stroke-opacity:.32}
 svg.gl .wedge.weak:not(.on):not(.hl) .wn{display:none}
 svg.web.focus .wedge.weak.hl .ln{stroke-opacity:.85}
 .gl-more{margin:6px 12px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .gl-more .btn,.mr.ypx .gwrap .btn{min-height:44px}
-svg.gsim .gn.goal.tucked:is(:hover,.hl,:focus-within) text{visibility:visible!important}
+svg.gsim .glabels{pointer-events:none}svg.gsim .glab.tucked.hl text{visibility:visible!important}
+svg.gsim .glab text{font-size:13px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.gsim .glab.alone text{fill:var(--muted);font-weight:500}
 svg.gsim .gn.goal.mine .ring{stroke:var(--accent,#3D4BF2);stroke-width:2.4}
 svg.gsim .gn.prob circle{stroke-width:1.5}
 /* Text in the webs is set in screen px (--k is the SVG's scale), so names and counts never drop under 12px. */
-svg.gsim[style*="--k"] .gn.goal text{font-size:calc(12.5px / var(--k));stroke-width:calc(4px / var(--k))}
+svg.gsim[style*="--k"] .glab text{font-size:calc(12.5px / var(--k));stroke-width:calc(4px / var(--k))}
 svg.gl[style*="--k"] .wn text{font-size:calc(12px / var(--k))}
 svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 /* Crossovers on iPad (Design, Dec 29): one column too. Keystones wrap in a grid instead of a squeezed side strip;
@@ -3338,6 +3341,11 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .mr.ypx .mr-key{min-width:0;min-height:0}
 .mr.ypx :is(.chip3,.btn.sm){min-height:44px}
 .mr.ypx .mr-key p,.mr.ypx .mr-key b{display:block;-webkit-line-clamp:unset;overflow:visible;overflow-wrap:anywhere}
+/* Widget edit buttons (Plus, Dec 29): 44px, and the label keeps clear of them in Edit mode. */
+.yp-w .yp-wed{top:6px;right:6px;gap:2px;padding:0;border-radius:999px;background:rgba(10,11,16,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.yp-w .yp-wed button{width:44px;height:44px;line-height:44px;font-size:17px;background:transparent}
+/* In Edit mode the widget makes room above its content for the pill (QA: 0 of 13 overlaps, as on main). */
+.yp-grid.yp-editing .yp-w{padding-top:58px}
 /* Calendar v2 (Design, Dec 29; owner on iPad: "this layout actually sucks"). One column at every width: a compact
    hero band, Coming up in full width, months as headers with their cards in a grid that wraps (1 column at 390,
    2–3 on iPad), then Resolved and Recently due in the same grid. Nothing is positioned; nothing overlaps or clips. */
@@ -3401,6 +3409,13 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-rail>.yp-c.act{transform:none;opacity:1}
 .yp-rail>.yp-c.yp-out{opacity:0;transform:translateY(-16px) scale(.94);transition:transform .32s cubic-bezier(.4,0,1,1),opacity .32s}
 @media (min-width:700px){.yp-rail{grid-auto-columns:400px;margin:0;padding:4px 0 12px;scroll-padding:0}}
+/* iPad (owner, Dec 29): the rail runs to the screen edges, so the next card peeks in and fades instead of meeting a
+   hard edge, and the rail's padding leaves room for the card shadows (clipped, they drew a pale box). From 700px the
+   stack column is 440px wide and centred, so the bleed is 50vw - 220px (a % in scroll-padding would use the rail's width). */
+.yp-rail{padding-top:14px;padding-bottom:40px;margin-top:-10px;margin-bottom:-28px}
+@media (min-width:700px){.yp-rail{margin-inline:calc(220px - 50vw);padding-inline:calc(50vw - 220px);scroll-padding:0 calc(50vw - 220px);-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+  main:has(.yp-rail){overflow-x:clip}}
+.yp-s3{scroll-margin-top:120px}
 .yp-dots{display:flex;justify-content:center;gap:5px;margin:2px 0 0}
 .yp-dots i{width:6px;height:6px;border-radius:3px;background:rgba(127,127,127,.32);transition:width .35s cubic-bezier(.22,1,.36,1),background .35s}
 .yp-dots i.on{width:18px;background:var(--ink,#111214)}.yp-dots i.e{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(127,127,127,.45)}.yp-dots i.e.on{background:var(--ink,#111214);box-shadow:none}
@@ -3422,14 +3437,14 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-w .yp-wp{border-top-color:rgba(255,255,255,.1);color:#fff}.yp-w .yp-wp small{color:rgba(255,255,255,.6)}
 .yp-w .yp-src{background:rgba(255,255,255,.1);color:#fff}
 .yp-w a{color:inherit}
-.yp-grid .yp-w:nth-child(4n+2),.yp-grid .yp-w:nth-child(4n+3){background:linear-gradient(180deg,color-mix(in srgb,var(--wh) 9%,#fff) 0%,#fff 70%);color:#111214;border-color:rgba(20,24,60,.07);box-shadow:inset 0 1px 0 #fff,0 10px 26px -16px rgba(20,24,60,.22)}
-.yp-grid .yp-w:nth-child(4n+2) :is(.yp-wn,.yp-wt,.yp-wp),.yp-grid .yp-w:nth-child(4n+3) :is(.yp-wn,.yp-wt,.yp-wp){color:#111214}
-.yp-grid .yp-w:nth-child(4n+2) .yp-wn,.yp-grid .yp-w:nth-child(4n+3) .yp-wn{text-shadow:0 0 16px color-mix(in srgb,var(--wh) 35%,transparent)}
-.yp-grid .yp-w:nth-child(4n+2) :is(.yp-wl,.yp-wm,.yp-wm a,.yp-wn small,.yp-wp small),.yp-grid .yp-w:nth-child(4n+3) :is(.yp-wl,.yp-wm,.yp-wm a,.yp-wn small,.yp-wp small){color:#5B5F69}
-.yp-grid .yp-w:nth-child(4n+2) .yp-wbar,.yp-grid .yp-w:nth-child(4n+3) .yp-wbar{background:#EEF0F6}
-.yp-grid .yp-w:nth-child(4n+2) .yp-wbar i.unclear,.yp-grid .yp-w:nth-child(4n+3) .yp-wbar i.unclear{background:#A3A6AD}
-.yp-grid .yp-w:nth-child(4n+2) .yp-wp,.yp-grid .yp-w:nth-child(4n+3) .yp-wp{border-top-color:#ECECE9}
-.yp-grid .yp-w:nth-child(4n+2) .yp-wall,.yp-grid .yp-w:nth-child(4n+3) .yp-wall{background:#EEF0F6;color:#33363D}
+.yp-grid .yp-w:is([data-wt="light"],:not([data-wt]):nth-child(4n+2)),.yp-grid .yp-w:not([data-wt]):nth-child(4n+3){background:linear-gradient(180deg,color-mix(in srgb,var(--wh) 9%,#fff) 0%,#fff 70%);color:#111214;border-color:rgba(20,24,60,.07);box-shadow:inset 0 1px 0 #fff,0 10px 26px -16px rgba(20,24,60,.22)}
+.yp-grid .yp-w:is([data-wt="light"],:not([data-wt]):nth-child(4n+2)) :is(.yp-wn,.yp-wt,.yp-wp),.yp-grid .yp-w:not([data-wt]):nth-child(4n+3) :is(.yp-wn,.yp-wt,.yp-wp){color:#111214}
+.yp-grid .yp-w:is([data-wt="light"],:not([data-wt]):nth-child(4n+2)) .yp-wn,.yp-grid .yp-w:not([data-wt]):nth-child(4n+3) .yp-wn{text-shadow:0 0 16px color-mix(in srgb,var(--wh) 35%,transparent)}
+.yp-grid .yp-w:is([data-wt="light"],:not([data-wt]):nth-child(4n+2)) :is(.yp-wl,.yp-wm,.yp-wm a,.yp-wn small,.yp-wp small),.yp-grid .yp-w:not([data-wt]):nth-child(4n+3) :is(.yp-wl,.yp-wm,.yp-wm a,.yp-wn small,.yp-wp small){color:#5B5F69}
+.yp-grid .yp-w:is([data-wt="light"],:not([data-wt]):nth-child(4n+2)) .yp-wbar,.yp-grid .yp-w:not([data-wt]):nth-child(4n+3) .yp-wbar{background:#EEF0F6}
+.yp-grid .yp-w:is([data-wt="light"],:not([data-wt]):nth-child(4n+2)) .yp-wbar i.unclear,.yp-grid .yp-w:not([data-wt]):nth-child(4n+3) .yp-wbar i.unclear{background:#A3A6AD}
+.yp-grid .yp-w:is([data-wt="light"],:not([data-wt]):nth-child(4n+2)) .yp-wp,.yp-grid .yp-w:not([data-wt]):nth-child(4n+3) .yp-wp{border-top-color:#ECECE9}
+.yp-grid .yp-w:is([data-wt="light"],:not([data-wt]):nth-child(4n+2)) .yp-wall,.yp-grid .yp-w:not([data-wt]):nth-child(4n+3) .yp-wall{background:#EEF0F6;color:#33363D}
 .yp-w .yp-wall{background:rgba(255,255,255,.12);color:#fff;text-transform:none;letter-spacing:0}
 .yp-w.wide{grid-column:span 2;min-height:0}
 @media (min-width:700px){.yp[data-yp]{max-width:720px}.yp[data-yp] .yp-s3{max-width:440px;margin-inline:auto}.yp-grid{grid-template-columns:repeat(3,1fr)}.yp-w.wide{grid-column:span 3}}
@@ -3499,6 +3514,120 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-lv .yp-lvn{font-size:28px;font-weight:700;line-height:1.1}.yp-lv .yp-lvn small{display:block;margin:2px 0 0;font-size:12px;font-weight:500;opacity:.72}
 .yp-lv .yp-lvi{display:block;min-height:44px;padding:4px 0;font-size:13px;line-height:1.3;color:inherit}.yp-lv .yp-src{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:12px;color:inherit;background:rgba(127,127,127,.16);font-size:12px}
 .yp-gpi .kind{align-self:flex-start;font-size:12px}.yp-gpi b{font-size:15px;line-height:1.3;font-weight:600}.yp-gpi small{margin-top:auto;font-size:12px;opacity:.72}
+/* Widgets v2 (Design, Dec 29): the mock's style on every widget. Goal hue, one glow per widget, 12px minimum, 44px taps,
+   no cut text. Dark widgets by default, light ones at 4n+2 and 4n+3 (as before); the colours come from these variables. */
+.yp-w{--wt1:rgba(255,255,255,.66);--wsoft:rgba(255,255,255,.07);--wline:rgba(255,255,255,.11);--wink:#fff;--wlit:hsl(var(--gh,232) 80% 66%);--wbtn:#fff;--wbtnt:#0A0B10}
+.yp-grid .yp-w:is([data-wt="light"],:not([data-wt]):nth-child(4n+2)),.yp-grid .yp-w:not([data-wt]):nth-child(4n+3){--wt1:#5B5F69;--wsoft:#F2F3F7;--wline:#E6E7EC;--wink:#111214;--wlit:hsl(var(--gh,232) 62% 46%);--wbtn:#111214;--wbtnt:#fff}
+.yp-w .yp-wt{display:block;-webkit-line-clamp:unset;overflow:visible;color:var(--wink)}
+.yp-w .yp-wm{line-height:1.4}
+.yp-w .yp-wm .yp-src{vertical-align:middle;margin:3px 0}
+.yp-w .yp-wm a:not(.yp-src){position:relative;display:inline-block}.yp-w .yp-wm a:not(.yp-src)::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:44px;transform:translateY(-50%)}
+.yp-w .yp-wm .yp-src+*,.yp-w .yp-wm .yp-src{white-space:nowrap}
+.yp-w a.yp-wt{position:relative}.yp-w a.yp-wt::after{content:"";position:absolute;left:0;right:0;top:-11px;bottom:-11px}
+/* A widget with a slider glows on the slider's thumb only. */
+.yp-grid .yp-w:has(.yp-rng) .yp-wn.yp-wn{text-shadow:none}
+.yp-w .yp-wn{color:var(--wink)}
+/* Swipe rows: Goal posts and Live. */
+.yp-w .yp-gp{margin:10px -16px 0;padding:0 16px 6px;gap:10px;scroll-padding:0 16px;grid-auto-columns:80%}
+@media (min-width:700px){.yp-w .yp-gp{grid-auto-columns:42%}}
+.yp-w .yp-gpi{gap:6px;min-height:208px;padding:14px;border-radius:18px;background:var(--wsoft);box-shadow:inset 0 0 0 1px var(--wline);color:var(--wink);text-decoration:none}
+.yp-w .yp-gpi.ph{padding-top:0}
+.yp-w .yp-gpim{height:136px;margin:0 -14px 8px;border-radius:18px 18px 0 0;background-color:var(--wline)}
+.yp-w .yp-gpi b{color:var(--wink);font-size:15px;line-height:1.3}
+.yp-w .yp-gpi small{color:var(--wt1);opacity:1}
+.yp-w .yp-gpi .kind{margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--wt1)}
+/* Live: a photo leads where the feed has one; otherwise the reading leads, in the goal's colour, on a tinted tile. */
+.yp-w .yp-lv:not(.ph){background:linear-gradient(180deg,color-mix(in srgb,var(--wlit) 16%,transparent) 0%,var(--wsoft) 62%)}
+.yp-w .yp-lv .yp-lvn{font-size:42px;font-weight:300;letter-spacing:-.045em;line-height:1;color:var(--wink);text-shadow:0 0 18px color-mix(in srgb,var(--wlit) 55%,transparent)}
+.yp-w .yp-lv .yp-lvn small{margin-top:4px;font-size:12.5px;letter-spacing:0;font-weight:500;color:var(--wt1);opacity:1;text-shadow:none}
+.yp-w .yp-lv .yp-lvi{display:flex;align-items:center;min-height:44px;padding:0;border-top:1px solid var(--wline);font-size:13px;color:var(--wink);text-decoration:none}
+.yp-w .yp-lv .yp-src{margin-top:auto;align-self:flex-start}
+/* Sliders: a thin track and a lit thumb (the widget's one glow); 44px tall to tap. */
+.yp-w .yp-rng{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;min-height:44px;margin:6px 0 0;background:transparent;cursor:pointer;--p:50%}
+.yp-w .yp-rng::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--wlit) var(--p),var(--wline) var(--p))}
+.yp-w .yp-rng::-moz-range-track{height:6px;border-radius:3px;background:var(--wline)}.yp-w .yp-rng::-moz-range-progress{height:6px;border-radius:3px;background:var(--wlit)}
+.yp-w .yp-rng::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border:0;border-radius:50%;background:var(--wlit);box-shadow:0 0 0 5px color-mix(in srgb,var(--wlit) 22%,transparent),0 0 16px color-mix(in srgb,var(--wlit) 70%,transparent)}
+.yp-w .yp-rng::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:var(--wlit);box-shadow:0 0 0 5px color-mix(in srgb,var(--wlit) 22%,transparent),0 0 16px color-mix(in srgb,var(--wlit) 70%,transparent)}
+.yp-w .yp-rng:focus-visible{outline:2px solid var(--wlit);outline-offset:2px;border-radius:8px}
+/* What would $X unlock: the covered steps as rows with the goal's colour at the edge. */
+.yp-w .yp-unl .yp-wm{margin-top:6px}
+.yp-w .yp-ur{margin:10px 0 0;padding:10px 12px;border-radius:14px;background:var(--wsoft);box-shadow:inset 3px 0 0 var(--wlit)}
+.yp-w .yp-ur b{color:var(--wink);font-size:14px}
+.yp-w .yp-ur small{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:4px;font-size:12.5px;color:var(--wt1);opacity:1}
+/* Back the problem: the card turns over to the organisations on it. */
+.yp-w .yp-bk{perspective:900px}
+.yp-w .yp-bkf,.yp-w .yp-bkb{animation:ypflip .38s cubic-bezier(.22,1,.36,1);transform-origin:50% 50%}
+@keyframes ypflip{from{transform:rotateY(70deg);opacity:0}}
+.yp-w .yp-bkt{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:8px;letter-spacing:.06em;background:color-mix(in srgb,#E0484E 16%,transparent);color:#FF8A8A}
+.yp-grid .yp-w:is([data-wt="light"],:not([data-wt]):nth-child(4n+2)) .yp-bkt,.yp-grid .yp-w:not([data-wt]):nth-child(4n+3) .yp-bkt{color:#B4232A}
+.yp-w .yp-bkf .yp-wt{font-size:17px;line-height:1.28;margin-top:2px}
+.yp-w .yp-bkb .yp-wm{margin:0 0 6px;color:var(--wink)}
+.yp-w .yp-bko{border-top-color:var(--wline)}.yp-w .yp-bko b{color:var(--wink);font-size:14px}.yp-w .yp-bko small{font-size:12px;color:var(--wt1)}
+.yp-w .yp-bko a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:var(--wbtn);color:var(--wbtnt);font-size:14px;font-weight:650;text-decoration:none}
+/* Two-button rows (Who's on it / Next, Yes / No, Use my location). */
+.yp-w .yp-wyn{display:flex;gap:8px;margin-top:10px}
+.yp-w .yp-wyn button{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-height:44px;padding:0 14px;border-radius:14px;text-align:center;font-size:15px;font-weight:650;background:var(--wsoft);color:var(--wink);box-shadow:inset 0 0 0 1px var(--wline)}
+.yp-w .yp-wyn button:first-child{background:var(--wbtn);color:var(--wbtnt);box-shadow:none}
+.yp-w .yp-wyn button:focus-visible{outline:2px solid var(--wlit);outline-offset:2px}
+/* CO2 today: the record in the goal's colour; the month marker is ringed (the glow is the slider's). */
+.yp-w .yp-co2v{position:relative;margin:10px 0 6px}.yp-w .yp-co2 svg{width:100%;height:104px;margin:0;overflow:visible}
+.yp-w .yp-co2 polyline{stroke:var(--wlit);stroke-width:1.8;opacity:.85;stroke-linejoin:round}
+.yp-w .yp-co2v i{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--wink);box-shadow:0 0 0 2.5px var(--wlit);pointer-events:none}
+.yp-w .yp-co2 .yp-wm b{color:var(--wink)}
+/* Quakes near you: rings and dots; the dots carry the light. */
+.yp-w .yp-qk{gap:16px;margin-top:8px}
+.yp-w .yp-qk svg{width:148px;height:148px;color:var(--wt1)}
+.yp-w .yp-qk svg circle[fill^="hsl"]{fill:var(--wlit);fill-opacity:.8;filter:drop-shadow(0 0 4px var(--wlit))}
+.yp-w .yp-qk .yp-wm a{color:var(--wink);text-decoration:underline;text-decoration-color:var(--wline);text-underline-offset:3px}
+/* News: rows with a square photo where there is one. */
+.yp-w .yp-wp{padding:10px 0;border-top:1px solid var(--wline);color:var(--wink);text-decoration:none}
+.yp-w .yp-wp:first-of-type{border-top:0}
+.yp-w .yp-wp b{color:var(--wink)}.yp-w .yp-wp small{color:var(--wt1)}
+.yp-w .yp-wpi{width:64px;height:64px;border-radius:14px;background-color:var(--wline)}
+.yp-w .yp-src{position:relative;display:inline-flex;align-items:center;min-height:32px;padding:0 11px;border-radius:11px;background:var(--wsoft);color:var(--wink);font-size:12.5px;text-decoration:none;box-shadow:inset 0 0 0 1px var(--wline)}
+@media (prefers-reduced-motion:reduce){.yp-w .yp-bkf,.yp-w .yp-bkb{animation:none}}
+/* Widget colours, picker and drag (Design, Dec 29; owner via Manager). Goal colour: 26% lightness keeps white text at
+   88% opacity at 4.5:1 or better on every hue (worst is yellow, 4.75:1). A widget's colour is data-wt on .yp-w:
+   none = Auto (the grid alternates dark and light, as before), "light" (white glass), "dark" (black glass),
+   "goal" (the goal's colour). Every theme sets the same tokens, so each widget's rules read them unchanged.
+   The glow stays on each widget's lit element in every theme. */
+.yp-grid .yp-w[data-wt="dark"]{background:linear-gradient(180deg,color-mix(in srgb,var(--wh) 12%,#12141C) 0%,#0E1016 70%);color:#fff;border-color:rgba(255,255,255,.08)}
+.yp-grid .yp-w[data-wt="goal"]{--wt1:rgba(255,255,255,.88);--wsoft:rgba(255,255,255,.12);--wline:rgba(255,255,255,.2);--wink:#fff;--wlit:#fff;--wbtn:#fff;--wbtnt:hsl(var(--gh,232) 60% 22%);
+  background:linear-gradient(160deg,hsl(var(--gh,232) 62% 26%) 0%,hsl(var(--gh,232) 58% 16%) 100%);color:#fff;border-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 28px -14px hsl(var(--gh,232) 60% 20% / .7)}
+.yp-grid .yp-w[data-wt="goal"] :is(.yp-wl,.yp-wm,.yp-wm a,.yp-wn small,.yp-wp small){color:rgba(255,255,255,.88)}
+.yp-grid .yp-w[data-wt="goal"] .yp-wn{color:#fff;text-shadow:0 0 18px rgba(255,255,255,.45)}
+.yp-grid .yp-w[data-wt="goal"] .yp-wall{background:rgba(255,255,255,.16);color:#fff}
+.yp-grid .yp-w[data-wt="goal"] .yp-wbar{background:rgba(255,255,255,.18)}
+.yp-grid .yp-w[data-wt="goal"] .yp-bkt{background:rgba(255,255,255,.16);color:#fff}
+/* The colour picker, in Edit mode: four 44px swatches on a glass bar at the widget's foot. */
+.yp-wsw{position:static;align-self:flex-start;margin-top:12px;order:99;z-index:3;display:flex;gap:2px;padding:2px;border-radius:999px;background:rgba(10,11,16,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.yp-wsw button{all:unset;box-sizing:border-box;cursor:pointer;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.yp-wsw button::before{content:"";width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.yp-wsw [data-ypwt="auto"]::before{background:linear-gradient(135deg,#fff 0 50%,#0E1016 50% 100%)}
+.yp-wsw [data-ypwt="light"]::before{background:#fff}
+.yp-wsw [data-ypwt="dark"]::before{background:#0E1016}
+.yp-wsw [data-ypwt="goal"]::before{background:hsl(var(--gh,232) 62% 40%)}
+.yp-wsw [aria-checked="true"]::before{box-shadow:0 0 0 2px rgba(10,11,16,.72),0 0 0 4px #fff}
+.yp-wsw button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+/* A narrow widget has no room for four 44px swatches in a row: two by two. */
+.yp-grid.yp-editing .yp-w{container-type:inline-size}
+@container (max-width:210px){.yp-wsw{display:grid;grid-template-columns:44px 44px;border-radius:22px}}
+/* The swatch bar sits in the widget's flow, after its content, so it never covers text (QA, Dec 29). */
+/* Drag to rearrange, in Edit mode: the widget lifts and follows the finger; a slot shows where it will land; the
+   others slide (ypFlip). Plus sets --dx/--dy on the lifted widget. */
+.yp-grid.yp-editing .yp-w{cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
+.yp-grid .yp-w.yp-lift{z-index:20;cursor:grabbing;transform:translate(var(--dx,0),var(--dy,0)) scale(1.04) rotate(-1deg);box-shadow:0 26px 50px -12px rgba(10,12,30,.42),0 8px 18px rgba(10,12,30,.18);transition:box-shadow .2s,scale .2s;pointer-events:none}
+.yp-grid .yp-wslot{border-radius:24px;min-height:150px;background:rgba(127,127,127,.08);box-shadow:inset 0 0 0 2px rgba(127,127,127,.35);outline:2px dashed rgba(127,127,127,.0)}
+.yp-grid .yp-wslot.wide{grid-column:span 2}
+/* Touch: the page still scrolls in Edit mode; a 400 ms press lifts a widget (QA, Dec 29). No iOS callout or text
+   selection while pressing. */
+.yp-grid.yp-editing .yp-w{touch-action:pan-y}.yp-grid .yp-w.yp-lift{touch-action:none}
+.yp-grid .yp-w.yp-hold,.yp-grid.yp-editing .yp-w{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* Edit controls: 44px tap targets, and the label sits below them (QA, Dec 29). Design restyles these in #283. */
+/* Edit buttons: one rule set, in the Calendar v2 block (.yp-w .yp-wed); the label clears them (Design, Dec 29). */
+.yp-grid .yp-w.yp-flip{transition:transform .32s cubic-bezier(.22,1,.36,1)}
+@media (prefers-reduced-motion:reduce){.yp-grid .yp-w.yp-flip{transition:none}.yp-grid .yp-w.yp-lift{transform:translate(var(--dx,0),var(--dy,0))}}
+.yp-w .yp-src::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
 .yp-wyn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.yp-wyn button{all:unset;cursor:pointer;text-align:center;min-height:44px;line-height:44px;border-radius:12px;font-size:16px;font-weight:700;background:rgba(127,127,127,.16)}
 .yp-w .yp-wp>span>small:first-child{font-size:12px;font-weight:600}
 /* 12px floor on the Plus pages (Manager, Dec 29): badges, labels, month counts, axis text and avatar initials. */
@@ -6052,7 +6181,9 @@ function problemTop(c) {
   const sel = termSel.wnode, cap = matchMedia('(max-width:760px)').matches ? 24 : 40, pd = new Map(), all = Object.values(c.links).flat().filter((l) => l.a && l.b);
   for (const l of all) for (const p of [l.a, l.b]) { const id = `${p.slug}/${p.key}`; pd.set(id, (pd.get(id) || 0) + 1); }
   if (termSel.probAll || pd.size <= cap) return { c, shown: pd.size, total: pd.size };
-  const keep = new Set([...pd].sort((a, b) => b[1] - a[1]).slice(0, cap).map(([id]) => id)); if (sel) keep.add(sel);
+  // Strongest links first, both ends kept, until the cap is reached: every kept problem has a link to show.
+  const keep = new Set(sel ? [sel] : []), id = (p) => `${p.slug}/${p.key}`;
+  for (const l of [...all].sort((a, b) => pd.get(id(b.a)) + pd.get(id(b.b)) - pd.get(id(a.a)) - pd.get(id(a.b)))) { if (keep.size >= cap) break; keep.add(id(l.a)); keep.add(id(l.b)); }
   const links = Object.fromEntries(Object.entries(c.links).map(([k, ls]) => [k, ls.filter((l) => l.a && l.b && keep.has(`${l.a.slug}/${l.a.key}`) && keep.has(`${l.b.slug}/${l.b.key}`))]));
   const shown = new Set(Object.values(links).flat().flatMap((l) => [`${l.a.slug}/${l.a.key}`, `${l.b.slug}/${l.b.key}`])).size;
   return { c: { ...c, links }, shown, total: pd.size };
@@ -6090,18 +6221,21 @@ function problemSide(c) {
 // Goal names on the problem web never overprint (Dec 29): goals with shared problems and the ones you follow are named
 // first; a name that would overlap one already shown waits for hover or tap.
 function simTidy(svg) {
-  const fol = new Set(localFollows.get()), gs = [...svg.querySelectorAll('.gn.goal')];
+  const fol = new Set(localFollows.get()), gs = [...svg.querySelectorAll('.glab')];
   const sr = svg.getBoundingClientRect(), K = sr.width / svg.viewBox.baseVal.width || 1;
   gs.forEach((g) => { const t = g.querySelector('text'); if (!t) return; t.style.visibility = ''; t.setAttribute('dx', 0); g.classList.toggle('mine', fol.has(g.dataset.slug));
     // Keep each name inside the picture: nudge it in from the edge.
     const r = t.getBoundingClientRect(); if (r.right > sr.right - 2) t.setAttribute('dx', ((sr.right - 2 - r.right) / K).toFixed(1)); else if (r.left < sr.left + 2) t.setAttribute('dx', ((sr.left + 2 - r.left) / K).toFixed(1)); });
   const pri = (g) => (fol.has(g.dataset.slug) ? 2 : 0) + (g.classList.contains('alone') ? 0 : 1), shown = [];
+  // Goal dots (rings and photos) are obstacles too: a name never sits on another goal's dot.
+  for (const r of svg.querySelectorAll('.gn.goal .ring')) shown.push(r.getBoundingClientRect());
+  const own = new Map(gs.map((g) => [g, svg.querySelector(`.gn.goal[data-n="${g.dataset.n}"] .ring`)?.getBoundingClientRect()]));
   for (const g of gs.sort((a, b) => pri(b) - pri(a))) { const t = g.querySelector('text'), r = t?.getBoundingClientRect(); if (!r?.width) continue;
-    if (shown.some((q) => r.left < q.right + 2 && q.left < r.right + 2 && r.top < q.bottom && q.top < r.bottom)) { t.style.visibility = 'hidden'; g.classList.add('tucked'); } else { shown.push(r); g.classList.remove('tucked'); } }
+    if (shown.some((q) => q !== own.get(g) && !(own.get(g) && q.left === own.get(g).left && q.top === own.get(g).top) && r.left < q.right + 2 && q.left < r.right + 2 && r.top < q.bottom && q.top < r.bottom)) { t.style.visibility = 'hidden'; g.classList.add('tucked'); } else { shown.push(r); g.classList.remove('tucked'); } }
 }
 function initWebSim() {
   const svg = document.getElementById('wsim'); if (!svg || !xCo()) return;
-  const { nodes, edges, deg } = problemGraph(xCo());
+  const { nodes, edges, deg } = problemGraph(problemTop(xCo()).c); // the same graph problemSvg drew, from the crossovers on screen
   const W = 760, H = 520, cx = W / 2, cy = H / 2, goals = nodes.filter((n) => n.kind === 'goal');
   // Same start every time (no randomness), so the map looks the same on every visit.
   const order = [...goals].sort((a, b) => deg[nodes.indexOf(b)] - deg[nodes.indexOf(a)] || a.slug.localeCompare(b.slug));
@@ -6125,8 +6259,13 @@ function initWebSim() {
   };
   const finish = () => {
     const els = [...svg.querySelectorAll('.gn')], lines = [...svg.querySelectorAll('.ge')];
+    // Goal names sit in their own layer above every dot, so no dot or photo covers a name (QA, Dec 29).
+    const labs = document.createElementNS('http://www.w3.org/2000/svg', 'g'); labs.setAttribute('class', 'glabels'); svg.appendChild(labs);
+    const L = els.filter((el) => el.classList.contains('goal')).map((el) => { const t = el.querySelector('text'); if (!t) return null; const w = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      w.setAttribute('class', `glab${el.classList.contains('alone') ? ' alone' : ''}`); w.dataset.slug = el.dataset.slug; w.dataset.n = el.dataset.n; w.appendChild(t); labs.appendChild(w); el._lab = w; return w; }).filter(Boolean);
+    svg.addEventListener('mouseover', (e) => { const g = e.target.closest('.gn.goal'); L.forEach((w) => w.classList.toggle('hl', !!g && w.dataset.n === g.dataset.n)); });
     const draw = () => {
-      els.forEach((el) => { const n = nodes[+el.dataset.n]; el.setAttribute('transform', `translate(${n.x.toFixed(1)},${n.y.toFixed(1)})`); });
+      els.forEach((el) => { const n = nodes[+el.dataset.n], tr = `translate(${n.x.toFixed(1)},${n.y.toFixed(1)})`; el.setAttribute('transform', tr); if (el._lab) el._lab.setAttribute('transform', tr); });
       lines.forEach((ln) => { const p = nodes[+ln.dataset.s], q = nodes[+ln.dataset.t]; ln.setAttribute('x1', p.x.toFixed(1)); ln.setAttribute('y1', p.y.toFixed(1)); ln.setAttribute('x2', q.x.toFixed(1)); ln.setAttribute('y2', q.y.toFixed(1)); });
     };
     draw();
@@ -6257,17 +6396,49 @@ function initGlobe() {
   edges.forEach((el) => { const c = el.querySelector('.wn circle'); if (c) c.setAttribute('r', Math.max(9, 11 / K).toFixed(1)); });
   const E = edges.map((el) => { const [a, b] = el.dataset.ends.split(' '); el.querySelector('.wn text').setAttribute('y', (4.2 / K).toFixed(1)); return { el, a, b, paths: [...el.querySelectorAll('path')], wn: el.querySelector('.wn') }; });
   const N = nodes.map((el) => { const t = el.querySelector('text'), img = el.querySelector('image'); if (t) t.setAttribute('y', 4.5); if (img) { img.setAttribute('x', -10); img.setAttribute('y', -10); } return { el, s: el.dataset.node, t, z: 0 }; });
-  let gridOn = true, tidy = false, lastTidy = 0;
-  // The flat map: a label that would overlap one already shown is hidden (the selected pair first); names stay on hover and tap.
-  const declutter = (on) => {
-    N.forEach((n) => { if (n.t) n.t.style.visibility = ''; });
-    if (!on) return;
-    const shown = [];
-    const pri = (n) => (n.el.classList.contains('sel') ? 4 : 0) + (n.el.classList.contains('hl') ? 3 : 0) + (n.el.classList.contains('mine') ? 2 : 0) + (n.el.classList.contains('quiet') ? 0 : 1) + (n.z > 0 ? n.z : 0);
+  let gridOn = true;
+  // Name placement, every frame (QA, Dec 29): computed, not measured, so it is cheap enough to run while the globe
+  // turns. Text widths are measured once (canvas); boxes are in SVG units from each dot's position and scale.
+  // A name never runs past the picture's edge (it is shifted in), never sits on another name, count or goal dot;
+  // a name you follow tries the other side, then above or below its dot; one with nowhere to go waits for hover.
+  const cv = document.createElement('canvas').getContext('2d'), tf = N.find((n) => n.t)?.t;
+  cv.font = `700 13px ${tf ? getComputedStyle(tf).fontFamily : 'sans-serif'}`;
+  N.forEach((n) => { n.w = n.t ? cv.measureText(n.t.textContent).width / K : 0; });
+  const H13 = 13 / K, ovl = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  const has = (n, c) => n.el.classList.contains(c);
+  const pri = (n) => (has(n, 'sel') ? 8 : 0) + (has(n, 'hl') ? 6 : 0) + (has(n, 'mine') ? 4 : 0) + (has(n, 'quiet') ? 0 : 2) + (n.front ? 1 + n.z : 0);
+  const layout = () => {
+    const vb = svg.viewBox.baseVal, L = vb.x + 3, R = vb.x + vb.width - 3, T = vb.y + 3, B = vb.y + vb.height - 3, boxes = [];
+    const rings = N.filter((n) => n.front).map((n) => ({ n, l: n.x - 13 * n.sc, r: n.x + 13 * n.sc, t: n.y - 13 * n.sc, b: n.y + 13 * n.sc }));
     for (const n of [...N].sort((a, b) => pri(b) - pri(a))) {
-      if (n.el.classList.contains('back') || (n.el.classList.contains('quiet') && !n.el.classList.contains('hl') && !n.el.classList.contains('sel'))) continue;
-      const r = n.t?.getBoundingClientRect(); if (!r?.width) continue;
-      if (shown.some((q) => r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom)) n.t.style.visibility = 'hidden'; else shown.push(r);
+      if (!n.t) continue;
+      const want = (n.front || has(n, 'mine') || globeRot.k > 0.5) && (!has(n, 'quiet') || has(n, 'hl') || has(n, 'sel'));
+      let pick = null;
+      if (want) {
+        const up = -(17.5 * n.sc + 5) * K, dn = (8.5 * n.sc + 15) * K; // centred above or below the dot, in screen px
+        const tries = has(n, 'mine') ? [[0, 0], [1, 0], [2, up], [2, dn], [0, -18], [0, 18], [1, -18], [1, 18], [2, up - 16], [2, dn + 16], [0, -34], [0, 34], [1, -34], [1, 34]] : [[0, 0], [1, 0]];
+        for (const [flip, dy] of tries) {
+          const mid = flip === 2, right = flip ? !n.base : n.base, gx = gap * n.sc, x0 = mid ? n.x - n.w / 2 : right ? n.x + gx : n.x - gx - n.w, base = n.y + 4.5 * n.sc + dy / K;
+          const pd = 3 / K; let bx = { l: x0 - pd, r: x0 + n.w + pd, t: base - 1.0 * H13 - pd, b: base + 0.32 * H13 + pd }, sh = 0;
+          if (bx.l < L) sh = L - bx.l; else if (bx.r > R) sh = R - bx.r;
+          bx = { l: bx.l + sh, r: bx.r + sh, t: bx.t, b: bx.b };
+          if (bx.t < T || bx.b > B) continue;
+          if (boxes.some((q) => ovl(q, bx)) || rings.some((q) => q.n !== n && ovl(q, bx))) continue;
+          pick = { right, mid, dy, sh, bx }; break;
+        }
+      }
+      if (pick) { boxes.push(pick.bx);
+        set(n.t, 'x', pick.mid ? 0 : pick.right ? gap : -gap); set(n.t, 'text-anchor', pick.mid ? 'middle' : pick.right ? 'start' : 'end');
+        set(n.t, 'dy', (pick.dy / (K * n.sc)).toFixed(1)); set(n.t, 'dx', (pick.sh / n.sc).toFixed(1)); }
+      const v = pick ? '' : 'hidden'; if (n.t.style.visibility !== v) n.t.style.visibility = v;
+    }
+    // Line counts after names: one that would sit on a name, a dot or another count waits for hover.
+    const cr = Math.max(9, 11 / K);
+    for (const e of [...E].sort((a, b) => (b.el.classList.contains('on') - a.el.classList.contains('on')) || (+b.el.dataset.n - +a.el.dataset.n))) {
+      let v = 'hidden';
+      if (e.m && e.wn.style.display !== 'none' && getComputedStyle(e.wn).display !== 'none') { const bx = { l: e.m[0] - cr, r: e.m[0] + cr, t: e.m[1] - cr, b: e.m[1] + cr };
+        if (bx.l >= L && bx.r <= R && !boxes.some((q) => ovl(q, bx)) && !rings.some((q) => ovl(q, bx))) { boxes.push(bx); v = ''; } }
+      if (e.wn.style.visibility !== v) e.wn.style.visibility = v;
     }
   };
   const draw = () => {
@@ -6281,6 +6452,7 @@ function initGlobe() {
       const d = pathOf(pts), m = pts[12];
       e.paths.forEach((p) => set(p, 'd', d));
       if (d) { set(e.wn, 'transform', `translate(${f(m[0])},${f(m[1])})`); show(e.wn, m[2] >= 0); }
+      e.m = d && m[2] >= 0 ? m : null;
       cls(e.el, 'back', !d);
     }
     for (const n of N) {
@@ -6289,14 +6461,9 @@ function initGlobe() {
       set(n.el, 'transform', `translate(${f(x)},${f(y)}) scale(${sc.toFixed(2)})`);
       if (n.t) { const fs = `${(13 / (K * sc)).toFixed(1)}px`; if (n.t.style.fontSize !== fs) { n.t.style.fontSize = fs; n.t.style.strokeWidth = `${(4 / (K * sc)).toFixed(1)}px`; } }
       cls(n.el, 'back', !front);
-      if (n.t && (front || k > 0.5)) { let right = inward ? x < cx : x >= cx;
-        // A name that would run off the edge goes on the other side of its dot.
-        const w = n.t.textContent.length * (13 / (K * sc)) * 0.6 * sc, vb = svg.viewBox.baseVal;
-        if (right && x + gap + w > vb.x + vb.width) right = false; else if (!right && x - gap - w < vb.x) right = true;
-        set(n.t, 'x', right ? gap : -gap); set(n.t, 'text-anchor', right ? 'start' : 'end'); }
+      n.x = x; n.y = y; n.sc = sc; n.front = front || k > 0.5; n.base = inward ? x < cx : x >= cx;
     }
-    // Labels never overprint: the flat map once it settles, the globe at most every 200 ms while it turns.
-    const now = performance.now(); if ((k >= 1) !== tidy || now - lastTidy > 200) { tidy = k >= 1; lastTidy = now; declutter(true); }
+    layout();
     // Front nodes on top: move them in the DOM only when the depth order actually changes.
     const sorted = [...N].sort((a, b) => a.z - b.z);
     if (sorted.some((n, i) => layer.children[i] !== n.el)) sorted.forEach((n) => layer.appendChild(n.el));
@@ -6318,6 +6485,8 @@ function initGlobe() {
   };
   globeAnim = requestAnimationFrame(tick);
   svg.addEventListener('mouseenter', () => { hover = true; });
+  // Hover lights a goal and its neighbours (a document handler sets .hl): place names again once that has run.
+  svg.addEventListener('mouseover', () => requestAnimationFrame(layout)); svg.addEventListener('mouseout', () => requestAnimationFrame(layout));
   svg.addEventListener('mouseleave', () => { hover = false; });
   svg.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.wedge, .wnode') || globeRot.flat) return; // taps on lines and goals keep working; the flat map doesn't turn
@@ -6817,13 +6986,24 @@ function timeline(t) {
   // One column of months (Design, Dec 29; owner: "this layout actually sucks"): each month is a header with its
   // cards in a grid that wraps; nothing is positioned, so cards never overlap and text wraps in full. A trial's
   // full date and a launch's month fall in the same month; a year-only promise date gets its own year group.
-  const gk = (d) => (/^\d{4}-\d{2}/.test(d) ? d.slice(0, 7) : String(d).slice(0, 4)), groups = new Map();
-  for (const c of list) { const k = gk(c.date); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
-  const when = (c) => { const d = c.day || (/^\d{4}-\d{2}-\d{2}$/.test(c.date) ? c.date : null), s = d ? dayLabel(d) : /^\d{4}-\d{2}$/.test(c.date) ? monthLabel(c.date, true) : `by the end of ${c.date}`;
-    return c.kind === 'launch' ? `no earlier than ${s}` : c.kind === 'trial' ? `readout due ${s}` : c.kind === 'flyby' ? `arrives ${s}` : `due ${s}`; };
-  const cols = [...groups].sort((a, b) => a[0].localeCompare(b[0])).map(([k, items], i) => `<section class="tl-mo${i === 0 ? ' first' : ''}"><h4 class="tl-mh"><span>${esc(k.length === 7 ? monthLabel(k, true) : k)}</span><small>${items.length} date${items.length === 1 ? '' : 's'}</small></h4><div class="tl-grid">${items.map((c) => { const u = safeUrl(c.url);
+  // Launch windows (QA, Dec 29): Launch Library 2 gives "no earlier than" dates, sometimes as a quarter or a half-year.
+  // The window stays as LL2 words it and is filed under its first month; it is never labelled with its last month.
+  const NETQ = /\s*(?:·\s*)?no earlier than ([^·]+?)\s*(?=·|$)/i;
+  const winStart = (w) => { const q = w.match(/\bQ([1-4])\s+(\d{4})/i), hf = w.match(/\b(first|1st|second|2nd) half of (\d{4})/i);
+    return q ? `${q[2]}-${String((+q[1] - 1) * 3 + 1).padStart(2, '0')}` : hf ? `${hf[2]}-${/^(first|1st)$/i.test(hf[1]) ? '01' : '07'}` : null; };
+  const net = (c) => (c.kind === 'launch' ? (String(c.detail || '').match(NETQ) || [])[1] || null : null);
+  const gk = (c) => { const w = net(c), s = w && winStart(w); return s || (/^\d{4}-\d{2}/.test(c.date) ? c.date.slice(0, 7) : String(c.date).slice(0, 4)); }, groups = new Map();
+  for (const c of list) { const k = gk(c); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
+  const when = (c) => { const d = c.day || (/^\d{4}-\d{2}-\d{2}$/.test(c.date) ? c.date : null), yr = !d && /^\d{4}$/.test(String(c.date));
+    const s = d ? dayLabel(d) : /^\d{4}-\d{2}$/.test(c.date) ? monthLabel(c.date, true) : String(c.date);
+    if (c.kind === 'launch') { const w = net(c); return w ? `no earlier than ${w}` : yr ? `planned for ${s}` : `no earlier than ${s}`; }
+    return c.kind === 'trial' ? `readout due ${s}` : c.kind === 'flyby' ? `arrives ${s}` : yr ? `due by the end of ${s}` : `due ${s}`; };
+  const detail = (c) => (c.kind === 'launch' ? String(c.detail || '').replace(NETQ, ' ').replace(/\s*·\s*/g, ' · ').replace(/(?:\s*·\s*)+/g, ' · ').replace(/^\s*·\s*|\s*·\s*$/g, '').trim() : c.detail || '');
+  // A year with no month comes after that year's months.
+  const sk = (k) => (k.length === 4 ? `${k}-13` : k);
+  const cols = [...groups].sort((a, b) => sk(a[0]).localeCompare(sk(b[0]))).map(([k, items], i) => `<section class="tl-mo${i === 0 ? ' first' : ''}"><h4 class="tl-mh"><span>${esc(k.length === 7 ? monthLabel(k, true) : `${k}, month not set`)}</span><small>${items.length} date${items.length === 1 ? '' : 's'}</small></h4><div class="tl-grid">${items.map((c) => { const u = safeUrl(c.url);
     const [lab, cls] = CAL_KIND[c.kind] || [c.kind, 'promise'];
-    return `<article class="tl-card ${esc(c.kind)}" style="--gh:${hue(c.slug)}"><span class="sig ${cls}">${lab}</span><b>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)}</b><small><a href="#/g/${encodeURIComponent(c.slug)}">@${esc(c.goal)}</a> · ${esc(when(c))}${c.detail ? ` · ${esc(c.detail)}` : ''}</small>${c.id ? `<div class="tl-act">${watchBtn(c.id, 'Add to waiting list', 'On your waiting list').replace('<button ', '<button data-quiet="1" ')}<button class="btn sm" type="button" data-alertme="${esc(c.id)}">Alert me</button></div>` : ''}</article>`; }).join('')}</div></section>`).join('');
+    return `<article class="tl-card ${esc(c.kind)}" style="--gh:${hue(c.slug)}"><span class="sig ${cls}">${lab}</span><b>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)}</b><small><a href="#/g/${encodeURIComponent(c.slug)}">@${esc(c.goal)}</a> · ${esc(when(c))}${detail(c) ? ` · ${esc(detail(c))}` : ''}</small>${c.id ? `<div class="tl-act">${watchBtn(c.id, 'Add to waiting list', 'On your waiting list').replace('<button ', '<button data-quiet="1" ')}<button class="btn sm" type="button" data-alertme="${esc(c.id)}">Alert me</button></div>` : ''}</article>`; }).join('')}</div></section>`).join('');
   // Your Parallax style (owner, Dec 29): a hero count and the next date first, the watchlist folded away below.
   const scope = f === 'mine' ? 'on your goals' : f === 'waiting' ? 'on your waiting list' : f === 'watch' ? 'on your watchlist' : f ? `on @${esc(handle(f))}` : 'across all goals';
   const tog = fol.length ? ypToggle('cal', f === 'mine' ? 'mine' : f ? 'none' : 'all', mineN, all.length).replace(f && f !== 'mine' ? 'aria-pressed="true"' : '@@', 'aria-pressed="false"') : '';
@@ -7588,6 +7768,60 @@ function ypOneScreen(card) { if (!card) return; ypFit(card.parentElement || card
   ypDrawn.add(id); requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add('drawn'))); }
 let ypFitT = 0;
 addEventListener('resize', () => { clearTimeout(ypFitT); ypFitT = setTimeout(() => ypFit(document), 120); });
+// The others slide when a widget moves (Design, Dec 29): ypFlip(grid, () => { ...reorder the DOM... }).
+// Widget colour (owner, Dec 29): data-wt="light|dark|goal" on .yp-w; none is Auto (Design's alternating rhythm).
+function ypWt(html) {
+  const w = (YP.state.widgets || [])[Number((html.match(/data-ypw="(\d+)"/) || [])[1])];
+  return w?.wt ? html.replace('data-ypw="', `data-wt="${w.wt}" data-ypw="`) : html;
+}
+// Free placement (owner, Dec 29), on Design's markup: the widget lifts (.yp-lift, --dx/--dy), a .yp-wslot holds its
+// place, and the others slide (ypFlip). A mouse or pen in Edit mode drags after 150 ms or 6 px, so clicks on the
+// swatches and buttons still work; touch always needs a 400 ms press, in Edit mode too, so a swipe still scrolls. Saved on drop; hidden
+// widgets keep their place in the saved list. The ↑/↓ buttons stay as the keyboard fallback.
+function ypDragWire(grid) {
+  const skip = (t) => t.closest('button,a,input,select,textarea,label,summary,.yp-gp,.yp-rng');
+  let st = null;
+  const block = (e) => { if (st?.on) e.preventDefault(); };
+  const off = () => { clearTimeout(st?.timer); cancelAnimationFrame(st?.raf); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); document.removeEventListener('touchmove', block); };
+  const start = () => { const el = st.el, r = el.getBoundingClientRect(); st.on = true;
+    const slot = document.createElement('div'); slot.className = `yp-wslot${el.classList.contains('wide') ? ' wide' : ''}`; slot.style.height = `${r.height}px`; slot.style.gridColumn = getComputedStyle(el).gridColumn;
+    ypFlip(grid, () => { el.before(slot); Object.assign(el.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0' }); el.classList.add('yp-lift'); });
+    st.slot = slot; navigator.vibrate?.(12); tick(); };
+  const tick = () => { if (!st?.on) return; const m = 64, v = st.y < m ? -12 : st.y > innerHeight - m ? 12 : 0; if (v) { scrollBy(0, v); place(); } st.raf = requestAnimationFrame(tick); };
+  const place = () => { const t = document.elementFromPoint(st.x, st.y)?.closest('.yp-grid > .yp-w'); if (!t || t === st.el || t.parentElement !== grid) return;
+    const r = t.getBoundingClientRect(), after = t.classList.contains('wide') ? st.y > r.top + r.height / 2 : st.y > r.bottom || (st.y > r.top && st.x > r.left + r.width / 2), ref = after ? t.nextElementSibling : t;
+    if (ref === st.slot || (after && t.nextElementSibling === st.slot)) return; ypFlip(grid, () => grid.insertBefore(st.slot, ref)); };
+  const move = (e) => { if (!st || e.pointerId !== st.id) return; st.x = e.clientX; st.y = e.clientY; const d = Math.hypot(st.x - st.x0, st.y - st.y0);
+    if (!st.on) { if (st.touch ? d > 8 : d > 6) { if (!st.touch) start(); else { off(); st.el.classList.remove('yp-hold'); st = null; return; } } else return; }
+    e.preventDefault(); st.el.style.setProperty('--dx', `${st.x - st.x0}px`); st.el.style.setProperty('--dy', `${st.y - st.y0}px`); place(); };
+  const up = (e) => { if (!st || e.pointerId !== st.id) return; off(); const s0 = st; st = null; s0.el.classList.remove('yp-hold'); if (!s0.on) return;
+    const eat = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat, { capture: true }), 60);
+    ypFlip(grid, () => { s0.slot.replaceWith(s0.el); s0.el.classList.remove('yp-lift'); for (const k of ['position', 'left', 'top', 'width', 'height', 'margin', '--dx', '--dy']) s0.el.style.removeProperty(k); });
+    const vis = [...grid.querySelectorAll(':scope > [data-ypw]')].map((x) => Number(x.dataset.ypw)), slots = [...vis].sort((a, b) => a - b), W = YP.state.widgets, out = W.slice();
+    slots.forEach((si, k) => { out[si] = W[vis[k]]; }); if (out.some((x, k) => x !== W[k])) { YP.state.widgets = out; ypSave(); }
+    setTimeout(ypRender, 340); }; // after the slide, so the ↑/↓ indices match the new order
+  grid.addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('.yp-grid > .yp-w'); if (!el || st || e.button > 0 || skip(e.target)) return;
+    const touch = e.pointerType === 'touch'; if (!YP.edit && !touch) return;
+    if (touch) el.classList.add('yp-hold');
+    st = { el, touch, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, on: false };
+    addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up); document.addEventListener('touchmove', block, { passive: false });
+    st.timer = setTimeout(() => { if (st && !st.on) start(); }, touch ? 400 : 150);
+  });
+  grid.addEventListener('contextmenu', (e) => { if (st) e.preventDefault(); });
+}
+function ypFlip(grid, change) {
+  const ws = [...grid.querySelectorAll('.yp-w:not(.yp-lift)')], r0 = new Map(ws.map((w) => [w, w.getBoundingClientRect()]));
+  change();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const w of ws) { const a = r0.get(w), b = w.getBoundingClientRect(); if (!w.isConnected || (!(a.left - b.left) && !(a.top - b.top))) continue;
+    w.classList.remove('yp-flip'); w.style.transform = `translate(${a.left - b.left}px,${a.top - b.top}px)`; w.getBoundingClientRect();
+    w.classList.add('yp-flip'); w.style.transform = ''; w.addEventListener('transitionend', () => w.classList.remove('yp-flip'), { once: true }); }
+}
+// Slider fill (Design, Dec 29): each widget slider shows how far along it is.
+const ypRngP = (r) => r.style.setProperty('--p', `${((r.value - r.min) / ((r.max - r.min) || 1)) * 100}%`);
+document.addEventListener('input', (e) => { if (e.target.matches?.('.yp-rng')) ypRngP(e.target); }, true);
+new MutationObserver(() => { for (const r of document.querySelectorAll('.yp-rng')) ypRngP(r); }).observe(document.documentElement, { childList: true, subtree: true });
 document.addEventListener('click', (e) => { const t = e.target.closest('.yp-v [data-t]'); if (!t) return; const v = t.closest('.yp-v');
   v.querySelectorAll('.sel').forEach((x) => x.classList.remove('sel')); t.classList.add('sel'); v.querySelector('.yp-ro').textContent = t.getAttribute('data-t'); v.classList.add('has'); });
 // ---- widgets: small cards you place, all from live data
@@ -7595,7 +7829,8 @@ function ypWidget(w, i) {
   // Widgets in the mock's style (owner, Dec 29): a hero figure in the goal's colour. A widget with nothing to show is
   // hidden, or shows data across all goals with that label, never an empty "0 of 0".
   const t = YP.t, mine = new Set(YP.goals.map((g) => g.slug)), gOf = (id) => (goalsCache || []).find((g) => g.id === id), gS = (slug) => (goalsCache || []).find((g) => g.slug === slug);
-  const ed = YP.edit ? `<div class="yp-wed"><button type="button" data-ypmv="${i}:-1" aria-label="Move up">↑</button><button type="button" data-ypmv="${i}:1" aria-label="Move down">↓</button><button type="button" data-yprm="${i}" aria-label="Remove">×</button></div>` : '';
+  const ed = YP.edit ? `<div class="yp-wed"><button type="button" data-ypmv="${i}:-1" aria-label="Move up">↑</button><button type="button" data-ypmv="${i}:1" aria-label="Move down">↓</button><button type="button" data-yprm="${i}" aria-label="Remove">×</button></div>
+    <div class="yp-wsw" role="radiogroup" aria-label="Widget colour">${[['auto', 'Auto'], ['light', 'Light glass'], ['dark', 'Dark glass'], ['goal', 'Goal colour']].map(([k, l]) => `<button type="button" role="radio" aria-checked="${(w.wt || 'auto') === k}" data-ypwt="${k}" data-ypwi="${i}" aria-label="${l}"></button>`).join('')}</div>` : '';
   const allL = '<span class="yp-wall">Across all goals</span>';
   let inner = '', slug = YP.goals[0]?.slug || 'parallax', dark = false;
   if (w.id === 'next') {
@@ -7667,7 +7902,7 @@ function ypWidget(w, i) {
     const L = YP.facts;
     if (!L.length) return '';
     const f = L[Math.floor(Date.parse(`${ypToday()}T12:00:00Z`) / 86_400_000) % L.length], g = gOf(f.goal_id); slug = g?.slug || slug;
-    inner = `<div class="yp-wl">Number of the day</div>${f.amount_usd ? `<div class="yp-wn">${esc(usdShort(f.amount_usd))}</div>` : ''}<div class="yp-wt">${esc(f.fact)}</div><div class="yp-wm">@${esc(g?.handle || '')} · ${ypSrc(f.source_url, (() => { try { return new URL(f.source_url).hostname.replace(/^www\./, ''); } catch { return 'Source'; } })())}${f.year ? ` · ${f.year}` : ''}</div>`;
+    inner = `<div class="yp-wl">Number of the day</div>${f.amount_usd ? `<div class="yp-wn">${esc(usdShort(f.amount_usd))}</div>` : ''}<div class="yp-wt">${esc(f.fact)}</div><div class="yp-wm">${[`@${esc(g?.handle || '')}`, f.year ? String(f.year) : '', ypSrc(f.source_url, (() => { try { return new URL(f.source_url).hostname.replace(/^www\./, ''); } catch { return 'Source'; } })())].filter(Boolean).join(' · ')}</div>`;
   } else if (w.id === 'co2') {
     const M = YP.co2?.data?.monthly;
     if (!M?.length) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">CO2 today</div><div class="yp-wm">The NOAA record is loading in the next hourly update.</div></div>` : '';
@@ -7687,14 +7922,14 @@ function ypWidget(w, i) {
     if (!YP.streak || YP.streak < 2) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Your streak</div><div class="yp-wm">Shows from two days in a row. Only you see it.</div></div>` : '';
     inner = `<div class="yp-wl">Your streak</div><div class="yp-wn">${YP.streak}<small>days in a row</small></div><div class="yp-wm">Only you see this.</div>`;
   }
-  return `<div class="yp-w${['posts', 'news', 'live', 'unlock', 'co2', 'quakes', 'back'].includes(w.id) ? ' wide' : ''}${dark ? ' dk' : ''}" data-ypw="${i}" style="--gh:${hue(slug)}">${ed}${inner}</div>`;
+  return `<div class="yp-w${['posts', 'news', 'live', 'unlock', 'co2', 'quakes', 'back', 'call'].includes(w.id) ? ' wide' : ''}${dark ? ' dk' : ''}" data-ypw="${i}" style="--gh:${hue(slug)}">${ed}${inner}</div>`;
 }
 // What would $X unlock: a log scale from the cheapest step to all of them.
 function ypUnlock(pos) {
   const L = YP.unlock || [], lo = Math.max(1e4, L[0]?.next_high || 1e5), hi = L.reduce((a, c) => a + c.next_high, 0) || lo, raw = lo * Math.pow(hi / lo, pos / 100), mag = Math.pow(10, Math.max(0, Math.floor(Math.log10(raw)) - 1)), x = pos >= 100 ? hi : Math.ceil(raw / mag) * mag; // the far end is the exact total, so "all" is reachable
   let sum = 0; const cov = []; for (const c of L) { if (sum + c.next_high > x) break; sum += c.next_high; cov.push(c); }
   const nx = L[cov.length], gOf = (id) => (goalsCache || []).find((g) => g.id === id), row = (c) => { const s0 = (c.sources || [])[0], g = gOf(c.goal_id);
-    return `<div class="yp-ur"><b>${esc(String(c.next_step).replace(/[.\s]+$/, ''))}</b><small>${esc(usdRange(c.next_low, c.next_high))} · @${esc(g?.handle || '')}${s0?.url ? ` · ${ypSrc(s0.url, 'Source')}` : ''}</small></div>`; };
+    return `<div class="yp-ur"><b>${esc(String(c.next_step).replace(/[.\s]+$/, ''))}</b><small>${[esc(usdRange(c.next_low, c.next_high)), `@${esc(g?.handle || '')}`, ypSrc(s0?.url, 'Source')].filter(Boolean).join(' · ')}</small></div>`; };
   return `<div class="yp-wn">${esc(usdShort(x))}</div><div class="yp-wm">${cov.length ? `covers <b>${cov.length} of ${L.length}</b> sourced next step${L.length === 1 ? '' : 's'} on your goals, cheapest first, at the top of each range` : `The cheapest sourced next step on your goals needs up to ${esc(usdShort(L[0].next_high))}`}</div>
     ${cov.slice(-2).reverse().map(row).join('')}${nx ? `<div class="yp-wm">Next in line: ${esc(String(nx.next_step).replace(/[.\s]+$/, ''))}, up to ${esc(usdShort(nx.next_high))}</div>` : '<div class="yp-wm">That covers every sourced next step on your goals.</div>'}`;
 }
@@ -7703,7 +7938,7 @@ function ypCo2(k) {
   const M = YP.co2.data.monthly, v = M.map((m) => m[1]), lo = Math.min(...v), hi = Math.max(...v), W = 300, H = 80, X = (i) => (i / (M.length - 1)) * W, Y = (y) => H - 4 - ((y - lo) / (hi - lo)) * (H - 8);
   const pts = M.filter((_, i) => i % 3 === 0 || i === M.length - 1).map((m) => `${X(M.indexOf(m)).toFixed(1)},${Y(m[1]).toFixed(1)}`).join(' '), [ym, ppm] = M[k], last = M[M.length - 1];
   const lbl = new Date(`${ym}-15T12:00:00Z`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly CO2 at Mauna Loa since 1958"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".7"/><circle cx="${X(k).toFixed(1)}" cy="${Y(ppm).toFixed(1)}" r="4" fill="hsl(var(--gh) 70% 50%)"/></svg>
+  return `<div class="yp-co2v"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Monthly CO2 at Mauna Loa since 1958"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".7" vector-effect="non-scaling-stroke"/></svg><i style="left:${((X(k) / W) * 100).toFixed(2)}%;top:${((Y(ppm) / H) * 100).toFixed(2)}%"></i></div>
     <div class="yp-wm"><b>${esc(lbl)}: ${ppm.toFixed(2)} ppm</b>${k < M.length - 1 ? ` · ${(last[1] - ppm).toFixed(1)} ppm lower than the latest month` : ' · the latest monthly mean'}</div>`;
 }
 // Quakes near you: USGS's M2.5+ feed for the past day, filtered on this device. The position is never saved or sent.
@@ -7728,7 +7963,7 @@ function ypSince(iso) {
 function ypGrid() {
   const ws = YP.state.widgets || [];
   return `<section class="yp-ws"><div class="yp-wh"><h3>Widgets</h3><button type="button" class="yp-edit" data-ypedit>${YP.edit ? 'Done' : 'Edit'}</button></div>
-    <div class="yp-grid">${ws.length ? ws.map(ypWidget).filter(Boolean).map((h, k) => (k % 2 ? h.replace('class="yp-w', 'class="yp-w dk') : h)).join('') : '<p class="yp-wm">No widgets. Tap Edit to add some.</p>'}</div>
+    <div class="yp-grid${YP.edit ? ' yp-editing' : ''}">${ws.length ? ws.map(ypWidget).filter(Boolean).map(ypWt).join('') : '<p class="yp-wm">No widgets. Tap Edit to add some.</p>'}</div>
     ${YP.edit ? `<button type="button" class="yp-add" data-ypadd>＋ Add a widget</button>${YP.open ? `<div class="yp-gal">${Object.entries(YP_WIDGETS).flatMap(([id, w]) => (id === 'posts' ? YP.goals.map((g) => [`posts:${g.slug}`, `${w.name} · @${g.handle}`, w.note]) : [[id, w.name, w.note]])).filter(([k]) => !ws.some((w) => (w.goal ? `${w.id}:${w.goal}` : w.id) === k)).map(([k, n, note]) => `<button type="button" data-ypnew="${esc(k)}"><b>${esc(n)}</b><small>${esc(note)}</small></button>`).join('') || '<p class="yp-wm">Every widget is already on your feed.</p>'}</div>` : ''}` : ''}</section>`;
 }
 
@@ -7788,13 +8023,15 @@ function ypDone(id, keep) {
   if (!row) { ypRender(); return; }
   const left = [...row.children].filter((c) => !c.classList.contains('yp-end') && c !== card).length;
   ypRowClear(card, left);
+  // Keep the stack's header (the count) clear of the sticky tabs (owner, iPad, Dec 29): scroll up only if it's hidden.
+  const s3 = row.closest('.yp-s3'), bar = [...document.querySelectorAll('.ttabs,.top')].reduce((m, e) => Math.max(m, getComputedStyle(e).position === 'sticky' ? e.getBoundingClientRect().bottom : 0), 0), lim = bar + 8, y = s3?.getBoundingClientRect().top;
+  if (s3 && y < lim) scrollBy({ top: y - lim, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   const sm = YP.box.querySelector(`[data-ypday="${YP.day}"] small`); if (sm && !left) { sm.textContent = 'caught up'; sm.nextElementSibling?.remove(); }
   // Refresh the end card's Kept list in place (QA, Dec 29), and keep its Look again button.
   const end = row.querySelector('.yp-end');
   if (end) { const items = ypItems(), html = ypKept(YP.state.stack.kept.map((k) => items.find((x) => x.id === k)).filter(Boolean)), old = end.querySelector('.yp-kept');
     if (old) old.outerHTML = html || ''; else if (html) end.querySelector('.yp-again')?.insertAdjacentHTML('beforebegin', html);
     end.querySelectorAll('[data-ypback]').forEach((b) => { b.onclick = () => { const id = b.dataset.ypback; delete YP.state.stack.done[id]; YP.state.stack.kept = YP.state.stack.kept.filter((x) => x !== id); YP.day = ypItems().find((x) => x.id === id)?.day || YP.day; ypSave(); ypRender(); }; }); }
-  row.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 function ypWire(slot) {
   slot.querySelectorAll('[data-ypday]').forEach((b) => { b.onclick = () => { YP.day = b.dataset.ypday; ypRender(); }; });
@@ -7816,6 +8053,10 @@ function ypWire(slot) {
   slot.querySelectorAll('[data-yprm]').forEach((b) => { b.onclick = () => { YP.state.widgets.splice(Number(b.dataset.yprm), 1); ypSave(); ypRender(); }; });
   slot.querySelectorAll('[data-ypmv]').forEach((b) => { b.onclick = () => { const [i, d] = b.dataset.ypmv.split(':').map(Number), w = YP.state.widgets, j = i + d; if (j < 0 || j >= w.length) return; [w[i], w[j]] = [w[j], w[i]]; ypSave(); ypRender(); }; });
   slot.querySelectorAll('[data-ypnew]').forEach((b) => { b.onclick = () => { const [id, goal] = b.dataset.ypnew.split(':'); YP.state.widgets.unshift(goal ? { id, goal } : { id }); YP.open = false; ypSave(); ypRender(); }; });
+  slot.querySelectorAll('[data-ypwt]').forEach((b) => { b.onclick = () => { const i = b.dataset.ypwi, k = b.dataset.ypwt, w = YP.state.widgets[Number(i)]; if (!w) return;
+    if (k === 'auto') delete w.wt; else w.wt = k; ypSave(); const el = b.closest('.yp-w'); if (k === 'auto') el.removeAttribute('data-wt'); else el.dataset.wt = k;
+    b.parentElement.querySelectorAll('[data-ypwt]').forEach((x) => x.setAttribute('aria-checked', String(x === b))); }; });
+  const grid = slot.querySelector('.yp-grid'); if (grid) ypDragWire(grid);
   slot.querySelectorAll('[data-ypunlock]').forEach((r) => { r.oninput = () => { YP.unlockAt = Number(r.value); const box = r.parentElement.querySelector('[data-ypunl]'); if (box) box.innerHTML = ypUnlock(YP.unlockAt); }; });
   slot.querySelectorAll('[data-ypco2r]').forEach((r) => { r.oninput = () => { const box = r.parentElement.querySelector('[data-ypco2]'); if (box) box.innerHTML = ypCo2(Number(r.value)); }; });
   slot.querySelectorAll('[data-ypflip]').forEach((b) => { b.onclick = () => { const w = b.closest('.yp-w'), f = w.querySelector('.yp-bkf'), k = w.querySelector('.yp-bkb'), on = k.hidden; k.hidden = !on; f.hidden = on; b.textContent = on ? 'Back to the problem' : 'Who’s on it'; }; });
