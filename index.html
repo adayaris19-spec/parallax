@@ -3312,6 +3312,53 @@ body.sxon{overflow:hidden}
 /* No line-clamps on a front: whole parts are dropped instead (ypTrim). */
 .yp-c .yp-cap{white-space:normal;overflow:visible;text-overflow:clip}
 .yp-c .yp-bar{margin-top:6px}.yp-c.ph .yp-bar{margin-top:auto}
+/* Crossovers on iPad (Design, Dec 29): one column too. Keystones wrap in a grid instead of a squeezed side strip;
+   Ripples below at full width; no clamped text. */
+.mr.ypx .mr-low{grid-template-columns:minmax(0,1fr)!important;gap:22px}
+.mr.ypx .mr-strip{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));overflow:visible;scroll-snap-type:none;padding:6px 0 4px}
+.mr.ypx .mr-keys .pstrip-a{display:none}
+.mr.ypx .mr-key{min-width:0;min-height:0}
+.mr.ypx :is(.chip3,.btn.sm){min-height:44px}
+.mr.ypx .mr-key p,.mr.ypx .mr-key b{display:block;-webkit-line-clamp:unset;overflow:visible;overflow-wrap:anywhere}
+/* Calendar v2 (Design, Dec 29; owner on iPad: "this layout actually sucks"). One column at every width: a compact
+   hero band, Coming up in full width, months as headers with their cards in a grid that wraps (1 column at 390,
+   2–3 on iPad), then Resolved and Recently due in the same grid. Nothing is positioned; nothing overlaps or clips. */
+.tl.ypx,[data-mp="x-cal"] .tl.ypx{display:block;max-width:920px;margin:0 auto}
+.tl.ypx .tl-main{min-width:0}
+:is(.tl,.mr).ypx .ypx-h{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px 22px;margin:4px 0 18px;padding:18px 20px}
+:is(.tl,.mr).ypx .ypx-h>*{margin:0;min-width:0}
+:is(.tl,.mr).ypx .ypx-k{grid-column:1}:is(.tl,.mr).ypx .ypx-tg{grid-column:2;justify-self:end}
+:is(.tl,.mr).ypx .ypx-n{grid-column:1;margin:0}:is(.tl,.mr).ypx .ypx-n b{font-size:56px}
+:is(.tl,.mr).ypx .ypx-h>p{grid-column:2}:is(.tl,.mr).ypx .ypx-h>p.ypx-sub,:is(.tl,.mr).ypx .ypx-h>p:last-child:not(:nth-of-type(1)){grid-column:1/-1}
+@media (max-width:640px){:is(.tl,.mr).ypx .ypx-h{grid-template-columns:minmax(0,1fr)}:is(.tl,.mr).ypx .ypx-h>*{grid-column:1!important;justify-self:start!important}}
+.tl.ypx .tl-main>.fp-ch{padding:0 2px 12px}
+/* Goal filter: one row that scrolls with an edge fade on a phone; wraps from 700px. 44px chips. */
+.tl.ypx .bfilter{display:flex;gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;margin:0 0 14px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.tl.ypx .bfilter::-webkit-scrollbar{display:none}
+.tl.ypx .bfilter .chip3{flex:none;min-height:44px;white-space:nowrap}
+@media (min-width:700px){.tl.ypx .bfilter{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}}
+.tl-months{display:grid;gap:26px}
+.tl-mh{display:flex;align-items:baseline;gap:10px;margin:0 2px 12px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:18px;font-weight:700;letter-spacing:-.015em}
+.tl-mh small{font-size:12.5px;font-weight:500;color:var(--muted);letter-spacing:0}
+.tl-mo.first .tl-mh span{display:inline-flex;align-items:center;gap:9px}
+.tl-mo.first .tl-mh span::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--accent,#3D4BF2);box-shadow:0 0 0 4px rgba(61,75,242,.12),0 0 12px rgba(61,75,242,.6)}
+.tl-grid,.tl.ypx .cal-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:12px;align-items:start}
+.tl.ypx .tl-card{display:grid;gap:8px;align-content:start;min-width:0;padding:14px 16px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 2px rgba(20,24,60,.04),0 8px 22px -16px rgba(20,24,60,.18);position:static}
+.tl.ypx .tl-card .sig{justify-self:start;font-size:12px}
+.tl.ypx .tl-card b{display:block;-webkit-line-clamp:unset;overflow:visible;font-size:15px;line-height:1.35;font-weight:650;overflow-wrap:anywhere;white-space:normal}
+.tl.ypx :is(.tl-side,.ypx-more) .btn{min-height:44px}
+.tl.ypx .tl-card b a{color:inherit;text-decoration:none}
+.tl.ypx .tl-card small{font-size:12.5px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere;white-space:normal}
+.tl.ypx .tl-card small a{color:inherit;font-weight:600}
+.tl.ypx .tl-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.tl.ypx .tl-act .btn{flex:1 1 auto;min-height:44px;padding:0 14px;border-radius:12px;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:visible;text-overflow:clip;max-width:none}
+.tl.ypx details.recent{margin:22px 0 0;padding:0 16px 4px;border-radius:20px;background:var(--card);border:1px solid var(--line)}
+.tl.ypx details.recent>summary{min-height:44px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:12px 0}
+.tl.ypx .cal-g{padding:0 0 14px}
+.tl.ypx .cal-g .cal-i{grid-template-columns:1fr;gap:8px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--bg,#FAFAF9)}
+.tl.ypx .cal-i .sig{justify-self:start}
+.tl.ypx .cal-t,.tl.ypx .cal-m{overflow-wrap:anywhere}
+.tl.ypx .ypx-more{margin:22px 0 30px}
 /* Dec 29 (owner: "this looks dead"): filled-in cards say their date; the follow-more card; widgets in the glass style. */
 .yp-from{margin-left:auto;font-size:12px;font-weight:600;padding:3px 8px;border-radius:8px;background:var(--soft);color:var(--t2)}
 .yp-sug{display:grid;gap:8px;margin-top:16px}
@@ -6435,9 +6482,9 @@ function freshTerm(t) {
 }
 function recentDue(list) {
   if (!list || !list.length) return '';
-  return `<details class="recent"><summary>Recently due <small>${list.length}</small></summary>${list.map((c) => { const u = safeUrl(c.url), title = c.title ? esc(c.title) : catLocked(c);
+  return `<details class="recent"><summary>Recently due <small>${list.length}</small></summary><div class="cal-g">${list.map((c) => { const u = safeUrl(c.url), title = c.title ? esc(c.title) : catLocked(c);
     return `<div class="cal-i"><span class="sig ${c.kind === 'promise' ? 'promise' : 'advance'}">${{ trial: 'Readout date passed', launch: 'Launch date passed', flyby: 'Date passed' }[c.kind] || 'Promise due'}</span><div><div class="cal-t">${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${title}</a>` : title}</div>
-      <div class="cal-m"><a href="#/g/${encodeURIComponent(c.slug)}${c.key ? `/tree/${encodeURIComponent(c.key)}` : ''}">@${esc(c.goal)}</a> · ${esc(/^\d{4}-\d{2}$/.test(c.date) ? monthLabel(c.date, true) : c.date)}${c.title ? ` · ${c.kind === 'trial' ? 'No result in Parallax yet: see the trial record' : c.kind === 'promise' ? 'Waiting to be judged' : 'See the source for what happened'}` : ''}</div></div></div>`; }).join('')}</details>`;
+      <div class="cal-m"><a href="#/g/${encodeURIComponent(c.slug)}${c.key ? `/tree/${encodeURIComponent(c.key)}` : ''}">@${esc(c.goal)}</a> · ${esc(/^\d{4}-\d{2}$/.test(c.date) ? monthLabel(c.date, true) : c.date)}${c.title ? ` · ${c.kind === 'trial' ? 'No result in Parallax yet: see the trial record' : c.kind === 'promise' ? 'Waiting to be judged' : 'See the source for what happened'}` : ''}</div></div></div>`; }).join('')}</div></details>`;
 }
 
 // ---- Overview: the week in 30 seconds, the key figures, then one calm card per section.
@@ -6671,9 +6718,9 @@ const dayLabel = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', {
 const VERDICT = { kept: ['Kept', 'advance'], partly: ['Partly kept', 'promise'], broken: ['Broken', 'setback'], unclear: ['Unclear', 'promise'] };
 function resolvedBlock(list, open) {
   if (!list || !list.length) return '';
-  return `<details class="recent"${open ? ' open' : ''}><summary>Resolved <small>${list.length}</small></summary>${list.map((r) => { const [w, cls] = VERDICT[r.status] || [r.status, 'promise'];
+  return `<details class="recent"${open ? ' open' : ''}><summary>Resolved <small>${list.length}</small></summary><div class="cal-g">${list.map((r) => { const [w, cls] = VERDICT[r.status] || [r.status, 'promise'];
     return `<div class="cal-i"><span class="sig ${cls}">${esc(w)}</span><div><div class="cal-t">${esc(r.title)}</div>
-      <div class="cal-m"><a href="#/g/${encodeURIComponent(r.slug)}/promises">@${esc(r.goal)}</a> · due ${esc(r.date)} · checked ${esc(dayLabel(String(r.checked_at).slice(0, 10)))}${r.verdict ? ` · ${esc(String(r.verdict).slice(0, 220))}` : ''}</div></div></div>`; }).join('')}</details>`;
+      <div class="cal-m"><a href="#/g/${encodeURIComponent(r.slug)}/promises">@${esc(r.goal)}</a> · due ${esc(r.date)} · checked ${esc(dayLabel(String(r.checked_at).slice(0, 10)))}${r.verdict ? ` · ${esc(String(r.verdict).slice(0, 220))}` : ''}</div></div></div>`; }).join('')}</div></details>`;
 }
 function timeline(t) {
   // A goal filter (Dec 28): all goals, the watchlist, or one goal; remembered on this device.
@@ -6698,18 +6745,23 @@ function timeline(t) {
   const nx = list[0], due = (d) => (/^\d{4}-\d{2}$/.test(d) ? monthLabel(d, true) : d);
   const lede = !f ? firstLine(t.answers?.calendar) : nx ? `Next up: ${nx.title.slice(0, 90)} (@${nx.goal}), due ${due(nx.date)}.` : '';
   const empty = f ? `<p class="gnote">${f === 'waiting' ? 'Nothing on your waiting list is still to come.' : `Nothing coming up for ${f === 'watch' ? 'your watchlist' : `@${esc(handle(f))}`}.`}</p>` : '<p class="gnote">Nothing due yet.</p>';
-  const groups = [];
-  for (const c of list) { const l = monthLabel(c.date, true); if (!groups.length || groups[groups.length - 1].l !== l) groups.push({ l, items: [] }); groups[groups.length - 1].items.push(c); }
-  const cols = groups.map((g, i) => `<div class="tl-col${i === 0 ? ' first' : ''}"><div class="tl-m"><span class="tl-dot"></span>${esc(g.l)}<small>${g.items.length}</small></div>${g.items.map((c) => { const u = safeUrl(c.url);
+  // One column of months (Design, Dec 29; owner: "this layout actually sucks"): each month is a header with its
+  // cards in a grid that wraps; nothing is positioned, so cards never overlap and text wraps in full. A trial's
+  // full date and a launch's month fall in the same month; a year-only promise date gets its own year group.
+  const gk = (d) => (/^\d{4}-\d{2}/.test(d) ? d.slice(0, 7) : String(d).slice(0, 4)), groups = new Map();
+  for (const c of list) { const k = gk(c.date); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
+  const when = (c) => { const d = c.day || (/^\d{4}-\d{2}-\d{2}$/.test(c.date) ? c.date : null), s = d ? dayLabel(d) : /^\d{4}-\d{2}$/.test(c.date) ? monthLabel(c.date, true) : `by the end of ${c.date}`;
+    return c.kind === 'launch' ? `no earlier than ${s}` : c.kind === 'trial' ? `readout due ${s}` : c.kind === 'flyby' ? `arrives ${s}` : `due ${s}`; };
+  const cols = [...groups].sort((a, b) => a[0].localeCompare(b[0])).map(([k, items], i) => `<section class="tl-mo${i === 0 ? ' first' : ''}"><h4 class="tl-mh"><span>${esc(k.length === 7 ? monthLabel(k, true) : k)}</span><small>${items.length} date${items.length === 1 ? '' : 's'}</small></h4><div class="tl-grid">${items.map((c) => { const u = safeUrl(c.url);
     const [lab, cls] = CAL_KIND[c.kind] || [c.kind, 'promise'];
-    return `<div class="tl-card ${esc(c.kind)}" style="--gh:${hue(c.slug)}"><span class="sig ${cls}">${lab}</span><b>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)}</b><small><a href="#/g/${encodeURIComponent(c.slug)}">@${esc(c.goal)}</a>${c.day ? ` · ${esc(dayLabel(c.day))}` : ''} · ${esc(c.detail || '')}</small>${c.id ? `<div class="tl-act">${watchBtn(c.id, 'Add to waiting list', 'On your waiting list').replace('<button ', '<button data-quiet="1" ')}<button class="btn sm" type="button" data-alertme="${esc(c.id)}">Alert me</button></div>` : ''}</div>`; }).join('')}</div>`).join('');
+    return `<article class="tl-card ${esc(c.kind)}" style="--gh:${hue(c.slug)}"><span class="sig ${cls}">${lab}</span><b>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)}</b><small><a href="#/g/${encodeURIComponent(c.slug)}">@${esc(c.goal)}</a> · ${esc(when(c))}${c.detail ? ` · ${esc(c.detail)}` : ''}</small>${c.id ? `<div class="tl-act">${watchBtn(c.id, 'Add to waiting list', 'On your waiting list').replace('<button ', '<button data-quiet="1" ')}<button class="btn sm" type="button" data-alertme="${esc(c.id)}">Alert me</button></div>` : ''}</article>`; }).join('')}</div></section>`).join('');
   // Your Parallax style (owner, Dec 29): a hero count and the next date first, the watchlist folded away below.
   const scope = f === 'mine' ? 'on your goals' : f === 'waiting' ? 'on your waiting list' : f === 'watch' ? 'on your watchlist' : f ? `on @${esc(handle(f))}` : 'across all goals';
   const tog = fol.length ? ypToggle('cal', f === 'mine' ? 'mine' : f ? 'none' : 'all', mineN, all.length).replace(f && f !== 'mine' ? 'aria-pressed="true"' : '@@', 'aria-pressed="false"') : '';
   const zero = fellBack ? '<p>No dates ahead on your goals yet. Showing all goals.</p>' : '';
   const hero = `<div class="ypx-h"><span class="ypx-k">Calendar</span>${tog}<div class="ypx-n"><b>${list.length}</b><span>date${list.length === 1 ? '' : 's'} ahead ${scope}</span></div>${nx ? `<p>Next up: <b>${esc(nx.title.slice(0, 90))}</b> · @${esc(nx.goal)} · ${esc(nx.day ? dayLabel(nx.day) : due(nx.date))}</p>` : ''}${resShown.length ? `<p class="ypx-sub">${resShown.length} promise${resShown.length === 1 ? '' : 's'} ${scope.replace('ahead ', '')} judged in the last 90 days, below.</p>` : ''}${zero}</div>`;
-  return `<div class="tl ypx">${hero}<section class="tl-main"><div class="fp-ch"><h3>Coming up</h3><span>${esc(lede)}</span><span class="pstrip-a"><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="-1" aria-label="Earlier">‹</button><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="1" aria-label="Later">›</button></span></div>
-      ${alertCard('When a date on your waiting list arrives or a promise on it is judged.')}${filter}<div class="tl-track">${cols || empty}</div>${resolvedBlock(resShown, f === 'waiting')}${recentDue(t.catalysts_recent)}</section>
+  return `<div class="tl ypx">${hero}<section class="tl-main"><div class="fp-ch"><h3>Coming up</h3><span>${esc(lede)}</span></div>
+      ${alertCard('When a date on your waiting list arrives or a promise on it is judged.')}${filter}<div class="tl-months">${cols || empty}</div>${resolvedBlock(resShown, f === 'waiting')}${recentDue(t.catalysts_recent)}</section>
     <details class="ypx-more"><summary>Alerts and watchlist</summary><aside class="tl-side">${watchPanel(t)}</aside></details></div>`;
 }
 document.addEventListener('click', (e) => {
