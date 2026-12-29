@@ -173,8 +173,8 @@ Verb by study type: experiment, trial or observation = "finds", "reports" or "me
 The paper must be about this goal. If it is about another place or goal (for example Mars when the goal is the Moon), set usable to false.
 Start with "A study", "A modelling study", "A review", "A meta-analysis", "A design paper", "A trial" or "An opinion piece", as fits.
 Keep every hedge ("may", "suggests", "preliminary") and the scope (in mice, in cells, in a lab, in simulation, the sample size, one site, the trial phase).
-Keep qualifiers such as "for most", "in most", "for some" or "on recordings" exactly where the abstract has them.
-If the abstract reports a trade-off or cost next to the main result (in the same or the next sentence), include it.
+Keep qualifiers such as "for most", "in most", "for some", "some" or "in part", and the test setting ("on recordings", "in a 48-hour test case"), exactly where the abstract has them.
+If the abstract reports a trade-off or downside in the same or the next sentence as the main result, include it, even past 15 words (20 at most).
 A count with a share must use the number actually analysed ("6.8% of 29 analysed samples"), not the number collected.
 A mechanism shown only in vitro is labelled "in lab tests" (or "in cells"). For a health or medical paper, name the species or setting (patients, mice, cells, samples); if the abstract doesn't give one, set usable to false.
 Numbers only as the abstract gives them, with units; you may add thousands separators ("1,474"), but never add or drop decimals, round, or work one out.
@@ -202,7 +202,7 @@ const PLACE: Record<string, RegExp> = { mars: /\b(mars|martian)\b/i, "moon-base"
 // Health goals: a card must say who or what was studied (QA, Dec 29).
 const HEALTH = new Set(["cancer-blood-test", "end-alzheimers", "end-malaria", "end-superbugs", "end-tuberculosis", "restore-sight", "slow-aging", "spinal-cord-repair", "stop-pandemics", "brain-computer-interfaces"]);
 const SETTING = /\b(patients?|people|participants?|adults?|children|volunteers?|humans?|mice|mouse|rats?|primates?|monkeys?|pigs?|dogs?|zebrafish|animals?|cells?|tissues?|organoids?|samples?|in vitro|in vivo|in lab|lab tests?|cohort|trial|isolates?|strains?)\b/i;
-const QUAL = /\b(for|in) (most|some)\b|\bon recordings\b/i;
+const QUAL = /\b(for|in) (most|some)\b|\bin part\b|\bon recordings\b/i;
 // Display only (QA, Dec 29): "1474.00" reads "1,474". A 4-digit year (1800–2100) keeps no separator.
 const showNums = (l: string) => l.replace(/\b(\d+)\.0+\b/g, "$1").replace(/\b\d{4,}\b/g, (n) => (n.length === 4 && +n >= 1800 && +n <= 2100 ? n : Number(n).toLocaleString("en-US")));
 function otherPlace(slug: string, title: string, abstract: string) {
