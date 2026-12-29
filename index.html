@@ -6183,10 +6183,11 @@ function problemTop(c) {
   if (termSel.probAll || pd.size <= cap) return { c, shown: pd.size, total: pd.size };
   // Strongest links first, both ends kept, until the cap is reached: every kept problem has a link to show.
   const keep = new Set(sel ? [sel] : []), id = (p) => `${p.slug}/${p.key}`, w = (l) => pd.get(id(l.a)) + pd.get(id(l.b));
-  // Each goal you follow keeps its 3 strongest links first (Plus, Dec 29): a followed goal drawn with nothing
+  // Each goal you follow keeps at least 3 of its own problems (its strongest links first; Plus and Manager, Dec 29): a followed goal drawn with nothing
   // attached would read as "no shared problems" when it has some.
   const fol = new Set(localFollows.get());
-  for (const s of fol) for (const l of all.filter((x) => x.a.slug === s || x.b.slug === s).sort((x, y) => w(y) - w(x)).slice(0, 3)) { keep.add(id(l.a)); keep.add(id(l.b)); }
+  for (const s of fol) { const own = () => [...keep].filter((k) => k.startsWith(`${s}/`)).length;
+    for (const l of all.filter((x) => x.a.slug === s || x.b.slug === s).sort((x, y) => w(y) - w(x))) { if (own() >= 3) break; keep.add(id(l.a)); keep.add(id(l.b)); } }
   for (const l of [...all].sort((a, b) => w(b) - w(a))) { if (keep.size >= cap) break; keep.add(id(l.a)); keep.add(id(l.b)); }
   const links = Object.fromEntries(Object.entries(c.links).map(([k, ls]) => [k, ls.filter((l) => l.a && l.b && keep.has(`${l.a.slug}/${l.a.key}`) && keep.has(`${l.b.slug}/${l.b.key}`))]));
   const shown = new Set(Object.values(links).flat().flatMap((l) => [`${l.a.slug}/${l.a.key}`, `${l.b.slug}/${l.b.key}`])).size;
