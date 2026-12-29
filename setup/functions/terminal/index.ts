@@ -544,7 +544,7 @@ async function build(full: boolean) {
   // ---- What would fix a problem: Parallax's cost estimate (next step, to solve) and the open ideas
   // from the Ideas Lab, cheapest first test first. For shared problems and radar problems.
   const [costRows, ideaRows] = await Promise.all([
-    db("node_costs?select=goal_id,node_key,next_step,next_low,next_high,solve_low,solve_high,confidence&limit=20000").catch(() => []),
+    db("node_costs?select=goal_id,node_key,next_step,next_low,next_high,solve_low,solve_high,confidence,sourced,scoped_at,not_costed&limit=20000").catch(() => []),
     db("ideas?status=eq.open&select=id,goal_id,node_key,title,pitch,test_low,test_high,novelty&limit=20000").catch(() => []),
   ]);
   const fixKeys = new Set<string>([...partners.keys()]);
@@ -558,7 +558,9 @@ async function build(full: boolean) {
       .sort((a: { test_low: number | null }, b: { test_low: number | null }) => (a.test_low ?? 1e15) - (b.test_low ?? 1e15)).slice(0, 3)
       .map((r: { id: number; title: string; pitch: string; test_low: number | null; test_high: number | null; novelty: string }) => ({ id: r.id, title: r.title, pitch: r.pitch, test_low: r.test_low, test_high: r.test_high, novelty: r.novelty }));
     if (!c && !ideas.length) continue;
-    fixes[`${g.slug}/${key}`] = { cost: c ? { next_step: c.next_step, next_low: c.next_low, next_high: c.next_high, solve_low: c.solve_low, solve_high: c.solve_high, confidence: c.confidence } : null, ideas };
+    fixes[`${g.slug}/${key}`] = { cost: c ? { next_step: c.next_step, next_low: c.next_low, next_high: c.next_high, solve_low: c.solve_low, solve_high: c.solve_high, confidence: c.confidence,
+      // Whether the range builds on a published budget or contract, as the goal page says (QA, Dec 28).
+      sourced: c.sourced === true, scoped: !!c.scoped_at, not_costed: c.not_costed === true } : null, ideas };
   }
 
   // Remember which problems are in the opportunity corner (for watchlist alerts about new ones).
