@@ -3264,6 +3264,20 @@ body.sxon{overflow:hidden}
 @keyframes ypsheet{from{transform:translateY(24px);opacity:0}}
 @media (max-width:380px){.yp-hero b{font-size:56px}.yp-v text{font-size:13px}.yp-c .yp-line{font-size:16px}}
 
+/* Crossovers and Calendar in the Your Parallax style (owner, Dec 29). */
+.ypx-h{margin:4px 0 16px;padding:18px 20px;border-radius:24px;background:linear-gradient(180deg,#0E1016,#08090D);color:#fff;box-shadow:0 14px 34px rgba(0,0,0,.18)}
+.ypx-k{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.62)}
+.ypx-n{display:flex;align-items:baseline;gap:10px;margin-top:8px;flex-wrap:wrap}.ypx-n b{font-size:64px;line-height:.9;font-weight:300;letter-spacing:-.05em;font-variant-numeric:tabular-nums}.ypx-n span{font-size:16px;color:rgba(255,255,255,.8)}
+.ypx-h p{margin:10px 0 0;font-size:14.5px;line-height:1.45;color:rgba(255,255,255,.8)}.ypx-h p b{color:#fff;font-weight:600}.ypx-sub{font-size:13px!important;color:rgba(255,255,255,.62)!important}
+.ypx-h .bfilter{margin-top:12px}.ypx-h .chip3{background:rgba(255,255,255,.12);color:#fff;border-color:transparent;min-height:36px}.ypx-h .chip3.on{background:#fff;color:#0A0B10}
+.ypx .tl-card{border-radius:20px;border:0;background:linear-gradient(180deg,#fff,#F6F7FB);box-shadow:0 10px 28px rgba(20,24,60,.07),inset 3px 0 0 hsl(var(--gh,230) 60% 52%);padding:14px 16px}
+.ypx .tl-card b{font-size:15px;line-height:1.35;font-weight:600}.ypx .tl-card small{font-size:12.5px}
+.ypx .tl-m{font-size:12px}.ypx .tl-act .btn{min-height:40px}
+.ypx-more{margin:14px 0 30px;border-radius:20px;background:var(--card);border:1px solid var(--line);padding:0 16px}
+.ypx-more>summary{cursor:pointer;padding:14px 0;font-size:15px;font-weight:600;min-height:44px;box-sizing:border-box}
+.ypx-more .tl-side{position:static;max-width:none;margin:0 0 16px}
+.ypx .mr-key,.ypx .rip{border-radius:20px}
+.ypx .tl-main>.fp-ch>span:not(.pstrip-a){display:none} /* the hero already says what's next */
 /* Dec 29 (owner: "this looks dead"): filled-in cards say their date; the follow-more card; widgets in the glass style. */
 .yp-from{margin-left:auto;font-size:12px;font-weight:600;padding:3px 8px;border-radius:8px;background:var(--soft);color:var(--t2)}
 .yp-sug{display:grid;gap:8px;margin-top:16px}
@@ -3323,6 +3337,58 @@ body.sxon{overflow:hidden}
 .yp-from{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin:0 0 10px;padding:4px 10px 4px 8px;border-radius:999px;font-size:12px;font-weight:650;background:var(--soft);color:var(--t2)}
 .yp-from::before{content:"";width:12px;height:12px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box;background:conic-gradient(currentColor 0 25%,transparent 0)}
 .yp-c.yp-old .yp-hero b,.yp-c.yp-old .yp-big b{text-shadow:none}
+
+.ypx-tg{display:flex;gap:4px;margin:12px 0 4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.1);width:max-content;max-width:100%}
+.ypx-tg button{all:unset;cursor:pointer;min-height:44px;padding:0 14px;border-radius:11px;font-size:14px;font-weight:600;color:rgba(255,255,255,.78);display:inline-flex;align-items:center}
+.ypx-tg button[aria-pressed=true]{background:#fff;color:#0A0B10}
+.ypx-tg button:focus-visible,.ypx-all:focus-visible{outline:2px solid #8E97FF;outline-offset:2px}
+.ypx-all{all:unset;cursor:pointer;min-height:44px;padding:0 4px;font-weight:650;color:#A7AEFF;text-decoration:underline;text-underline-offset:3px}
+/* Calendar and Crossovers (Design, Dec 29), scoped to their panes. */
+[data-mp="x-cal"] .tl{display:block}
+[data-mp="x-cal"] .fp-ch{display:grid;gap:4px;padding:0 4px 12px}
+[data-mp="x-cal"] .fp-ch h3{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em}
+[data-mp="x-cal"] .fp-ch>span{font-size:14px;line-height:1.4;color:var(--muted)}
+[data-mp="x-cal"] .tl-track{display:grid;grid-auto-flow:column;grid-auto-columns:80%;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 4px 16px;scrollbar-width:none;gap:0}
+[data-mp="x-cal"] .tl-track::-webkit-scrollbar{display:none}
+@media (min-width:700px){[data-mp="x-cal"] .tl-track{grid-auto-columns:34%}}
+[data-mp="x-cal"] .tl-col{scroll-snap-align:start;display:grid;gap:10px;align-content:start;padding:0 12px 0 0}
+[data-mp="x-cal"] .tl-m{position:relative;display:flex;align-items:center;gap:8px;font-family:var(--m,ui-monospace,monospace);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);padding:8px 0 14px;border-top:2px solid var(--ink)}
+[data-mp="x-cal"] .tl-m small{margin-left:auto;margin-right:6px;font-size:12px;color:var(--muted)}
+[data-mp="x-cal"] .tl-dot{width:10px;height:10px;border-radius:50%;background:var(--ink);margin-top:-23px;flex:none}
+[data-mp="x-cal"] .tl-col.first .tl-dot{background:var(--accent,#3D4BF2);box-shadow:0 0 0 4px rgba(61,75,242,.12),0 0 14px rgba(61,75,242,.55)}
+[data-mp="x-cal"] .tl-card{display:grid;gap:6px;padding:13px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:0 1px 1px rgba(16,17,20,.03),0 10px 24px -16px rgba(16,17,20,.16)}
+[data-mp="x-cal"] .tl-card b{font-size:14.5px;line-height:1.35;font-weight:600}
+[data-mp="x-cal"] .tl-card b a{color:inherit;text-decoration:none}
+[data-mp="x-cal"] .tl-card small{font-size:12.5px;line-height:1.4;color:var(--muted)}
+[data-mp="x-cal"] .sig{justify-self:start;font-size:12px;font-weight:650;padding:2px 9px;border-radius:999px;background:rgba(208,138,18,.12);color:#8F5B06}
+[data-mp="x-cal"] .sig.setback{background:rgba(224,72,78,.1);color:#B8333A}[data-mp="x-cal"] .sig.advance{background:rgba(20,149,95,.1);color:#0E7A4D}
+[data-mp="x-cal"] .tl-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+[data-mp="x-cal"] .tl-act .btn{min-height:36px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;background:var(--card);border:1px solid var(--line2)}
+[data-mp="x-cal"] .tl-act .btn.on{background:rgba(61,75,242,.08);border-color:transparent;color:var(--accent,#3D4BF2)}
+[data-mp="x-cal"] details.recent{margin:8px 4px 12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:0 16px}
+[data-mp="x-cal"] details.recent summary{padding:14px 0;font-size:16px;font-weight:700;cursor:pointer;list-style:none}
+[data-mp="x-cal"] details.recent summary small{font-size:13px;font-weight:500;color:var(--muted);margin-left:6px}
+[data-mp="x-cal"] .cal-i{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+[data-mp="x-cal"] .cal-t{font-size:14.5px;line-height:1.4}[data-mp="x-cal"] .cal-t a{color:inherit}
+[data-mp="x-cal"] .cal-m{font-size:12.5px;line-height:1.4;color:var(--muted);margin-top:3px}
+[data-mp="x-cal"] .cal-i .sig.broken,[data-mp="x-cal"] .cal-i .sig.setback{background:rgba(224,72,78,.1);color:#B8333A}
+@media (min-width:1000px){[data-mp="x-cal"] .tl{display:grid;grid-template-columns:1fr 320px;gap:20px}}
+[data-mp="x-cross"] .fp-ch h3{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em}
+[data-mp="x-cross"] .fp-ch>span{font-size:14px;color:var(--muted)}
+[data-mp="x-cross"] .mr-strip{gap:12px}
+[data-mp="x-cross"] .mr-key{display:grid;gap:8px;align-content:start;padding:16px;border-radius:20px;background:linear-gradient(180deg,#151824,#0E1016 70%);color:#fff;border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 12px 28px -16px rgba(0,0,0,.5)}
+[data-mp="x-cross"] .mr-key b{font-size:16px;line-height:1.3;font-weight:650}
+[data-mp="x-cross"] .mr-key p{margin:0;font-size:14px;line-height:1.42;color:rgba(255,255,255,.72)}
+[data-mp="x-cross"] .mr-key .hchip{font-size:12px;font-weight:650;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff}
+[data-mp="x-cross"] .mr-key .mr-idea{font-size:12.5px;color:rgba(255,255,255,.66)}
+[data-mp="x-cross"] .mr-key .mr-idea b.mono{font-size:15px;color:#fff;text-shadow:0 0 14px rgba(142,151,255,.55)}
+[data-mp="x-cross"] .mr-key a{color:#A7AEFF}
+[data-mp="x-cross"] .mr-rips{margin-top:8px}
+[data-mp="x-cross"] .rips{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:2px 16px}
+[data-mp="x-cross"] .rips>*{border-top:1px solid var(--line)}[data-mp="x-cross"] .rips>*:first-child{border-top:0}
+
+/* 12px floor on the Plus pages (Manager, Dec 29): badges, labels, month counts, axis text and avatar initials. */
+.tm :is(.sig,.lbl,.hchip,.kick,.pill,.rip-new,.cal-d,.wl,.oplist-h,.fp-k,.srcb,.ro-l,.fs-ax,.fx-lab,.av,.st-tags em,.mk-ch,.ip-k,.gv-k,.nov),.tm .tl-m small,.tm .xlink small,.tm .mr-key small,.tm .rip-h .when,.tm svg text,.tm .ax{font-size:12px}
 </style>
 </head>
 <body>
@@ -5692,7 +5758,7 @@ function oppPanel(t) {
 }
 
 // ---- Pro-only market views: money flows, the race, the pipeline. Data the free site never shows.
-const termSel = { money: '', race: '', pipe: '', phase: '', moneyAll: false, pipeAll: false, web: '', keyAll: false, ripAll: false, cal: (() => { try { return localStorage.getItem('px.cal') || ''; } catch { return ''; } })() };
+const termSel = { money: '', race: '', pipe: '', phase: '', moneyAll: false, pipeAll: false, web: '', keyAll: false, ripAll: false, cal: (() => { try { return localStorage.getItem('px.cal'); } catch { return null; } })(), xmine: null };
 const selChips = (key, items, cur, allLabel) => `<div class="bfilter" role="group">${allLabel ? `<button type="button" class="chip3${cur ? '' : ' on'}" data-tsel="${key}" data-v="">${allLabel}</button>` : ''}${items.map(([v, label]) => `<button type="button" class="chip3${cur === v ? ' on' : ''}" data-tsel="${key}" data-v="${esc(v)}">${esc(label)}</button>`).join('')}</div>`;
 const extLink = (url, text) => { const u = safeUrl(url); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${text}</a>` : text; };
 const goalChip = (x) => `<a class="hchip" href="#/g/${encodeURIComponent(x.slug)}">@${esc(x.goal)}</a>`;
@@ -6443,12 +6509,41 @@ function frontPage(t, kstrip) {
 }
 
 // Crossovers: the map room.
-function mapRoom(t) {
+// "Your goals / All goals" on Crossovers and Calendar (owner, Dec 29): remembered in plus_state, localStorage as fallback.
+function ypScope(k) { const v = YP.state?.stack?.scope?.[k]; if (v) return v; try { return JSON.parse(localStorage.getItem('px.yp') || '{}')?.stack?.scope?.[k] || null; } catch { return null; } }
+function ypScopeSet(k, v) {
+  YP.state.stack.scope = { ...(YP.state.stack.scope || {}), [k]: v };
+  // Before Your feed has loaded the member's saved state, only the device copy is updated, so a saved layout isn't overwritten.
+  if (YP.t) { ypSave(); return; }
+  try { const o = JSON.parse(localStorage.getItem('px.yp') || '{}'); o.stack = { ...(o.stack || {}), scope: YP.state.stack.scope }; localStorage.setItem('px.yp', JSON.stringify(o)); } catch { /* storage blocked */ }
+}
+const ypToggle = (key, cur, nMine, nAll) => `<div class="ypx-tg" role="group" aria-label="Show"><button type="button" data-ypscope="${key}:mine" aria-pressed="${cur === 'mine'}">Your goals · ${nMine}</button><button type="button" data-ypscope="${key}:all" aria-pressed="${cur !== 'mine'}">All goals · ${nAll}</button></div>`;
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ypscope]'); if (!b || !term) return;
+  const [k, v] = b.dataset.ypscope.split(':');
+  if (k === 'cal') { termSel.cal = v === 'mine' ? 'mine' : ''; try { localStorage.setItem('px.cal', termSel.cal); } catch { /* storage blocked */ } } else termSel.xmine = v;
+  ypScopeSet(k, v);
+  const pane = b.closest('[data-mp]'); if (!pane) return;
+  pane.innerHTML = SEC_BY_ID[pane.dataset.mp].body(term);
+  try { initWebSim(); initGlobe(); } catch (err) { console.error(err); }
+  applyXSearch(pane.closest('.tpane') || pane);
+});
+function mapRoom(t0) {
+  // My goals first (owner, Dec 29): keystones and ripples that touch a goal you follow, with an "All goals" switch.
+  const fol = new Set(localFollows.get()), hs = new Set((goalsCache || []).filter((g) => fol.has(g.slug)).map((g) => g.handle));
+  const kMine = (t0.crossovers.keystones || []).filter((k) => (k.handles || []).some((h) => hs.has(h))), rMine = (t0.crossovers.ripples || []).filter((r) => fol.has(r.from?.slug) || hs.has(r.from?.goal) || (r.affects || []).some((a) => fol.has(a.slug)));
+  const mine = termSel.xmine ?? ypScope('cross') ?? (hs.size ? 'mine' : 'all');
+  // Your goals: a followed goal is named first on each keystone (owner, Dec 29).
+  const first = (k) => ({ ...k, handles: [...(k.handles || [])].sort((a, b) => Number(hs.has(b)) - Number(hs.has(a))) });
+  const t = mine === 'mine' && hs.size ? { ...t0, crossovers: { ...t0.crossovers, keystones: kMine.map(first), ripples: rMine } } : t0;
+  const allK = (t0.crossovers.keystones || []).length;
+  const none = mine === 'mine' && hs.size && !kMine.length && !rMine.length ? '<p>None on your goals yet. <button type="button" class="ypx-all" data-ypscope="cross:all">See all goals</button></p>' : '';
+  const hero = hs.size ? `<div class="ypx-h"><span class="ypx-k">Crossovers</span>${ypToggle('cross', mine, kMine.length, allK)}<div class="ypx-n"><b>${mine === 'mine' ? kMine.length : allK}</b><span>keystone problem${(mine === 'mine' ? kMine.length : allK) === 1 ? '' : 's'} ${mine === 'mine' ? 'touch your goals' : 'across all goals'}</span></div><p>Solve one and it moves several goals at once. ${mine === 'mine' ? rMine.length : (t0.crossovers.ripples || []).length} ripple${(mine === 'mine' ? rMine.length : (t0.crossovers.ripples || []).length) === 1 ? '' : 's'} in the last 30 days.</p>${none}</div>` : '';
   const c = t.crossovers;
   const web = crossPart(t, 0).replace(xSearchBox(), '');
   const keys = c.keystones.map((k) => `<article class="mr-key" data-x="${esc([k.title, ...k.handles, ...k.members.map((m) => m.title), ...k.links.map((l) => l.why)].join(' ').toLowerCase())}"><div class="mr-kh">${k.handles.map((h) => `<span class="hchip">@${esc(h)}</span>`).join('')}</div><b>${esc(k.title)}</b>
       <p>${esc(k.links[0]?.why || '')}</p>${(() => { const ideas = k.members.flatMap((m) => (term?.fixes?.[`${m.slug}/${m.key}`]?.ideas || []).map((i) => ({ ...i, m }))).filter((i) => i.test_low).sort((a, b) => a.test_low - b.test_low); const i = ideas[0]; return i ? `<span class="mr-idea">Cheapest first test: <b class="mono">${usdShort(i.test_low)}</b> · <a href="#/g/${encodeURIComponent(i.m.slug)}/tree/${encodeURIComponent(i.m.key)}">fund it</a></span>` : ''; })()}<small>${k.goals} goals · ${k.members.length} problems${k.funding ? ` · ${usdShort(k.funding)} grants` : ''}</small></article>`).join('');
-  return `<div class="mr">${xSearchBox()}<div class="mr-map">${web}</div>
+  return `<div class="mr ypx">${hero}${xSearchBox()}<div class="mr-map">${web}</div>
     <div class="mr-low"><section class="mr-keys"><div class="fp-ch"><h3>Keystone problems</h3><span>solve once, move several goals · ${c.keystones.length}</span><span class="pstrip-a"><button class="btn sm" type="button" data-scroll=".mr-strip" data-dir="-1" aria-label="Back">‹</button><button class="btn sm" type="button" data-scroll=".mr-strip" data-dir="1" aria-label="More">›</button></span></div><div class="mr-strip">${keys}</div></section>
     <section class="mr-rips"><div class="fp-ch"><h3>Ripples</h3><span>last 30 days · ${c.ripples.length}</span></div><div class="rips mr-riplist">${rippleRows(c.ripples)}</div></section></div></div>`;
 }
@@ -6538,12 +6633,19 @@ function timeline(t) {
   // Waiting list (owner, Dec 28): calendar items a member chose to wait for, kept on this device.
   const wk = new Set(localWatches.get()), waiting = all.filter((c) => c.id && wk.has(c.id));
   const res = t.catalysts_resolved || [], resMine = res.filter((r) => wk.has(r.id));
-  let f = termSel.cal; if ((f === 'watch' && !wl.length) || (f === 'waiting' && !waiting.length && !resMine.length) || (f && !['watch', 'waiting'].includes(f) && !n.has(f))) f = '';
-  const list = f === 'waiting' ? waiting : f === 'watch' ? all.filter((c) => wl.includes(c.slug)) : f ? all.filter((c) => c.slug === f) : all;
-  const resShown = f === 'waiting' ? resMine : f === 'watch' ? res.filter((r) => wl.includes(r.slug)) : f ? res.filter((r) => r.slug === f) : res;
+  // My goals (owner, Dec 29): members start on the goals they follow, until they pick another filter.
+  const fol = localFollows.get(), mineN = all.filter((c) => fol.includes(c.slug)).length;
+  const saved = termSel.cal ?? (ypScope('cal') === 'all' ? '' : ypScope('cal'));
+  let f = saved == null ? (fol.length ? 'mine' : '') : saved;
+  // Your goals with nothing ahead shows all goals and says so (Manager, Dec 29), rather than an empty calendar.
+  const fellBack = f === 'mine' && fol.length && !mineN;
+  if (fellBack) f = '';
+  if ((f === 'watch' && !wl.length) || (f === 'mine' && !mineN) || (f === 'waiting' && !waiting.length && !resMine.length) || (f && !['watch', 'waiting', 'mine'].includes(f) && !n.has(f))) f = '';
+  const list = f === 'waiting' ? waiting : f === 'watch' ? all.filter((c) => wl.includes(c.slug)) : f === 'mine' ? all.filter((c) => fol.includes(c.slug)) : f ? all.filter((c) => c.slug === f) : all;
+  const resShown = f === 'waiting' ? resMine : f === 'watch' ? res.filter((r) => wl.includes(r.slug)) : f === 'mine' ? res.filter((r) => fol.includes(r.slug)) : f ? res.filter((r) => r.slug === f) : res;
   const handle = (sl) => all.find((c) => c.slug === sl)?.goal || sl;
   const opts = [...(waiting.length || resMine.length ? [['waiting', `Waiting list ${waiting.length}`]] : []), ...(wl.length ? [['watch', 'My watchlist']] : []), ...[...n].sort((a, b) => b[1] - a[1]).map(([sl, k]) => [sl, `@${esc(handle(sl))} ${k}`])];
-  const filter = n.size > 1 || opts.length > n.size ? selChips('cal', opts, f, 'All') : '';
+  const filter = n.size > 1 || opts.length > n.size ? selChips('cal', opts, ['mine', ''].includes(f) ? null : f) : '';
   const nx = list[0], due = (d) => (/^\d{4}-\d{2}$/.test(d) ? monthLabel(d, true) : d);
   const lede = !f ? firstLine(t.answers?.calendar) : nx ? `Next up: ${nx.title.slice(0, 90)} (@${nx.goal}), due ${due(nx.date)}.` : '';
   const empty = f ? `<p class="gnote">${f === 'waiting' ? 'Nothing on your waiting list is still to come.' : `Nothing coming up for ${f === 'watch' ? 'your watchlist' : `@${esc(handle(f))}`}.`}</p>` : '<p class="gnote">Nothing due yet.</p>';
@@ -6551,10 +6653,15 @@ function timeline(t) {
   for (const c of list) { const l = monthLabel(c.date, true); if (!groups.length || groups[groups.length - 1].l !== l) groups.push({ l, items: [] }); groups[groups.length - 1].items.push(c); }
   const cols = groups.map((g, i) => `<div class="tl-col${i === 0 ? ' first' : ''}"><div class="tl-m"><span class="tl-dot"></span>${esc(g.l)}<small>${g.items.length}</small></div>${g.items.map((c) => { const u = safeUrl(c.url);
     const [lab, cls] = CAL_KIND[c.kind] || [c.kind, 'promise'];
-    return `<div class="tl-card ${esc(c.kind)}"><span class="sig ${cls}">${lab}</span><b>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)}</b><small><a href="#/g/${encodeURIComponent(c.slug)}">@${esc(c.goal)}</a>${c.day ? ` · ${esc(dayLabel(c.day))}` : ''} · ${esc(c.detail || '')}</small>${c.id ? `<div class="tl-act">${watchBtn(c.id, 'Add to waiting list', 'On your waiting list').replace('<button ', '<button data-quiet="1" ')}<button class="btn sm" type="button" data-alertme="${esc(c.id)}">Alert me</button></div>` : ''}</div>`; }).join('')}</div>`).join('');
-  return `<div class="tl"><section class="tl-main"><div class="fp-ch"><h3>Coming up</h3><span>${esc(lede)}</span><span class="pstrip-a"><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="-1" aria-label="Earlier">‹</button><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="1" aria-label="Later">›</button></span></div>
+    return `<div class="tl-card ${esc(c.kind)}" style="--gh:${hue(c.slug)}"><span class="sig ${cls}">${lab}</span><b>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)}</b><small><a href="#/g/${encodeURIComponent(c.slug)}">@${esc(c.goal)}</a>${c.day ? ` · ${esc(dayLabel(c.day))}` : ''} · ${esc(c.detail || '')}</small>${c.id ? `<div class="tl-act">${watchBtn(c.id, 'Add to waiting list', 'On your waiting list').replace('<button ', '<button data-quiet="1" ')}<button class="btn sm" type="button" data-alertme="${esc(c.id)}">Alert me</button></div>` : ''}</div>`; }).join('')}</div>`).join('');
+  // Your Parallax style (owner, Dec 29): a hero count and the next date first, the watchlist folded away below.
+  const scope = f === 'mine' ? 'on your goals' : f === 'waiting' ? 'on your waiting list' : f === 'watch' ? 'on your watchlist' : f ? `on @${esc(handle(f))}` : 'across all goals';
+  const tog = fol.length ? ypToggle('cal', f === 'mine' ? 'mine' : f ? 'none' : 'all', mineN, all.length).replace(f && f !== 'mine' ? 'aria-pressed="true"' : '@@', 'aria-pressed="false"') : '';
+  const zero = fellBack ? '<p>No dates ahead on your goals yet. Showing all goals.</p>' : '';
+  const hero = `<div class="ypx-h"><span class="ypx-k">Calendar</span>${tog}<div class="ypx-n"><b>${list.length}</b><span>date${list.length === 1 ? '' : 's'} ahead ${scope}</span></div>${nx ? `<p>Next up: <b>${esc(nx.title.slice(0, 90))}</b> · @${esc(nx.goal)} · ${esc(nx.day ? dayLabel(nx.day) : due(nx.date))}</p>` : ''}${resShown.length ? `<p class="ypx-sub">${resShown.length} promise${resShown.length === 1 ? '' : 's'} ${scope.replace('ahead ', '')} judged in the last 90 days, below.</p>` : ''}${zero}</div>`;
+  return `<div class="tl ypx">${hero}<section class="tl-main"><div class="fp-ch"><h3>Coming up</h3><span>${esc(lede)}</span><span class="pstrip-a"><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="-1" aria-label="Earlier">‹</button><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="1" aria-label="Later">›</button></span></div>
       ${alertCard('When a date on your waiting list arrives or a promise on it is judged.')}${filter}<div class="tl-track">${cols || empty}</div>${resolvedBlock(resShown, f === 'waiting')}${recentDue(t.catalysts_recent)}</section>
-    <aside class="tl-side">${watchPanel(t)}</aside></div>`;
+    <details class="ypx-more"><summary>Alerts and watchlist</summary><aside class="tl-side">${watchPanel(t)}</aside></details></div>`;
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-scroll]'); if (!b) return;
@@ -6901,7 +7008,7 @@ async function ypLoad(t) {
   // 30 days back: the stack fills a quiet day with real, dated items from the last month (owner, Dec 29: a member
   // following only @Fusion saw an empty stack; its last post was 28 days old).
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString(), month = new Date(Date.now() - 30 * 86_400_000).toISOString();
-  try { const s = JSON.parse(localStorage.getItem('px.yp') || 'null'); if (s) YP.state = { widgets: s.widgets || null, stack: { done: s.stack?.done || {}, kept: s.stack?.kept || [] } }; } catch { /* storage blocked */ }
+  try { const s = JSON.parse(localStorage.getItem('px.yp') || 'null'); if (s) YP.state = { widgets: s.widgets || null, stack: { done: s.stack?.done || {}, kept: s.stack?.kept || [], scope: s.stack?.scope || YP.state.stack.scope || {} } }; } catch { /* storage blocked */ }
   const [posts, plus, promises, ideas, chals, saved, active, ideasAll, chalsAll] = await Promise.all([
     ids ? rest(`posts?select=${POST_COLS}&goal_id=in.(${ids})&kind=in.(advance,setback,bottleneck,solved,milestone,promise,announcement,forgotten)&created_at=gte.${encodeURIComponent(since)}&order=created_at.desc&limit=60`).catch(() => []) : [],
     callFn('plus').catch(() => null),
@@ -6914,7 +7021,7 @@ async function ypLoad(t) {
     rest('ideas?status=eq.open&select=id,goal_id,node_key,title,pitch,created_at&order=created_at.desc&limit=1').catch(() => []),
     rest('challenges?status=eq.open&select=id,goal_id,node_key,title,task,size,created_at&order=created_at.desc&limit=1').catch(() => []),
   ]);
-  if (saved) YP.state = { widgets: Array.isArray(saved.widgets) && saved.widgets.length ? saved.widgets : YP.state.widgets, stack: { done: { ...(YP.state.stack.done || {}), ...(saved.stack?.done || {}) }, kept: [...new Set([...(saved.stack?.kept || []), ...(YP.state.stack.kept || [])])] } };
+  if (saved) YP.state = { widgets: Array.isArray(saved.widgets) && saved.widgets.length ? saved.widgets : YP.state.widgets, stack: { done: { ...(YP.state.stack.done || {}), ...(saved.stack?.done || {}) }, kept: [...new Set([...(saved.stack?.kept || []), ...(YP.state.stack.kept || [])])], scope: { ...(saved.stack?.scope || {}), ...(YP.state.stack.scope || {}) } } };
   // Forget "done" marks older than 4 days: those cards have left the stack anyway.
   const cut = ypShift(ypToday(), -32); // longer than the 30-day fill-back, so a cleared card doesn't come back
   for (const [k, d] of Object.entries(YP.state.stack.done)) if (d < cut) delete YP.state.stack.done[k];
