@@ -6965,7 +6965,7 @@ function ypVisResearch(c, today = new Date().toISOString().slice(0, 10)) {
   if (lit) { const [x, y] = at(main); g += ypUnder(lit, 'rc') + `<text x="${x + cw / 2}" y="${y + ch / 2 + 4.5}" text-anchor="middle" class="hn pop" style="--dl:${main * 14}ms">${main}</text>`; }
   const h = 8 + rows * ch + 4;
   return `<div class="yp-v"><svg viewBox="0 0 300 ${h}" role="img" aria-label="This month so far: days with a new paper on this problem; the day of this card's paper is lit">${g}</svg>
-    <div class="yp-key"><span><i></i>${c.study_type === 'Review' ? 'this review' : 'this paper'}</span><span><i class="o"></i>other papers</span><span><i class="t"></i>today</span></div><div class="yp-ro">Tap a day for its paper</div></div>`;
+    <div class="yp-key"><span><i></i>${/^review$/i.test(c.study_type || '') ? 'this review' : 'this paper'}</span><span><i class="o"></i>other papers</span><span><i class="t"></i>today</span></div><div class="yp-ro">Tap a day for its paper</div></div>`;
 }
 function ypVisPromises(rows, litIds = [], thisYear = new Date().getUTCFullYear(), label = '') {
   const lo = Math.floor((Math.min(...rows.map((p) => p.made_year)) - 2) / 5) * 5, hi = Math.ceil((Math.max(thisYear, ...rows.map((p) => p.due_year)) + 2) / 5) * 5, X = (y) => 22 + ((y - lo) / (hi - lo)) * 256;
