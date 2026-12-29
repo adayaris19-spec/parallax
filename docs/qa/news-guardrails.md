@@ -19,6 +19,7 @@ A press release is a primary source for **what an organisation says**, not for w
 |---|---|---|
 | advance | A completed, checkable result: a test that ran, a launch that happened, a regulator's approval, a published result | A paper, an agency or lab report of its own completed work, or a regulator's decision. A company's claim of a completed result counts only when a second, independent source (regulator, agency, paper, or a reputable outlet that saw it) confirms it |
 | setback | A delay, cancellation, failed test or rejection, officially reported | The organisation's own statement or the regulator's decision, attributed |
+| milestone (added Dec 29) | A concrete step that has happened on the goal's path without solving a problem: hardware built, tested or moved to the pad; a launch, landing or test fire; reactor criticality; a licence or approval; a trial started or finished | An agency, lab, regulator or paper source. From a company or press office alone it is an announcement. It goes on the closest problem but never changes its status or evidence, and never counts as progress |
 | promise | A dated commitment ("by 2027") | Goes to promises, with the quote, the date said and the source |
 | announcement (new) | Funding, contracts, partnerships, hires, plans without a date, unconfirmed company results | Shown as "Announced" and attributed; never counted as progress, never moves a problem's status, never feeds "moves" counts or the problem map |
 
