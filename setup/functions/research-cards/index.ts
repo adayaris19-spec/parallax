@@ -119,6 +119,16 @@ const SELF_PUBLISHED = /\b(zenodo|figshare)\b/i;
 const PREPRINT = /arxiv|biorxiv|medrxiv|chemrxiv|eartharxiv|engrxiv|engineering archive|research square|ssrn|preprints\.org|zenodo|authorea|osf preprints|techrxiv|psyarxiv/i;
 
 type Abs = { text: string; repository: boolean; retracted: boolean; type: string | null; venueOk: boolean };
+// A source's total works in OpenAlex, cached for the run.
+const worksCache = new Map<string, number>();
+async function sourceWorks(id?: string | null) {
+  if (!id) return 0;
+  if (worksCache.has(id)) return worksCache.get(id) as number;
+  const r = await fetch(`https://api.openalex.org/sources/${String(id).replace(/^https?:\/\/openalex\.org\//, "")}?select=works_count`, { headers: UA, signal: AbortSignal.timeout(15000) }).then((x) => (x.ok ? x.json() : null), () => null);
+  const n = Number(r?.works_count ?? 0);
+  worksCache.set(id, n);
+  return n;
+}
 // The full abstract, free: OpenAlex for W ids (inverted index), PubMed efetch for pmid: ids.
 async function abstractOf(id: string, from: string): Promise<Abs | null> {
   try {
@@ -140,9 +150,12 @@ async function abstractOf(id: string, from: string): Promise<Abs | null> {
         if (cr?.message?.publisher) crPublisher = String(cr.message.publisher);
         if (c && Date.parse(c) < Date.parse(`${from}T00:00:00Z`) - 365 * 86_400_000) return null;
       }
-      // Venue floor (Manager, Dec 29): the paper's source is in DOAJ, has a Crossref publisher, or is a known preprint server.
+      // Venue floor (Manager and QA, Dec 29): the source is in DOAJ, is a known preprint server, has a named host
+      // organisation in OpenAlex (an established publisher), or has published at least 200 works. A Crossref publisher
+      // alone isn't enough: nearly every DOI-minting outlet has one (the "Journal of Eco Astronomy" did).
       const src = w.primary_location?.source ?? null;
-      const venueOk = src?.is_in_doaj === true || !!crPublisher || PREPRINT.test(`${src?.display_name ?? ""} ${w.primary_location?.landing_page_url ?? ""}`);
+      const venueOk = src?.is_in_doaj === true || PREPRINT.test(`${src?.display_name ?? ""} ${w.primary_location?.landing_page_url ?? ""}`) || !!src?.host_organization_name || (await sourceWorks(src?.id)) >= 200;
+      if (!venueOk) console.log(`venue floor skipped ${id}: ${src?.display_name ?? "no source"} (${src?.id ?? "-"}; Crossref publisher ${crPublisher || "none"})`);
       return { text: words.filter(Boolean).join(" ").slice(0, 4000), repository: src?.type === "repository" || w.type === "preprint", retracted: w.is_retracted === true, type: w.type ?? null, venueOk };
     }
     if (id.startsWith("pmid:")) {
