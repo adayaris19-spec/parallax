@@ -3312,6 +3312,27 @@ body.sxon{overflow:hidden}
 /* No line-clamps on a front: whole parts are dropped instead (ypTrim). */
 .yp-c .yp-cap{white-space:normal;overflow:visible;text-overflow:clip}
 .yp-c .yp-bar{margin-top:6px}.yp-c.ph .yp-bar{margin-top:auto}
+/* The goal web, legible (Design, Dec 29; owner on iPad: labels overprinted, a hairball of problem dots). */
+svg.gl .wnode.quiet text{display:none}
+svg.gl .wnode.quiet:is(.hl,.sel,:hover,:focus-within) text{display:inline}
+svg.gl .wnode.mine .ring{stroke:var(--accent,#3D4BF2);stroke-width:2.4}
+svg.gl .wnode.mine text{fill:var(--ink);font-weight:700}
+svg.gl .wnode.mine.back{opacity:.55}svg.gl .wnode.mine.back text{display:inline}
+svg.gl .wedge .ln{stroke-linecap:round}
+svg.gl .wedge.weak .ln{stroke-opacity:.32}
+svg.gl .wedge.weak:not(.on):not(.hl) .wn{display:none}
+svg.web.focus .wedge.weak.hl .ln{stroke-opacity:.85}
+.gl-more{margin:6px 12px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.gl-more .btn,.mr.ypx .gwrap .btn{min-height:44px}
+svg.gsim .glabels{pointer-events:none}svg.gsim .glab.tucked.hl text{visibility:visible!important}
+svg.gsim .glab text{font-size:13px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+svg.gsim .glab.alone text{fill:var(--muted);font-weight:500}
+svg.gsim .gn.goal.mine .ring{stroke:var(--accent,#3D4BF2);stroke-width:2.4}
+svg.gsim .gn.prob circle{stroke-width:1.5}
+/* Text in the webs is set in screen px (--k is the SVG's scale), so names and counts never drop under 12px. */
+svg.gsim[style*="--k"] .glab text{font-size:calc(12.5px / var(--k));stroke-width:calc(4px / var(--k))}
+svg.gl[style*="--k"] .wn text{font-size:calc(12px / var(--k))}
+svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 /* Crossovers on iPad (Design, Dec 29): one column too. Keystones wrap in a grid instead of a squeezed side strip;
    Ripples below at full width; no clamped text. */
 .mr.ypx .mr-low{grid-template-columns:minmax(0,1fr)!important;gap:22px}
@@ -3323,8 +3344,8 @@ body.sxon{overflow:hidden}
 /* Widget edit buttons (Plus, Dec 29): 44px, and the label keeps clear of them in Edit mode. */
 .yp-w .yp-wed{top:6px;right:6px;gap:2px;padding:0;border-radius:999px;background:rgba(10,11,16,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .yp-w .yp-wed button{width:44px;height:44px;line-height:44px;font-size:17px;background:transparent}
-.yp-w:has(.yp-wed) .yp-wl{padding-right:144px;min-height:44px}
-.yp-w:not(.wide):has(.yp-wed) .yp-wl{padding:52px 0 0}
+/* In Edit mode the widget makes room above its content for the pill (QA: 0 of 13 overlaps, as on main). */
+.yp-grid.yp-editing .yp-w{padding-top:58px}
 /* Calendar v2 (Design, Dec 29; owner on iPad: "this layout actually sucks"). One column at every width: a compact
    hero band, Coming up in full width, months as headers with their cards in a grid that wraps (1 column at 390,
    2–3 on iPad), then Resolved and Recently due in the same grid. Nothing is positioned; nothing overlaps or clips. */
@@ -3579,7 +3600,7 @@ body.sxon{overflow:hidden}
 .yp-grid .yp-w[data-wt="goal"] .yp-wbar{background:rgba(255,255,255,.18)}
 .yp-grid .yp-w[data-wt="goal"] .yp-bkt{background:rgba(255,255,255,.16);color:#fff}
 /* The colour picker, in Edit mode: four 44px swatches on a glass bar at the widget's foot. */
-.yp-wsw{position:absolute;left:8px;bottom:8px;z-index:3;display:flex;gap:2px;padding:2px;border-radius:999px;background:rgba(10,11,16,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.yp-wsw{position:static;align-self:flex-start;margin-top:12px;order:99;z-index:3;display:flex;gap:2px;padding:2px;border-radius:999px;background:rgba(10,11,16,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .yp-wsw button{all:unset;box-sizing:border-box;cursor:pointer;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
 .yp-wsw button::before{content:"";width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
 .yp-wsw [data-ypwt="auto"]::before{background:linear-gradient(135deg,#fff 0 50%,#0E1016 50% 100%)}
@@ -3591,10 +3612,10 @@ body.sxon{overflow:hidden}
 /* A narrow widget has no room for four 44px swatches in a row: two by two. */
 .yp-grid.yp-editing .yp-w{container-type:inline-size}
 @container (max-width:210px){.yp-wsw{display:grid;grid-template-columns:44px 44px;border-radius:22px}}
-.yp-grid.yp-editing .yp-w:not(.wide){padding-bottom:112px}@media (min-width:700px){.yp-grid.yp-editing .yp-w:not(.wide){padding-bottom:64px}}
+/* The swatch bar sits in the widget's flow, after its content, so it never covers text (QA, Dec 29). */
 /* Drag to rearrange, in Edit mode: the widget lifts and follows the finger; a slot shows where it will land; the
    others slide (ypFlip). Plus sets --dx/--dy on the lifted widget. */
-.yp-grid.yp-editing .yp-w{cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;padding-bottom:64px}
+.yp-grid.yp-editing .yp-w{cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none}
 .yp-grid .yp-w.yp-lift{z-index:20;cursor:grabbing;transform:translate(var(--dx,0),var(--dy,0)) scale(1.04) rotate(-1deg);box-shadow:0 26px 50px -12px rgba(10,12,30,.42),0 8px 18px rgba(10,12,30,.18);transition:box-shadow .2s,scale .2s;pointer-events:none}
 .yp-grid .yp-wslot{border-radius:24px;min-height:150px;background:rgba(127,127,127,.08);box-shadow:inset 0 0 0 2px rgba(127,127,127,.35);outline:2px dashed rgba(127,127,127,.0)}
 .yp-grid .yp-wslot.wide{grid-column:span 2}
@@ -3603,8 +3624,7 @@ body.sxon{overflow:hidden}
 .yp-grid.yp-editing .yp-w{touch-action:pan-y}.yp-grid .yp-w.yp-lift{touch-action:none}
 .yp-grid .yp-w.yp-hold,.yp-grid.yp-editing .yp-w{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* Edit controls: 44px tap targets, and the label sits below them (QA, Dec 29). Design restyles these in #283. */
-.yp-grid.yp-editing .yp-wed{top:6px;right:6px;gap:2px}.yp-grid.yp-editing .yp-wed button{width:44px;height:44px;line-height:44px;font-size:16px}
-.yp-grid.yp-editing .yp-w{padding-top:58px}
+/* Edit buttons: one rule set, in the Calendar v2 block (.yp-w .yp-wed); the label clears them (Design, Dec 29). */
 .yp-grid .yp-w.yp-flip{transition:transform .32s cubic-bezier(.22,1,.36,1)}
 @media (prefers-reduced-motion:reduce){.yp-grid .yp-w.yp-flip{transition:none}.yp-grid .yp-w.yp-lift{transform:translate(var(--dx,0),var(--dy,0))}}
 .yp-w .yp-src::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
@@ -6156,8 +6176,20 @@ function problemGraph(c) {
   const deg = nodes.map(() => 0); for (const e of edges) { deg[e.s]++; deg[e.t]++; }
   return { nodes, edges, deg };
 }
-function problemSvg(c) {
-  const { nodes, edges, deg } = problemGraph(c);
+// The problem web, legible (Dec 29): the most-linked problems first (24 on a phone, 40 wider), "Show all" for the rest.
+function problemTop(c) {
+  const sel = termSel.wnode, cap = matchMedia('(max-width:760px)').matches ? 24 : 40, pd = new Map(), all = Object.values(c.links).flat().filter((l) => l.a && l.b);
+  for (const l of all) for (const p of [l.a, l.b]) { const id = `${p.slug}/${p.key}`; pd.set(id, (pd.get(id) || 0) + 1); }
+  if (termSel.probAll || pd.size <= cap) return { c, shown: pd.size, total: pd.size };
+  // Strongest links first, both ends kept, until the cap is reached: every kept problem has a link to show.
+  const keep = new Set(sel ? [sel] : []), id = (p) => `${p.slug}/${p.key}`;
+  for (const l of [...all].sort((a, b) => pd.get(id(b.a)) + pd.get(id(b.b)) - pd.get(id(a.a)) - pd.get(id(a.b)))) { if (keep.size >= cap) break; keep.add(id(l.a)); keep.add(id(l.b)); }
+  const links = Object.fromEntries(Object.entries(c.links).map(([k, ls]) => [k, ls.filter((l) => l.a && l.b && keep.has(`${l.a.slug}/${l.a.key}`) && keep.has(`${l.b.slug}/${l.b.key}`))]));
+  const shown = new Set(Object.values(links).flat().flatMap((l) => [`${l.a.slug}/${l.a.key}`, `${l.b.slug}/${l.b.key}`])).size;
+  return { c: { ...c, links }, shown, total: pd.size };
+}
+function problemSvg(c0) {
+  const top = problemTop(c0), c = top.c, { nodes, edges, deg } = problemGraph(c);
   const sel = termSel.wnode;
   return `<div class="gwrap"><svg class="web gsim" id="wsim" viewBox="0 0 760 520" role="img" aria-label="Every shared problem and what it links to">
     <defs>${nodes.map((n, i) => n.kind === 'goal' ? `<clipPath id="gc${i}"><circle r="${deg[i] ? 20 : 12}"/></clipPath>` : '').join('')}</defs>
@@ -6165,7 +6197,7 @@ function problemSvg(c) {
     <g class="gnodes">${nodes.map((n, i) => n.kind === 'goal'
       ? `<g class="gn goal${deg[i] ? '' : ' alone'}" data-n="${i}" data-slug="${esc(n.slug)}"><circle class="ring" r="${deg[i] ? 23 : 14}"/>${n.pic && deg[i] ? `<image href="${esc(safeUrl(n.pic) || '')}" x="-20" y="-20" width="40" height="40" preserveAspectRatio="xMidYMid slice" clip-path="url(#gc${i})"/>` : `<circle class="dot" r="${deg[i] ? 20 : 12}"/>`}<text y="${deg[i] ? 38 : 28}" text-anchor="middle">@${esc(n.handle)}</text></g>`
       : `<g class="gn prob st-${n.status === 'in_progress' ? 'progress' : n.status}${sel === `${n.slug}/${n.key}` ? ' on' : ''}" data-n="${i}" data-own="${esc(n.slug)}" data-need="${esc([...new Set(edges.filter((e) => e.kind === 'cross' && (e.s === i || e.t === i)).map((e) => nodes[e.s === i ? e.t : e.s].slug))].join(' '))}" data-tsel="wnode" data-v="${esc(n.slug)}/${esc(n.key)}" tabindex="0"><circle r="${5 + Math.min(4, deg[i])}"/><title>@${esc(n.goal)}: ${esc(n.title)}</title></g>`).join('')}</g>
-  </svg>${growBar()}</div>`;
+  </svg>${top.total > top.shown ? `<p class="gl-more">The ${top.shown} most-linked of ${top.total} shared problems. <button class="btn sm" type="button" data-tsel="probAll" data-v="1">Show all ${top.total}</button></p>` : ''}${growBar()}</div>`;
 }
 // What would solve a problem: Parallax's cost estimate and the open ideas from the Ideas Lab, with a
 // way to fund it (the problem's page holds the teams to back and the charities to give to).
@@ -6186,9 +6218,24 @@ function problemSide(c) {
   const me = links[0] ? (`${links[0].a.slug}/${links[0].a.key}` === id ? links[0].a : links[0].b) : null;
   return me ? `<span class="lbl">Shared problem</span><p class="gtitle">${xref(me)}</p>${fixBlock(me.slug, me.key, me.title)}<span class="lbl" style="display:block;margin-top:14px">Solving it also moves ${links.length} problem${links.length === 1 ? '' : 's'} in other goals</span>${linkRows(links)}` : '';
 }
+// Goal names on the problem web never overprint (Dec 29): goals with shared problems and the ones you follow are named
+// first; a name that would overlap one already shown waits for hover or tap.
+function simTidy(svg) {
+  const fol = new Set(localFollows.get()), gs = [...svg.querySelectorAll('.glab')];
+  const sr = svg.getBoundingClientRect(), K = sr.width / svg.viewBox.baseVal.width || 1;
+  gs.forEach((g) => { const t = g.querySelector('text'); if (!t) return; t.style.visibility = ''; t.setAttribute('dx', 0); g.classList.toggle('mine', fol.has(g.dataset.slug));
+    // Keep each name inside the picture: nudge it in from the edge.
+    const r = t.getBoundingClientRect(); if (r.right > sr.right - 2) t.setAttribute('dx', ((sr.right - 2 - r.right) / K).toFixed(1)); else if (r.left < sr.left + 2) t.setAttribute('dx', ((sr.left + 2 - r.left) / K).toFixed(1)); });
+  const pri = (g) => (fol.has(g.dataset.slug) ? 2 : 0) + (g.classList.contains('alone') ? 0 : 1), shown = [];
+  // Goal dots (rings and photos) are obstacles too: a name never sits on another goal's dot.
+  for (const r of svg.querySelectorAll('.gn.goal .ring')) shown.push(r.getBoundingClientRect());
+  const own = new Map(gs.map((g) => [g, svg.querySelector(`.gn.goal[data-n="${g.dataset.n}"] .ring`)?.getBoundingClientRect()]));
+  for (const g of gs.sort((a, b) => pri(b) - pri(a))) { const t = g.querySelector('text'), r = t?.getBoundingClientRect(); if (!r?.width) continue;
+    if (shown.some((q) => q !== own.get(g) && !(own.get(g) && q.left === own.get(g).left && q.top === own.get(g).top) && r.left < q.right + 2 && q.left < r.right + 2 && r.top < q.bottom && q.top < r.bottom)) { t.style.visibility = 'hidden'; g.classList.add('tucked'); } else { shown.push(r); g.classList.remove('tucked'); } }
+}
 function initWebSim() {
   const svg = document.getElementById('wsim'); if (!svg || !term?.crossovers) return;
-  const { nodes, edges, deg } = problemGraph(term.crossovers);
+  const { nodes, edges, deg } = problemGraph(problemTop(term.crossovers).c); // the same graph problemSvg drew
   const W = 760, H = 520, cx = W / 2, cy = H / 2, goals = nodes.filter((n) => n.kind === 'goal');
   // Same start every time (no randomness), so the map looks the same on every visit.
   const order = [...goals].sort((a, b) => deg[nodes.indexOf(b)] - deg[nodes.indexOf(a)] || a.slug.localeCompare(b.slug));
@@ -6212,11 +6259,18 @@ function initWebSim() {
   };
   const finish = () => {
     const els = [...svg.querySelectorAll('.gn')], lines = [...svg.querySelectorAll('.ge')];
+    // Goal names sit in their own layer above every dot, so no dot or photo covers a name (QA, Dec 29).
+    const labs = document.createElementNS('http://www.w3.org/2000/svg', 'g'); labs.setAttribute('class', 'glabels'); svg.appendChild(labs);
+    const L = els.filter((el) => el.classList.contains('goal')).map((el) => { const t = el.querySelector('text'); if (!t) return null; const w = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      w.setAttribute('class', `glab${el.classList.contains('alone') ? ' alone' : ''}`); w.dataset.slug = el.dataset.slug; w.dataset.n = el.dataset.n; w.appendChild(t); labs.appendChild(w); el._lab = w; return w; }).filter(Boolean);
+    svg.addEventListener('mouseover', (e) => { const g = e.target.closest('.gn.goal'); L.forEach((w) => w.classList.toggle('hl', !!g && w.dataset.n === g.dataset.n)); });
     const draw = () => {
-      els.forEach((el) => { const n = nodes[+el.dataset.n]; el.setAttribute('transform', `translate(${n.x.toFixed(1)},${n.y.toFixed(1)})`); });
+      els.forEach((el) => { const n = nodes[+el.dataset.n], tr = `translate(${n.x.toFixed(1)},${n.y.toFixed(1)})`; el.setAttribute('transform', tr); if (el._lab) el._lab.setAttribute('transform', tr); });
       lines.forEach((ln) => { const p = nodes[+ln.dataset.s], q = nodes[+ln.dataset.t]; ln.setAttribute('x1', p.x.toFixed(1)); ln.setAttribute('y1', p.y.toFixed(1)); ln.setAttribute('x2', q.x.toFixed(1)); ln.setAttribute('y2', q.y.toFixed(1)); });
     };
     draw();
+    svg.style.setProperty('--k', ((svg.getBoundingClientRect().width / svg.viewBox.baseVal.width) || 1).toFixed(3));
+    simTidy(svg);
     // Drag a dot to move it (only that dot; nothing else shifts).
     const pt = (e) => { const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; };
     svg.addEventListener('pointerdown', (e) => {
@@ -6295,12 +6349,16 @@ function globeSvg(web, sel) {
   const info = (s) => { const g = (goalsCache || []).find((x) => x.slug === s); return { handle: g?.handle || web.goals.find((x) => x.slug === s)?.handle || s, pic: g?.pics?.[0] && safeUrl(smallPic(g.pics[0], 'a')) }; };
   // Phones: crop to the sphere so it fills the width, and name only the most-linked goals (plus the selected pair).
   const narrow = matchMedia('(max-width:760px)').matches, [sa, sb] = String(sel || '').split('|');
-  const top = new Set([...order].sort((a, b) => deg[b] - deg[a]).slice(0, 6));
+  // Legibility (owner on iPad, Dec 29: labels overprinted): name the goals you follow, the most-linked few and the
+  // selected pair; the rest show their name on hover or tap. Lines get weight by how much two goals share, and only
+  // the strongest links carry a count.
+  const fol = new Set(localFollows.get()), top = new Set([...order].sort((a, b) => deg[b] - deg[a]).slice(0, narrow ? 5 : 8));
+  const maxN = Math.max(1, ...web.edges.map((e) => e.n)), strong = new Set([...web.edges].sort((a, b) => b.n - a.n).slice(0, narrow ? 6 : 10));
   return `<div class="gwrap globe"><svg class="web gl" id="wglobe" viewBox="${narrow ? '130 0 500 520' : '0 0 760 520'}" role="img" aria-label="Goals on a globe, linked by the problems they share; drag to turn it">
     <defs>${order.map((s, i) => `<clipPath id="glc${i}"><circle r="10"/></clipPath>`).join('')}<radialGradient id="glshade" cx="38%" cy="32%" r="75%"><stop offset="0" style="stop-color:var(--card)"/><stop offset="1" style="stop-color:var(--sunk)"/></radialGradient></defs>
     <circle class="gl-sphere" cx="380" cy="260" r="215"/><g class="gl-grid"></g>
-    <g class="wedges">${web.edges.map((e) => `<g class="wedge${sel === `${e.a}|${e.b}` ? ' on' : ''}" data-tsel="web" data-v="${esc(e.a)}|${esc(e.b)}" data-ends="${esc(e.a)} ${esc(e.b)}" data-n="${e.n}"><path class="hit"/><path class="ln" style="stroke-width:${(1.4 + Math.min(7, e.n * 0.55)).toFixed(1)}"/><g class="wn"><circle r="9"/><text text-anchor="middle">${e.n}</text></g></g>`).join('')}</g>
-    <g class="gl-nodes">${order.map((s, i) => { const { handle, pic } = info(s); return `<g class="wnode${deg[s] ? '' : ' alone'}${top.has(s) ? '' : ' minor'}${s === sa || s === sb ? ' sel' : ''}" data-node="${esc(s)}" data-i="${i}"><a href="#/g/${encodeURIComponent(s)}"><circle class="ring" r="13"/>${pic ? `<image href="${esc(pic)}" width="20" height="20" preserveAspectRatio="xMidYMid slice" clip-path="url(#glc${i})"/>` : '<circle class="dot" r="10"/>'}<text>@${esc(handle)}</text><title>@${esc(handle)} · ${deg[s] ? `shares ${deg[s]} problem link${deg[s] === 1 ? '' : 's'}` : 'no shared problems yet'}</title></a></g>`; }).join('')}</g>
+    <g class="wedges">${web.edges.map((e) => `<g class="wedge${sel === `${e.a}|${e.b}` ? ' on' : ''}${strong.has(e) ? '' : ' weak'}" data-tsel="web" data-v="${esc(e.a)}|${esc(e.b)}" data-ends="${esc(e.a)} ${esc(e.b)}" data-n="${e.n}"><path class="hit"/><path class="ln" style="stroke-width:${(1 + 3.2 * Math.sqrt(e.n / maxN)).toFixed(1)}"/><g class="wn"><circle r="9"/><text text-anchor="middle">${e.n}</text></g></g>`).join('')}</g>
+    <g class="gl-nodes">${order.map((s, i) => { const { handle, pic } = info(s); return `<g class="wnode${deg[s] ? '' : ' alone'}${top.has(s) || fol.has(s) ? '' : ' minor quiet'}${fol.has(s) ? ' mine' : ''}${s === sa || s === sb ? ' sel' : ''}" data-node="${esc(s)}" data-i="${i}"><a href="#/g/${encodeURIComponent(s)}"><circle class="ring" r="13"/>${pic ? `<image href="${esc(pic)}" width="20" height="20" preserveAspectRatio="xMidYMid slice" clip-path="url(#glc${i})"/>` : '<circle class="dot" r="10"/>'}<text>@${esc(handle)}</text><title>@${esc(handle)} · ${deg[s] ? `shares ${deg[s]} problem link${deg[s] === 1 ? '' : 's'}` : 'no shared problems yet'}</title></a></g>`; }).join('')}</g>
   </svg><button class="btn sm gl-flip" type="button" data-flat>${globeRot.flat ? '◍ Back to globe' : '▭ Flatten'}</button><p class="gl-hint">${globeRot.flat ? 'Tap a line to see what two goals share' : 'Drag to turn the globe · tap a line to see what two goals share'}</p>${growBar()}</div>`;
 }
 function initGlobe() {
@@ -6334,17 +6392,53 @@ function initGlobe() {
   const cls = (el, c, on) => { if (el.classList.contains(c) !== on) el.classList.toggle(c, on); };
   const show = (el, on) => { const v = on ? '' : 'none'; if (el.style.display !== v) el.style.display = v; };
   const sphere = svg.querySelector('.gl-sphere'), layer = svg.querySelector('.gl-nodes'), gap = inward ? 24 : 18; // phones: labels point into the globe so the edges don't cut them
-  const E = edges.map((el) => { const [a, b] = el.dataset.ends.split(' '); el.querySelector('.wn text').setAttribute('y', '3.8'); return { el, a, b, paths: [...el.querySelectorAll('path')], wn: el.querySelector('.wn') }; });
+  const K = (svg.getBoundingClientRect().width / svg.viewBox.baseVal.width) || 1; svg.style.setProperty('--k', K.toFixed(3));
+  edges.forEach((el) => { const c = el.querySelector('.wn circle'); if (c) c.setAttribute('r', Math.max(9, 11 / K).toFixed(1)); });
+  const E = edges.map((el) => { const [a, b] = el.dataset.ends.split(' '); el.querySelector('.wn text').setAttribute('y', (4.2 / K).toFixed(1)); return { el, a, b, paths: [...el.querySelectorAll('path')], wn: el.querySelector('.wn') }; });
   const N = nodes.map((el) => { const t = el.querySelector('text'), img = el.querySelector('image'); if (t) t.setAttribute('y', 4.5); if (img) { img.setAttribute('x', -10); img.setAttribute('y', -10); } return { el, s: el.dataset.node, t, z: 0 }; });
-  let gridOn = true, tidy = false;
-  // The flat map: a label that would overlap one already shown is hidden (the selected pair first); names stay on hover and tap.
-  const declutter = (on) => {
-    N.forEach((n) => { if (n.t) n.t.style.visibility = ''; });
-    if (!on) return;
-    const shown = [];
-    for (const n of [...N].sort((a, b) => b.el.classList.contains('sel') - a.el.classList.contains('sel'))) {
-      const r = n.t?.getBoundingClientRect(); if (!r?.width) continue;
-      if (shown.some((q) => r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom)) n.t.style.visibility = 'hidden'; else shown.push(r);
+  let gridOn = true;
+  // Name placement, every frame (QA, Dec 29): computed, not measured, so it is cheap enough to run while the globe
+  // turns. Text widths are measured once (canvas); boxes are in SVG units from each dot's position and scale.
+  // A name never runs past the picture's edge (it is shifted in), never sits on another name, count or goal dot;
+  // a name you follow tries the other side, then above or below its dot; one with nowhere to go waits for hover.
+  const cv = document.createElement('canvas').getContext('2d'), tf = N.find((n) => n.t)?.t;
+  cv.font = `700 13px ${tf ? getComputedStyle(tf).fontFamily : 'sans-serif'}`;
+  N.forEach((n) => { n.w = n.t ? cv.measureText(n.t.textContent).width / K : 0; });
+  const H13 = 13 / K, ovl = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
+  const has = (n, c) => n.el.classList.contains(c);
+  const pri = (n) => (has(n, 'sel') ? 8 : 0) + (has(n, 'hl') ? 6 : 0) + (has(n, 'mine') ? 4 : 0) + (has(n, 'quiet') ? 0 : 2) + (n.front ? 1 + n.z : 0);
+  const layout = () => {
+    const vb = svg.viewBox.baseVal, L = vb.x + 3, R = vb.x + vb.width - 3, T = vb.y + 3, B = vb.y + vb.height - 3, boxes = [];
+    const rings = N.filter((n) => n.front).map((n) => ({ n, l: n.x - 13 * n.sc, r: n.x + 13 * n.sc, t: n.y - 13 * n.sc, b: n.y + 13 * n.sc }));
+    for (const n of [...N].sort((a, b) => pri(b) - pri(a))) {
+      if (!n.t) continue;
+      const want = (n.front || has(n, 'mine') || globeRot.k > 0.5) && (!has(n, 'quiet') || has(n, 'hl') || has(n, 'sel'));
+      let pick = null;
+      if (want) {
+        const up = -(17.5 * n.sc + 5) * K, dn = (8.5 * n.sc + 15) * K; // centred above or below the dot, in screen px
+        const tries = has(n, 'mine') ? [[0, 0], [1, 0], [2, up], [2, dn], [0, -18], [0, 18], [1, -18], [1, 18], [2, up - 16], [2, dn + 16], [0, -34], [0, 34], [1, -34], [1, 34]] : [[0, 0], [1, 0]];
+        for (const [flip, dy] of tries) {
+          const mid = flip === 2, right = flip ? !n.base : n.base, gx = gap * n.sc, x0 = mid ? n.x - n.w / 2 : right ? n.x + gx : n.x - gx - n.w, base = n.y + 4.5 * n.sc + dy / K;
+          const pd = 3 / K; let bx = { l: x0 - pd, r: x0 + n.w + pd, t: base - 1.0 * H13 - pd, b: base + 0.32 * H13 + pd }, sh = 0;
+          if (bx.l < L) sh = L - bx.l; else if (bx.r > R) sh = R - bx.r;
+          bx = { l: bx.l + sh, r: bx.r + sh, t: bx.t, b: bx.b };
+          if (bx.t < T || bx.b > B) continue;
+          if (boxes.some((q) => ovl(q, bx)) || rings.some((q) => q.n !== n && ovl(q, bx))) continue;
+          pick = { right, mid, dy, sh, bx }; break;
+        }
+      }
+      if (pick) { boxes.push(pick.bx);
+        set(n.t, 'x', pick.mid ? 0 : pick.right ? gap : -gap); set(n.t, 'text-anchor', pick.mid ? 'middle' : pick.right ? 'start' : 'end');
+        set(n.t, 'dy', (pick.dy / (K * n.sc)).toFixed(1)); set(n.t, 'dx', (pick.sh / n.sc).toFixed(1)); }
+      const v = pick ? '' : 'hidden'; if (n.t.style.visibility !== v) n.t.style.visibility = v;
+    }
+    // Line counts after names: one that would sit on a name, a dot or another count waits for hover.
+    const cr = Math.max(9, 11 / K);
+    for (const e of [...E].sort((a, b) => (b.el.classList.contains('on') - a.el.classList.contains('on')) || (+b.el.dataset.n - +a.el.dataset.n))) {
+      let v = 'hidden';
+      if (e.m && e.wn.style.display !== 'none' && getComputedStyle(e.wn).display !== 'none') { const bx = { l: e.m[0] - cr, r: e.m[0] + cr, t: e.m[1] - cr, b: e.m[1] + cr };
+        if (bx.l >= L && bx.r <= R && !boxes.some((q) => ovl(q, bx)) && !rings.some((q) => ovl(q, bx))) { boxes.push(bx); v = ''; } }
+      if (e.wn.style.visibility !== v) e.wn.style.visibility = v;
     }
   };
   const draw = () => {
@@ -6358,16 +6452,18 @@ function initGlobe() {
       const d = pathOf(pts), m = pts[12];
       e.paths.forEach((p) => set(p, 'd', d));
       if (d) { set(e.wn, 'transform', `translate(${f(m[0])},${f(m[1])})`); show(e.wn, m[2] >= 0); }
+      e.m = d && m[2] >= 0 ? m : null;
       cls(e.el, 'back', !d);
     }
     for (const n of N) {
       const g = proj(P[n.s]), [x, y, z] = k > 0 ? mix(g, [...flatAt[n.s], 1], k) : g, front = z >= 0, sc = (0.7 + 0.45 * Math.max(0, g[2])) * (1 - k) + k;
       n.z = g[2];
       set(n.el, 'transform', `translate(${f(x)},${f(y)}) scale(${sc.toFixed(2)})`);
+      if (n.t) { const fs = `${(13 / (K * sc)).toFixed(1)}px`; if (n.t.style.fontSize !== fs) { n.t.style.fontSize = fs; n.t.style.strokeWidth = `${(4 / (K * sc)).toFixed(1)}px`; } }
       cls(n.el, 'back', !front);
-      if (n.t && (front || k > 0.5)) { const right = inward ? x < cx : x >= cx; set(n.t, 'x', right ? gap : -gap); set(n.t, 'text-anchor', right ? 'start' : 'end'); }
+      n.x = x; n.y = y; n.sc = sc; n.front = front || k > 0.5; n.base = inward ? x < cx : x >= cx;
     }
-    if ((k >= 1) !== tidy) { tidy = k >= 1; declutter(tidy); }
+    layout();
     // Front nodes on top: move them in the DOM only when the depth order actually changes.
     const sorted = [...N].sort((a, b) => a.z - b.z);
     if (sorted.some((n, i) => layer.children[i] !== n.el)) sorted.forEach((n) => layer.appendChild(n.el));
@@ -6389,6 +6485,8 @@ function initGlobe() {
   };
   globeAnim = requestAnimationFrame(tick);
   svg.addEventListener('mouseenter', () => { hover = true; });
+  // Hover lights a goal and its neighbours (a document handler sets .hl): place names again once that has run.
+  svg.addEventListener('mouseover', () => requestAnimationFrame(layout)); svg.addEventListener('mouseout', () => requestAnimationFrame(layout));
   svg.addEventListener('mouseleave', () => { hover = false; });
   svg.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.wedge, .wnode') || globeRot.flat) return; // taps on lines and goals keep working; the flat map doesn't turn
