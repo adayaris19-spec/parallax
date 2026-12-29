@@ -3426,6 +3426,11 @@ body.sxon{overflow:hidden}
 @media (min-width:700px){.yp-gp{grid-auto-columns:40%}}
 .yp-gpi{scroll-snap-align:start;display:flex;flex-direction:column;gap:6px;min-height:180px;padding:12px;border-radius:16px;background:rgba(127,127,127,.12);color:inherit;text-decoration:none}
 .yp-gpi.ph{padding-top:0;overflow:hidden}.yp-gpim{display:block;height:120px;margin:0 -12px 4px;background:#ccc center/cover}
+.yp-rng{width:100%;min-height:44px;margin:4px 0;accent-color:hsl(var(--gh) 60% 45%)}
+.yp-ur{margin:8px 0 0}.yp-ur b{display:block;font-size:14px;line-height:1.3;font-weight:600}.yp-ur small{font-size:12px;opacity:.75}.yp-ur .yp-src{font-size:12px}
+.yp-bkt{display:inline-block;margin-bottom:6px;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#B4232A}.yp-w.dk .yp-bkt{color:#FF8A80}
+.yp-bko{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;border-top:1px solid rgba(127,127,127,.2)}.yp-bko span{display:flex;flex-direction:column}.yp-bko small{font-size:12px;opacity:.7}.yp-bko a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-size:13px;font-weight:600;color:inherit}
+.yp-co2 svg{display:block;width:100%;height:80px;margin:8px 0 4px}.yp-qk{display:flex;gap:12px;align-items:center}.yp-qk svg{flex:none;width:140px;height:140px}.yp-qk a{color:inherit}
 .yp-lv .yp-lvn{font-size:28px;font-weight:700;line-height:1.1}.yp-lv .yp-lvn small{display:block;margin:2px 0 0;font-size:12px;font-weight:500;opacity:.72}
 .yp-lv .yp-lvi{display:block;min-height:44px;padding:4px 0;font-size:13px;line-height:1.3;color:inherit}.yp-lv .yp-src{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:12px;color:inherit;background:rgba(127,127,127,.16);font-size:12px}
 .yp-gpi .kind{align-self:flex-start;font-size:12px}.yp-gpi b{font-size:15px;line-height:1.3;font-weight:600}.yp-gpi small{margin-top:auto;font-size:12px;opacity:.72}
@@ -7036,6 +7041,11 @@ const YP_WIDGETS = {
   posts: { name: 'Goal posts', note: 'Swipe a goal’s 10 newest posts, with photos' },
   call: { name: 'Make your call', note: 'A dated question on your goals, and what everyone called' },
   news: { name: 'News', note: 'News on your goals this week, from the source' },
+  unlock: { name: 'What would $X unlock', note: 'Drag an amount and see which sourced next steps on your goals it covers' },
+  back: { name: 'Back the problem', note: 'A blocked problem on your goals and the organisations working on it' },
+  number: { name: 'Number of the day', note: 'A sourced spending fact on your goals, a new one each day' },
+  co2: { name: 'CO2 today', note: 'Scrub NOAA’s Mauna Loa record from 1958 to now' },
+  quakes: { name: 'Quakes near you', note: 'The last day’s earthquakes around you. Your location stays on this device' },
   live: { name: 'Live', note: 'Live readings on your goals: Mars photos, CO2, quakes, reefs, landings and more' },
   overnight: { name: 'Since your last visit', note: 'What moved on your goals since you were last here' },
   streak: { name: 'Your streak', note: 'Days in a row you checked in. Private' },
@@ -7085,6 +7095,18 @@ async function ypLoad(t) {
   // Live (X3b): one reading per followed goal from a free public feed, saved hourly by the `live` function. Goals that
   // share a feed (Mars, Life beyond Earth) show it once. No row, no tile.
   const lv = ids ? await rest(`goal_live?goal_id=in.(${ids})&select=goal_id,feed,data,observed_at`).catch(() => []) : [];
+  // X4 (Dec 29): sourced next-step costs, blocked problems and their organisations, spending facts, and the CO2 record.
+  const [costs, nodes, orgs, facts, co2] = await Promise.all([
+    ids ? rest(`node_costs?goal_id=in.(${ids})&sourced=is.true&next_high=gt.0&select=goal_id,node_key,next_step,next_low,next_high,next_time,sources`).catch(() => []) : [],
+    ids ? rest(`nodes?goal_id=in.(${ids})&select=goal_id,key,title,plain_title,status,blocker_kind,blocker,plain_blocker`).catch(() => []) : [],
+    ids ? rest(`goal_orgs?goal_id=in.(${ids})&select=goal_id,name,city,state,website,donate_url,problems,position&order=position.asc`).catch(() => []) : [],
+    rest(`budget_facts?select=id,goal_id,fact,amount_usd,year,source_title,source_url&order=id.asc&limit=500`).catch(() => []),
+    rest('goal_live?feed=eq.co2-mlo&select=data,observed_at&limit=1').catch(() => []),
+  ]);
+  const nodeOf = (gid, key) => (nodes || []).find((n) => n.goal_id === gid && n.key === key);
+  YP.unlock = (costs || []).map((c) => ({ ...c, n: nodeOf(c.goal_id, c.node_key) })).filter((c) => c.n && c.n.status !== 'solved').sort((a, b) => a.next_high - b.next_high);
+  YP.back = (nodes || []).filter((n) => n.status === 'blocked').map((n) => ({ n, orgs: (orgs || []).filter((o) => o.goal_id === n.goal_id && (o.problems || []).includes(n.key)) })).filter((x) => x.orgs.length);
+  YP.facts = facts || []; YP.co2 = co2?.[0] || null;
   YP.live = (Array.isArray(lv) ? lv : []).sort((a, b) => YP.goals.findIndex((g) => g.id === a.goal_id) - YP.goals.findIndex((g) => g.id === b.goal_id)).filter((r, i, L) => r.data && L.findIndex((x) => x.feed === r.feed) === i);
   // Since your last visit, and a gentle private streak (days in a row); both kept on this device only.
   try {
@@ -7100,10 +7122,11 @@ async function ypLoad(t) {
   // The best 6 by default; an older saved layout gets the new widgets once (owner, Dec 29: "where are the widgets?").
   const g0 = YP.goals[0] ? [{ id: 'posts', goal: YP.goals[0].slug }] : [];
   const wv0 = YP.state.stack.wv || 0;
-  if (!YP.state.widgets) { YP.state.widgets = [...g0, { id: 'live' }, { id: 'call' }, { id: 'news' }, { id: 'overnight' }, { id: 'next' }, { id: 'promise' }, { id: 'money' }, { id: 'idea' }, { id: 'challenge' }, { id: 'streak' }]; YP.state.stack.wv = 4; }
+  if (!YP.state.widgets) { YP.state.widgets = [...g0, { id: 'live' }, { id: 'unlock' }, { id: 'back' }, { id: 'call' }, { id: 'news' }, { id: 'overnight' }, { id: 'next' }, { id: 'promise' }, { id: 'money' }, { id: 'idea' }, { id: 'number' }, { id: 'challenge' }, { id: 'streak' }]; YP.state.stack.wv = 5; }
   else if ((YP.state.stack.wv || 0) < 3) { const have = new Set(YP.state.widgets.map((w) => w.id)); YP.state.widgets = [...(have.has('posts') ? [] : g0), ...['call', 'news', 'overnight'].filter((x) => !have.has(x)).map((id) => ({ id })), ...YP.state.widgets, ...(have.has('streak') ? [] : [{ id: 'streak' }])]; YP.state.stack.wv = 3; }
   if ((YP.state.stack.wv || 0) < 4) { if (!YP.state.widgets.some((w) => w.id === 'live')) YP.state.widgets.splice(YP.state.widgets[0]?.id === 'posts' ? 1 : 0, 0, { id: 'live' }); YP.state.stack.wv = 4; }
-  if (wv0 < 4) ypSave(); // keep the one-time step one-time: a widget the member removes later stays removed
+  if ((YP.state.stack.wv || 0) < 5) { const have = new Set(YP.state.widgets.map((w) => w.id)); YP.state.widgets.push(...['unlock', 'back', 'number'].filter((x) => !have.has(x)).map((id) => ({ id }))); YP.state.stack.wv = 5; }
+  if (wv0 < 5) ypSave(); // keep the one-time step one-time: a widget the member removes later stays removed
   YP.t = t;
 }
 
@@ -7497,6 +7520,35 @@ function ypWidget(w, i) {
         : d.kind === 'list' ? `<b>${esc(d.headline)}</b>${d.value != null ? `<span class="yp-lvn">${esc(String(d.value))}<small>${esc(d.unit || '')}</small></span>` : ''}${(d.items || []).slice(0, d.value != null ? 2 : 3).map((x) => (safeUrl(x.url) ? `<a class="yp-lvi" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : '')).join('')}`
         : `<b>${esc(d.headline)}</b><small>${esc(d.kind === 'photo' ? d.items?.[0]?.camera || '' : d.detail || '')}</small>`;
       return `<div class="yp-gpi yp-lv${pic ? ' ph' : ''}" style="--gh:${hue(g?.slug || slug)}">${pic ? `<a class="yp-gpim" href="${esc(safeUrl(d.items?.[0]?.url) ? d.items[0].url : d.source_url)}" target="_blank" rel="noopener" aria-label="${esc(d.headline)}" style="background-image:url('${esc(pic).replace(/'/g, '%27')}')"></a>` : ''}<span class="kind">@${esc(g?.handle || '')}${at ? ` · ${esc(at)}` : ''}</span>${body}<small>${ypSrc(d.source_url, d.credit || d.source || 'Source')}</small></div>`; }).join('')}</div>`;
+  } else if (w.id === 'unlock') {
+    // Cheapest first, counted at the top of each sourced range, so "covers" never overstates.
+    if (!YP.unlock?.length) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">What would $X unlock</div><div class="yp-wm">No sourced costs on your goals yet.</div></div>` : '';
+    slug = (gOf(YP.unlock[0].goal_id) || {}).slug || slug;
+    inner = `<div class="yp-wl">What would $X unlock</div><div class="yp-unl" data-ypunl>${ypUnlock(YP.unlockAt ?? 40)}</div>
+      <input type="range" class="yp-rng" min="0" max="100" value="${YP.unlockAt ?? 40}" data-ypunlock aria-label="Amount of money">`;
+  } else if (w.id === 'back') {
+    const B = YP.back || [];
+    if (!B.length) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Back the problem</div><div class="yp-wm">No blocked problem on your goals has a listed organisation.</div></div>` : '';
+    const x = B[(YP.backI || 0) % B.length], g = gOf(x.n.goal_id); slug = g?.slug || slug;
+    inner = `<div class="yp-wl">Back the problem${B.length > 1 ? ` · ${((YP.backI || 0) % B.length) + 1} of ${B.length}` : ''}</div>
+      <div class="yp-bk"><div class="yp-bkf"><span class="yp-bkt">Blocked${x.n.blocker_kind ? ` · ${esc(x.n.blocker_kind)}` : ''}</span><a class="yp-wt" href="#/g/${encodeURIComponent(g?.slug || '')}/tree/${encodeURIComponent(x.n.key)}">${esc(x.n.plain_title || x.n.title)}</a><div class="yp-wm">@${esc(g?.handle || '')} · ${x.orgs.length} organisation${x.orgs.length === 1 ? '' : 's'} on it</div></div>
+      <div class="yp-bkb" hidden><p class="yp-wm"><b>What’s in the way:</b> ${esc(x.n.plain_blocker || x.n.blocker || '')}</p>${x.orgs.slice(0, 3).map((o) => `<div class="yp-bko"><span><b>${esc(o.name)}</b><small>${esc([o.city, o.state].filter(Boolean).join(', '))}</small></span>${safeUrl(o.donate_url) ? `<a href="${esc(o.donate_url)}" target="_blank" rel="noopener">Donate ↗</a>` : safeUrl(o.website) ? `<a href="${esc(o.website)}" target="_blank" rel="noopener">Site ↗</a>` : ''}</div>`).join('')}</div></div>
+      <div class="yp-wyn"><button type="button" data-ypflip>Who’s on it</button>${B.length > 1 ? '<button type="button" data-ypbnext>Next</button>' : ''}</div>`;
+  } else if (w.id === 'number') {
+    // One fact a day: the day number picks it, so it changes daily and is the same for everyone that day.
+    const own = YP.facts.filter((f) => YP.goals.some((g) => g.id === f.goal_id)), L = own.length ? own : YP.facts;
+    if (!L.length) return '';
+    const f = L[Math.floor(Date.parse(`${ypToday()}T12:00:00Z`) / 86_400_000) % L.length], g = gOf(f.goal_id); slug = g?.slug || slug;
+    inner = `<div class="yp-wl">Number of the day${own.length ? '' : allL}</div>${f.amount_usd ? `<div class="yp-wn">${esc(usdShort(f.amount_usd))}</div>` : ''}<div class="yp-wt">${esc(f.fact)}</div><div class="yp-wm">@${esc(g?.handle || '')} · ${ypSrc(f.source_url, (() => { try { return new URL(f.source_url).hostname.replace(/^www\./, ''); } catch { return 'Source'; } })())}${f.year ? ` · ${f.year}` : ''}</div>`;
+  } else if (w.id === 'co2') {
+    const M = YP.co2?.data?.monthly;
+    if (!M?.length) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">CO2 today</div><div class="yp-wm">The NOAA record is loading in the next hourly update.</div></div>` : '';
+    slug = 'carbon-removal';
+    inner = `<div class="yp-wl">CO2 today · Mauna Loa</div><div class="yp-wn">${esc(String(YP.co2.data.value))}<small>ppm, latest daily mean</small></div><div class="yp-co2" data-ypco2>${ypCo2(M.length - 1)}</div>
+      <input type="range" class="yp-rng" min="0" max="${M.length - 1}" value="${M.length - 1}" data-ypco2r aria-label="Month"><div class="yp-wm">${ypSrc(YP.co2.data.source_url, 'NOAA Global Monitoring Laboratory')}</div>`;
+  } else if (w.id === 'quakes') {
+    slug = 'earthquake-early-warning';
+    inner = `<div class="yp-wl">Quakes near you</div><div data-ypqk>${ypQuakes()}</div>`;
   } else if (w.id === 'overnight') {
     if (!YP.lastVisit) return '';
     const since = Date.parse(YP.lastVisit), n = YP.posts.filter((p) => Date.parse(p.created_at) > since).length, v = (t.catalysts_resolved || []).filter((x) => mine.has(x.slug) && Date.parse(x.checked_at) > since).length;
@@ -7507,7 +7559,38 @@ function ypWidget(w, i) {
     if (!YP.streak || YP.streak < 2) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Your streak</div><div class="yp-wm">Shows from two days in a row. Only you see it.</div></div>` : '';
     inner = `<div class="yp-wl">Your streak</div><div class="yp-wn">${YP.streak}<small>days in a row</small></div><div class="yp-wm">Only you see this.</div>`;
   }
-  return `<div class="yp-w${w.id === 'posts' || w.id === 'news' || w.id === 'live' ? ' wide' : ''}${dark ? ' dk' : ''}" data-ypw="${i}" style="--gh:${hue(slug)}">${ed}${inner}</div>`;
+  return `<div class="yp-w${['posts', 'news', 'live', 'unlock', 'co2', 'quakes', 'back'].includes(w.id) ? ' wide' : ''}${dark ? ' dk' : ''}" data-ypw="${i}" style="--gh:${hue(slug)}">${ed}${inner}</div>`;
+}
+// What would $X unlock: a log scale from the cheapest step to all of them.
+function ypUnlock(pos) {
+  const L = YP.unlock || [], lo = Math.max(1e4, L[0]?.next_high || 1e5), hi = L.reduce((a, c) => a + c.next_high, 0) || lo, raw = lo * Math.pow(hi / lo, pos / 100), mag = Math.pow(10, Math.max(0, Math.floor(Math.log10(raw)) - 1)), x = Math.round(raw / mag) * mag;
+  let sum = 0; const cov = []; for (const c of L) { if (sum + c.next_high > x) break; sum += c.next_high; cov.push(c); }
+  const nx = L[cov.length], gOf = (id) => (goalsCache || []).find((g) => g.id === id), row = (c) => { const s0 = (c.sources || [])[0], g = gOf(c.goal_id);
+    return `<div class="yp-ur"><b>${esc(c.next_step)}</b><small>${esc(usdRange(c.next_low, c.next_high))} · @${esc(g?.handle || '')}${s0?.url ? ` · ${ypSrc(s0.url, 'Source')}` : ''}</small></div>`; };
+  return `<div class="yp-wn">${esc(usdShort(x))}</div><div class="yp-wm">${cov.length ? `covers <b>${cov.length} of ${L.length}</b> sourced next steps on your goals, cheapest first, at the top of each range` : `The cheapest sourced next step on your goals needs up to ${esc(usdShort(L[0].next_high))}`}</div>
+    ${cov.slice(-2).reverse().map(row).join('')}${nx ? `<div class="yp-wm">Next in line: ${esc(nx.next_step)}, up to ${esc(usdShort(nx.next_high))}</div>` : '<div class="yp-wm">That covers every sourced next step on your goals.</div>'}`;
+}
+// CO2 today: NOAA's monthly means as a line; the marker follows the scrubber.
+function ypCo2(k) {
+  const M = YP.co2.data.monthly, v = M.map((m) => m[1]), lo = Math.min(...v), hi = Math.max(...v), W = 300, H = 80, X = (i) => (i / (M.length - 1)) * W, Y = (y) => H - 4 - ((y - lo) / (hi - lo)) * (H - 8);
+  const pts = M.filter((_, i) => i % 3 === 0 || i === M.length - 1).map((m) => `${X(M.indexOf(m)).toFixed(1)},${Y(m[1]).toFixed(1)}`).join(' '), [ym, ppm] = M[k], last = M[M.length - 1];
+  const lbl = new Date(`${ym}-15T12:00:00Z`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly CO2 at Mauna Loa since 1958"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".7"/><circle cx="${X(k).toFixed(1)}" cy="${Y(ppm).toFixed(1)}" r="4" fill="hsl(var(--gh) 70% 50%)"/></svg>
+    <div class="yp-wm"><b>${esc(lbl)}: ${ppm.toFixed(2)} ppm</b>${k < M.length - 1 ? ` · ${(last[1] - ppm).toFixed(1)} ppm lower than the latest month` : ' · the latest monthly mean'}</div>`;
+}
+// Quakes near you: USGS's M2.5+ feed for the past day, filtered on this device. The position is never saved or sent.
+function ypQuakes() {
+  const Q = YP.quakes;
+  if (!Q?.pos) return `<div class="yp-wm">${Q?.err ? esc(Q.err) : 'See the last day’s M2.5+ earthquakes around you. Your location stays on this device.'}</div><div class="yp-wyn"><button type="button" data-ypqloc>Use my location</button></div>`;
+  if (!Q.feats) return '<div class="yp-wm"><span class="spin" style="display:inline-block"></span></div>';
+  const R = Q.r || 500, rad = (d) => (d * Math.PI) / 180, [la1, lo1] = Q.pos;
+  const near = Q.feats.map((f) => { const [lo2, la2] = f.geometry.coordinates, dLa = rad(la2 - la1), dLo = rad(lo2 - lo1), a = Math.sin(dLa / 2) ** 2 + Math.cos(rad(la1)) * Math.cos(rad(la2)) * Math.sin(dLo / 2) ** 2, d = 12742 * Math.asin(Math.sqrt(a)),
+    b = Math.atan2(Math.sin(dLo) * Math.cos(rad(la2)), Math.cos(rad(la1)) * Math.sin(rad(la2)) - Math.sin(rad(la1)) * Math.cos(rad(la2)) * Math.cos(dLo)); return { p: f.properties, d, b }; }).filter((q) => q.d <= R).sort((a, b) => b.p.mag - a.p.mag);
+  const C = 70, dots = near.map((q) => `<circle cx="${(C + Math.sin(q.b) * (q.d / R) * (C - 6)).toFixed(1)}" cy="${(C - Math.cos(q.b) * (q.d / R) * (C - 6)).toFixed(1)}" r="${Math.max(2, q.p.mag * 1.6).toFixed(1)}" fill="hsl(var(--gh) 70% 50% / .6)"/>`).join('');
+  const top = near[0];
+  return `<div class="yp-qk"><svg viewBox="0 0 140 140" role="img" aria-label="Earthquakes within ${R} km"><circle cx="70" cy="70" r="64" fill="none" stroke="currentColor" opacity=".2"/><circle cx="70" cy="70" r="32" fill="none" stroke="currentColor" opacity=".12"/>${dots}<circle cx="70" cy="70" r="3" fill="currentColor"/></svg>
+    <div><div class="yp-wn">${near.length}<small>M2.5+ within ${R} km, past 24 hours</small></div>${top ? `<div class="yp-wm">Largest: <a href="${esc(top.p.url)}" target="_blank" rel="noopener">M${top.p.mag} ${esc(top.p.place || '')}</a>, ${Math.round(top.d)} km away, ${esc(ago(new Date(top.p.time).toISOString()))} ago</div>` : '<div class="yp-wm">None in that radius.</div>'}</div></div>
+    <input type="range" class="yp-rng" min="100" max="1000" step="50" value="${R}" data-ypqr aria-label="Radius in km"><div class="yp-wm">${ypSrc('https://earthquake.usgs.gov/earthquakes/map/', 'U.S. Geological Survey')}</div>`;
 }
 // "in the last 2 days", "in the last 3 hours"; a week or more: "since 20 Dec".
 function ypSince(iso) {
@@ -7602,6 +7685,16 @@ function ypWire(slot) {
   slot.querySelectorAll('[data-yprm]').forEach((b) => { b.onclick = () => { YP.state.widgets.splice(Number(b.dataset.yprm), 1); ypSave(); ypRender(); }; });
   slot.querySelectorAll('[data-ypmv]').forEach((b) => { b.onclick = () => { const [i, d] = b.dataset.ypmv.split(':').map(Number), w = YP.state.widgets, j = i + d; if (j < 0 || j >= w.length) return; [w[i], w[j]] = [w[j], w[i]]; ypSave(); ypRender(); }; });
   slot.querySelectorAll('[data-ypnew]').forEach((b) => { b.onclick = () => { const [id, goal] = b.dataset.ypnew.split(':'); YP.state.widgets.unshift(goal ? { id, goal } : { id }); YP.open = false; ypSave(); ypRender(); }; });
+  slot.querySelectorAll('[data-ypunlock]').forEach((r) => { r.oninput = () => { YP.unlockAt = Number(r.value); const box = r.parentElement.querySelector('[data-ypunl]'); if (box) box.innerHTML = ypUnlock(YP.unlockAt); }; });
+  slot.querySelectorAll('[data-ypco2r]').forEach((r) => { r.oninput = () => { const box = r.parentElement.querySelector('[data-ypco2]'); if (box) box.innerHTML = ypCo2(Number(r.value)); }; });
+  slot.querySelectorAll('[data-ypflip]').forEach((b) => { b.onclick = () => { const w = b.closest('.yp-w'), f = w.querySelector('.yp-bkf'), k = w.querySelector('.yp-bkb'), on = k.hidden; k.hidden = !on; f.hidden = on; b.textContent = on ? 'Back to the problem' : 'Who’s on it'; }; });
+  slot.querySelectorAll('[data-ypbnext]').forEach((b) => { b.onclick = () => { YP.backI = (YP.backI || 0) + 1; ypRender(); }; });
+  const qWire = (box) => { box.querySelectorAll('[data-ypqloc]').forEach((b) => { b.onclick = () => { if (!navigator.geolocation) { YP.quakes = { err: 'This browser can’t share a location.' }; box.innerHTML = ypQuakes(); qWire(box); return; }
+      b.disabled = true; navigator.geolocation.getCurrentPosition(async (p) => { YP.quakes = { pos: [p.coords.latitude, p.coords.longitude], r: 500 }; box.innerHTML = ypQuakes(); qWire(box);
+        try { const j = await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson').then((r) => r.json()); YP.quakes.feats = j.features || []; } catch { YP.quakes = { err: 'Couldn’t reach USGS. Try again later.' }; }
+        box.innerHTML = ypQuakes(); qWire(box); }, () => { YP.quakes = { err: 'Location is off, so nothing to show. Nothing was saved.' }; box.innerHTML = ypQuakes(); qWire(box); }, { maximumAge: 600000, timeout: 15000 }); }; });
+    box.querySelectorAll('[data-ypqr]').forEach((r) => { r.onchange = r.oninput = () => { YP.quakes.r = Number(r.value); const v = r.value; box.innerHTML = ypQuakes(); qWire(box); const n = box.querySelector('[data-ypqr]'); if (n) { n.value = v; n.focus(); } }; }); };
+  slot.querySelectorAll('[data-ypqk]').forEach(qWire);
   // A horizontal swipe scrolls the row; there is no fling-away gesture.
 }
 
