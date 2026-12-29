@@ -3434,6 +3434,77 @@ body.sxon{overflow:hidden}
 .yp-lv .yp-lvn{font-size:28px;font-weight:700;line-height:1.1}.yp-lv .yp-lvn small{display:block;margin:2px 0 0;font-size:12px;font-weight:500;opacity:.72}
 .yp-lv .yp-lvi{display:block;min-height:44px;padding:4px 0;font-size:13px;line-height:1.3;color:inherit}.yp-lv .yp-src{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:12px;color:inherit;background:rgba(127,127,127,.16);font-size:12px}
 .yp-gpi .kind{align-self:flex-start;font-size:12px}.yp-gpi b{font-size:15px;line-height:1.3;font-weight:600}.yp-gpi small{margin-top:auto;font-size:12px;opacity:.72}
+/* Widgets v2 (Design, Dec 29): the mock's style on every widget. Goal hue, one glow per widget, 12px minimum, 44px taps,
+   no cut text. Dark widgets by default, light ones at 4n+2 and 4n+3 (as before); the colours come from these variables. */
+.yp-w{--wt1:rgba(255,255,255,.66);--wsoft:rgba(255,255,255,.07);--wline:rgba(255,255,255,.11);--wink:#fff;--wlit:hsl(var(--gh,232) 80% 66%);--wbtn:#fff;--wbtnt:#0A0B10}
+.yp-grid .yp-w:nth-child(4n+2),.yp-grid .yp-w:nth-child(4n+3){--wt1:#5B5F69;--wsoft:#F2F3F7;--wline:#E6E7EC;--wink:#111214;--wlit:hsl(var(--gh,232) 62% 46%);--wbtn:#111214;--wbtnt:#fff}
+.yp-w .yp-wt{display:block;-webkit-line-clamp:unset;overflow:visible;color:var(--wink)}
+.yp-w .yp-wm{line-height:1.4}
+.yp-w .yp-wm .yp-src{vertical-align:middle;margin:3px 0}
+.yp-w a.yp-wt{position:relative}.yp-w a.yp-wt::after{content:"";position:absolute;left:0;right:0;top:-11px;bottom:-11px}
+/* A widget with a slider glows on the slider's thumb only. */
+.yp-w:has(.yp-rng) .yp-wn{text-shadow:none}
+.yp-w .yp-wn{color:var(--wink)}
+/* Swipe rows: Goal posts and Live. */
+.yp-w .yp-gp{margin:10px -16px 0;padding:0 16px 6px;gap:10px;scroll-padding:0 16px;grid-auto-columns:80%}
+@media (min-width:700px){.yp-w .yp-gp{grid-auto-columns:42%}}
+.yp-w .yp-gpi{gap:6px;min-height:208px;padding:14px;border-radius:18px;background:var(--wsoft);box-shadow:inset 0 0 0 1px var(--wline);color:var(--wink);text-decoration:none}
+.yp-w .yp-gpi.ph{padding-top:0}
+.yp-w .yp-gpim{height:136px;margin:0 -14px 8px;border-radius:18px 18px 0 0;background-color:var(--wline)}
+.yp-w .yp-gpi b{color:var(--wink);font-size:15px;line-height:1.3}
+.yp-w .yp-gpi small{color:var(--wt1);opacity:1}
+.yp-w .yp-gpi .kind{margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--wt1)}
+/* Live: a photo leads where the feed has one; otherwise the reading leads, in the goal's colour, on a tinted tile. */
+.yp-w .yp-lv:not(.ph){background:linear-gradient(180deg,color-mix(in srgb,var(--wlit) 16%,transparent) 0%,var(--wsoft) 62%)}
+.yp-w .yp-lv .yp-lvn{font-size:42px;font-weight:300;letter-spacing:-.045em;line-height:1;color:var(--wink);text-shadow:0 0 18px color-mix(in srgb,var(--wlit) 55%,transparent)}
+.yp-w .yp-lv .yp-lvn small{margin-top:4px;font-size:12.5px;letter-spacing:0;font-weight:500;color:var(--wt1);opacity:1;text-shadow:none}
+.yp-w .yp-lv .yp-lvi{display:flex;align-items:center;min-height:44px;padding:0;border-top:1px solid var(--wline);font-size:13px;color:var(--wink);text-decoration:none}
+.yp-w .yp-lv .yp-src{margin-top:auto;align-self:flex-start}
+/* Sliders: a thin track and a lit thumb (the widget's one glow); 44px tall to tap. */
+.yp-w .yp-rng{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;min-height:44px;margin:6px 0 0;background:transparent;cursor:pointer;--p:50%}
+.yp-w .yp-rng::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--wlit) var(--p),var(--wline) var(--p))}
+.yp-w .yp-rng::-moz-range-track{height:6px;border-radius:3px;background:var(--wline)}.yp-w .yp-rng::-moz-range-progress{height:6px;border-radius:3px;background:var(--wlit)}
+.yp-w .yp-rng::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border:0;border-radius:50%;background:var(--wlit);box-shadow:0 0 0 5px color-mix(in srgb,var(--wlit) 22%,transparent),0 0 16px color-mix(in srgb,var(--wlit) 70%,transparent)}
+.yp-w .yp-rng::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:var(--wlit);box-shadow:0 0 0 5px color-mix(in srgb,var(--wlit) 22%,transparent),0 0 16px color-mix(in srgb,var(--wlit) 70%,transparent)}
+.yp-w .yp-rng:focus-visible{outline:2px solid var(--wlit);outline-offset:2px;border-radius:8px}
+/* What would $X unlock: the covered steps as rows with the goal's colour at the edge. */
+.yp-w .yp-unl .yp-wm{margin-top:6px}
+.yp-w .yp-ur{margin:10px 0 0;padding:10px 12px;border-radius:14px;background:var(--wsoft);box-shadow:inset 3px 0 0 var(--wlit)}
+.yp-w .yp-ur b{color:var(--wink);font-size:14px}
+.yp-w .yp-ur small{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:4px;font-size:12.5px;color:var(--wt1);opacity:1}
+/* Back the problem: the card turns over to the organisations on it. */
+.yp-w .yp-bk{perspective:900px}
+.yp-w .yp-bkf,.yp-w .yp-bkb{animation:ypflip .38s cubic-bezier(.22,1,.36,1);transform-origin:50% 50%}
+@keyframes ypflip{from{transform:rotateY(70deg);opacity:0}}
+.yp-w .yp-bkt{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:8px;letter-spacing:.06em;background:color-mix(in srgb,#E0484E 16%,transparent);color:#FF8A8A}
+.yp-grid .yp-w:nth-child(4n+2) .yp-bkt,.yp-grid .yp-w:nth-child(4n+3) .yp-bkt{color:#B4232A}
+.yp-w .yp-bkf .yp-wt{font-size:17px;line-height:1.28;margin-top:2px}
+.yp-w .yp-bkb .yp-wm{margin:0 0 6px;color:var(--wink)}
+.yp-w .yp-bko{border-top-color:var(--wline)}.yp-w .yp-bko b{color:var(--wink);font-size:14px}.yp-w .yp-bko small{font-size:12px;color:var(--wt1)}
+.yp-w .yp-bko a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:var(--wbtn);color:var(--wbtnt);font-size:14px;font-weight:650;text-decoration:none}
+/* Two-button rows (Who's on it / Next, Yes / No, Use my location). */
+.yp-w .yp-wyn{display:flex;gap:8px;margin-top:10px}
+.yp-w .yp-wyn button{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-height:44px;padding:0 14px;border-radius:14px;text-align:center;font-size:15px;font-weight:650;background:var(--wsoft);color:var(--wink);box-shadow:inset 0 0 0 1px var(--wline)}
+.yp-w .yp-wyn button:first-child{background:var(--wbtn);color:var(--wbtnt);box-shadow:none}
+.yp-w .yp-wyn button:focus-visible{outline:2px solid var(--wlit);outline-offset:2px}
+/* CO2 today: the record in the goal's colour; the glow sits on the month marker. */
+.yp-w .yp-co2v{position:relative;margin:10px 0 6px}.yp-w .yp-co2 svg{width:100%;height:104px;margin:0;overflow:visible}
+.yp-w .yp-co2 polyline{stroke:var(--wlit);stroke-width:1.8;opacity:.85;stroke-linejoin:round}
+.yp-w .yp-co2v i{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--wink);box-shadow:0 0 0 2.5px var(--wlit),0 0 10px var(--wlit);pointer-events:none}
+.yp-w .yp-co2 .yp-wm b{color:var(--wink)}
+/* Quakes near you: rings and dots; the dots carry the light. */
+.yp-w .yp-qk{gap:16px;margin-top:8px}
+.yp-w .yp-qk svg{width:148px;height:148px;color:var(--wt1)}
+.yp-w .yp-qk svg circle[fill^="hsl"]{fill:var(--wlit);fill-opacity:.8;filter:drop-shadow(0 0 4px var(--wlit))}
+.yp-w .yp-qk .yp-wm a{color:var(--wink);text-decoration:underline;text-decoration-color:var(--wline);text-underline-offset:3px}
+/* News: rows with a square photo where there is one. */
+.yp-w .yp-wp{padding:10px 0;border-top:1px solid var(--wline);color:var(--wink);text-decoration:none}
+.yp-w .yp-wp:first-of-type{border-top:0}
+.yp-w .yp-wp b{color:var(--wink)}.yp-w .yp-wp small{color:var(--wt1)}
+.yp-w .yp-wpi{width:64px;height:64px;border-radius:14px;background-color:var(--wline)}
+.yp-w .yp-src{position:relative;display:inline-flex;align-items:center;min-height:32px;padding:0 11px;border-radius:11px;background:var(--wsoft);color:var(--wink);font-size:12.5px;text-decoration:none;box-shadow:inset 0 0 0 1px var(--wline)}
+@media (prefers-reduced-motion:reduce){.yp-w .yp-bkf,.yp-w .yp-bkb{animation:none}}
+.yp-w .yp-src::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}
 .yp-wyn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}.yp-wyn button{all:unset;cursor:pointer;text-align:center;min-height:44px;line-height:44px;border-radius:12px;font-size:16px;font-weight:700;background:rgba(127,127,127,.16)}
 .yp-w .yp-wp>span>small:first-child{font-size:12px;font-weight:600}
 /* 12px floor on the Plus pages (Manager, Dec 29): badges, labels, month counts, axis text and avatar initials. */
@@ -7460,6 +7531,10 @@ function ypOneScreen(card) { if (!card) return; ypFit(card.parentElement || card
   ypDrawn.add(id); requestAnimationFrame(() => requestAnimationFrame(() => card.classList.add('drawn'))); }
 let ypFitT = 0;
 addEventListener('resize', () => { clearTimeout(ypFitT); ypFitT = setTimeout(() => ypFit(document), 120); });
+// Slider fill (Design, Dec 29): each widget slider shows how far along it is.
+const ypRngP = (r) => r.style.setProperty('--p', `${((r.value - r.min) / ((r.max - r.min) || 1)) * 100}%`);
+document.addEventListener('input', (e) => { if (e.target.matches?.('.yp-rng')) ypRngP(e.target); }, true);
+new MutationObserver(() => { for (const r of document.querySelectorAll('.yp-rng')) ypRngP(r); }).observe(document.documentElement, { childList: true, subtree: true });
 document.addEventListener('click', (e) => { const t = e.target.closest('.yp-v [data-t]'); if (!t) return; const v = t.closest('.yp-v');
   v.querySelectorAll('.sel').forEach((x) => x.classList.remove('sel')); t.classList.add('sel'); v.querySelector('.yp-ro').textContent = t.getAttribute('data-t'); v.classList.add('has'); });
 // ---- widgets: small cards you place, all from live data
@@ -7575,7 +7650,7 @@ function ypCo2(k) {
   const M = YP.co2.data.monthly, v = M.map((m) => m[1]), lo = Math.min(...v), hi = Math.max(...v), W = 300, H = 80, X = (i) => (i / (M.length - 1)) * W, Y = (y) => H - 4 - ((y - lo) / (hi - lo)) * (H - 8);
   const pts = M.filter((_, i) => i % 3 === 0 || i === M.length - 1).map((m) => `${X(M.indexOf(m)).toFixed(1)},${Y(m[1]).toFixed(1)}`).join(' '), [ym, ppm] = M[k], last = M[M.length - 1];
   const lbl = new Date(`${ym}-15T12:00:00Z`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Monthly CO2 at Mauna Loa since 1958"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".7"/><circle cx="${X(k).toFixed(1)}" cy="${Y(ppm).toFixed(1)}" r="4" fill="hsl(var(--gh) 70% 50%)"/></svg>
+  return `<div class="yp-co2v"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Monthly CO2 at Mauna Loa since 1958"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".7" vector-effect="non-scaling-stroke"/></svg><i style="left:${((X(k) / W) * 100).toFixed(2)}%;top:${((Y(ppm) / H) * 100).toFixed(2)}%"></i></div>
     <div class="yp-wm"><b>${esc(lbl)}: ${ppm.toFixed(2)} ppm</b>${k < M.length - 1 ? ` · ${(last[1] - ppm).toFixed(1)} ppm lower than the latest month` : ' · the latest monthly mean'}</div>`;
 }
 // Quakes near you: USGS's M2.5+ feed for the past day, filtered on this device. The position is never saved or sent.
