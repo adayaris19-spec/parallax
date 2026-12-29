@@ -179,6 +179,10 @@ const HarvestSchema = z.object({
     quote: z.string(),
     claim: z.string(),
     due_year: z.number(),
+    // Who makes the promise (QA, Dec 29: a student thesis restating NASA's Webb schedule was kept as a
+    // "promise"). "authors": the paper's own forecast or a goal for their own project; "other": the paper
+    // reports another organisation's plan or schedule ("NASA's mission, scheduled for 2021").
+    maker: z.enum(["authors", "other"]),
   })),
 });
 
@@ -224,6 +228,10 @@ For each promise return:
   to Mars would be launched by 2030."
 - due_year: the year it was due. For "within N years" add N to the paper's year; for "the next
   decade" add 10; for "by the 2020s" use the end of that decade.
+- maker: "authors" if the paper's authors make the forecast themselves, or state a goal or schedule for
+  their own project; "other" if they report someone else's plan or schedule (another agency's mission,
+  a company's roadmap, a programme the authors don't run: "the mission scheduled to launch in 2021").
+  Only the organisation that runs a project can promise its schedule.
 Return at most 8, the clearest and most important ones. Return none if there are none.
 
 ${pool60.map((r) => `[${r.id}] (${r.year}) ${r.title}\n${r.abstract}`).join("\n\n")}`,
@@ -237,6 +245,8 @@ ${pool60.map((r) => `[${r.id}] (${r.year}) ${r.title}\n${r.abstract}`).join("\n\
     if (!r || !r.year) continue;
     // The quote must appear word for word in the paper: no invented promises.
     if (p.quote.length < 20 || !norm(r.abstract).includes(norm(p.quote))) continue;
+    // A restated schedule is not this paper's promise; the owner's own statement comes through the news feeds.
+    if (p.maker !== "authors") continue;
     const due = Math.round(p.due_year);
     if (due <= r.year || due > 2100) continue;
     rows.push({
