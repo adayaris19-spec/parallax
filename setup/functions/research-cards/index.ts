@@ -194,8 +194,16 @@ function numbersOk(text: string, sources: string) {
   return numTokens(text).every((n) => src.has(n)) && lineDecs.every((d) => decs.has(d));
 }
 // Stray JSON or markup at the end of a line (a "}" was seen on Dec 29): trimmed; any left inside means no card.
-const tidy = (l: string) => String(l ?? "").replace(/[\s"'`}\]]+$/g, "").replace(/^[\s"'`{\[]+/g, "").trim();
-const DEBRIS = /[{}\[\]"`]|\\n|":/;
+// Zero-width characters are stripped (a fusion line ended in U+200B, Dec 29); any other control or format character left
+// in the line is debris.
+const tidy = (l: string) => String(l ?? "").replace(/[\u200B-\u200D\uFEFF\u2060]/g, "").replace(/\s+/g, " ").replace(/[\s"'`}\]]+$/g, "").replace(/^[\s"'`{\[]+/g, "").trim();
+const DEBRIS = /[{}\[\]"`]|\\n|":|[\p{Cc}\p{Cf}]/u;
+// A share must be of the number analysed (Dec 29: "30 Kenyan patients … 6.8%" when the 6.8% was of 29 analysed samples).
+// When the abstract names an analysed count and the line gives a percentage, the line must carry that count.
+function analysedN(abstract: string) {
+  const m = abstract.match(/\b(\d[\d,]*)\s+(?:[A-Za-z-]+\s+){0,3}(?:were|was)\s+(?:successfully\s+)?analy[sz]ed\b/i) ?? abstract.match(/\banaly[sz]ed\s+(?:a total of\s+)?(\d[\d,]*)\b/i) ?? abstract.match(/\b(\d[\d,]*)\s+analy[sz]ed\b/i);
+  return m ? Number(m[1].replace(/,/g, "")) : null;
+}
 // Places that belong to one goal: a paper whose title is about another goal's place is not this goal's card
 // (Dec 29: a Martian regolith paper landed on @MoonBase).
 const PLACE: Record<string, RegExp> = { mars: /\b(mars|martian)\b/i, "moon-base": /\b(moon|lunar|cislunar|selenian)\b/i };
@@ -269,7 +277,9 @@ async function cardFor(g: Goal, used: Set<string>) {
   const check = (o: z.infer<typeof CardSchema>) => DEBRIS.test(o.line) ? "stray quotes, brackets or braces" : BANNED.test(o.line) ? "banned word" : !numbersOk(o.line, sources) ? "a number not written as in the abstract" : !VERB[o.study_type].test(o.line) ? `verb doesn't match a ${o.study_type} (use ${VERB[o.study_type].source.replace(/\\b|[()]/g, "").split("|").slice(0, 4).join(", ")})` : o.line.split(/\s+/).length > 22 ? "too long (keep it to about 15 words)" : /\b(first|never|no one has)\b/i.test(o.line) && !/\bauthors?\b/i.test(o.line) ? "first/never not attributed to the authors"
     : HEALTH.has(g.slug) && !SETTING.test(o.line) ? "a health paper must say who or what was studied (patients, mice, cells, samples); if the abstract doesn't say, set usable to false"
     : /\bin vitro\b/i.test(main.abs.text) && !/\bin vivo\b|\b(mice|patients|rats|animals?)\b/i.test(main.abs.text) && !/\b(in vitro|in lab|lab tests?|cells?)\b/i.test(o.line) ? "the work is in vitro only: say \"in lab tests\" or \"in cells\""
-    : QUAL.test(main.abs.text) && !QUAL.test(o.line) ? "the abstract qualifies the result (for most / for some / on recordings): keep that qualifier" : null;
+    : QUAL.test(main.abs.text) && !QUAL.test(o.line) ? "the abstract qualifies the result (for most / for some / on recordings): keep that qualifier"
+    : /\d\s*%/.test(o.line) && analysedN(main.abs.text) && !numTokens(o.line).includes(analysedN(main.abs.text) as number) ? `the share is of ${analysedN(main.abs.text)} analysed items: say "of ${analysedN(main.abs.text)} analysed …"`
+    : /[.!?]\s+\S/.test(o.line.replace(/\b(e\.g|i\.e|et al|vs|approx|ca|Dr|St|No|Fig)\./gi, "")) ? "two sentences: write one sentence" : null;
   let out = await write([{ role: "user", content: user }]);
   if (!out || !out.usable) return { skipped: "writer: not usable", paper: p.id };
   let why = check(out);
@@ -282,8 +292,14 @@ async function cardFor(g: Goal, used: Set<string>) {
   // The same claim check pulse uses, against the full abstract. Only ok or fixed goes on.
   const chk = await claimCheck(out.line, "", [{ title: p.title, year: p.year ?? null, venue: p.venue ?? null, first_author: p.first_author ?? null, abstract: main.abs.text }]);
   if (chk.result !== "ok" && chk.result !== "fixed") return { skipped: `claim check: ${chk.result}`, paper: p.id, line: out.line, note: chk.note ?? null };
-  const line = showNums(tidy(chk.result === "fixed" ? [chk.headline, chk.body].filter(Boolean).join(" ").trim() || out.line : out.line));
-  if (BANNED.test(line) || !numbersOk(line, sources) || DEBRIS.test(line)) return { skipped: "code check after the claim check", paper: p.id };
+  // The checked line goes in as the claim check's headline, so a "fixed" result is its corrected headline only. The body
+  // field is never pasted on (Dec 29: two lines came out as a headline and a body glued together). Every code check runs
+  // again on the corrected line; one that fails is dropped, with the reason.
+  const fixed = chk.result === "fixed" ? tidy(chk.headline ?? "") : out.line;
+  if (!fixed) return { skipped: "claim check: fixed, but no corrected line", paper: p.id, line: out.line, note: chk.note ?? null };
+  const after = check({ ...out, line: fixed });
+  if (after) return { skipped: `code check after the claim check: ${after}`, paper: p.id, line: out.line, fixed, note: chk.note ?? null };
+  const line = showNums(fixed);
   const pick = (x: { l: any; preprint: boolean }) => ({ id: x.l.paper_id, title: x.l.papers.title, first_author: x.l.papers.first_author ?? null, venue: x.l.papers.venue ?? null, published_on: x.l.papers.published_on, date_source: x.l.papers.date_source ?? null, date_precision: x.l.papers.date_precision ?? null, url: x.l.papers.url, preprint: x.preprint, node_key: x.l.node_key, node_title: (nodeOf.get(x.l.node_key) as { plain_title?: string; title: string }).plain_title || (nodeOf.get(x.l.node_key) as { title: string }).title });
   return {
     goal_id: g.id, day: to, line, study_type: out.study_type,
