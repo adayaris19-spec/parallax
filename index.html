@@ -7380,7 +7380,7 @@ function ypVisCall(q, now = new Date(), W = 300, H = 100) {
   g += `<line x1="${X(yr)}" x2="${X(due)}" y1="${B}" y2="${B}" pathLength="1" class="dr gap" style="--dl:200ms"/>`;
   g += `<circle cx="${X(yr)}" cy="${B}" r="5" class="ck pop" style="--dl:300ms" data-t="Today"/>`;
   const dl = `<line x1="${X(due)}" x2="${X(due)}" y1="${B - 26}" y2="${B + 14}" class="lit pop" style="--dl:420ms"/>`;
-  const lt = `${ypYrs(due - yr)} left`; g += ypUnder(dl, 'call') + `<text x="${Math.min(W - 4, Math.max(4 + ypTw(lt, 13), X(due) + 4))}" y="${B - 34}" text-anchor="end" class="lab pop" style="--dl:420ms">${lt}</text>`;
+  const lt = String(q.date).slice(0, 7) === now.toISOString().slice(0, 7) ? 'due this month' : due <= yr ? 'due now' : `${ypYrs(due - yr)} left`; g += ypUnder(dl, 'call') + `<text x="${Math.min(W - 4, Math.max(4 + ypTw(lt, 13), X(due) + 4))}" y="${B - 34}" text-anchor="end" class="lab pop" style="--dl:420ms">${lt}</text>`;
   if (made) g += `<text x="${X(a)}" y="${B + 30}" class="axl">promised ${made}</text>`;
   g += `<text x="${X(yr)}" y="${B + 30}" text-anchor="${made ? 'middle' : 'start'}" class="axl">today</text>`;
   return ypSvg(W, H, g);
