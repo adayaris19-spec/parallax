@@ -66,6 +66,25 @@ async function send() {
   await setCfg("push_last", now);
   // Watched promises judged since the last run (a device's "Remind me").
   const judged = await db(`promises?checked_at=gt.${encodeURIComponent(since)}&status=neq.pending&select=id,goal_id,claim,status`).catch(() => []);
+  // Calendar waiting list (owner, Dec 28): a trial readout month or a launch or arrival date that arrives in
+  // this run's window. Month-only dates arrive on the 1st at 08:00 UTC (09:00 UTC+1). Each run covers
+  // (since, now], so every date alerts once.
+  const sinceT = new Date(since).getTime(), nowT = new Date(now).getTime();
+  const inWin = (t: number) => t > sinceT && t <= nowT;
+  const monthStart = (ym: string) => Date.parse(`${ym}-01T08:00:00Z`);
+  // deno-lint-ignore no-explicit-any
+  const arrivals: { key: string; goal_id: number; title: string; body: string }[] = [];
+  const [dates, trials] = await Promise.all([
+    db("goal_dates?select=id,goal_id,kind,date,at,title").catch(() => []),
+    db("node_evidence?source=eq.trials&select=goal_id,extra&limit=5000").catch(() => []),
+  ]);
+  for (const d of dates) {
+    const t = d.at ? Date.parse(d.at) : /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? Date.parse(`${d.date}T08:00:00Z`) : monthStart(String(d.date).slice(0, 7));
+    if (inWin(t)) arrivals.push({ key: `dt:${d.id}`, goal_id: d.goal_id, title: d.kind === "launch" ? "Launch due" : "Arrival due", body: String(d.title).slice(0, 200) });
+  }
+  for (const e of trials) for (const u of e.extra?.upcoming ?? []) {
+    if (u?.nct && /^\d{4}-\d{2}$/.test(String(u.date)) && inWin(monthStart(u.date))) arrivals.push({ key: `tr:${u.nct}`, goal_id: e.goal_id, title: "Trial readout due this month", body: String(u.title ?? "").slice(0, 200) });
+  }
   const bySlug = new Map(goals.map((g: { id: number; slug: string; handle: string }) => [g.slug, g]));
   const byId = new Map(goals.map((g: { id: number; slug: string; handle: string }) => [g.id, g]));
   const paid = new Set(paidRows.map((r: { user_id: string }) => r.user_id));
@@ -167,6 +186,10 @@ async function send() {
         const g = byId.get(p.goal_id); if (!g || seenGoal.has(p.goal_id) || !wset.has(`n:${p.goal_id}/${p.node_key}`)) continue;
         seenGoal.add(p.goal_id);
         queue.push({ title: `Problem you watch · ${LABEL[p.kind] ?? p.kind}`, body: p.headline, url: `${SITE}#/p/${p.id}`, tag: `p${p.id}` });
+      }
+      for (const x of arrivals) {
+        const g = byId.get(x.goal_id); if (!g || !wset.has(x.key)) continue;
+        queue.push({ title: `@${g.handle} · ${x.title}`, body: x.body, url: `${SITE}#/plus/calendar`, tag: x.key });
       }
       for (const pr of judged) {
         const g = byId.get(pr.goal_id); if (!g || !wset.has(`pr:${pr.id}`)) continue;

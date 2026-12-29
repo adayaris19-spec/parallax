@@ -16,7 +16,13 @@
 // Request: POST {} with header x-parallax-admin: <ADMIN_TOKEN>
 //          optionally {"slug": "mars"} to pulse one goal now.
 //
-// Secrets: the same as map-goal (ANTHROPIC_API_KEY, ADMIN_TOKEN, PARALLAX_MODEL, CONTACT_EMAIL, OPENALEX_API_KEY).
+// Secrets: the same as map-goal (ANTHROPIC_API_KEY, ADMIN_TOKEN, CONTACT_EMAIL, OPENALEX_API_KEY).
+//
+// Models (Dec 29, owner: cut steady AI spend): the research check (which new papers move a problem)
+// runs on Sonnet, through the Batches API. Every change it proposes is then checked against its own
+// sources by the claim check (CLAIMCHECK_MODEL, Sonnet), which drops facts that are absent or
+// contradicted and scope errors, so a wrong pick can't reach the feed unchecked.
+// PULSE_MODEL overrides the research model (set it to claude-opus-5-5 to go back).
 
 import Anthropic from "npm:@anthropic-ai/sdk@1.3.0";
 import { betaZodOutputFormat } from "npm:@anthropic-ai/sdk@1.3.0/helpers/beta/zod";
@@ -27,7 +33,7 @@ declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ADMIN = Deno.env.get("ADMIN_TOKEN") ?? "";
-const MODEL = Deno.env.get("PARALLAX_MODEL") ?? "claude-opus-5-5";
+const MODEL = Deno.env.get("PULSE_MODEL") ?? "claude-sonnet-5-5";
 const MAIL = Deno.env.get("CONTACT_EMAIL") ?? "";
 const OA_KEY = Deno.env.get("OPENALEX_API_KEY") ?? "";
 const PULSE_EVERY_HOURS = 20;
@@ -171,6 +177,13 @@ const CLAIM_MODEL = Deno.env.get("CLAIMCHECK_MODEL") ?? "claude-sonnet-5-5";
 type Claim = { result: "ok" | "fixed" | "drop" | "unsure" | "error"; headline?: string | null; body?: string | null; note?: string | null };
 type ClaimSource = { title: string; year?: number | null; venue?: string | null; first_author?: string | null; abstract: string };
 const ClaimSchema = z.object({ result: z.enum(["ok", "fixed", "drop", "unsure"]), headline: z.string().nullable(), body: z.string().nullable(), note: z.string() });
+// "Never / not yet / no one has" is a claim about today, and an old paper can't support it: a 2013 paper
+// saying no power had been beamed from orbit to the ground made a post false after Caltech did it in 2023
+// (QA, Dec 28). Such a claim needs a source from the last 12 months; otherwise it is narrowed to what the
+// source said, with its year ("A 2013 paper said ..."), or removed.
+const ABSOLUTE = /\b((?:has|have) (?:never|not yet|yet to)|never been|not yet been|no one (?:has|is)|nobody (?:has|is)|none (?:has|have)|(?:is|are) still not|still (?:no|has no|have no|lacks?) |first[- ]ever|for the first time ever|no (?:other )?(?:mission|company|country|team|lab|group|trial|study|vaccine|drug|therapy|lander|rover|reactor|spacecraft|test)s? (?:has|have|is|are))\b/i;
+const recentYear = () => new Date().getUTCFullYear() - 1; // source years are whole years: this year or last
+const absoluteWithoutRecent = (text: string, years: (number | null | undefined)[]) => ABSOLUTE.test(text) && !years.some((y) => (y ?? 0) >= recentYear());
 async function claimCheck(headline: string, body: string, sources: ClaimSource[]): Promise<Claim> {
   const list = sources.map((x, i) => `[${i + 1}] (${x.year ?? "n.d."}; ${x.venue || "unknown venue"}; ${x.first_author || "unknown author"}) ${x.title}\n${x.abstract.slice(0, 3000)}`).join("\n\n");
   // Structured output and room to answer: an 800-token cap cut a third of the first audit's replies short.
@@ -178,6 +191,7 @@ async function claimCheck(headline: string, body: string, sources: ClaimSource[]
     model: CLAIM_MODEL, max_tokens: 4000, output_config: { effort: "low", format: betaZodOutputFormat(ClaimSchema) },
     system: `You check one short post for Parallax, a public feed about scientific progress, against the sources it cites (each with its year, venue, first author, title and abstract). Rule: every specific fact in the post (a number, place, date, scale, comparison or named thing) must be stated in, or follow directly from, those sources; the year, venue, authors and title in each source's header count as stated.
 Allow: fair paraphrase, rounding (2.59 as "about 2.6"), plain-language glosses of technical terms, and a second sentence that says in general terms why the result matters for the goal.
+Today is ${new Date().toISOString().slice(0, 10)}. A claim that something has never happened, has not yet happened, or that no one (or nothing) has done it ("never", "not yet", "no one has", "still no", "the first ever", "the only") is a claim about today: it counts as stated only if a source from the last 12 months says it. With only older sources, narrow it to what the source said, with its year ("A 2013 paper said no such test had been made public"), or remove it.
 Flag only facts that are absent or contradicted, and scope errors: animals vs people, one site vs national, a model, design or calculation presented as a demonstration, association presented as cause, a comparison with no baseline, an overstated result.
 result: "ok" if nothing needs changing; "fixed" if removing or narrowing parts makes it right (give the corrected headline, at most 12 words, and body, at most 2 short sentences; never add anything); "drop" if the main claim is absent or contradicted; "unsure" if an abstract stops mid-sentence and the claim could be in the missing part. note: one short sentence naming exactly what was wrong.`,
     messages: [{ role: "user", content: `SOURCES:\n${list}\n\nHEADLINE: ${headline}\nPOST: ${body}` }],
@@ -186,6 +200,10 @@ result: "ok" if nothing needs changing; "fixed" if removing or narrowing parts m
   // deno-lint-ignore no-explicit-any
   const out = (m as any).parsed_output as z.infer<typeof ClaimSchema> | null;
   if (!out) return { result: "error", note: `check unreadable (${(m as { stop_reason?: string }).stop_reason ?? "no output"})` };
+  // Belt and braces: an absolute claim that survives the check with no recent source is not saved.
+  const final = out.result === "fixed" ? `${out.headline ?? headline} ${out.body ?? body}` : `${headline} ${body}`;
+  if ((out.result === "ok" || out.result === "fixed") && absoluteWithoutRecent(final, sources.map((x) => x.year)))
+    return { result: "drop", headline: null, body: null, note: `"never / not yet / no one has" claim without a source from the last 12 months (${out.note})` };
   return out;
 }
 
