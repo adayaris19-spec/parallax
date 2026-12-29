@@ -63,6 +63,7 @@ The feed list, measured: [FEEDS.md](FEEDS.md).
    - Order: milestones, setbacks and advances first; then the one closest to its window's end; then the oldest held.
    - At most 1 announcement a day, and only from 18:00 UTC, so it can't take a slot a later milestone needs.
    - Held changes past their window are marked `expired`.
+   - A news link already cited by a post on any goal in the last 14 days isn't posted again: one story, one post, even when it was kept for two goals.
    - Before posting, a held change is checked against the goal's posts from the last 14 days. On the same event (same problem, and the same link; or the same publisher with a shared number or two distinctive words; or another publisher naming the same thing with another shared word, like DOE's and World Nuclear News's MARVEL reports), its source joins the existing post instead.
    - `{"action":"news_queue"}` on pulse shows what would post now, without posting.
    - Outcomes: `used` (a source of a posted, held or promised change), `not used`, `held`, `posted`, `expired`.
@@ -74,6 +75,7 @@ The feed list, measured: [FEEDS.md](FEEDS.md).
 - **`papers.published_on`:** when a paper first became public. `date_source` says which date was used, or `none`; `date_precision` (`day` / `month` / `year`) says how exact it is, so a month-only date isn't read as day-precise.
   - Rule: the earliest day-precise publication date (Epub, online, print, issue). Failing that, a month- or year-only publication date (a journal issue reads as the 1st), but only if it's earlier than the record dates (PubMed's Entrez date, the DOI's registration). Otherwise the earliest record date.
   - Re-deposits (QA, Dec 29): if a DOI was registered more than 12 months before the chosen publication date, the registration date (`crossref-created`) is used, so a re-deposited old paper can't look new.
+  - A publication date after today (a future journal issue, e.g. published-print 2026-12-31) is ignored; the next earliest date or the DOI's registration is used.
   - Crossref: published-online, published-print, published, issued or created (`crossref-published` / `crossref-created`).
   - arXiv: version 1 (`arxiv`).
   - PubMed: the Epub date, the publication date or the Entrez date (`pubmed-epub` / `pubmed-print` / `pubmed-entrez`). The Entrez date alone can be months late: pmid 43234539 has Epub 2026 Apr 29 and Entrez 2026 Dec 23 (fixed Dec 29).
