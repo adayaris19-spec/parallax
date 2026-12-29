@@ -83,10 +83,15 @@ async function build(full: boolean) {
   ]);
   // Research volume, public funding, trials and promises: for the goal index, radar and calendar.
   const Y1 = new Date().getUTCFullYear() - 1;
-  const [fieldYears, evidence, duePromises] = await Promise.all([
-    db(`node_field_years?year=gte.${Y1 - 5}&year=lte.${Y1}&select=goal_id,node_key,year,n&limit=50000`).catch(() => []),
+  const [fieldYears, evidence, duePromises, goalDates, judgedPromises] = await Promise.all([
+    // 12 years, the window the goal page shows, so the outlier guard holds the same problems here as there.
+    db(`node_field_years?year=gte.${Y1 - 11}&year=lte.${Y1}&select=goal_id,node_key,year,n&limit=100000`).catch(() => []),
     db("node_evidence?select=goal_id,node_key,source,count,amount_cents,extra&limit=20000").catch(() => []),
-    db(`promises?status=eq.pending&due_year=gte.${Y1 + 1}&due_year=lte.${Y1 + 3}&select=goal_id,node_key,claim,made_year,due_year&order=due_year.asc&limit=500`).catch(() => []),
+    db(`promises?status=eq.pending&due_year=gte.${Y1 + 1}&due_year=lte.${Y1 + 3}&select=id,goal_id,node_key,claim,made_year,due_year&order=due_year.asc&limit=500`).catch(() => []),
+    // Launches and computed space milestones (missions function, setup/schema-goal-dates.sql).
+    db("goal_dates?select=id,goal_id,node_key,kind,date,title,detail,url,source&order=date.asc&limit=500").catch(() => []),
+    // Promises judged in the last 90 days, shown with their verdict in the calendar (owner, Dec 28).
+    db(`promises?status=neq.pending&checked_at=gte.${new Date(Date.now() - 90 * 86_400_000).toISOString()}&select=id,goal_id,node_key,claim,due_year,status,verdict,checked_at&order=checked_at.desc&limit=60`).catch(() => []),
   ]);
   // Pro-only data the free site never shows (market and evidence functions).
   const [money, awardRows, pipeRows] = await Promise.all([
@@ -94,8 +99,13 @@ async function build(full: boolean) {
     db("grant_awards?select=goal_id,award_id,node_key,recipient,agency,amount,start_date,description,url,first_seen&order=amount.desc&limit=3000").catch(() => []),
     db("trial_pipeline?select=goal_id,nct,node_key,title,phase,status,sponsor,sponsor_class,completion,enrollment&limit=30000").catch(() => []),
   ]);
+  // Outlier guard (QA, Dec 29; the same rule and the same 12 years as the site's fieldOutliers): a problem with any year above 10x the
+  // median of its goal's non-zero counts that year is left out (its numbers show as "—") until its count is
+  // reviewed and listed in FIELD_REVIEWED. Loose library searches pulled in off-topic papers.
+  const held = fieldOutliers(fieldYears, new Map(goals.map((g: { id: number; slug: string }) => [g.id, g.slug])));
   const fy = new Map<string, { recent: number; prior: number; last: number }>();
-  for (const r of fieldYears) {
+  // The numbers themselves still use the last 6 years, as before.
+  for (const r of fieldYears.filter((r: { goal_id: number; node_key: string; year: number }) => r.year >= Y1 - 5 && !held.has(`${r.goal_id}/${r.node_key}`))) {
     const k = `${r.goal_id}/${r.node_key}`, v = fy.get(k) ?? { recent: 0, prior: 0, last: 0 };
     if (r.year > Y1 - 3) v.recent += r.n; else v.prior += r.n;
     if (r.year === Y1) v.last = r.n;
@@ -113,13 +123,24 @@ async function build(full: boolean) {
     for (const t of e.extra?.upcoming ?? []) {
       if (seenTrial.has(t.nct)) continue; seenTrial.add(t.nct);
       const g = goalOf.get(e.goal_id); if (!g) continue;
-      catalysts.push({ kind: "trial", date: t.date, goal_id: g.id, goal: g.handle, slug: g.slug, key: e.node_key, title: t.title, detail: [t.phase, t.sponsor].filter(Boolean).join(" · "), url: `https://clinicaltrials.gov/study/${t.nct}` });
+      catalysts.push({ id: `tr:${t.nct}`, kind: "trial", date: t.date, goal_id: g.id, goal: g.handle, slug: g.slug, key: e.node_key, title: t.title, detail: [t.phase, t.sponsor].filter(Boolean).join(" · "), url: `https://clinicaltrials.gov/study/${t.nct}` });
     }
   }
   for (const p of duePromises) {
     const g = goalOf.get(p.goal_id); if (!g) continue;
-    catalysts.push({ kind: "promise", date: String(p.due_year), goal_id: g.id, goal: g.handle, slug: g.slug, key: p.node_key, title: p.claim, detail: `Promised in ${p.made_year}`, url: null });
+    catalysts.push({ id: `pr:${p.id}`, kind: "promise", date: String(p.due_year), goal_id: g.id, goal: g.handle, slug: g.slug, key: p.node_key, title: p.claim, detail: `Promised in ${p.made_year}`, url: null });
   }
+  // Launches (Launch Library 2) and computed milestones (JPL): the space goals' dated events.
+  for (const d of goalDates) {
+    const g = goalOf.get(d.goal_id); if (!g) continue;
+    catalysts.push({ id: `dt:${d.id}`, kind: d.kind, date: String(d.date).slice(0, 7), day: /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? d.date : null, goal_id: g.id, goal: g.handle, slug: g.slug, key: d.node_key, title: d.title, detail: [d.detail, d.source].filter(Boolean).join(" · "), url: d.url });
+  }
+  // Resolved: promises judged lately, with the verdict (kept, partly, broken, unclear).
+  // deno-lint-ignore no-explicit-any
+  const resolved: any[] = judgedPromises.map((p: { id: number; goal_id: number; node_key: string; claim: string; due_year: number; status: string; verdict: string | null; checked_at: string }) => {
+    const g = goalOf.get(p.goal_id); if (!g) return null;
+    return { id: `pr:${p.id}`, kind: "promise", status: p.status, verdict: p.verdict, checked_at: p.checked_at, date: String(p.due_year), goal: g.handle, slug: g.slug, key: p.node_key, title: p.claim };
+  }).filter(Boolean);
   catalysts.sort((a, b) => a.date.localeCompare(b.date));
   // Trial dates come from records saved when the evidence job last ran, so some have passed since.
   // Keep upcoming ones (this month on, UTC+1) as the calendar; the passed ones go to "recently due".
@@ -461,7 +482,10 @@ async function build(full: boolean) {
   const groups = new Map<string, string[]>();
   for (const k of parent.keys()) (groups.get(find(k)) ?? groups.set(find(k), []).get(find(k))!).push(k);
   const cut30x = Date.now() - 30 * DAY;
-  const movesOn = (k: string) => posts.filter((p) => `${p.goal_id}/${p.node_key}` === k && ["advance", "setback", "solved", "bottleneck"].includes(p.kind) && new Date(p.created_at).getTime() >= cut30x).length;
+  // A problem's moves in 30 days: posts, plus new federal awards of $1M+ on it (grants and NASA/DOE contracts).
+  const movesOn = (k: string) => posts.filter((p) => `${p.goal_id}/${p.node_key}` === k && ["advance", "setback", "solved", "bottleneck"].includes(p.kind) && new Date(p.created_at).getTime() >= cut30x).length
+    // deno-lint-ignore no-explicit-any
+    + awardRows.filter((a: any) => `${a.goal_id}/${a.node_key}` === k && new Date(a.first_seen).getTime() >= cut30x).length;
   // deno-lint-ignore no-explicit-any
   const keystones: any[] = [...groups.values()].map((ks) => {
     // deno-lint-ignore no-explicit-any
@@ -486,7 +510,15 @@ async function build(full: boolean) {
     if (!a.node_key || Number(a.amount) < 5e6 || new Date(a.first_seen).getTime() < cut30x) continue; // big grants only
     const ps = partners.get(`${a.goal_id}/${a.node_key}`); if (!ps) continue;
     const from = nref(a.goal_id, a.node_key); if (!from) continue;
-    ripples.push({ kind: "grant", at: a.first_seen, headline: `${usd(Number(a.amount))} federal grant to ${String(a.recipient ?? "").replace(/^the /i, "").split(" - ")[0]}`, url: a.url, from, affects: ps.map((x) => ({ ...nref(x.gid, x.key), why: x.why })).filter((x) => x.slug) });
+    ripples.push({ kind: "grant", at: a.first_seen, headline: `${usd(Number(a.amount))} federal ${String(a.award_id ?? "").startsWith("CONT_") ? "contract" : "grant"} to ${String(a.recipient ?? "").replace(/^the /i, "").split(" - ")[0]}`, url: a.url, from, affects: ps.map((x) => ({ ...nref(x.gid, x.key), why: x.why })).filter((x) => x.slug) });
+  }
+  // Dates that just came due on a linked problem (a trial's completion month, last month or this one).
+  const ymPrev = new Date(Date.now() + 3600_000 - 31 * DAY).toISOString().slice(0, 7);
+  for (const c of recentCatalysts) {
+    if (c.kind !== "trial" || c.date < ymPrev || !c.key) continue;
+    const ps = partners.get(`${c.goal_id}/${c.key}`); if (!ps) continue;
+    const from = nref(c.goal_id, c.key); if (!from) continue;
+    ripples.push({ kind: "due", at: `${c.date}-01`, headline: `Due: ${c.title}`, url: c.url, from, affects: ps.map((x) => ({ ...nref(x.gid, x.key), why: x.why })).filter((x) => x.slug) });
   }
   ripples.sort((a, b) => String(b.at).localeCompare(String(a.at)));
   // The web: every goal pair with how many problems they share.
@@ -570,6 +602,7 @@ async function build(full: boolean) {
     radar: full ? radarPoints(problems) : [],
     catalysts: full ? catalysts : [],
     catalysts_recent: full ? recentCatalysts : [],
+    catalysts_resolved: full ? resolved : [],
     catalysts_total: catalysts.length,
     answers: full ? answers : null, // the plain-language findings are part of what Plus delivers
     money: full ? { goals: moneyGoals, awards } : null,
@@ -601,6 +634,25 @@ async function build(full: boolean) {
     body: JSON.stringify({ full_access: full, body, at: new Date().toISOString() }),
   }).catch(() => {});
   return body;
+}
+
+// Problems whose count was checked by hand and is right, as "<goal slug>:<node key>" (keep in step with index.html).
+const FIELD_REVIEWED = new Set<string>([]);
+export function fieldOutliers(rows: { goal_id: number; node_key: string; year: number; n: number }[], slugOf: Map<number, string>) {
+  const by = new Map<string, number[]>();
+  for (const r of rows) if (r.n > 0) { const k = `${r.goal_id}/${r.year}`; (by.get(k) ?? by.set(k, []).get(k)!).push(r.n); }
+  const med = new Map<string, number>();
+  for (const [k, ns] of by) {
+    if (ns.length < 3) continue;
+    ns.sort((a, b) => a - b);
+    med.set(k, ns.length % 2 ? ns[(ns.length - 1) / 2] : (ns[ns.length / 2 - 1] + ns[ns.length / 2]) / 2);
+  }
+  const held = new Set<string>();
+  for (const r of rows) {
+    const m = med.get(`${r.goal_id}/${r.year}`);
+    if (m != null && r.n > 10 * m && !FIELD_REVIEWED.has(`${slugOf.get(r.goal_id)}:${r.node_key}`)) held.add(`${r.goal_id}/${r.node_key}`);
+  }
+  return held;
 }
 
 Deno.serve(async (req) => {

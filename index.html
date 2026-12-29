@@ -106,7 +106,7 @@ main{max-width:680px;margin:0 auto;padding:0 20px 96px}
 .kind{--k:var(--faint);display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;color:var(--muted);margin:15px 0 5px;letter-spacing:.005em}
 .kind::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--k);flex:none}
 .kind.bottleneck{--k:var(--blocked)} .kind.advance,.kind.solved{--k:var(--solved)} .kind.setback{--k:var(--progress)}
-.kind.forgotten{--k:var(--accent)} .kind.mapped{--k:var(--ink)} .kind.promise{--k:var(--ink2)}
+.kind.forgotten{--k:var(--accent)} .kind.mapped{--k:var(--ink)} .kind.promise,.kind.announcement{--k:var(--ink2)} .kind.milestone{--k:var(--accent)}
 .post h3{font-size:18.5px;line-height:1.32;margin:0 0 8px;letter-spacing:-.016em}
 .post p{margin:0 0 10px;color:var(--ink2);font-size:15px}
 .quote{margin:10px 0 12px;padding:12px 14px;border-left:2px solid var(--ink);background:var(--sunk);border-radius:0 12px 12px 0;font-size:14.5px;color:var(--ink2);line-height:1.5}
@@ -1973,7 +1973,11 @@ svg.gl .wedge.back{display:none}
 .fix-cost b{display:block;font-size:13px;font-weight:500;line-height:1.4;margin:2px 0}
 .fix-cost .mono{font-size:13px}
 .fix-basis{display:block;font-size:12px;line-height:1.4;color:var(--muted);margin:-4px 0 10px}
-.pk-way .fix-basis{margin:4px 0 0}.fix-cost .mono.big{display:block;font-size:20px;font-weight:600;margin:2px 0}
+.pk-way .fix-basis{margin:4px 0 0}
+.tl-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.al-card{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0 14px;padding:12px 14px;border:1px solid var(--accent-line);border-radius:14px;background:var(--accent-soft)}
+.al-card p{margin:0;font-size:14px;line-height:1.45;flex:1 1 220px}
+.tl-act .btn{min-height:36px}.fix-cost .mono.big{display:block;font-size:20px;font-weight:600;margin:2px 0}
 .fix-ideas{display:grid;gap:8px;margin:4px 0 12px}
 .fix-idea{padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
 .fix-idea b{font-size:13.5px;line-height:1.35}.fix-idea p{margin:4px 0;font-size:12.5px;line-height:1.45;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -2977,7 +2981,7 @@ body.sxon{overflow:hidden}
    headline, hairlines instead of boxes on wide screens. */
 .pc-k .kind{font:500 10.5px/1 var(--m);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);gap:7px}
 .pc-k .kind::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
-.pc-k .kind.advance::before,.pc-k .kind.solved::before{background:var(--solved)}.pc-k .kind.setback::before,.pc-k .kind.bottleneck::before{background:var(--blocked)}
+.pc-k .kind.advance::before,.pc-k .kind.solved::before{background:var(--solved)}.pc-k .kind.announcement::before{background:var(--faint)}.pc-k .kind.milestone::before{background:var(--accent)}.pc-k .kind.setback::before,.pc-k .kind.bottleneck::before{background:var(--blocked)}
 .pc-k .kind>i,.pc-k .kind .dot{display:none}
 .pc h3{font-size:17px;font-weight:600;letter-spacing:-.022em;line-height:1.28}
 .pc .big{font-family:var(--f);font-weight:300;letter-spacing:-.05em;font-size:34px;line-height:1}
@@ -3392,6 +3396,17 @@ function plain(x) {
   return x;
 }
 
+// A post's date is the event's date (QA, Dec 29): when the event (meta.event_date: the release or paper date) is
+// 2+ days before Parallax found it (created_at), show "Published 17 Dec"; otherwise how long ago it was found.
+// Feeds still sort by created_at, the "found at" time, which is what "new" means.
+function postWhen(p) {
+  const ev = p && p.meta && p.meta.event_date;
+  if (ev && /^\d{4}-\d\d-\d\d$/.test(ev)) {
+    const e = new Date(ev + 'T12:00:00Z'), found = new Date(p.created_at);
+    if (found - e >= 2 * 86400000) return `Published ${e.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })}${e.getUTCFullYear() !== found.getUTCFullYear() ? ' ' + e.getUTCFullYear() : ''}`;
+  }
+  return ago(p.created_at);
+}
 function ago(iso) {
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
   if (s < 60) return 'now';
@@ -3679,7 +3694,9 @@ async function goals(force = false) {
 const goalById = (list, id) => list.find((g) => g.id === id);
 
 // ------------------------------------------------------------ post card
-const KIND = { community: 'Community work', mapped: 'New goal', bottleneck: 'Bottleneck', advance: 'Advance', setback: 'Setback', solved: 'Branch solved', forgotten: 'Forgotten idea', promise: 'Promise check' };
+// Source types from official news (Dec 29): say whose word it is, and preprint vs published.
+const SRC_TYPE = { company: 'company statement', press: 'press release', preprint: 'preprint, not yet peer reviewed' };
+const KIND = { community: 'Community work', mapped: 'New goal', bottleneck: 'Bottleneck', advance: 'Advance', setback: 'Setback', solved: 'Branch solved', forgotten: 'Forgotten idea', promise: 'Promise check', announcement: 'Announced', milestone: 'Milestone' };
 const PSTATUS = { kept: 'Kept', partly: 'Partly kept', broken: 'Broken', pending: 'Not due yet', unclear: 'Unclear' };
 function quoteBlock(q, paper, made) {
   const u = safeUrl(paper && paper.url);
@@ -3694,7 +3711,7 @@ const picCredit = (m) => `${m.ai ? 'AI illustration' : `Photo: ${safeUrl(m.sourc
 function postCard(p, g, compact = false, { recap = true } = {}) {
   const srcs = (p.sources || []).slice(0, 4).map((x) => {
     const url = safeUrl(x.url);
-    const meta = [x.year, x.venue].filter(Boolean).join(', ');
+    const meta = [x.year, x.venue, SRC_TYPE[x.source_type]].filter(Boolean).join(', ');
     const t = esc(x.title);
     return `<li>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${t}</a>` : t}${meta ? ` <span>(${esc(meta)})</span>` : ''}</li>`;
   }).join('');
@@ -3741,19 +3758,19 @@ function postCard(p, g, compact = false, { recap = true } = {}) {
     // type. A picture only when it's a real photo; no decorative gradient cover.
     const line = firstSentenceOf(p.plain_body || p.body || '');
     return `<article class="post compact pc${pic ? ' pc-pic' : ''}">
-    <a class="pc-a" href="${target}">${pic ? `<span class="pc-img" style="${coverStyle}" role="img" aria-label=""></span>` : ''}<span class="pc-k">${kindLabel}<time datetime="${esc(p.created_at)}">${esc(ago(p.created_at))}</time></span>${big}<h3>${esc(p.plain_headline || p.headline)}</h3>${line && line !== (p.plain_headline || p.headline) ? `<p class="pc-l">${esc(line)}</p>` : ''}</a>${credit}${alsoLine}
+    <a class="pc-a" href="${target}">${pic ? `<span class="pc-img" style="${coverStyle}" role="img" aria-label=""></span>` : ''}<span class="pc-k">${kindLabel}<time datetime="${esc(p.created_at)}">${esc(postWhen(p))}</time></span>${big}<h3>${esc(p.plain_headline || p.headline)}</h3>${line && line !== (p.plain_headline || p.headline) ? `<p class="pc-l">${esc(line)}</p>` : ''}</a>${credit}${alsoLine}
     <div class="post-f">${more || '<span></span>'}<span class="spacer"></span>${shareBtn}</div>
   </article>`;
   }
   if (false) {
     return `<article class="post compact">
     <a class="${coverCls}" href="${target}" style="${coverStyle}">${kindLabel}${edMark}${big}<h3>${esc(p.headline)}</h3></a>${credit}${alsoLine}
-    <div class="post-f">${more || '<span></span>'}<span class="spacer"></span><time class="when" datetime="${esc(p.created_at)}">${esc(ago(p.created_at))}</time>${shareBtn}</div>
+    <div class="post-f">${more || '<span></span>'}<span class="spacer"></span><time class="when" datetime="${esc(p.created_at)}">${esc(postWhen(p))}</time>${shareBtn}</div>
   </article>`;
   }
   // The big cover only when there's a real photo (owner, Dec 28). Without one, the dense row: kind and
   // date as small type, the headline, one line on what it means. No empty gradient box.
-  const whenT = `<time class="when" datetime="${esc(p.created_at)}">${esc(ago(p.created_at))}</time>`;
+  const whenT = `<time class="when" datetime="${esc(p.created_at)}">${esc(postWhen(p))}</time>`;
   const line = pic ? '' : firstSentenceOf(p.plain_body || p.body || '');
   const body = pic ? `<a class="${coverCls}" href="${target}" style="${coverStyle}">${kindLabel}${edMark}${big}<h3>${esc(p.headline)}</h3></a>${credit}`
     : `<a class="pc-a" href="${target}"><span class="pc-k">${kindLabel}${whenT}</span>${big}<h3>${esc(p.plain_headline || p.headline)}</h3>${line && line !== (p.plain_headline || p.headline) ? `<p class="pc-l">${esc(line)}</p>` : ''}</a>`;
@@ -3766,16 +3783,16 @@ function postCard(p, g, compact = false, { recap = true } = {}) {
 }
 
 // A post on a goal page: what happened, in plain words, right there (the Recap video is for the feed).
-const POST_SIGN = { advance: 'Step forward', solved: 'Solved', setback: 'Setback', bottleneck: 'Bottleneck', forgotten: 'Old idea', promise: 'Promise check', mapped: 'New', community: 'Member work' };
+const POST_SIGN = { advance: 'Step forward', solved: 'Solved', setback: 'Setback', bottleneck: 'Bottleneck', forgotten: 'Old idea', promise: 'Promise check', mapped: 'New', community: 'Member work', announcement: 'Announced', milestone: 'Milestone' };
 function postItem(p, g, leaves = [], { open = true } = {}) {
   const leaf = p.node_key && leaves.find((l) => l.key === p.node_key);
-  const srcs = (p.sources || []).slice(0, 6).map((x) => { const u = safeUrl(x.url), meta = [x.year, x.venue].filter(Boolean).join(', '); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}${meta ? ` <span>(${esc(meta)})</span>` : ''}</li>`; }).join('');
+  const srcs = (p.sources || []).slice(0, 6).map((x) => { const u = safeUrl(x.url), meta = [x.year, x.venue, SRC_TYPE[x.source_type]].filter(Boolean).join(', '); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}${meta ? ` <span>(${esc(meta)})</span>` : ''}</li>`; }).join('');
   const backed = p.kind === 'mapped' || p.kind === 'community' ? '' : p.independent_sources >= 2 ? ` · ✓ ${p.independent_sources} independent` : '';
   const text = p.plain_body || p.body || '';
   const inner = `${text ? `<p class="pit-b">${esc(text)}</p>` : ''}
     ${leaf ? `<a class="pit-on" href="#/g/${encodeURIComponent(g.slug)}/tree/${encodeURIComponent(leaf.key)}">About: <b>${esc(leaf.plain_title || leaf.title)}</b> →</a>` : ''}
     ${srcs ? `<details class="pit-src"><summary>${(p.sources || []).length} source${(p.sources || []).length === 1 ? '' : 's'}${backed}</summary><ul class="srcs">${srcs}</ul></details>` : ''}`;
-  const head = `<span class="sig ${esc(p.kind)}">${esc(POST_SIGN[p.kind] || p.kind)}</span><b class="pit-t">${esc(p.plain_headline || p.headline)}</b><time class="mono">${esc(ago(p.created_at))}</time>`;
+  const head = `<span class="sig ${esc(p.kind)}">${esc(POST_SIGN[p.kind] || p.kind)}</span><b class="pit-t">${esc(p.plain_headline || p.headline)}</b><time class="mono">${esc(postWhen(p))}</time>`;
   return open ? `<article class="pit k-${esc(p.kind)}" id="post-${p.id}"><div class="pit-h">${head}</div>${inner}</article>`
     : `<details class="pit chg-pit k-${esc(p.kind)}" id="post-${p.id}"><summary class="pit-h">${head}</summary>${inner}</details>`;
 }
@@ -4268,6 +4285,11 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   const yearNow = new Date().getFullYear(), Y1 = yearNow - 1; // last full year
   const yrs = {};
   for (const r of nodeYears) (yrs[r.node_key] ||= {})[r.year] = r.n;
+  // Outlier guard (QA, Dec 29): loose library searches pulled in off-topic papers (sensor fusion, SLAM...), so a
+  // few problems show counts tens of times their goal's. A problem with any shown year above 10x the goal's median
+  // for that year shows "—" until its count is reviewed, and is left out of the goal's totals and heat.
+  const held = fieldOutliers(g.slug, yrs, Y1 - 11, Y1);
+  for (const k of held) delete yrs[k];
   const sumY = (k, a, b) => { let s = 0; for (let y = a; y <= b; y++) s += yrs[k]?.[y] || 0; return s; };
   const recentOf = (k) => sumY(k, Y1 - 3, Y1), earlyOf = (k) => sumY(k, Y1 - 7, Y1 - 4);
   const goalRatio = leaves.reduce((a, l) => a + recentOf(l.key), 0) / Math.max(1, leaves.reduce((a, l) => a + earlyOf(l.key), 0));
@@ -4278,7 +4300,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   const hot = byMom.filter((l) => momOf(l.key) >= 1.25).slice(0, 4), cold = byMom.filter((l) => momOf(l.key) <= 0.8).reverse().slice(0, 4);
   const libYears = Array.from({ length: 12 }, (_, i) => Y1 - 11 + i).map((y) => ({ y, n: leaves.reduce((a, l) => a + (yrs[l.key]?.[y] || 0), 0) }));
   const libGrowth = Math.round((goalRatio - 1) * 100);
-  goalCtx.field = { yrs, recentOf, momOf, momWord, links: nodeLinks, Y1, any: Object.keys(yrs).length > 0, real: fieldReal };
+  goalCtx.field = { yrs, held, recentOf, momOf, momWord, links: nodeLinks, Y1, any: Object.keys(yrs).length > 0, real: fieldReal };
 
   const ymax = Math.max(1, ...libYears.map((x) => x.n));
   const hero = `<section class="gx space"><canvas class="stars" aria-hidden="true"></canvas>${(heroMedia || g.media)?.url ? `<div class="gx-bg">${bgMedia(heroMedia || g.media, g.slug)}</div>` : ''}
@@ -4369,7 +4391,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   // What changed lately: the latest few moves, one line each (all of them are under Posts).
   const recent = posts.filter((p) => !['mapped', 'promise'].includes(p.kind)).slice(0, 3);
   const news = recent.length ? `<section class="gs gnews"><div class="kick">Latest</div>
-    <div class="lt">${recent.map((p) => `<a class="lt-r" href="${base}/posts"><span class="sig ${esc(p.kind)}">${esc(POST_SIGN[p.kind] || p.kind)}</span><b>${esc(p.plain_headline || p.headline)}</b>${p.plain_body || p.body ? `<span class="lt-s">${esc(firstSentence(p.plain_body || p.body))}</span>` : ''}<time class="mono">${esc(ago(p.created_at))}</time></a>`).join('')}</div>
+    <div class="lt">${recent.map((p) => `<a class="lt-r" href="${base}/posts"><span class="sig ${esc(p.kind)}">${esc(POST_SIGN[p.kind] || p.kind)}</span><b>${esc(p.plain_headline || p.headline)}</b>${p.plain_body || p.body ? `<span class="lt-s">${esc(firstSentence(p.plain_body || p.body))}</span>` : ''}<time class="mono">${esc(postWhen(p))}</time></a>`).join('')}</div>
     <a class="more" href="${base}/posts">All ${posts.length} posts →</a></section>` : '';
   // Below the field: the rest, one tap away.
   const more = goalIdeas.length ? `<section class="gs glinks"><a class="glink" href="#/lab/${encodeURIComponent(g.slug)}"><b>${goalIdeas.length} big idea${goalIdeas.length === 1 ? '' : 's'} to judge</b><span>For labs and experts →</span></a></section>` : '';
@@ -4476,6 +4498,7 @@ function fieldPanel(key) {
   const l = leaves.find((x) => x.key === key); if (!l) return;
   const b = branches.find((x) => x.key === l.parent_key);
   const years = Array.from({ length: 12 }, (_, i) => F.Y1 - 11 + i);
+  const isHeld = F.held?.has(l.key);
   const vals = years.map((y) => F.yrs[l.key]?.[y] || 0), vmax = Math.max(1, ...vals);
   const total = Object.values(F.yrs[l.key] || {}).reduce((a, n) => a + n, 0);
   const m = F.momOf(l.key), word = F.momWord(m);
@@ -4489,7 +4512,7 @@ function fieldPanel(key) {
     ${text ? `<p>${esc(text)}</p>` : ''}
     <div class="fs-res"><div class="fs-rh"><span class="kick">Research per year</span>${total >= 6 ? `<b class="mono ${word === 'Heating up' ? 'up' : word === 'Going quiet' ? 'down' : ''}">${word} · ×${m.toFixed(1)}</b>` : ''}</div>
       <div class="fs-cols" aria-hidden="true">${vals.map((v, i) => `<i style="height:${Math.max(3, v / vmax * 100).toFixed(0)}%"${i >= 8 ? ' class="on"' : ''}></i>`).join('')}</div>
-      <div class="fs-ax mono"><span>${years[0]}</span><span>${F.real && total ? `${(F.yrs[l.key]?.[F.Y1] || 0).toLocaleString()} papers published in ${F.Y1}` : total ? `${total.toLocaleString()} papers in the library` : F.any ? 'No papers found for this problem yet' : 'Building the research library…'}</span><span>${years[years.length - 1]}</span></div></div>
+      <div class="fs-ax mono"><span>${years[0]}</span><span>${isHeld ? '— · this count is being checked' : F.real && total ? `${(F.yrs[l.key]?.[F.Y1] || 0).toLocaleString()} papers published in ${F.Y1}` : total ? `${total.toLocaleString()} papers in the library` : F.any ? 'No papers found for this problem yet' : 'Building the research library…'}</span><span>${years[years.length - 1]}</span></div></div>
     ${(() => { const c = goalCtx.costs?.[l.key]; return c ? `<div class="fs-cost"><span class="kick">What it would take</span><p><b>Next step:</b> ${esc(c.next_step)}</p><div class="fs-cn"><span><small>Next step</small><b class="mono">${esc(usdRange(c.next_low, c.next_high))}</b></span>${l.status !== 'solved' && c.not_costed ? '<span><small>To solve it</small><b>Not costed</b></span>' : l.status !== 'solved' && (c.solve_low || c.solve_high) ? `<span><small>To solve it</small><b class="mono">${esc(usdRange(c.solve_low, c.solve_high))}</b></span>` : ''}<span><small>Confidence</small><b>${esc((c.confidence || 'low').replace(/^./, (x) => x.toUpperCase()))}</b></span></div></div>` : l.status === 'solved' ? '' : `<div class="fs-cost"><span class="kick">What it would take</span><p class="muted">Parallax is researching the cost of the next step and of solving it. Estimates appear here within a few hours.</p></div>`; })()}
     ${evidenceBrief(goalCtx.evidence?.[l.key])}
     ${linked.length ? `<div class="fs-links"><span class="kick">Shares research with</span>${linked.map((x) => `<button type="button" data-pick="${esc(x.k)}"><span>${esc(x.l.title)}</span><b class="mono">${x.n} papers</b></button>`).join('')}</div>` : ''}
@@ -4932,6 +4955,7 @@ async function youView() {
       return `<a class="yp-row" href="${g ? `#/g/${encodeURIComponent(g.slug)}/promises` : '#/you'}"><span class="yp-t"><b>“${esc(p.claim)}”</b><small>Promise${g ? ` · @${esc(g.handle)}` : ''}${left != null && left > 0 ? ` · ${left} days left` : ''}</small></span><span class="yp-tag${p.status !== 'pending' ? ' on' : ''}">${esc(p.status === 'pending' ? 'Not due yet' : `Checked: ${PSTATUS[p.status] || p.status}`)}</span></a>`; })].join('')
     || '<p class="yp-empty">Nothing watched yet. Tap “Watch” on a problem or “Remind me” on a promise.</p>';
   view.innerHTML = `<div class="yp"><h1 class="page-h">Your Parallax</h1><p class="yp-sub">${me ? 'What moved on what you care about.' : 'Kept on this device. Sign in to keep it everywhere.'}</p><span class="yp-lock">Only you can see this page</span>
+    ${alertCard('When a promise you watch gets its verdict, a problem moves, or a date on your waiting list arrives.')}
     <section class="yp-sec"><span class="lbl">Milestones</span>${mileHtml}</section>
     <section class="yp-sec"><span class="lbl">Your goals</span>${goalRows}</section>
     <section class="yp-sec"><span class="lbl">Watching</span>${watchRows}</section>
@@ -5396,7 +5420,7 @@ function exportCsv(which) {
 }
 
 const KIND_ORDER = ['knowledge', 'materials', 'funding', 'instruments', 'attention', 'unknown'];
-const SIG_LABEL = { advance: 'Advance', solved: 'Solved', setback: 'Setback', bottleneck: 'Bottleneck', promise: 'Promise', forgotten: 'Forgotten' };
+const SIG_LABEL = { advance: 'Advance', solved: 'Solved', setback: 'Setback', bottleneck: 'Bottleneck', promise: 'Promise', forgotten: 'Forgotten', announcement: 'Announced', milestone: 'Milestone' };
 const whenAgo = (iso) => { const a = ago(iso); return a === 'now' ? 'now' : /^\d/.test(a) ? `${a} ago` : a; };
 const growthTxt = (g) => (g == null ? '—' : `${g >= 0 ? '+' : ''}${Math.round(g * 100)}%`);
 const fmtN = (n) => (n == null ? '—' : n >= 10000 ? `${(n / 1000).toFixed(0)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
@@ -5503,7 +5527,7 @@ function qBars(qs) {
 }
 function moneyPanel(t) {
   const full = t.access === 'full', tot = t.market_totals || {};
-  const head = `<div class="panel-h"><h2>Money flows ${full ? `<small>${tot.awards}</small>` : ''}</h2><span class="lbl">US federal grants on each goal · USAspending.gov</span></div>`;
+  const head = `<div class="panel-h"><h2>Money flows ${full ? `<small>${tot.awards}</small>` : ''}</h2><span class="lbl">US federal grants on each goal, and new NASA and DOE contracts · USAspending.gov</span></div>`;
   if (!full) {
     const a = t.preview?.money?.award;
     return `<section class="panel">${head}${answerBox(t.answers?.money)}${a ? `<div class="mrows"><span class="lbl" style="padding:12px 18px 0;display:block">Largest new grant · sample</span>${awardRows([a])}</div>` : ''}
@@ -5520,7 +5544,7 @@ function moneyPanel(t) {
   const shown = termSel.moneyAll ? list : list.slice(0, 8);
   return `<section class="panel">${head}${answerBox(t.answers?.money)}${table}
     <p class="radar-note" style="padding:8px 18px 14px">Grants matched to each goal by the search phrases checked for its problems. Quarters are US federal fiscal quarters (FY starts in October); negative amounts are money taken back.</p></section>
-    <section class="panel" id="mAwards"><div class="panel-h"><h2>New grants of $1M+ <small>${list.length}</small></h2><span class="lbl">Last 90 days, largest first</span></div>
+    <section class="panel" id="mAwards"><div class="panel-h"><h2>New awards of $1M+ <small>${list.length}</small></h2><span class="lbl">Last 90 days, largest first</span></div>
     ${selChips('money', goalsWith, termSel.money, `All ${m.awards.length}`)}
     <div class="mrows">${awardRows(shown) || '<div class="pad" style="color:var(--muted)">None in the last 90 days.</div>'}</div>
     ${list.length > shown.length ? `<p style="padding:12px 18px;margin:0;border-top:1px solid var(--line)"><button class="btn" type="button" data-tsel="moneyAll" data-v="1">Show all ${list.length}</button></p>` : ''}</section>`;
@@ -5593,7 +5617,7 @@ function markTermSeen() { // called when Pro opens
     lastSeen = prev > 1 ? prev : 0;
   } catch { /* storage blocked: no "new" flags */ }
 }
-const RIP_KIND = { advance: ['Advance', 'advance'], setback: ['Setback', 'setback'], solved: ['Solved', 'solved'], bottleneck: ['Bottleneck', 'bottleneck'], grant: ['Big grant', 'promise'] };
+const RIP_KIND = { advance: ['Advance', 'advance'], setback: ['Setback', 'setback'], solved: ['Solved', 'solved'], bottleneck: ['Bottleneck', 'bottleneck'], grant: ['Big award', 'promise'], due: ['Came due', 'promise'] };
 const stDot = (s) => `<i class="xdot st-${s === 'in_progress' ? 'progress' : s}" title="${esc(STATUS_LABEL[s] || s)}"></i>`;
 const xref = (n) => (!n ? '' : `<a href="#/g/${encodeURIComponent(n.slug)}/tree/${encodeURIComponent(n.key)}">${stDot(n.status)}<span class="hchip">@${esc(n.goal)}</span> ${esc(n.title)}</a>`);
 function rippleRows(list) {
@@ -6116,8 +6140,8 @@ function freshTerm(t) {
 function recentDue(list) {
   if (!list || !list.length) return '';
   return `<details class="recent"><summary>Recently due <small>${list.length}</small></summary>${list.map((c) => { const u = safeUrl(c.url), title = c.title ? esc(c.title) : catLocked(c);
-    return `<div class="cal-i"><span class="sig ${c.kind === 'trial' ? 'advance' : 'promise'}">${c.kind === 'trial' ? 'Readout date passed' : 'Promise due'}</span><div><div class="cal-t">${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${title}</a>` : title}</div>
-      <div class="cal-m"><a href="#/g/${encodeURIComponent(c.slug)}${c.key ? `/tree/${encodeURIComponent(c.key)}` : ''}">@${esc(c.goal)}</a> · ${esc(/^\d{4}-\d{2}$/.test(c.date) ? monthLabel(c.date, true) : c.date)}${c.title ? ` · ${c.kind === 'trial' ? 'No result in Parallax yet: see the trial record' : 'Waiting to be judged'}` : ''}</div></div></div>`; }).join('')}</details>`;
+    return `<div class="cal-i"><span class="sig ${c.kind === 'promise' ? 'promise' : 'advance'}">${{ trial: 'Readout date passed', launch: 'Launch date passed', flyby: 'Date passed' }[c.kind] || 'Promise due'}</span><div><div class="cal-t">${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${title}</a>` : title}</div>
+      <div class="cal-m"><a href="#/g/${encodeURIComponent(c.slug)}${c.key ? `/tree/${encodeURIComponent(c.key)}` : ''}">@${esc(c.goal)}</a> · ${esc(/^\d{4}-\d{2}$/.test(c.date) ? monthLabel(c.date, true) : c.date)}${c.title ? ` · ${c.kind === 'trial' ? 'No result in Parallax yet: see the trial record' : c.kind === 'promise' ? 'Waiting to be judged' : 'See the source for what happened'}` : ''}</div></div></div>`; }).join('')}</details>`;
 }
 
 // ---- Overview: the week in 30 seconds, the key figures, then one calm card per section.
@@ -6302,24 +6326,52 @@ function standings(t) {
 }
 
 // Calendar: a timeline.
+// Alerts, offered up front (owner, Dec 28): a visible card wherever alerts matter, only while they can still
+// be turned on in this browser. Big moves only; the push job caps how many arrive a day.
+// `alerts` is declared after the first route() call, so read it defensively.
+const canAskAlerts = () => { try { return alerts.canAsk(); } catch { return false; } };
+const alertCard = (why) => (canAskAlerts() ? `<div class="al-card"><p><b>Get an alert</b> ${esc(why)} At most a few a day.</p><button class="btn primary sm" type="button" data-al-card>Turn on alerts</button></div>` : '');
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-al-card]'); if (!b) return;
+  b.disabled = true;
+  let on = false; try { on = await alerts.enable(); } catch {}
+  document.querySelectorAll('.al-card').forEach((x) => x.remove());
+  toast(on ? 'Alerts are on.' : 'Alerts are off. You can allow them in your browser settings.');
+});
+// Calendar item kinds: trial readouts, promises, launches (Launch Library 2), arrivals and flybys (JPL).
+const CAL_KIND = { trial: ['Readout', 'advance'], promise: ['Promise', 'promise'], launch: ['Launch', 'advance'], flyby: ['Arrival', 'advance'] };
+const dayLabel = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+// Resolved (owner, Dec 28): promises judged in the last 90 days, with the verdict. Open when it's your waiting list.
+const VERDICT = { kept: ['Kept', 'advance'], partly: ['Partly kept', 'promise'], broken: ['Broken', 'setback'], unclear: ['Unclear', 'promise'] };
+function resolvedBlock(list, open) {
+  if (!list || !list.length) return '';
+  return `<details class="recent"${open ? ' open' : ''}><summary>Resolved <small>${list.length}</small></summary>${list.map((r) => { const [w, cls] = VERDICT[r.status] || [r.status, 'promise'];
+    return `<div class="cal-i"><span class="sig ${cls}">${esc(w)}</span><div><div class="cal-t">${esc(r.title)}</div>
+      <div class="cal-m"><a href="#/g/${encodeURIComponent(r.slug)}/promises">@${esc(r.goal)}</a> · due ${esc(r.date)} · checked ${esc(dayLabel(String(r.checked_at).slice(0, 10)))}${r.verdict ? ` · ${esc(String(r.verdict).slice(0, 220))}` : ''}</div></div></div>`; }).join('')}</details>`;
+}
 function timeline(t) {
   // A goal filter (Dec 28): all goals, the watchlist, or one goal; remembered on this device.
   const all = t.catalysts || [], wl = wlState.goals || [], n = new Map();
   for (const c of all) n.set(c.slug, (n.get(c.slug) || 0) + 1);
-  let f = termSel.cal; if ((f === 'watch' && !wl.length) || (f && f !== 'watch' && !n.has(f))) f = '';
-  const list = f === 'watch' ? all.filter((c) => wl.includes(c.slug)) : f ? all.filter((c) => c.slug === f) : all;
+  // Waiting list (owner, Dec 28): calendar items a member chose to wait for, kept on this device.
+  const wk = new Set(localWatches.get()), waiting = all.filter((c) => c.id && wk.has(c.id));
+  const res = t.catalysts_resolved || [], resMine = res.filter((r) => wk.has(r.id));
+  let f = termSel.cal; if ((f === 'watch' && !wl.length) || (f === 'waiting' && !waiting.length && !resMine.length) || (f && !['watch', 'waiting'].includes(f) && !n.has(f))) f = '';
+  const list = f === 'waiting' ? waiting : f === 'watch' ? all.filter((c) => wl.includes(c.slug)) : f ? all.filter((c) => c.slug === f) : all;
+  const resShown = f === 'waiting' ? resMine : f === 'watch' ? res.filter((r) => wl.includes(r.slug)) : f ? res.filter((r) => r.slug === f) : res;
   const handle = (sl) => all.find((c) => c.slug === sl)?.goal || sl;
-  const opts = [...(wl.length ? [['watch', 'My watchlist']] : []), ...[...n].sort((a, b) => b[1] - a[1]).map(([sl, k]) => [sl, `@${esc(handle(sl))} ${k}`])];
-  const filter = n.size > 1 ? selChips('cal', opts, f, 'All') : '';
+  const opts = [...(waiting.length || resMine.length ? [['waiting', `Waiting list ${waiting.length}`]] : []), ...(wl.length ? [['watch', 'My watchlist']] : []), ...[...n].sort((a, b) => b[1] - a[1]).map(([sl, k]) => [sl, `@${esc(handle(sl))} ${k}`])];
+  const filter = n.size > 1 || opts.length > n.size ? selChips('cal', opts, f, 'All') : '';
   const nx = list[0], due = (d) => (/^\d{4}-\d{2}$/.test(d) ? monthLabel(d, true) : d);
   const lede = !f ? firstLine(t.answers?.calendar) : nx ? `Next up: ${nx.title.slice(0, 90)} (@${nx.goal}), due ${due(nx.date)}.` : '';
-  const empty = f ? `<p class="gnote">Nothing due for ${f === 'watch' ? 'your watchlist' : `@${esc(handle(f))}`} in the next 18 months.</p>` : '<p class="gnote">Nothing due yet.</p>';
+  const empty = f ? `<p class="gnote">${f === 'waiting' ? 'Nothing on your waiting list is still to come.' : `Nothing coming up for ${f === 'watch' ? 'your watchlist' : `@${esc(handle(f))}`}.`}</p>` : '<p class="gnote">Nothing due yet.</p>';
   const groups = [];
   for (const c of list) { const l = monthLabel(c.date, true); if (!groups.length || groups[groups.length - 1].l !== l) groups.push({ l, items: [] }); groups[groups.length - 1].items.push(c); }
   const cols = groups.map((g, i) => `<div class="tl-col${i === 0 ? ' first' : ''}"><div class="tl-m"><span class="tl-dot"></span>${esc(g.l)}<small>${g.items.length}</small></div>${g.items.map((c) => { const u = safeUrl(c.url);
-    return `<div class="tl-card ${c.kind}"><span class="sig ${c.kind === 'trial' ? 'advance' : 'promise'}">${c.kind === 'trial' ? 'Readout' : 'Promise'}</span><b>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)}</b><small><a href="#/g/${encodeURIComponent(c.slug)}">@${esc(c.goal)}</a> · ${esc(c.detail || '')}</small></div>`; }).join('')}</div>`).join('');
-  return `<div class="tl"><section class="tl-main"><div class="fp-ch"><h3>The next 18 months</h3><span>${esc(lede)}</span><span class="pstrip-a"><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="-1" aria-label="Earlier">‹</button><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="1" aria-label="Later">›</button></span></div>
-      ${filter}<div class="tl-track">${cols || empty}</div>${recentDue(t.catalysts_recent)}</section>
+    const [lab, cls] = CAL_KIND[c.kind] || [c.kind, 'promise'];
+    return `<div class="tl-card ${esc(c.kind)}"><span class="sig ${cls}">${lab}</span><b>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(c.title)}</a>` : esc(c.title)}</b><small><a href="#/g/${encodeURIComponent(c.slug)}">@${esc(c.goal)}</a>${c.day ? ` · ${esc(dayLabel(c.day))}` : ''} · ${esc(c.detail || '')}</small>${c.id ? `<div class="tl-act">${watchBtn(c.id, 'Add to waiting list', 'On your waiting list').replace('<button ', '<button data-quiet="1" ')}<button class="btn sm" type="button" data-alertme="${esc(c.id)}">Alert me</button></div>` : ''}</div>`; }).join('')}</div>`).join('');
+  return `<div class="tl"><section class="tl-main"><div class="fp-ch"><h3>Coming up</h3><span>${esc(lede)}</span><span class="pstrip-a"><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="-1" aria-label="Earlier">‹</button><button class="btn sm" type="button" data-scroll=".tl-track" data-dir="1" aria-label="Later">›</button></span></div>
+      ${alertCard('When a date on your waiting list arrives or a promise on it is judged.')}${filter}<div class="tl-track">${cols || empty}</div>${resolvedBlock(resShown, f === 'waiting')}${recentDue(t.catalysts_recent)}</section>
     <aside class="tl-side">${watchPanel(t)}</aside></div>`;
 }
 document.addEventListener('click', (e) => {
@@ -7163,6 +7215,22 @@ function giveBox(g, gv) {
   </section>`;
 }
 document.addEventListener('click', (e) => { const t = e.target.closest('[data-togive]'); if (t) { e.preventDefault(); document.querySelector('.sheet-back')?.remove(); document.body.classList.remove('noscroll'); document.getElementById('give')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; } const b = e.target.closest('[data-gvmore]'); if (b) { b.closest('.gv-list').querySelectorAll('.gv-org.hide').forEach((x) => x.classList.remove('hide')); b.remove(); } });
+
+// ------------------------------------------------------------ research counts: outlier guard
+// Problems whose count was checked by hand and is right, as "<goal slug>:<node key>" (empty until reviewed).
+const FIELD_REVIEWED = new Set([]);
+// The problems to hold back: any year from a to b above 10x the median of that year's non-zero counts
+// across the goal's problems. yrs = {node_key: {year: n}}.
+function fieldOutliers(slug, yrs, a, b) {
+  const held = new Set();
+  for (let y = a; y <= b; y++) {
+    const ns = Object.values(yrs).map((r) => r[y] || 0).filter((n) => n > 0).sort((p, q) => p - q);
+    if (ns.length < 3) continue;
+    const med = ns.length % 2 ? ns[(ns.length - 1) / 2] : (ns[ns.length / 2 - 1] + ns[ns.length / 2]) / 2;
+    for (const [k, r] of Object.entries(yrs)) if ((r[y] || 0) > 10 * med && !FIELD_REVIEWED.has(`${slug}:${k}`)) held.add(k);
+  }
+  return held;
+}
 
 // ------------------------------------------------------------ funding
 // One clear block wherever money comes up: who gets it, what it is for, how much and how far along,
@@ -8411,10 +8479,21 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-watch]'); if (!b) return;
   const on = localWatches.toggle(b.dataset.watch);
   document.querySelectorAll(`[data-watch="${CSS.escape(b.dataset.watch)}"]`).forEach((x) => { x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.textContent = on ? x.dataset.on : x.dataset.off; });
-  if (!on) { alerts.sync(); toast('Stopped watching'); return; }
+  if (!on) { alerts.sync(); toast(b.dataset.quiet ? 'Taken off your waiting list' : 'Stopped watching'); return; }
+  if (b.dataset.quiet) { alerts.sync(); toast('On your waiting list. It shows in Calendar → Waiting list.'); return; }
   let pushed = false;
   try { if (alerts.supported() && Notification.permission === 'granted') { await alerts.sync(); pushed = true; } else if (alerts.supported() && Notification.permission === 'default') pushed = await alerts.enable(); } catch {}
   toast(pushed ? 'Watching. You’ll get an alert when it moves.' : 'Watching on this device. It shows under “Since you were last here”.');
+});
+// Calendar "Alert me" (owner, Dec 28): puts the item on the waiting list and turns on alerts for it.
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-alertme]'); if (!b) return;
+  const k = b.dataset.alertme;
+  if (!localWatches.has(k)) { localWatches.toggle(k); document.querySelectorAll(`[data-watch="${CSS.escape(k)}"]`).forEach((x) => { x.classList.add('on'); x.setAttribute('aria-pressed', true); x.textContent = x.dataset.on; }); }
+  let on = false;
+  try { if (alerts.supported() && Notification.permission === 'granted') { await alerts.sync(); on = true; } else if (alerts.supported() && Notification.permission === 'default') on = await alerts.enable(); } catch {}
+  if (on) { b.textContent = 'Alerts on'; b.disabled = true; }
+  toast(on ? 'You’ll get an alert when this is due or resolved.' : alerts.supported() ? 'Alerts are blocked in this browser’s settings. It stays on your waiting list.' : 'Alerts need the installed app (Add to Home Screen). It stays on your waiting list.');
 });
 
 // 1. Live pulse: when Parallax last updated this goal, and what it posted today. The dot glows only
