@@ -55,11 +55,12 @@ export function anchorTerms(anchor: string | null) {
 const unq = (s: string) => s.replace(/^"|"$/g, "").toLowerCase();
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // Whole words or phrases, case-insensitive ("Moon" matches "moon", not "Mooney").
-const has = (text: string, phrase: string) => new RegExp(`(^|[^\\p{L}\\p{N}])${esc(phrase).replace(/\s+/g, "[\\s-]+")}($|[^\\p{L}\\p{N}])`, "iu").test(text);
+const has = (text: string, phrase: string) => new RegExp(`(^|[^\\p{L}\\p{N}])${esc(phrase).replace(/[\s-]+/g, "[\\s-]+")}($|[^\\p{L}\\p{N}])`, "iu").test(text);
 // The link-time check: an anchor term in the title or abstract, and no exclusion phrase. A goal with no anchor
 // passes everything (as before).
 export function linkOk(p: { title: string; abstract?: string }, terms: string[], exclude: string[], needAnchor = true) {
-  const text = `${p.title} ${p.abstract ?? ""}`;
+  // Every kind of dash counts as a hyphen ("Visual–Inertial" with an en dash matches "visual-inertial").
+  const text = `${p.title} ${p.abstract ?? ""}`.replace(/[\u2010-\u2015\u2212]/g, "-");
   if ((exclude ?? []).some((x) => x && has(text, unq(x)))) return false;
   return !needAnchor || !terms.length || terms.some((t) => has(text, t));
 }
