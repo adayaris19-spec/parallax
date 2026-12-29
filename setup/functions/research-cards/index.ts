@@ -5,7 +5,8 @@
 //   - at most ONE card per goal per day; its one-liner is about ONE paper, the best by the rules below;
 //     other qualifying papers that day appear only as titles and links ("also new"), with no summary;
 //   - "new" = a real first-publication date (papers.published_on: Crossref / arXiv / PubMed) within 7 days;
-//   - one paper, one card, ever (a paper shown on any card is never used again);
+//   - one paper, one card, ever (a paper shown on any card is never used again), and no paper whose
+//     normalised title matches one on a card from the last 12 months (a preprint's journal version);
 //   - source = the paper's own full abstract (OpenAlex, or PubMed), plus title, journal, date and type; no
 //     abstract, no card; retracted works are skipped;
 //   - relevance: the goal's anchor term (#244 goals.query_anchor) in the title or abstract, and none of its
@@ -183,6 +184,9 @@ function numbersOk(text: string, sources: string) {
 
 // deno-lint-ignore no-explicit-any
 type Goal = { id: number; slug: string; name: string; query_anchor: string | null; query_exclude: string[] | null };
+// A preprint and its journal version have different ids (QA, Dec 29), so a paper is also skipped when its
+// normalised title matches a paper on any card from the last 12 months. Kept in `used` as "t:<title>".
+const normTitle = (t: unknown) => "t:" + String(t ?? "").toLowerCase().replace(/<[^>]+>/g, " ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 async function cardFor(g: Goal, used: Set<string>) {
   const from = dayUtc1(-7), to = dayUtc1(0);
   const [links, nodes, month] = await Promise.all([
@@ -196,7 +200,7 @@ async function cardFor(g: Goal, used: Set<string>) {
   const statusW: Record<string, number> = { blocked: 3, in_progress: 2, open: 2, solved: 0 };
   // Order: anchor terms in the title, the problem's status (blocked first), search rank, a named journal.
   // deno-lint-ignore no-explicit-any
-  const cands = (links ?? []).filter((l: any) => l.papers && !used.has(l.paper_id) && nodeOf.has(l.node_key) && !SELF_PUBLISHED.test(String(l.papers.venue ?? "")) && !SELF_PUBLISHED.test(String(l.papers.url ?? ""))).map((l: any) => {
+  const cands = (links ?? []).filter((l: any) => l.papers && !used.has(l.paper_id) && !used.has(normTitle(l.papers.title)) && nodeOf.has(l.node_key) && !SELF_PUBLISHED.test(String(l.papers.venue ?? "")) && !SELF_PUBLISHED.test(String(l.papers.url ?? ""))).map((l: any) => {
     const t = String(l.papers.title ?? ""), venue = String(l.papers.venue ?? "");
     const inTitle = terms.filter((x) => hasTerm(t, x)).length;
     const score = inTitle * 3 + (statusW[(nodeOf.get(l.node_key) as { status: string }).status] ?? 1) * 2 + Math.max(0, 5 - Number(l.rank ?? 5)) * 0.5 + (venue && !PREPRINT.test(venue) ? 1 : 0);
@@ -255,6 +259,8 @@ async function run(slug?: string, dry = false, sample = 0) {
   const done = new Set((await db(`research_cards?day=eq.${today}&select=goal_id`)).map((r: { goal_id: number }) => r.goal_id));
   // One paper, one card, ever: every paper on any earlier card is out.
   const used = new Set<string>((await db("research_cards?select=paper_ids&limit=100000")).flatMap((r: { paper_ids: string[] }) => r.paper_ids ?? []));
+  for (const r of await db(`research_cards?day=gte.${dayUtc1(-365)}&select=paper,also&limit=100000`))
+    for (const x of [r.paper, ...(r.also ?? [])]) if (x?.title) used.add(normTitle(x.title));
   const goals: Goal[] = await db(`goals?status=eq.ready&retired_at=is.null&select=id,slug,name,query_anchor,query_exclude${slug ? `&slug=eq.${encodeURIComponent(slug)}` : ""}&order=id.asc`);
   const cap = sample > 0 ? sample : Math.max(0, Number(cfg.daily_cap ?? 33)) - done.size;
   const out: unknown[] = [];
@@ -266,6 +272,7 @@ async function run(slug?: string, dry = false, sample = 0) {
     if (c && "goal_id" in c) {
       made++;
       for (const id of c.paper_ids) used.add(id);
+      for (const x of [c.paper, ...(c.also ?? [])]) if (x?.title) used.add(normTitle(x.title));
       if (!dry) await db("research_cards?on_conflict=goal_id,day", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: c });
       out.push(dry ? { slug: g.slug, ...c } : { slug: g.slug, paper: c.paper.id });
     } else out.push({ slug: g.slug, ...(c ?? { skipped: "no fresh paper passes the checks" }) });
