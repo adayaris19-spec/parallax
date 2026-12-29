@@ -95,6 +95,7 @@ type Rec = {
   news?: number;          // news_items.id
   text?: string;
   aliases?: string[];     // the names a post may use for the organisation (news_feeds.aliases)
+  floor?: { ok: boolean; sourceId: string | null; name: string };  // venue floor signals (see venueOk)
   stype?: string;         // source type: paper | preprint | regulator | agency | lab | company | press
   // The news item's own picture, in the form the photo step uses as it is (setup/functions/media ownImage):
   // only from feeds whose picture licence is clear (news_feeds.image_license), on that publisher's own site.
@@ -140,7 +141,7 @@ async function openAlexSince(q: string, from: string): Promise<Rec[]> {
     // Research articles and preprints only, without Zenodo (Dec 27: Mars's results were mostly
     // self-published concept papers there, which crowded out real work).
     filter: `has_abstract:true,from_publication_date:${from},type:article|preprint,primary_location.source.id:!S4306400562`,
-    select: "id,doi,title,type,publication_year,primary_location,authorships,abstract_inverted_index",
+    select: "id,doi,ids,title,type,publication_year,primary_location,authorships,abstract_inverted_index",
   });
   if (MAIL) params.set("mailto", MAIL);
   if (OA_KEY) params.set("api_key", OA_KEY);
@@ -160,6 +161,7 @@ async function openAlexSince(q: string, from: string): Promise<Rec[]> {
       first_author: w.authorships?.[0]?.author?.display_name ?? "",
       abstract: abstractFrom(w.abstract_inverted_index),
       // Preprint vs published is always said (QA, Dec 29).
+      floor: venueSignals(w),
       stype: w.type === "preprint" || /arxiv|biorxiv|medrxiv|research square|ssrn|preprint/i.test(w.primary_location?.source?.display_name ?? "") ? "preprint" : "paper",
     })).filter((x: Rec) => x.id && x.title);
   } catch {
@@ -192,7 +194,10 @@ const pubmedDate = (s: unknown, src: string): Dated | null => {
 // the earliest record date (Manager, Dec 29).
 const RECORD = new Set(["pubmed-entrez", "crossref-created"]);
 function earliest(xs: (Dated | null)[]): Dated | null {
-  const ok = xs.filter((x): x is Dated => !!x && /^\d{4}-\d\d-\d\d$/.test(x.d)).sort((a, b) => a.d.localeCompare(b.d));
+  // A publication date after today is a future issue (Crossref published-print 2026-12-31), not when the paper
+  // appeared: ignored, so the next earliest date or the DOI's registration is used (QA, Dec 29).
+  const today = new Date().toISOString().slice(0, 10);
+  const ok = xs.filter((x): x is Dated => !!x && /^\d{4}-\d\d-\d\d$/.test(x.d) && (RECORD.has(x.src) || x.d <= today)).sort((a, b) => a.d.localeCompare(b.d));
   const pubDay = ok.find((x) => !RECORD.has(x.src) && x.prec >= 3);
   if (pubDay) return pubDay;
   const pubRough = ok.filter((x) => !RECORD.has(x.src)).sort((a, b) => b.prec - a.prec || a.d.localeCompare(b.d))[0];
@@ -227,6 +232,34 @@ async function crossrefDates(recs: Rec[]): Promise<Map<string, string>> {
     } catch { /* no dates: keep the records as before */ }
   }
   return out;
+}
+
+// Venue floor (Manager and QA, Dec 29; the same rule as research-cards): a paper reaches the feed only from a source
+// in DOAJ, with a named host organisation in OpenAlex (an established publisher), with at least 200 works, from a
+// preprint server, or indexed in PubMed. Outlets that mint DOIs for anything (10.83842, "Peer Reviewed Academic
+// Research Journals International", whose works have no OpenAlex source) don't pass.
+const PREPRINT_VENUE = /arxiv|biorxiv|medrxiv|chemrxiv|eartharxiv|engrxiv|engineering archive|research square|ssrn|preprints\.org|authorea|osf preprints|techrxiv|psyarxiv/i;
+// deno-lint-ignore no-explicit-any
+function venueSignals(w: any) {
+  const src = w.primary_location?.source ?? null;
+  const ok = src?.is_in_doaj === true || !!src?.host_organization_name || !!w.ids?.pmid ||
+    PREPRINT_VENUE.test(`${src?.display_name ?? ""} ${w.primary_location?.landing_page_url ?? ""}`);
+  return { ok, sourceId: src?.id ? String(src.id).split("/").pop()! : null, name: String(src?.display_name ?? "no source") };
+}
+const worksCache = new Map<string, number>();
+async function sourceWorks(id: string): Promise<number> {
+  if (worksCache.has(id)) return worksCache.get(id)!;
+  const params = new URLSearchParams({ select: "works_count" });
+  if (MAIL) params.set("mailto", MAIL);
+  if (OA_KEY) params.set("api_key", OA_KEY);
+  const r = await fetch(`https://api.openalex.org/sources/${id}?${params}`, { signal: AbortSignal.timeout(15000) }).then((x) => (x.ok ? x.json() : null), () => null);
+  const n = Number(r?.works_count ?? 0);
+  worksCache.set(id, n);
+  return n;
+}
+async function venueOk(r: Rec): Promise<boolean> {
+  if (!r.floor || r.floor.ok) return true;
+  return r.floor.sourceId ? (await sourceWorks(r.floor.sourceId)) >= 200 : false;
 }
 
 async function pool<T, R>(items: T[], size: number, fn: (x: T) => Promise<R>): Promise<R[]> {
@@ -320,6 +353,21 @@ const newsPostCap = () => Number(Deno.env.get("NEWS_POSTS_DAILY_CAP") ?? (Date.n
 // A picture counts as the publisher's own only on its own site (nasa.gov for a nasa.gov story, not a third party's).
 const siteOf = (u: string) => { try { return new URL(u).hostname.split(".").slice(-2).join("."); } catch { return ""; } };
 const sameSite = (img: string, page: string) => !!siteOf(img) && siteOf(img) === siteOf(page);
+// The release's own dateline ("December 22, 2026", "22 December 2026", "Dec. 22, 2026") near the top of its text is the
+// event's date when it is up to 30 days before (or 1 day after) the feed's date (SETI's release was dated Dec 22, its feed item later).
+const MONTHS = "jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec";
+const MI: Record<string, number> = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
+function datelineOf(text: string, feedDate: string): string {
+  const head = text.slice(0, 600);
+  const m = head.match(new RegExp(`\\b(${MONTHS})[a-z]*\\.?\\s+(\\d{1,2}),?\\s+(20\\d\\d)\\b`, "i")) ?? null;
+  const n = m ? null : head.match(new RegExp(`\\b(\\d{1,2})\\s+(${MONTHS})[a-z]*\\.?\\s+(20\\d\\d)\\b`, "i"));
+  const [mo, d, y] = m ? [MI[m[1].toLowerCase()], Number(m[2]), Number(m[3])] : n ? [MI[n[2].toLowerCase()], Number(n[1]), Number(n[3])] : [0, 0, 0];
+  if (!mo || !d || d > 31) return feedDate;
+  const iso = `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  const gap = (Date.parse(feedDate) - Date.parse(iso)) / 864e5;
+  // A dateline a day after the feed's date is the publisher's time zone (a UTC feed timestamp of the evening before).
+  return gap >= -1 && gap <= 30 ? iso : feedDate;
+}
 // Feed kinds (news_feeds.kind) as the source types QA asked for (docs/qa/news-guardrails.md, Dec 29).
 const STYPE: Record<string, string> = { regulator: "regulator", agency: "agency", health: "agency", lab: "lab", university: "lab", company: "company", trade: "press", nonprofit: "press" };
 // Sources that may be the actor of their own decisions or work ("The FDA approved", "NASA launched").
@@ -377,6 +425,15 @@ async function pulseGoal(goal: Goal, live = false, dry = false) {
       (byLeaf[l.key] ??= []).push(r.id);
     }
   });
+  // Venue floor: papers from outlets that fail it are skipped before the model sees them, and logged.
+  const venueSkipped: string[] = [];
+  await pool(Object.values(recs), 5, async (r) => {
+    if (await venueOk(r)) return;
+    venueSkipped.push(`${r.id} (${r.floor?.name})`);
+    delete recs[r.id];
+    for (const k of Object.keys(byLeaf)) { byLeaf[k] = byLeaf[k].filter((x) => x !== r.id); if (!byLeaf[k].length) delete byLeaf[k]; }
+  });
+  if (venueSkipped.length) console.log(`venue floor skipped for ${goal.slug}: ${venueSkipped.join("; ")}`);
   // Real dates: drop papers that first appeared long before the last check (a future issue date made them
   // look new); keep each paper's date for its post.
   const cutoff = new Date(Date.parse(since) - OLD_DAYS * 864e5).toISOString().slice(0, 10);
@@ -398,7 +455,8 @@ async function pulseGoal(goal: Goal, live = false, dry = false) {
   for (const n of news) {
     const id = `N${n.id}`, org = n.news_feeds?.name ?? "";
     recs[id] = { id, title: n.title, year: Number(String(n.published_at).slice(0, 4)) || null, venue: org, url: n.url, first_author: org,
-      abstract: String(n.summary || n.page_text || "").slice(0, 700), text: String(n.page_text || n.summary || "").slice(0, 6000), news: n.id, date: String(n.published_at).slice(0, 10),
+      abstract: String(n.summary || n.page_text || "").slice(0, 700), text: String(n.page_text || n.summary || "").slice(0, 6000), news: n.id,
+      date: datelineOf(String(n.page_text ?? ""), String(n.published_at).slice(0, 10)),
       stype: STYPE[n.news_feeds?.kind] ?? "press",
       image: n.image_url && n.news_feeds?.image_license && sameSite(n.image_url, n.url) ? { url: n.image_url, credit: n.news_feeds.image_credit || org, license: n.news_feeds.image_license, source_url: n.url } : null, aliases: n.news_feeds?.aliases?.length ? n.news_feeds.aliases : [org] };
     (byLeaf["*news"] ??= []).push(id);
@@ -811,6 +869,19 @@ async function publishNews(dryRun = false) {
   // deno-lint-ignore no-explicit-any
   const recent: any[] = goalIds.length ? await db(`posts?goal_id=in.(${goalIds.join(",")})&created_at=gte.${new Date(Date.now() - 14 * 864e5).toISOString()}&select=id,goal_id,node_key,headline,sources`).catch(() => []) : [];
   for (const h of picks) {
+    // One story, one post: a news link already cited by a post on ANY goal in the last 14 days (NASA's Super Heavy
+    // item was kept for both moon-base and reusable-rockets) is not posted again (QA, Dec 29).
+    const links = (h.held.post.sources ?? []).filter((x: { type?: string }) => x.type === "news").map((x: { url: string }) => x.url);
+    let elsewhere = false;
+    for (const u of links) {
+      const hit = await db(`posts?created_at=gte.${new Date(Date.now() - 14 * 864e5).toISOString()}&sources=cs.${encodeURIComponent(JSON.stringify([{ url: u }]))}&select=id&limit=1`).catch(() => []);
+      if (hit.length || recent.some((p) => p.id && (p.sources ?? []).some((x: { url?: string }) => x.url === u) && p.goal_id !== h.goal_id)) { elsewhere = true; break; }
+    }
+    if (elsewhere) {
+      await db(`news_items?id=eq.${h.id}`, { method: "PATCH", prefer: "return=minimal", body: { outcome: "used" } }).catch(() => {});
+      merged.push({ ...brief(h), into: "a post on another goal" });
+      continue;
+    }
     const same = recent.find((p) => sameEvent(h.held.post, p));
     if (same) {
       // One event: the new source joins the post already made, and the slot stays free for the next run.
