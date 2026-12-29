@@ -6840,7 +6840,7 @@ function ypCard(it, i) {
   let body = '', more = '';
   if (it.kind === 'post') {
     const p = it.p, pm = postPic(p), s0 = (p.sources || [])[0];
-    body = `${pm ? `<div class="yp-ph" style="background-image:url('${esc(pm.url).replace(/'/g, '%27')}')"><span>${picCredit({ ...pm, credit: String(pm.credit || '').split('/').map((x) => x.trim()).filter((x) => x && !/^n\/?a$/i.test(x)).join(' / ') || pm.credit })}</span></div>` : ''}
+    body = `${pm ? `<div class="yp-ph" style="background-image:url('${esc(pm.url).replace(/'/g, '%27')}')"><span>${picCredit({ ...pm, credit: String(pm.credit || '').replace(/\s*\/\s*n\/?a\b/gi, '').replace(/^n\/?a\s*\/\s*/i, '').trim() || pm.credit })}</span></div>` : ''}
       ${ypKick(KIND[p.kind] || p.kind, g, `<span class="yp-when">${esc(postWhen(p))}</span>`)}
       <h3 class="yp-h">${esc(p.headline)}</h3><p class="yp-s">${esc(firstSentenceOf(p.body || ''))}</p>
       ${s0 ? ypSrc(s0.url, [s0.venue, s0.year].filter(Boolean).join(', ') || 'Source') : ''}${s0 && (YP_PREPRINT.test(`${s0.venue || ''} ${s0.url || ''}`) || s0.source_type === 'preprint' || p.meta?.source_types === 'preprint') ? '<p class="yp-s"><em class="yp-pp">Preprint, not yet peer reviewed</em></p>' : ''}`;
