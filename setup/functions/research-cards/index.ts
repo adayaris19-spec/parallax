@@ -187,10 +187,12 @@ type Goal = { id: number; slug: string; name: string; query_anchor: string | nul
 // A preprint and its journal version have different ids (QA, Dec 29), so a paper is also skipped when its
 // normalised title matches a paper on any card from the last 12 months. Kept in `used` as "t:<title>".
 const normTitle = (t: unknown) => "t:" + String(t ?? "").toLowerCase().replace(/<[^>]+>/g, " ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+// Only day-precise dates count as "new": a month- or year-only date (a journal issue, read as the 1st) is not
+// (schema-paper-dates-precision.sql, Dec 29).
 async function cardFor(g: Goal, used: Set<string>) {
   const from = dayUtc1(-7), to = dayUtc1(0);
   const [links, nodes, month] = await Promise.all([
-    db(`node_papers?goal_id=eq.${g.id}&select=node_key,rank,paper_id,papers!inner(id,title,venue,url,published_on,date_source,year,first_author)&papers.published_on=gte.${from}&papers.published_on=lte.${to}&limit=500`).catch(() => []),
+    db(`node_papers?goal_id=eq.${g.id}&select=node_key,rank,paper_id,papers!inner(id,title,venue,url,published_on,date_source,date_precision,year,first_author)&papers.date_precision=eq.day&papers.published_on=gte.${from}&papers.published_on=lte.${to}&limit=500`).catch(() => []),
     db(`nodes?goal_id=eq.${g.id}&parent_key=not.is.null&select=key,parent_key,title,plain_title,status`),
     // This month's dated papers per problem, for the card's "where it landed" row (Design, Dec 29).
     db(`node_papers?goal_id=eq.${g.id}&select=node_key,papers!inner(published_on)&papers.published_on=gte.${dayUtc1(0).slice(0, 8)}01&limit=5000`).catch(() => []),
@@ -235,7 +237,7 @@ async function cardFor(g: Goal, used: Set<string>) {
   if (chk.result !== "ok" && chk.result !== "fixed") return { skipped: `claim check: ${chk.result}`, paper: p.id, line: out.line, note: chk.note ?? null };
   const line = chk.result === "fixed" ? [chk.headline, chk.body].filter(Boolean).join(" ").trim() || out.line : out.line;
   if (BANNED.test(line) || !numbersOk(line, sources)) return { skipped: "code check after the claim check", paper: p.id };
-  const pick = (x: { l: any; preprint: boolean }) => ({ id: x.l.paper_id, title: x.l.papers.title, first_author: x.l.papers.first_author ?? null, venue: x.l.papers.venue ?? null, published_on: x.l.papers.published_on, date_source: x.l.papers.date_source ?? null, url: x.l.papers.url, preprint: x.preprint, node_key: x.l.node_key, node_title: (nodeOf.get(x.l.node_key) as { plain_title?: string; title: string }).plain_title || (nodeOf.get(x.l.node_key) as { title: string }).title });
+  const pick = (x: { l: any; preprint: boolean }) => ({ id: x.l.paper_id, title: x.l.papers.title, first_author: x.l.papers.first_author ?? null, venue: x.l.papers.venue ?? null, published_on: x.l.papers.published_on, date_source: x.l.papers.date_source ?? null, date_precision: x.l.papers.date_precision ?? null, url: x.l.papers.url, preprint: x.preprint, node_key: x.l.node_key, node_title: (nodeOf.get(x.l.node_key) as { plain_title?: string; title: string }).plain_title || (nodeOf.get(x.l.node_key) as { title: string }).title });
   return {
     goal_id: g.id, day: to, line, study_type: out.study_type,
     paper: pick(main), also: ok.slice(1).map(pick),
