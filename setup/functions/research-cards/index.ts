@@ -384,7 +384,10 @@ async function cardFor(g: Goal, used: Set<string>) {
   // The checked line goes in as the claim check's headline, so a "fixed" result is its corrected headline only. The body
   // field is never pasted on (Dec 29: two lines came out as a headline and a body glued together). Every code check runs
   // again on the corrected line; one that fails is dropped, with the reason.
-  const fixed = chk.result === "fixed" ? tidy(chk.headline ?? "") : out.line;
+  // The claim check writes a headline, which often has no full stop (Dec 30, v10: TB and superbugs were skipped for it).
+  // One is added when the line simply ends; a line with something after its stop ("K.Y") still fails the check.
+  const stop = (l: string) => !l || /[.!?]$/.test(l) || /[.!?][^\s\d.!?]{1,3}$/.test(l) ? l : `${l}.`;
+  const fixed = chk.result === "fixed" ? stop(tidy(chk.headline ?? "")) : out.line;
   if (!fixed) return { skipped: "claim check: fixed, but no corrected line", paper: p.id, line: out.line, note: chk.note ?? null };
   const after = check({ ...out, line: fixed });
   if (after) return { skipped: `code check after the claim check: ${after}`, paper: p.id, line: out.line, fixed, note: chk.note ?? null };
