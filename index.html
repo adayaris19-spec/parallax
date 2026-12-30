@@ -8189,6 +8189,16 @@ function ypDragWire(grid) {
 // problem's title opened the goal map). The edit controls (× and the colour and size popover) still work.
 document.addEventListener('click', (e) => { if (!YP.edit || !e.target.closest?.('.yp-grid > .yp-w') || e.target.closest('.yp-wed, .yp-wctl')) return;
   if (e.target.closest('a, button, input, summary, label, select')) { e.preventDefault(); e.stopPropagation(); } }, true);
+// Edit mode's colour and size popover (QA, Dec 30: a tap meant for the next widget changed Unlock's size). While a
+// popover is open, the first tap outside its widget only closes it; and a popover ignores taps in its first 350 ms, so
+// the tap that opened it can't also press S, M or L.
+let ypPop = null; // { w: the selected widget, at: when its popover opened }
+document.addEventListener('focusin', (e) => { const w = YP.edit && e.target.closest?.('.yp-grid > .yp-w'); if (w && ypPop?.w !== w) ypPop = { w, at: performance.now() }; else if (!w) ypPop = null; });
+document.addEventListener('pointerdown', (e) => { if (!YP.edit || !ypPop?.w?.isConnected) return; if (ypPop.w.contains(e.target)) return;
+  const w = ypPop.w, mark = ypPop = { w: null, swallow: true }; setTimeout(() => { if (ypPop === mark) ypPop = null; }, 600); w.blur(); document.activeElement?.blur?.(); e.preventDefault(); }, true);
+document.addEventListener('click', (e) => { if (!YP.edit) return;
+  if (ypPop?.swallow) { ypPop = null; e.preventDefault(); e.stopPropagation(); return; }
+  const c = e.target.closest?.('.yp-grid > .yp-w :is(.yp-wsw,.yp-wsz) button'); if (c && ypPop?.at && performance.now() - ypPop.at < 350) { e.preventDefault(); e.stopPropagation(); } }, true);
 // Document listeners for the widget drag, attached once; they act on the grid now on screen (ypDrag).
 addEventListener('scroll', () => { const D = ypDrag, st = D?.st; if (st?.touch && !st.on && Math.abs(scrollY - st.sy) > 2) { clearTimeout(st.timer); st.el.classList.remove('yp-hold'); D.st = null; } }, { passive: true });
 document.addEventListener('touchmove', (e) => { const D = ypDrag, st = D?.st; if (!st?.touch) return; const t = [...e.touches].find((x) => x.identifier === st.id); if (t) D.move(t.clientX, t.clientY, e); }, { passive: false });
