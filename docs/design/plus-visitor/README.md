@@ -1,23 +1,29 @@
-# Plus for visitors: mockup (Dec 30)
+# Plus for visitors: mockup v2 (Dec 30, owner's brief of 19:19)
 
-Mockups for the Manager and the owner to approve before anything is built. No app code has changed.
+These mockups are for the owner to approve before anything is built. No app code has changed.
 
 - `mock-390.png`, `mock-1024.png`: the page signed out, at phone and iPad landscape widths.
-- `mock-390-deepdive.png`: the sample after one Got it (3 → 2 cards), with "…" open on a real card.
 - `before-1024.png`: the visitor page today.
-- `prototype.js` / `prototype.css`: the mockup's source. It was injected into the live page for the screenshots. It reuses the member Stack (`ypStack`), the widget grid (`ypGrid`) and the goal web, all with public data only.
+- `prototype.js` / `prototype.css`: the source of the v2 mockup, which was injected into the live page for the screenshots.
+- `v1-*`: the first version, a full working sample. The owner asked for less ("they could just be happy with that and not buy it").
 
-## What is real and what is not
+## What the page gives away
 
-Everything shown is live public data at the time of the screenshot, with two exceptions:
-- The two keystone titles are marked **[TEST FIXTURE]**. Visitors get only the keystone count today.
-- The calendar's two visible items are the visitor preview's real catalysts: date, goal and kind. Visitors get no titles.
+- **Example set**: real, sourced and labelled "Example". It is fixed, so it doesn't change daily:
+  - Stack card: post 372, "Human neurons reveal a protein behind APOE2's protection against Alzheimer's" (@EndAlzheimers, 24 Dec 2026, Nature Communications, peer reviewed), with its photo and credit. It is static: no Got it and no Keep, and the "…" row reads "Deep dive with Plus".
+  - Calendar item: promise 17, @GridStorage, made in 2017 and due in 2027, quoted with its source paper.
+- **Live counts** (they sell without giving content away):
+  - "N new cards today across Parallax": posts of the Stack kinds in the last 24 hours (6 at the time of the screenshot).
+  - "189 links between goals" and "42 keystone problems" (crossover_totals).
+  - "54 trial readouts and promises ahead" (catalysts_total).
+  - "16 widgets": the YP_WIDGETS catalogue.
+- **Look only, no readable content**:
+  - 3 widgets at mixed sizes (Live M, Number of the day S, CO2 S): labels shown, content blurred.
+  - The goal web as a blurred silhouette, with no names or ripples.
+  - 2 locked cards peeking behind the example, and 2 blurred calendar rows.
+- **CTA**: one CTA, "Get Plus · $15/month". "Or $150 a year" appears as plain text, and only when the server sends year_price.
 
-## Sections
+## For the build
 
-1. Hero: the tagline, the price from the server, the year price only if the server sends it, and one CTA.
-2. Your morning stack: the real Stack for 3 sample goals. Swipe, Got it, Keep and "…" all work. The sample never saves.
-3. Your home screen: 6 real widgets at mixed sizes (Live M, Number of the day S, Promise record S, What would $X unlock M, New idea S, CO2 S).
-4. Crossovers: the real goal web and its real totals, then 2 named keystones and the rest gated.
-5. Calendar: the real total, the first 2 items, and the rest blurred and gated.
-6. The CTA again.
+- **Widgets**: render the widget shells from the example set, without data in the DOM. The mockup blurs real public data with CSS, which is only good enough for a screenshot.
+- **Example set**: store it as a fixed object (post id 372 and promise id 17, or a copy of their fields), so it never changes with the live feed.

@@ -1,0 +1,36 @@
+.pv-hero{padding:28px 0 8px;max-width:640px}
+.pv-eye{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent,#3D4BF2)}
+.pv-hero h1{margin:8px 0 10px;font-size:clamp(30px,6vw,44px);line-height:1.08;letter-spacing:-.02em}
+.pv-hero p{margin:0 0 18px;font-size:16px;line-height:1.5;color:var(--ink2,#444)}
+.pv-cta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.pv-buy{min-height:48px;padding:0 22px;font-size:16px;border-radius:14px}
+.pv-yr{all:unset;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;font-size:14px;color:var(--accent,#3D4BF2);text-decoration:underline;text-underline-offset:3px}
+.pv-free{display:block;margin-top:10px;font-size:13px;color:var(--muted,#777)}
+.pv-sec{margin-top:40px}
+.pv-h{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.pv-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--ink,#111);color:var(--bg,#fff)}
+.pv-h h2{margin:2px 0 4px;font-size:22px;letter-spacing:-.01em}
+.pv-h p{margin:0;font-size:14.5px;line-height:1.45;color:var(--muted,#666);max-width:560px}
+.pv-stack .yp-s3{margin-top:0}
+.pv-two{display:grid;gap:0 28px}
+@media (min-width:900px){.pv-two{grid-template-columns:1.15fr 1fr;align-items:start}}
+.pv-web .panel{margin:0}
+.pv-keys{margin-top:12px;display:grid;gap:8px}
+.pv-key{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:12px 14px;border-radius:14px;background:var(--card,#fff);box-shadow:inset 0 0 0 1px var(--line,#e6e6ec)}
+.pv-key b{font-size:14.5px;line-height:1.35}.pv-key small{flex:none;font-size:12.5px;color:var(--muted,#666)}
+.pv-lock,.pv-gt{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--muted,#666);padding:6px 2px}
+.pv-cal{display:grid;gap:8px}
+.pv-ci{display:flex;gap:14px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--card,#fff);box-shadow:inset 0 0 0 1px var(--line,#e6e6ec)}
+.pv-cd{flex:none;width:118px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.pv-ci b{display:block;font-size:14.5px}.pv-ci small{font-size:12.5px;color:var(--muted,#666)}
+.pv-gate{position:relative;display:grid;gap:8px}
+.pv-bl{filter:blur(3px);opacity:.55;pointer-events:none}
+.pv-bl .pv-cd{height:12px;border-radius:6px;background:rgba(127,127,127,.25)}
+.pv-bl i{display:block;height:11px;width:70%;margin:4px 0;border-radius:6px;background:rgba(127,127,127,.25)}.pv-bl i+i{width:40%}
+.pv-gt{position:absolute;inset:0;justify-content:center;font-weight:600;color:var(--ink,#111)}
+.pv-end{margin:48px 0 24px;padding:28px 22px;border-radius:24px;background:var(--card,#fff);box-shadow:inset 0 0 0 1px var(--line,#e6e6ec);text-align:center}
+.pv-end h2{margin:0 0 14px;font-size:24px}.pv-end .pv-cta{justify-content:center}
+
+/* The sample keeps the stack's date and count; the member's day tabs and widget Edit bar don't apply */
+.pv-stack .yp-kk,.pv-stack .yp-days,.pv-grid .yp-wh{display:none}
+.pv-web .panel-h,.pv-web .moregate{display:none}
