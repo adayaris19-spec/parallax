@@ -6210,7 +6210,9 @@ function problemTop(c) {
   for (const l of all) for (const p of [l.a, l.b]) { const id = `${p.slug}/${p.key}`; pd.set(id, (pd.get(id) || 0) + 1); }
   if (termSel.probAll || pd.size <= cap) return { c, shown: pd.size, total: pd.size };
   // Strongest links first, both ends kept, until the cap is reached: every kept problem has a link to show.
-  const keep = new Set(sel ? [sel] : []), id = (p) => `${p.slug}/${p.key}`, w = (l) => pd.get(id(l.a)) + pd.get(id(l.b));
+  const keep = new Set(), id = (p) => `${p.slug}/${p.key}`, w = (l) => pd.get(id(l.a)) + pd.get(id(l.b));
+  // The selected problem comes with its strongest partner, so the both-ends filter keeps it (QA, Dec 30).
+  if (sel) { const l = all.filter((x) => id(x.a) === sel || id(x.b) === sel).sort((x, y) => w(y) - w(x))[0]; keep.add(sel); if (l) { keep.add(id(l.a)); keep.add(id(l.b)); } }
   // Each goal you follow keeps at least 3 of its own problems (its strongest links first; Plus and Manager, Dec 29): a followed goal drawn with nothing
   // attached would read as "no shared problems" when it has some.
   const fol = new Set(localFollows.get());
