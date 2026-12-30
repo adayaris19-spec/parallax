@@ -1,5 +1,7 @@
 # The "…" sheet: a deep dive (Design, Dec 29)
 
+**Update (Dec 30):** Plus's #299 renders the sheet with its own classes (`.yp-dd` sections, `.yp-ddp` study rows, `.yp-ddst blocked|in_progress|solved|open`, `.yp-ddc` cost card, `.yp-ddo` the full-post link). Design styles those in the same look as below. Either markup works.
+
 The owner asked for this via the Manager.
 
 - **Size:** the sheet rises from the card's button bar and fits its content. It is never taller than the card; past that it scrolls inside. A short sheet leaves no empty white.
