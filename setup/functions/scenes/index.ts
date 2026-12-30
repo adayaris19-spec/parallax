@@ -264,6 +264,9 @@ CLARITY COMES FIRST (Dec 28): write for a smart 14-year-old who has never seen P
 - Don't write "never flew", "never happened" or "nothing since" unless a source dated after the deadline says so; say what the sources show instead ("ended in 2014", "replaced by a ground project", "cancelled in 2018").
 - A beat never repeats another beat's quote or line.
 - A card shows what its own line is about. The weeks card shows how much news this goal had; use it only under a line about that, never under a line with its own number.
+- Call a study "new", "recent" or "latest" only if it came out in the last six months; otherwise give its year ("a 2025 study").
+- When a finding comes from a model or simulation, say so ("a model suggests…", "simulations show…").
+- A percentage keeps what it is a share of, as the material says it: "under 0.1% of the chamber's methane", never "<0.1%" alone.
 - Never explain a lab code with a comparison the material doesn't make ("more silver", "stronger mix"): name it plainly ("silver mix A") or use the material's own words.
 - A quote card quotes a source's own words (its abstract or text), never the post's summary.
 - Never quote text with a glitch from the source (a stray space as in "2060 s" or "word ,"); pick another quote or another card.
@@ -409,6 +412,17 @@ export function dropGlitchQuotes(st: Any) { let n = 0; for (const b of st.beats 
 // a model or scenario result is an estimate: "a model estimates", never "saves lives"
 export const MODELLED = /\b(modell?ed (estimates?|deaths|benefits|impacts?)|models? (show|suggest|estimate|project|predict)s?|model(ling|ing)? (simulations?|studies|study)|scenarios?|projections?)\b/i; // not "classical simulation" (a quantum benchmark)
 export const SAVES = /\b(sav(e|es|ed|ing)|spar(e|es|ed|ing))\s+(up to\s+|about\s+|around\s+|over\s+|nearly\s+)?(\d[\d,.]*\s*(million\s+|thousand\s+)?)?(lives|people)\b/i;
+// Dec 30 (story 51): "a new study" about a 20-month-old paper. "new", "recent", "latest" about a study need a source
+// from the last six months.
+export const NEWSTUDY = /\b(new|newly published|recent|latest)\s+((?:re-?)?analys[ie]s|study|studies|paper|papers|research|report|review|trial|survey|work)\b/i;
+export function srcRecent(p: Any, evidence: string) {
+  const dates = (p?.sources || []).map((x: Any) => [x.published_on, x.date].find((d) => /^\d{4}-\d\d-\d\d/.test(String(d || "")))?.slice(0, 10) || PUBDATE.get(doiOf(x.url))).filter(Boolean);
+  if (dates.length) return dates.some((d: string) => Date.parse(`${d}T12:00:00Z`) >= Date.now() - 183 * DAY);
+  const yrs = [...evidence.matchAll(new RegExp(`, (\\d{4})\\) for post #${Number(p?.id)}:`, "g"))].map((m) => +m[1]);
+  return yrs.some((y) => y >= new Date(Date.now() - 183 * DAY).getUTCFullYear());
+}
+// a model result in the abstract itself ("we develop a model to simulate", "our model"), not "classical simulation"
+export const MODEL_ABS = /\b(develop(?:ed|s)? an? (?:\w+ )?model|our model|an? (?:\w+ )?model to (?:simulate|estimate|predict)|model simulations?|modell?ed (?:estimates?|scenarios?)|exposure-response functions?)\b/i;
 export function plainChem(st: Any) {
   const f = (v: unknown) => typeof v === "string" ? v.replace(CO2, "carbon dioxide") : v;
   st.title = f(st.title);
@@ -555,10 +569,21 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   // code (Li20Ag) the abstract never explains
   const cmpLabels = st.beats.flatMap((b: Any, i: number) => [b.card_title, b.card_label, b.board_title, ...(b.bars || []).map((x: Any) => x.label), ...(b.rows || []).flatMap((x: Any) => [x.name, x.sub])].map((v) => [i + 1, String(v || "")])).flatMap(([n, v]: Any) => [...v.toLowerCase().matchAll(/\b(more|less|fewer|higher|lower|stronger|weaker|bigger|smaller|better|worse|some|most|least)\s+([a-z][a-z-]+)/g)].map((m) => [n, m[0]])).filter(([, ph]: Any) => !evidence.toLowerCase().includes(ph));
   add("labels compare only as the material does", cmpLabels.length === 0, cmpLabels.slice(0, 3).map(([n, ph]: Any) => `beat ${n}: "${ph}"`).join(", "));
+  // "new study": the beat's own source must be from the last six months
+  const staleNew = st.beats.map((b: Any, i: number) => [b, i + 1]).filter(([b]: Any) => NEWSTUDY.test(`${b.headline} ${b.line} ${b.card_title} ${b.card_label}`.replace(/\[\[|\]\]|\*\*/g, "")) && !srcRecent(posts.find((x: Any) => Number(x.id) === Number(b.post_id)), evidence));
+  add("\"new\" studies have a recent source", staleNew.length === 0, staleNew.map(([b, n]: Any) => `beat ${n}: "${String(`${b.headline} ${b.line}`.replace(/\[\[|\]\]|\*\*/g, "").match(NEWSTUDY)?.[0])}" (the source is older than six months: say its year)`).join(", "));
+  // Dec 30 (story 51): a share keeps its base: when the material says "N% of X", the beat says "of" with it
+  const bases = new Map([...evidence.matchAll(/(\d[\d.,]*)\s*%\s+of\s+(?:the\s+)?([A-Za-z][\w-]*)/g)].map((m) => [String(parseFloat(m[1].replace(/,/g, ""))), m[2]]));
+  const pct = (v: string) => new RegExp(`${v.replace(".", "\\.")}\\s*%\\s+(of|among|for)\\b`, "i");
+  const noBaseShare = st.beats.map((b: Any, i: number) => [b, i + 1]).flatMap(([b, n]: Any) => { const clean = (t: unknown) => String(t || "").replace(/\[\[|\]\]|\*\*/g, "");
+    const inText = [b.headline, b.line].map(clean).flatMap((t) => [...t.matchAll(/(\d[\d.,]*)\s*%/g)].map((m) => [String(parseFloat(m[1].replace(/,/g, ""))), t]));
+    const inCard = [...clean(b.card_value).matchAll(/(\d[\d.,]*)\s*%/g)].map((m) => [String(parseFloat(m[1].replace(/,/g, ""))), `${clean(b.card_value)} ${clean(b.card_label)}`, clean(b.card_label), clean(b.card_title)]);
+    return [...inText.filter(([v, t]) => bases.has(v) && !pct(v).test(t)), ...inCard.filter(([v, t, l, ti]) => bases.has(v) && !pct(v).test(t) && !/^(of|among)\b/i.test(l) && !/\b(of|among)\b/i.test(ti))].map(([v]) => `beat ${n}: ${v}% of ${bases.get(v)}`); });
+  add("a share says what it is a share of", noBaseShare.length === 0, [...new Set(noBaseShare)].slice(0, 3).join(", "));
   const glitched = st.beats.filter((b: Any) => b.card_quote && GLITCH.test(String(b.card_quote)));
   add("quotes have no text glitches", glitched.length === 0, glitched.map((b: Any) => `"${String(b.card_quote).slice(0, 60)}"`).join(", "));
   // model or scenario results: worded as an estimate up front, never "saves lives"
-  const modelled = MODELLED.test(posts.map((p: Any) => `${p.headline ?? ""} ${p.body ?? ""}`).join(" ")); // the posts, not the abstracts: many papers mention simulations
+  const modelled = MODELLED.test(posts.map((p: Any) => `${p.headline ?? ""} ${p.body ?? ""}`).join(" ")) || MODEL_ABS.test(Object.values(perPost || {}).join(" ")); // the posts, not the abstracts: many papers mention simulations
   const top = [st.title, ...st.beats.flatMap((b: Any) => [b.headline, b.line, b.card_title, b.card_label])].map((x) => String(x || "").replace(/\[\[|\]\]|\*\*/g, ""));
   const saves = modelled ? top.filter((x) => SAVES.test(x)) : [];
   const first = `${st.title} ${st.beats[0]?.headline ?? ""} ${st.beats[0]?.line ?? ""} ${st.beats[0]?.card_title ?? ""}`;
@@ -647,6 +672,8 @@ export function trimLong(st: Any) {
     // Dec 29 (story 37): a beat over 30 words with a quote card keeps the quote's first clause (still word for word)
     const words = () => `${b.headline} ${b.line} ${b.card_title} ${b.card_value} ${b.card_label} ${b.card_quote}`.replace(/\[\[|\]\]|\*\*/g, "").split(/\s+/).filter(Boolean).length;
     if (words() > 30) { const parts = String(b.line).split(/(?<=[.!?])\s+/); while (parts.length > 1 && words() > 30) { parts.pop(); b.line = parts.join(" "); n++; } }
+    // Dec 30 (story 53): a 21-word quote with no clause to cut; the quote card carries the beat, so the short line goes
+    if (b.card === "quote" && b.card_quote && words() > 30 && words() - String(b.line).split(/\s+/).filter(Boolean).length <= 30) { b.line = ""; n++; }
     if (b.card_quote && words() > 30) { const m = String(b.card_quote).match(/^(.+?)[:;,]\s/); if (m && m[1].split(/\s+/).length >= 5) { b.card_quote = m[1]; n++; } }
   }
   return n;
@@ -660,7 +687,7 @@ export function retryItems(st: Any, quals: Any[] = []) {
     const out: Any[] = [], tw = wc(b.card_title), lw = wc(b.card_label);
     let rest = over + 1; // one spare word, so a rewrite that lands one word long still fits
     if (tw > 5) { const cut = Math.min(rest, tw - 3); out.push({ k: `beat ${i} card_title`, max: Math.max(18, b.card_title.length - 6 * cut - 2), w: tw - cut, v: b.card_title }); rest -= cut; }
-    if (rest > 0 && lw > 4 && b.card_value) { const cut = Math.min(rest, lw - 3); out.push({ k: `beat ${i} card_label`, max: Math.max(16, b.card_label.length - 6 * cut - 2), w: lw - cut, v: b.card_label }); rest -= cut; }
+    if (rest > 0 && lw > 4 && (b.card_value || b.card === "text")) { const cut = Math.min(rest, lw - 3); out.push({ k: `beat ${i} card_label`, max: Math.max(16, b.card_label.length - 6 * cut - 2), w: lw - cut, v: b.card_label }); rest -= cut; }
     if (rest > 0) { const ln = String(b.line).replace(/\*\*/g, "").length, w = wc(b.line); out.push({ k: `beat ${i} line`, max: Math.max(30, ln - 6 * rest - 4), w: Math.max(5, w - rest), v: b.line }); }
     return out; });
   const all = [
@@ -804,7 +831,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const prevOpen = others[1] ? opening(others[1].spec) : "";
   const openCheck = () => { const o = opening(st); if (lastOpen && o === lastOpen && (j.length !== "quick" || o === prevOpen)) checks.push({ check: "opens differently from the latest story", ok: false, note: j.length === "quick" ? `the last two stories also open with ${o}` : `both open with ${lastOpen}` }); };
   openCheck();
-  const STRUCT = new Set(["labels compare only as the material does", "quotes come from a source, not the post", "each card relates to its line", "model results are worded as estimates", "the scene carries the story", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post", "every number is in the material", "visual cards have their data", "an archive story doesn't read as news", "an archive story keeps the verdict's time qualifiers", "the Now beat follows the verdict"]);
+  const STRUCT = new Set(["\"new\" studies have a recent source", "a share says what it is a share of", "labels compare only as the material does", "quotes come from a source, not the post", "each card relates to its line", "model results are worded as estimates", "the scene carries the story", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post", "every number is in the material", "visual cards have their data", "an archive story doesn't read as news", "an archive story keeps the verdict's time qualifiers", "the Now beat follows the verdict"]);
   if (checks.some((c) => !c.ok && STRUCT.has(c.check))) {
     const failed = checks.filter((c) => !c.ok).map((c) => `- ${c.check}${c.note ? ` (${c.note})` : ""}`).join("\n");
     const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThis is a ${j.length === "quick" ? "QUICK HIT: 2 or 3 beats" : "FULL story: 3 or 4 beats"}. The ${scene} must carry at least ${scene === "counter" ? 1 : 2} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence. Every beat shows something: its scene change or a card with content (a text card needs card_label as its body). Every beat must change what you see: a new place, board, year or number, or a different kind of card than the beat before. No lab terms at all in headlines, card titles, card labels, chart labels or board rows. Remove or replace every number the checks did not find: copy numbers exactly from the material, and never compute new ones (no ratios, differences, sums or rounding).`);
