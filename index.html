@@ -8663,7 +8663,7 @@ async function ypOpen(box) {
   const f = freshTerm(await slimP);
   if (!box.isConnected || me?.id !== who) return;
   if (f.error) { if (!c) box.innerHTML = note('Your Parallax could not load', esc(f.error), '<p><button class="btn" type="button" onclick="terminalView()">Try again</button></p>'); else { box.classList.remove('yp-stale'); const sub = box.querySelector('.page-sub'); if (sub) sub.textContent = 'Showing the copy saved on this device; it could not refresh right now.'; } return; }
-  if (f.access !== 'full') { term = f; termAt = Date.now(); renderTerminal(box, 'feed'); return; } // not a member (any more): the offer page
+  if (f.access !== 'full') { ypCacheDrop(); term = f; termAt = Date.now(); renderTerminal(box, 'feed'); return; } // not a member (any more): the saved member copy goes, and the offer page shows
   term = f; termAt = Date.now(); termWho = who;
   if (!c && !mem) { renderTerminal(box, 'feed'); } // ypMount loads, using the fetch already under way
   else { if (!YP.fp) YP.fp = ypFp(); await ypLoad(f); YP.calls = Object.fromEntries((YP.plus?.mine || []).map((m) => [m.key, m.choice])); ypSwap(box, 0, YP.fp !== ypFp()); }
@@ -8677,7 +8677,7 @@ const ypFp = () => JSON.stringify([YP.posts.map((p) => p.id), (YP.t?.research_ca
 function ypSwap(box, n = 0, changed = true) {
   if (!box.isConnected) return;
   const busy = YP.edit || ypDrag?.st || box.querySelector('.yp-more:not([hidden])') || (box.contains(document.activeElement) && document.activeElement !== box);
-  if (changed && busy && n < 20) { setTimeout(() => ypSwap(box, n + 1, changed), 3000); return; }
+  if (changed && busy) { if (n < 20) setTimeout(() => ypSwap(box, n + 1, changed), 3000); return; } // still busy after a minute: no redraw under a finger; the next one shows the fresh data (QA)
   const y = scrollY; box.classList.remove('yp-stale'); window.__ypFresh = true;
   const sub = box.querySelector('.page-sub'); if (sub) sub.textContent = `Stay informed on the future you care about. Updated ${whenAgo(term.generated_at) === 'now' ? 'just now' : whenAgo(term.generated_at)}.`;
   if (changed) { ypRender(); scrollTo(0, y); }

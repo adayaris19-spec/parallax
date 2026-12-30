@@ -662,6 +662,13 @@ export function fieldOutliers(rows: { goal_id: number; node_key: string; year: n
 // The last report per access level, kept in this instance for a minute (owner, Dec 30: Your Parallax waited for a
 // 1.5 MB read of terminal_cache on every open).
 const MEM = new Map<boolean, { body: Record<string, unknown>; at: string; got: number }>();
+// One rebuild at a time per access level; when it lands, it is the copy in memory (QA, Dec 30: a stale copy kept in
+// memory for a minute would otherwise start a rebuild on every call in that minute).
+const BUILDING = new Map<boolean, Promise<unknown>>();
+const rebuild = (full: boolean) => {
+  if (!BUILDING.has(full)) BUILDING.set(full, build(full).then((b) => { MEM.set(full, { body: b as Record<string, unknown>, at: new Date().toISOString(), got: Date.now() }); return b; }).finally(() => BUILDING.delete(full)));
+  return BUILDING.get(full)!;
+};
 // What Your Parallax's feed doesn't use (it reads catalysts, research cards, money.awards and the header): left out of a
 // {"slim": true} reply, which goes from about 1.5 MB to 0.2 MB. Every other tab asks for the full report.
 const HEAVY = ["problems", "pipeline", "crossovers", "fixes", "history", "race", "fields", "opportunities", "tape"];
@@ -694,13 +701,13 @@ Deno.serve(async (req) => {
     if (hit && hit !== mem) MEM.set(full, { body: hit.body, at: hit.at, got: Date.now() });
     if (hit && Date.now() - new Date(hit.at).getTime() < 24 * 3600_000) {
       if (Date.now() - new Date(hit.at).getTime() > 5 * 60_000) {
-        const again = build(full).catch((e) => console.error("terminal rebuild failed:", e instanceof Error ? e.message : e));
+        const again = rebuild(full).catch((e) => console.error("terminal rebuild failed:", e instanceof Error ? e.message : e));
         // deno-lint-ignore no-explicit-any
         if (typeof (globalThis as any).EdgeRuntime !== "undefined") (globalThis as any).EdgeRuntime.waitUntil(again);
       }
       return json({ ...(slim ? slimmed(hit.body) : hit.body), signed_in: !!uid, status });
     }
-    const fresh = await build(full);
+    const fresh = await rebuild(full);
     return json({ ...(slim ? slimmed(fresh as Record<string, unknown>) : fresh), signed_in: !!uid, status });
   } catch (e) {
     console.error("terminal failed:", e instanceof Error ? e.message : e);
