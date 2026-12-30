@@ -4,15 +4,18 @@ The owner asked for iOS-style sizes. Plus renders the content for each size, and
 
 ## Sizes and grid
 
-| Size | `data-size` | Phone (2 columns) | iPad (4 columns) |
+| Size | `data-ws` | Phone (2 columns, 168px rows) | iPad (4 columns, 184px rows) |
 |---|---|---|---|
 | Small | `s` | 1 column × 1 row | 1 × 1 |
 | Medium | `m` | 2 × 1 (full width) | 2 × 1 |
 | Large | `l` | 2 × 2 (full width, two rows) | 2 columns × 2 rows |
 
-- **Rows** are at least 150px (`grid-auto-rows:minmax(150px,auto)`).
-- **Gaps:** dense packing (Plus, #292) fills the hole a Large widget leaves.
-- **Replacing `.wide`:** `data-size` replaces the `.wide` class. Today's `.wide` widgets map to Medium.
+- **The grid is Design's CSS only** (Manager, Dec 30). Rows are fixed (168px on a phone, 184px on iPad) and never stretch, in Edit mode too. A Large widget is 2 rows plus the gap.
+- **Gaps:** dense packing fills the hole a Large widget leaves.
+- **The attribute:** `data-ws` stays (Manager); Plus writes it. The CSS also reads `data-size` until Plus renames it.
+- **Fitting:** each size's content must fit its cell. As a safety net, `ypWFit` leaves out whole parts, least needed first, and never cuts text mid-line: a second meta line, repeated rows from the end, source chips, the meta line, the bar. Inside a Large widget's tiles it drops the meta, the kind and then the photo.
+- **Large Goal posts and Live:** CSS turns the swipe row into a 2×2 grid of the first 4 tiles, so the widget is full.
+- **Small:** CSS hides the parts Small doesn't show (rows, sliders, charts, buttons and the bar). With a hero figure, the title is hidden too.
 - **Hero figure:** 44px at Small, 40px at Medium (today), 52px at Large.
 
 ## Rules for every size
@@ -48,6 +51,9 @@ The owner asked for iOS-style sizes. Plus renders the content for each size, and
 ## Size picker (Edit mode)
 
 The markup is Plus's (#292): `.yp-wsz` radios with `data-ypsz="s|m|l"`, next to the colour swatches.
+
+- **In Edit mode:** every widget keeps its size. The colour and size controls open in a popover just under the widget you tap (it takes focus), so they need no room in the cell.
+- **The × button:** an iOS-style 30px badge on the corner, with a 44px tap area.
 
 - Design draws each button as an outlined box instead of a letter: 12×12 for Small, 22×12 for Medium, 22×22 for Large. The selected one is filled. The button labels stay for screen readers.
 - For a size the type doesn't offer, add `disabled`.
