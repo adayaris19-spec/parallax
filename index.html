@@ -3797,7 +3797,24 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi{min-height:0;overflow:hidden}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi:nth-child(n+5){display:none}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpim{height:40%;min-height:56px}
-/* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc);overflow:hidden;flex-shrink:0!important}
+/* Medium post and Live tiles keep their photo (Design, Dec 30): it fills the tile behind a dark gradient and the
+   headline sits on it in up to 3 whole lines, so the tile fits the 168/184px cell and the fit has nothing to drop.
+   The kind is a chip on the photo. A lone tile takes the row. */
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gp{flex:1;min-height:0;align-items:stretch;padding-bottom:0}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gp:has(>.yp-gpi:only-child){grid-auto-columns:100%}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi{position:relative;min-height:0;overflow:hidden;gap:4px;padding:10px 12px}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi small{display:none}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi small:has(.yp-src){display:block;flex:none;margin:0;font-size:12px;opacity:1}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi.ph small:has(.yp-src){color:rgba(255,255,255,.85)}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi.ph .yp-src{color:#fff;background:rgba(10,11,16,.6);box-shadow:none}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi b{font-size:14px;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;flex-shrink:0}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi.ph{justify-content:flex-end;isolation:isolate;padding:10px 12px;box-shadow:none}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi.ph .yp-gpim{position:absolute;inset:0;z-index:-2;height:auto;margin:0;border-radius:inherit;background-size:cover;background-position:center}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi.ph::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,11,16,0) 20%,rgba(10,11,16,.55) 52%,rgba(10,11,16,.9) 100%)}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi.ph b{color:#fff}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi.ph .kind{position:absolute;top:8px;left:8px;max-width:calc(100% - 16px);white-space:nowrap;padding:3px 8px;border-radius:999px;background:rgba(10,11,16,.72);color:#fff;letter-spacing:.04em}
+@media (min-width:700px){.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gp{grid-auto-columns:64%}.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi b{-webkit-line-clamp:4}}
+/* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
 /* Edit mode keeps every widget its size: the colour and size controls open when you tap a widget (it takes
@@ -8351,7 +8368,9 @@ function ypWidget(w, i) {
     if (!L.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Live</div><div class="yp-wm">None of your goals has a live feed yet.</div></div>`;
     slug = (gOf(L[0].goal_id) || {}).slug || slug;
     const r0 = L[0].data, n0 = r0.value != null ? r0 : null;
-    if (S) inner = `<div class="yp-wl">Live · @${esc(gOf(L[0].goal_id)?.handle || '')}</div>${n0 ? `<div class="yp-wn">${esc(String(n0.value))}<small>${esc(n0.unit || '')}</small></div>` : ''}<div class="yp-wm">${esc(r0.headline)}</div>`;
+    // Small shows the first photo too (Design, Dec 30), for Design's full-bleed cover behind the label and line.
+    const pic0 = r0.kind === 'photo' ? r0.items?.[0]?.image : r0.kind === 'map' ? r0.image : '';
+    if (S) inner = `<div class="yp-wl">Live · @${esc(gOf(L[0].goal_id)?.handle || '')}</div>${pic0 ? `<span class="yp-gpim" style="background-image:url('${esc(pic0).replace(/'/g, '%27')}')"></span>` : ''}${n0 ? `<div class="yp-wn">${esc(String(n0.value))}<small>${esc(n0.unit || '')}</small></div>` : ''}<div class="yp-wm">${esc(r0.headline)}</div>`;
     else inner = `<div class="yp-wl">Live · ${L.length} feed${L.length === 1 ? '' : 's'} on your goals</div><div class="yp-gp${sz === 'l' ? ` yp-gp4${L.length === 1 ? ' yp-gp1' : ''}` : ''}">${(sz === 'l' ? L.slice(0, 4) : L).map((r) => { const d = r.data, g = gOf(r.goal_id), pic = d.kind === 'photo' ? d.items?.[0]?.image : d.kind === 'map' ? d.image : '', a0 = r.observed_at ? ago(r.observed_at) : '', at = /^\d+[mhd]$/.test(a0) ? `${a0} ago` : a0;
       const body = d.kind === 'number' ? `<span class="yp-lvn">${esc(String(d.value))}<small>${esc(d.unit || '')}</small></span><b>${esc(d.headline)}</b>${d.detail ? `<small>${esc(d.detail)}</small>` : ''}`
         : d.kind === 'list' ? `<b>${esc(d.headline)}</b>${d.value != null ? `<span class="yp-lvn">${esc(String(d.value))}<small>${esc(d.unit || '')}</small></span>` : ''}${(d.items || []).slice(0, d.value != null ? 2 : 3).map((x) => (safeUrl(x.url) ? `<a class="yp-lvi" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : '')).join('')}`
