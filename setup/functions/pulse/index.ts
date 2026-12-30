@@ -86,6 +86,7 @@ type Rec = {
   id: string;
   title: string;
   year: number | null;
+  published_on?: string | null; // the paper's date, never after today (Dec 30)
   venue: string;
   url: string;
   first_author: string;
@@ -155,7 +156,10 @@ async function openAlexSince(q: string, from: string): Promise<Rec[]> {
     return (data.results ?? []).map((w: any): Rec => ({
       id: String(w.id ?? "").split("/").pop() ?? "",
       title: String(w.title ?? "").slice(0, 300),
-      year: w.publication_year ?? null,
+      // A future issue year or date (a paper online in Dec 2026, in the Jan 2027 issue) is not when it appeared: dropped,
+      // so a source never shows a year after today (owner, Dec 30). The paper-date rule in news re-dates it from Crossref.
+      year: w.publication_year && w.publication_year <= new Date().getUTCFullYear() ? w.publication_year : null,
+      published_on: w.publication_date && w.publication_date <= new Date().toISOString().slice(0, 10) ? w.publication_date : null,
       venue: w.primary_location?.source?.display_name ?? "",
       url: w.doi ?? w.primary_location?.landing_page_url ?? String(w.id ?? ""),
       first_author: w.authorships?.[0]?.author?.display_name ?? "",
@@ -625,7 +629,7 @@ async function collect() {
 async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec>, byLeaf: Record<string, string[]>, changes: z.infer<typeof ChangeSchema>["changes"], dry = false) {
   const now = new Date().toISOString();
   const leafByKey = new Map(leaves.map((l) => [l.key, l]));
-  const pub = (r: Rec) => ({ id: r.id, title: r.title, url: r.url, year: r.year, venue: r.venue, first_author: r.first_author,
+  const pub = (r: Rec) => ({ id: r.id, title: r.title, url: r.url, year: r.year, ...(r.published_on ? { published_on: r.published_on } : {}), venue: r.venue, first_author: r.first_author,
     source_type: r.stype ?? "paper", ...(r.date ? { date: r.date } : {}), ...(r.news ? { type: "news" } : {}), ...(r.image ? { image: r.image } : {}) });
   const newsIds = byLeaf["*news"] ?? [];
   const usedNews = new Set<string>();
