@@ -8271,23 +8271,28 @@ function ypWFit(root = document) {
     for (let a = box.parentElement; a && a !== w; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.overflowY !== 'visible') b = Math.min(b, a.getBoundingClientRect().bottom - (parseFloat(cs.borderBottomWidth) || 0)); }
     const wr = w.getBoundingClientRect(), wpb = parseFloat(getComputedStyle(w).paddingBottom) || 0; return Math.min(b, wr.bottom - wpb); };
   const over = (box) => { const b = lim(box);
-    return [...box.children].some((c) => !c.matches('.yp-wed,.yp-wsw,.yp-wsz,.yp-fx') && getComputedStyle(c).position !== 'absolute' && c.getClientRects().length && c.getBoundingClientRect().bottom > b + 1); };
+    return [...box.children].some((c) => !c.matches('.yp-wed,.yp-wctl,.yp-wsw,.yp-wsz,.yp-fx') && getComputedStyle(c).position !== 'absolute' && c.getClientRects().length && c.getBoundingClientRect().bottom > b + 1); };
   const fit = (box, list) => { for (let n = 0; n < 40 && over(box); n++) { let done = false;
     for (const sel of list) { const e = [...box.querySelectorAll(sel)].filter((x) => !x.closest('.yp-fx')).pop(); if (e) { e.classList.add('yp-fx'); done = true; break; } }
     if (!done) break; } };
   // Last resort: the text that still crosses the bottom is cut to the whole lines that fit, never a half line
   // (owner, Dec 30: "in solid oxide" showed half a line). A line that can't fit at all is left out.
   const clamp = (box, sel) => { for (const e of [...box.querySelectorAll(sel)].filter((x) => x.getClientRects().length && !x.closest('.yp-fx')).reverse()) {
-    if (!over(box)) return; const lh = parseFloat(getComputedStyle(e).lineHeight) || parseFloat(getComputedStyle(e).fontSize) * 1.25, room = lim(box) - e.getBoundingClientRect().top;
+    if (!over(box)) return; const fs = parseFloat(getComputedStyle(e).fontSize), lh0 = parseFloat(getComputedStyle(e).lineHeight) || fs * 1.25, room = lim(box) - e.getBoundingClientRect().top;
+    // Only text that itself crosses the limit is clamped: a k as large as its own line count changes nothing and, with a
+    // line-height under the font size, would clip descenders (QA, Dec 30: CO2's one-line "ppm, latest daily mean").
+    if (e.getBoundingClientRect().bottom <= lim(box) + 1 || Math.floor((room + 1) / lh0) >= Math.round(e.getBoundingClientRect().height / lh0)) continue;
+    // A clamped line is at least 1.2 times the font size tall, so descenders are never clipped.
+    if (lh0 < fs * 1.2) { e.style.lineHeight = '1.2'; e.classList.add('yp-lh'); } const lh = parseFloat(getComputedStyle(e).lineHeight) || lh0;
     // The box is also capped at exactly k lines: a line-clamped box can be a few px taller than its lines, which showed
     // the top of the next line (QA, Dec 30).
     let k = Math.floor((room + 1) / lh); for (; k >= 1; k--) { e.classList.add('yp-clamp'); e.style.setProperty('--lc', k); e.style.maxHeight = `${k * lh}px`; if (!over(box) || e.getBoundingClientRect().bottom <= lim(box) + 1) break; }
-    if (k < 1) { e.classList.remove('yp-clamp'); e.style.removeProperty('--lc'); e.style.removeProperty('max-height'); e.classList.add('yp-fx'); } } };
+    if (k < 1) { e.classList.remove('yp-clamp'); e.style.removeProperty('--lc'); e.style.removeProperty('max-height'); e.style.removeProperty('line-height'); e.classList.remove('yp-lh'); e.classList.add('yp-fx'); } } };
   // Measured unrotated: Edit mode's wiggle tilts each widget, and a tilted box measures a few px taller (QA, Dec 30).
   const grids = [...root.querySelectorAll('.yp-grid')]; grids.forEach((g) => g.classList.add('yp-fitting'));
   for (const w of root.querySelectorAll('.yp-grid > .yp-w')) {
     w.querySelectorAll('.yp-fx').forEach((e) => e.classList.remove('yp-fx'));
-    w.querySelectorAll('.yp-clamp').forEach((e) => { e.classList.remove('yp-clamp'); e.style.removeProperty('--lc'); e.style.removeProperty('max-height'); });
+    w.querySelectorAll('.yp-clamp,.yp-lh').forEach((e) => { e.classList.remove('yp-clamp', 'yp-lh'); e.style.removeProperty('--lc'); e.style.removeProperty('max-height'); e.style.removeProperty('line-height'); });
     // Tiles first (each a small box of its own), then the widget.
     for (const t of w.querySelectorAll('.yp-gpi')) if (t.getClientRects().length) { fit(t, YP_TFIT); clamp(t, 'b'); }
     // A hero wider than its cell ("$14.55M" in a Small) is set smaller until it fits, never cut.
