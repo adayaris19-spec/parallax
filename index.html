@@ -8198,12 +8198,6 @@ function ypDragWire(grid) {
 // problem's title opened the goal map). The edit controls (× and the colour and size popover) still work.
 document.addEventListener('click', (e) => { if (!YP.edit || !e.target.closest?.('.yp-grid > .yp-w') || e.target.closest('.yp-wed, .yp-wctl')) return;
   if (e.target.closest('a, button, input, summary, label, select')) { e.preventDefault(); e.stopPropagation(); } }, true);
-// Edit mode: while a widget's popover is open, the first tap elsewhere in the grid only closes it (Manager, Dec 30).
-// mousedown's default is what moves focus, so stopping it keeps the tapped widget unselected; the click is eaten.
-let ypShut = 0;
-document.addEventListener('mousedown', (e) => { const a = document.activeElement, sel = a?.closest?.('.yp-grid.yp-editing > .yp-w');
-  if (!sel || sel.contains(e.target) || !e.target.closest?.('.yp-grid.yp-editing')) return; e.preventDefault(); a.blur(); ypShut = Date.now(); }, true);
-document.addEventListener('click', (e) => { if (Date.now() - ypShut > 800) return; ypShut = 0; e.preventDefault(); e.stopPropagation(); }, true);
 // Document listeners for the widget drag, attached once; they act on the grid now on screen (ypDrag).
 addEventListener('scroll', () => { const D = ypDrag, st = D?.st; if (st?.touch && !st.on && Math.abs(scrollY - st.sy) > 2) { clearTimeout(st.timer); st.el.classList.remove('yp-hold'); D.st = null; } }, { passive: true });
 document.addEventListener('touchmove', (e) => { const D = ypDrag, st = D?.st; if (!st?.touch) return; const t = [...e.touches].find((x) => x.identifier === st.id); if (t) D.move(t.clientX, t.clientY, e); }, { passive: false });
