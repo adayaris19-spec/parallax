@@ -3828,6 +3828,8 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 @media (min-width:700px){.yp-skg{grid-template-columns:repeat(4,minmax(0,1fr))}.yp-skg i{height:184px}}
 .yp-skel :is(.yp-skc,.yp-skg i){animation:ypsk 1.4s ease-in-out infinite alternate}@keyframes ypsk{from{opacity:.55}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.yp-skel :is(.yp-skc,.yp-skg i){animation:none}}
+#term.yp-stale .page-sub::before{content:"";display:inline-block;width:7px;height:7px;margin:0 7px 1px 0;border-radius:50%;background:currentColor;opacity:.55;vertical-align:middle;animation:ypsk 1.4s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){#term.yp-stale .page-sub::before{animation:none}}
 /* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
@@ -8660,7 +8662,7 @@ async function ypOpen(box) {
   } else box.innerHTML = `<div class="term-h"><div><h1 class="page-h">Your Parallax</h1><p class="page-sub">Loading</p></div></div>${ypSkel()}`;
   const f = freshTerm(await slimP);
   if (!box.isConnected || me?.id !== who) return;
-  if (f.error) { if (!c) box.innerHTML = note('Your Parallax could not load', esc(f.error), '<p><button class="btn" type="button" onclick="terminalView()">Try again</button></p>'); else { const sub = box.querySelector('.page-sub'); if (sub) sub.textContent = 'Showing the copy saved on this device; it could not refresh right now.'; } return; }
+  if (f.error) { if (!c) box.innerHTML = note('Your Parallax could not load', esc(f.error), '<p><button class="btn" type="button" onclick="terminalView()">Try again</button></p>'); else { box.classList.remove('yp-stale'); const sub = box.querySelector('.page-sub'); if (sub) sub.textContent = 'Showing the copy saved on this device; it could not refresh right now.'; } return; }
   if (f.access !== 'full') { term = f; termAt = Date.now(); renderTerminal(box, 'feed'); return; } // not a member (any more): the offer page
   term = f; termAt = Date.now(); termWho = who;
   if (!c && !mem) { renderTerminal(box, 'feed'); } // ypMount loads, using the fetch already under way
