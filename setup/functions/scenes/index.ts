@@ -119,8 +119,14 @@ export const PUBDATE = new Map<string, string>();
 const doiOf = (u: string) => String(u || "").replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").toLowerCase();
 export function postDay(p: Any) {
   const at = Date.parse(p.created_at);
-  const pub = (p.sources || []).map((x: Any) => [x.published_on, x.date].find((d) => /^\d{4}-\d\d-\d\d/.test(String(d || "")))?.slice(0, 10) || PUBDATE.get(doiOf(x.url))).filter(Boolean).map((d: string) => Date.parse(`${d}T12:00:00Z`)).filter((t: number) => t <= at && t >= at - 60 * 864e5);
-  return dayLabel(new Date(pub.length ? Math.min(...pub) : at).toISOString());
+  const pub = (p.sources || []).map((x: Any) => [x.published_on, x.date].find((d) => /^\d{4}-\d\d-\d\d/.test(String(d || "")))?.slice(0, 10) || PUBDATE.get(doiOf(x.url))).filter(Boolean).map((d: string) => Date.parse(`${d}T12:00:00Z`)).filter((t: number) => t <= at);
+  const near = pub.filter((t: number) => t >= at - 60 * 864e5);
+  if (near.length) return dayLabel(new Date(Math.min(...near)).toISOString());
+  // Dec 30 (the Manager, QA on story 51): a paper more than 60 days older than the post shows its year, as archive
+  // beats do ("2025", not the post's "Dec 28"); the post's day only when no source has a date
+  // (a promise post keeps its day: archive beats carry their own years and labels, and its sources are old by nature)
+  if (pub.length && !p.meta?.made_year && p.kind !== "promise") return String(new Date(Math.max(...pub)).getUTCFullYear());
+  return dayLabel(new Date(at).toISOString());
 }
 function triggers(posts: Any[]) {
   const why: string[] = [];
