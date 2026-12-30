@@ -3431,6 +3431,24 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-c .yp-more .yp-ddo{margin:6px 0 0;padding-top:8px;border-top:1px solid rgba(127,127,127,.14)}
 .yp-c .yp-more .yp-ddo a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:650;text-decoration:none;background:var(--soft);color:inherit}
 @media (min-width:700px){.yp-c .yp-more:has(.yp-dd){padding:18px 24px 14px}.yp-c .yp-more .yp-dd p{font-size:15.5px}}
+/* Beyond your goals (Plus #302: .yp-bey, .yp-beyc, .yp-beyt, .yp-beyh, .yp-beyf). Clearly not your stack: lighter
+   cards with a dashed edge and the goal's colour on the tag, in a grid that wraps (1 column on a phone, 2 on iPad).
+   The headline is the whole card's link; Follow is a 44px button. */
+.yp-bey{margin:22px 0 4px}
+.yp-bey h3{margin:0 0 4px;font-size:18px;font-weight:700;letter-spacing:-.01em}
+.yp-bey .yp-beyn{margin:0 0 12px;font-size:13px;line-height:1.4;color:var(--muted)}
+.yp-bey{display:grid;grid-template-columns:minmax(0,1fr);gap:0 12px}
+.yp-bey>h3,.yp-bey>.yp-beyn{grid-column:1/-1}
+@media (min-width:700px){.yp-bey{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.yp-beyc{position:relative;display:flex;flex-direction:column;gap:8px;margin:0 0 12px;padding:16px;border-radius:20px;background:color-mix(in srgb,hsl(var(--gh,232) 60% 55%) 5%,var(--card,#fff));border:1.5px dashed color-mix(in srgb,hsl(var(--gh,232) 50% 50%) 35%,var(--line,#E6E7EC));box-shadow:none}
+.yp-beyt{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:650;background:hsl(var(--gh,232) 60% 50% / .12);color:hsl(var(--gh,232) 55% 32%)}
+.yp-beyt::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.yp-beyh{font-size:15.5px;font-weight:650;line-height:1.32;color:var(--ink);text-decoration:none}
+.yp-beyh::after{content:"";position:absolute;inset:0;border-radius:20px}
+.yp-beyc small{font-size:12.5px;line-height:1.4;color:var(--muted)}
+.yp-beyf{all:unset;box-sizing:border-box;cursor:pointer;position:relative;z-index:1;align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:650;background:transparent;color:hsl(var(--gh,232) 55% 32%);box-shadow:inset 0 0 0 1.5px hsl(var(--gh,232) 55% 45% / .55)}
+.yp-beyf:hover{background:hsl(var(--gh,232) 60% 50% / .08)}
+.yp-beyf:focus-visible{outline:2px solid hsl(var(--gh,232) 60% 45%);outline-offset:2px}
 /* iPad: the same sheet with a little more air. */
 @media (min-width:700px){.ys{padding:16px 24px 0}.ys-h{padding-left:24px}.ys p{font-size:15.5px}}
 /* Calendar views (owner, Dec 29): a small Timeline / List switch; Timeline is the default. */
