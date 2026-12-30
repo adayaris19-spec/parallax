@@ -4062,7 +4062,9 @@ async function syncFollows() {
   const mine = new Set(rows.map((r) => r.goal_id));
   const local = localFollows.get(), last = localStorage.getItem('px.followSync') || '';
   let at = {}; try { at = JSON.parse(localStorage.getItem('px.followAt') || '{}'); } catch { /* storage blocked */ }
-  const missing = list.filter((g) => local.includes(g.slug) && !mine.has(g.id) && at[g.slug] && at[g.slug] > last);
+  // First sync under this rule on a device (no px.followSync yet): keep every local follow once, as before, so nobody
+  // loses a follow made before this change (Manager, Dec 30).
+  const missing = list.filter((g) => local.includes(g.slug) && !mine.has(g.id) && (!last || (at[g.slug] && at[g.slug] > last)));
   if (missing.length) {
     const { error: e2 } = await sb.from('follows').upsert(missing.map((g) => ({ user_id: me.id, goal_id: g.id })), { onConflict: 'user_id,goal_id', ignoreDuplicates: true });
     if (e2) return;
