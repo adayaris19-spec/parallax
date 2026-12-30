@@ -28,6 +28,8 @@ export const PLAIN_STYLE = `How to write:
 - Write for a smart, curious 14-year-old who is not an expert.
 - Keep the correct technical terms when they matter (for example tokamak, regolith, lithium-6, thermal runaway).
   If a term is not common, add a few plain words that explain it the first time.
+- If a unit or term most 14-year-olds wouldn't know appears (for example mS/cm, defluorination, stack pressure),
+  add a few plain words the first time it appears.
 - Everything else in everyday words. Short sentences, one idea each.
 - Concrete beats vague: numbers, places, things. Cut filler words like "precisely", "significantly",
   "various", "robust", "leverage", "facilitate".

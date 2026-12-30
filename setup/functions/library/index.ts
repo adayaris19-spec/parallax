@@ -87,7 +87,7 @@ async function db(path: string, init: { method?: string; body?: unknown; prefer?
 
 // OpenAlex pacing (Manager, Dec 30: 7 of 22 counts got 429 right after the daily reset, a per-second limit).
 // Every OpenAlex request in this function waits its turn: at most OA_PER_SEC starts a second, across all
-// pools (3 a second: tested Dec 30, 8 a second still drew 429s). A 429 (or 503) is retried up to 3 times, waiting longer each time (Retry-After when given).
+// pools (3 a second: tested Dec 30, 8 a second still drew 429s). A 429, 502, 503 or 504 (OpenAlex gateway timeouts, Dec 30) is retried up to 3 times, waiting longer each time (Retry-After when given).
 const OA_PER_SEC = 3;   // 8 still drew 429s in testing; 3 a second gave none
 let oaNext = 0;
 async function oaTurn() {
@@ -105,7 +105,7 @@ async function getJson(url: string, ms = 20000): Promise<any> {
     const t = setTimeout(() => ctl.abort(), ms);
     try {
       const r = await fetch(url, { signal: ctl.signal, headers: { "User-Agent": `Parallax/1.0 (${MAIL || "research map"})`, Accept: "application/json" } });
-      if ((r.status === 429 || r.status === 503) && attempt < waits.length) {
+      if ([429, 502, 503, 504].includes(r.status) && attempt < waits.length) {
         const ra = Number(r.headers.get("retry-after"));
         await r.body?.cancel();
         clearTimeout(t);
