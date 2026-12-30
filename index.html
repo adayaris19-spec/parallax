@@ -3849,7 +3849,7 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .pv-ex.sm{margin:0 0 10px}
 /* 1 · one example card in front, two locked cards behind it */
 .pv-s1{display:grid;gap:18px}
-@media (min-width:900px){.pv-s1{grid-template-columns:minmax(0,420px) 1fr;align-items:center;gap:48px}}
+@media (min-width:900px){.pv-s1{grid-template-columns:minmax(0,420px) 1fr;align-items:start;gap:48px}.pv-side{padding-top:52px}}
 .pv-deck{position:relative;padding:34px 40px 26px 0;max-width:460px;width:100%}
 .pv-deck>.pv-ex{position:absolute;top:0;left:0;z-index:3}
 .pv-back{position:absolute;left:0;right:40px;top:34px;bottom:26px;border-radius:28px;background:var(--card);box-shadow:0 10px 24px rgba(20,24,60,.10),inset 0 0 0 1px var(--line)}
@@ -3858,6 +3858,7 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .pv-front{position:relative;z-index:2;min-height:200px}
 .pv-front .yp-c{width:100%;max-width:none;margin:0}
 .pv-front :is(.yp-ph a,.yp-src){position:relative}.pv-front .yp-ph a::after{content:"";position:absolute;inset:-14px -2px}.pv-front .yp-src::after{content:"";position:absolute;inset:-6px 0}
+.pv-note{margin:2px 0 0;font-size:13px;color:var(--muted)}
 .pv-what{list-style:none;margin:18px 0 6px;padding:0;display:grid;gap:12px}
 .pv-what li{display:flex;align-items:flex-start;gap:12px;font-size:15.5px;line-height:1.4}
 .pv-what svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--accent)}
@@ -7119,6 +7120,9 @@ const PV_EX = {
     { due: '2028', handle: 'Mars', made: 2018, claim: 'Elon Musk publicly aimed for SpaceX to fly a human crew to Mars by about 2028.', src: 'http://hdl.handle.net/11427/29855', srcT: 'Human settlement of Mars in the context of the Outer Space Treaty 1967' },
   ],
 };
+// The last 24 hours' count, kept for the page's redraws (a resize redraws it) so it doesn't blink out.
+let pvToday = null;
+const pvTodayHtml = (n) => `<b>${n}</b><span>new card${n === 1 ? '' : 's'} on Parallax in the last 24 hours</span>`;
 const PV_SHELLS = [['Live · @Mars', 's'], ['Promise record', 's'], ['New idea', 's'], ['Back the problem', 's']];
 function plusVisitor(t) {
   const tot = t.crossover_totals || {}, cta = `<button class="btn primary pv-buy" type="button" data-sub>Get Plus · ${esc(t.price)}</button>`;
@@ -7128,41 +7132,41 @@ function plusVisitor(t) {
   const N = PV_EX.number, C = PV_EX.co2, web = t.preview?.crossovers?.web;
   // The two examples are Medium, so each shows its source (Small widgets hide source chips).
   const widgets = [
-    `<div class="yp-w" data-ws="m" style="--gh:${hue(N.slug)}"><div class="yp-wl">Number of the day</div><div class="yp-wn">${esc(N.amount)}</div><div class="yp-wm">@${esc(N.handle)} · ${esc(N.fact)}</div>${ypSrc(N.src, N.srcT)}</div>`,
-    `<div class="yp-w" data-ws="m" style="--gh:${hue('carbon-removal')}"><div class="yp-wl">CO2 today · Mauna Loa</div><div class="yp-wn">${esc(C.value)}<small>ppm, daily mean, ${esc(C.on)}</small></div>${ypSrc(C.src, C.srcT)}</div>`,
+    `<div class="yp-w" data-ws="m" style="--gh:${hue(N.slug)}"><div class="yp-wl">Number of the day</div><div class="yp-wn">${esc(N.amount)}</div><div class="yp-wm">@${esc(N.handle)} · ${esc(N.fact)} ${ypSrc(N.src, N.srcT)}</div></div>`,
+    `<div class="yp-w" data-ws="m" style="--gh:${hue('carbon-removal')}"><div class="yp-wl">CO2 today · Mauna Loa</div><div class="yp-wn">${esc(C.value)}<small>ppm, daily mean, ${esc(C.on)}</small></div><div class="yp-wm">${ypSrc(C.src, C.srcT)}</div></div>`,
     ...PV_SHELLS.map(shell)];
   return `<section class="pv-hero">
     <span class="pv-eye">Parallax Plus</span>
     <h1>Stay informed on the future you care about</h1>
-    <p>Each morning, a short stack of what moved on the goals you follow. Then a home screen of widgets, the problems goals share, and what’s due next. Examples below are real Parallax posts, each sourced.</p>
+    <p>Every morning, what moved on the goals you follow: the breakthroughs, the setbacks, and the promises that came due. Each one sourced. A few minutes, then you’re caught up.</p>
     ${cta}<small class="pv-free">${t.year_price ? `Or ${esc(t.year_price.replace('/year', ' a year'))}. ` : ''}The feed stays free for everyone.</small>
   </section>
   <section class="pv-sec">
-    <div class="pv-h"><span class="pv-n">1</span><div><h2>Your morning stack</h2><p>What moved on the goals you follow, one sourced card at a time.</p></div></div>
+    <div class="pv-h"><span class="pv-n">1</span><div><h2>Your morning stack</h2><p>One card for each thing that moved, with the paper behind it. Clear it, keep it, or open the full story.</p></div></div>
     <div class="pv-s1">
-      <div class="pv-deck">${exl('Example · from Dec 2026')}<div class="pv-back b2"></div><div class="pv-back b1"></div><div class="pv-front" data-pvcard></div></div>
-      <div class="pv-side"><p class="pv-live" data-pvtoday hidden></p><ul class="pv-what"><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>A short stack each morning on the goals you follow</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Got it to clear a card, Keep to save it</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>A sourced deep dive on every card</span></li></ul>${lock('Your stack, and every card’s deep dive, with Plus')}</div>
+      <div><div class="pv-deck">${exl('Example · from Dec 2026')}<div class="pv-back b2"></div><div class="pv-back b1"></div><div class="pv-front" data-pvcard></div></div><p class="pv-note">Examples below are real Parallax posts, each sourced.</p></div>
+      <div class="pv-side"><p class="pv-live" data-pvtoday${pvToday ? `>${pvTodayHtml(pvToday)}` : ' hidden>'}</p><ul class="pv-what"><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>A short stack each morning on the goals you follow</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Got it to clear a card, Keep to save it</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>A sourced deep dive on every card</span></li></ul>${lock('Your stack, and every card’s deep dive, with Plus')}</div>
     </div>
   </section>
   <section class="pv-sec">
-    <div class="pv-h"><span class="pv-n">2</span><div><h2>Your home screen</h2><p>Pick from ${Object.keys(YP_WIDGETS).length} widgets, in three sizes and four colours.</p></div></div>
+    <div class="pv-h"><span class="pv-n">2</span><div><h2>Your home screen</h2><p>Today’s photos from Mars. The CO2 reading from Mauna Loa. The number that mattered today. Pick from ${Object.keys(YP_WIDGETS).length} widgets and make them yours.</p></div></div>
     ${exl('Example widgets · from Dec 2026', ' sm')}<section class="yp-ws pv-ws"><div class="yp-grid">${widgets.join('')}</div></section>
     ${lock('Live on your goals, with Plus')}
   </section>
   <div class="pv-two">
   <section class="pv-sec">
-    <div class="pv-h"><span class="pv-n">3</span><div><h2>Crossovers</h2><p>Where solving one problem moves more than one goal.</p></div></div>
+    <div class="pv-h"><span class="pv-n">3</span><div><h2>Crossovers</h2><p>${tot.keystones ? `${tot.keystones} problems hold up more than one goal. ` : ''}Solve one, and several goals move at once. Plus shows which ones, ranked.</p></div></div>
     <div class="pv-web">${web ? `<div class="pv-sil" aria-hidden="true">${webSvg(web)}</div>` : ''}<div class="pv-webc">${tot.links ? `<div><b>${tot.links}</b><span>links between problems on different goals</span></div>` : ''}${tot.keystones ? `<div><b>${tot.keystones}</b><span>keystone problems</span></div>` : ''}</div></div>
     ${lock('Which problems, ranked, with Plus')}
   </section>
   <section class="pv-sec">
-    <div class="pv-h"><span class="pv-n">4</span><div><h2>Calendar</h2><p>Trial readouts, launches, promises and flybys, on one timeline.</p></div></div>
+    <div class="pv-h"><span class="pv-n">4</span><div><h2>Calendar</h2><p>Who promised what, and when it’s due. Trial results, launches and deadlines on one timeline, checked when they arrive.</p></div></div>
     ${exl('Examples · promises from the papers', ' sm')}<div class="pv-tl">${PV_EX.dates.map((d) => `<div class="pv-ti"><span class="pv-td">${esc(d.due)}</span><div><span class="pv-tk">Promise due · @${esc(d.handle)}</span><b>“${esc(d.claim)}”</b><small>Made in ${d.made} · <a href="${esc(d.src)}" target="_blank" rel="noopener">${esc(d.srcT)}</a></small></div></div>`).join('')}
       <div class="pv-ti pv-bl" aria-hidden="true"><span class="pv-td"></span><div><i></i><i></i></div></div></div>
     ${lock(t.catalysts_total ? `${t.catalysts_total} dates ahead in all, with Plus` : 'Every date, with Plus')}
   </section>
   </div>
-  <section class="pv-end"><h2>Your goals, every morning</h2>${cta}</section>`;
+  <section class="pv-end"><h2>Wake up knowing what moved.</h2>${cta}</section>`;
 }
 // The example card is the member card, drawn once the goals are known, and static: no Got it or Keep, and its
 // "…" is the lock. Its date shows as a date, not an age, since the example doesn't change.
@@ -7179,7 +7183,8 @@ async function plusVisitorWire(box) {
   // The one live figure in the stack: cards made in the last 24 hours, on live goals only.
   const since = new Date(Date.now() - 86_400_000).toISOString();
   const n = await rest(`posts?select=id,goals!inner(status)&goals.status=eq.ready&kind=in.(advance,setback,bottleneck,solved,milestone,promise,announcement,forgotten)&created_at=gte.${encodeURIComponent(since)}`).then((r) => r.length, () => null);
-  if (live && n) { live.innerHTML = `<b>${n}</b><span>new card${n === 1 ? '' : 's'} on Parallax in the last 24 hours</span>`; live.hidden = false; }
+  if (n) pvToday = n;
+  const el = box.querySelector('[data-pvtoday]'); if (el && n) { el.innerHTML = pvTodayHtml(n); el.hidden = false; }
 }
 
 // ---- Text | Visual (Dec 28). The figures as small charts, drawn from the same numbers as the text.
