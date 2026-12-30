@@ -113,6 +113,14 @@ const PLACES: Record<string, [number, number]> = {
 // ---- 1. trigger (code)
 const TZ = "Europe/Paris"; // UTC+1 in winter, the owner's time
 export const dayLabel = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: TZ });
+// Dec 30 (QA, story 48): a beat is dated by its study, not by when Parallax posted it
+export const PUBDATE = new Map<string, string>();
+const doiOf = (u: string) => String(u || "").replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").toLowerCase();
+export function postDay(p: Any) {
+  const at = Date.parse(p.created_at);
+  const pub = (p.sources || []).map((x: Any) => PUBDATE.get(doiOf(x.url))).filter(Boolean).map((d: string) => Date.parse(`${d}T12:00:00Z`)).filter((t: number) => t <= at && t >= at - 60 * 864e5);
+  return dayLabel(new Date(pub.length ? Math.min(...pub) : at).toISOString());
+}
 function triggers(posts: Any[]) {
   const why: string[] = [];
   const text = (p: Any) => `${p.headline} ${p.body ?? ""}`;
@@ -131,9 +139,10 @@ export async function abstract(doiUrl: string) {
   const doi = String(doiUrl || "").replace(/^https?:\/\/(dx\.)?doi\.org\//i, "");
   if (!doi || !/^10\./.test(doi)) return "";
   try {
-    const r = await fetch(`https://api.openalex.org/works/doi:${encodeURIComponent(doi)}?select=abstract_inverted_index`, { headers: { "User-Agent": "parallax-scenes" } });
+    const r = await fetch(`https://api.openalex.org/works/doi:${encodeURIComponent(doi)}?select=abstract_inverted_index,publication_date`, { headers: { "User-Agent": "parallax-scenes" } });
     if (!r.ok) return "";
-    const ix = (await r.json())?.abstract_inverted_index || {}, w: string[] = [];
+    const js = await r.json(); if (/^\d{4}-\d\d-\d\d$/.test(js?.publication_date || "")) PUBDATE.set(doi.toLowerCase(), js.publication_date);
+    const ix = js?.abstract_inverted_index || {}, w: string[] = [];
     for (const [k, ps] of Object.entries(ix)) for (const p of ps as number[]) w[p] = k;
     return w.join(" ").slice(0, 3000);
   } catch { return ""; }
@@ -254,6 +263,7 @@ CLARITY COMES FIRST (Dec 28): write for a smart 14-year-old who has never seen P
 - Don't write "never flew", "never happened" or "nothing since" unless a source dated after the deadline says so; say what the sources show instead ("ended in 2014", "replaced by a ground project", "cancelled in 2018").
 - A beat never repeats another beat's quote or line.
 - A card shows what its own line is about. The weeks card shows how much news this goal had; use it only under a line about that, never under a line with its own number.
+- Never explain a lab code with a comparison the material doesn't make ("more silver", "stronger mix"): name it plainly ("silver mix A") or use the material's own words.
 - A quote card quotes a source's own words (its abstract or text), never the post's summary.
 - Never quote text with a glitch from the source (a stray space as in "2060 s" or "word ,"); pick another quote or another card.
 - A model, simulation or scenario result is an estimate: say "a model estimates" in the title or the first beat, and never "saves lives" or "saves N people"; say "N fewer early deaths (estimated)" instead.
@@ -263,7 +273,7 @@ EXAMPLES OF THE STYLE (made-up facts, never use them): unclear "Helios halved T-
 
 // The material the writer gets and the checks compare against: the chosen posts, then their abstracts.
 export function buildMaterial(chosen: Any[], srcs: Any[], abs: string[]) {
-  return chosen.map((p: Any) => `POST #${p.id} · ${dayLabel(p.created_at)} · ${p.kind}${p.meta?.made_year ? ` · promise made ${p.meta.made_year}, due ${p.meta.due_year}${p.meta.quote ? `, quote: "${p.meta.quote}"` : ""}` : ""}\n${p.headline}\n${p.body ?? ""}`).join("\n\n")
+  return chosen.map((p: Any) => `POST #${p.id} · ${postDay(p)} · ${p.kind}${p.meta?.made_year ? ` · promise made ${p.meta.made_year}, due ${p.meta.due_year}${p.meta.quote ? `, quote: "${p.meta.quote}"` : ""}` : ""}\n${p.headline}\n${p.body ?? ""}`).join("\n\n")
     + "\n\nABSTRACTS:\n" + srcs.map((s: Any, i: number) => `[${i}] ${s.title} (${s.first_author ?? ""}, ${s.venue ?? ""}, ${s.year ?? ""}) for post #${s.post_id}:\n${abs[i] || "(no abstract)"}`).join("\n\n");
 }
 
@@ -294,7 +304,7 @@ export function checkBrief(brief: Any, material: string) {
 }
 export function briefText(brief: Any, chosen: Any[]) {
   return (brief?.posts ?? []).map((p: Any) => { const post = chosen.find((x) => Number(x.id) === Number(p.post_id));
-    return [`POST #${p.post_id}${post ? ` · ${dayLabel(post.created_at)} · ${post.kind}${post.meta?.made_year ? ` · promise made ${post.meta.made_year}, due ${post.meta.due_year}` : ""}` : ""}`,
+    return [`POST #${p.post_id}${post ? ` · ${postDay(post)} · ${post.kind}${post.meta?.made_year ? ` · promise made ${post.meta.made_year}, due ${post.meta.due_year}` : ""}` : ""}`,
       `WHAT HAPPENED: ${p.happened}`, `WHY IT MATTERS: ${p.matters}`,
       p.numbers?.length ? `NUMBERS: ${p.numbers.map((n: Any) => `${n.value} ${n.unit}${n.scale ? ` (${n.scale})` : ""}`).join("; ")}` : "",
       p.names?.length ? `NAMES (use only with their plain words, or leave out): ${p.names.map((n: Any) => `${n.name} = ${n.plain}`).join("; ")}` : "",
@@ -362,7 +372,7 @@ const planText = (scene: string, p: PlanT) => scene === "board" ? `Board ranks "
 // (e.g. 2019, for a promise) is kept and still checked against the material.
 export function fixDates(st: Any, posts: Any[]) {
   let n = 0;
-  for (const b of st?.beats ?? []) { if (/^\d{4}$/.test(String(b.date).trim())) continue; const p = posts.find((x) => x.id === b.post_id); if (p) { const d = dayLabel(p.created_at); if (b.date !== d) { b.date = d; n++; } } }
+  for (const b of st?.beats ?? []) { if (/^\d{4}$/.test(String(b.date).trim())) continue; const p = posts.find((x) => x.id === b.post_id); if (p) { const d = postDay(p); if (b.date !== d) { b.date = d; n++; } } }
   return n;
 }
 
@@ -457,8 +467,8 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   const badPost = st.beats.filter((b: Any) => !ids.has(b.post_id));
   add("every beat comes from a chosen post", badPost.length === 0, badPost.length ? `${badPost.length} beat(s) cite another post` : "");
   // an archive story's labels are set by code (From the archive, Due YYYY, Now): save_edit checks them as they are
-  const badDate = st.beats.filter((b: Any) => { const p = posts.find((x) => x.id === b.post_id); if (archive && /^(From the archive|Due \d{4}|Now)$/.test(String(b.date).trim())) return false; if (/^\d{4}$/.test(b.date)) return !have.has(b.date); return !p || dayLabel(p.created_at) !== b.date.trim(); });
-  add("dates match the posts", badDate.length === 0, badDate.map((b: Any) => b.date).join(", "));
+  const badDate = st.beats.filter((b: Any) => { const p = posts.find((x) => x.id === b.post_id); if (archive && /^(From the archive|Due \d{4}|Now)$/.test(String(b.date).trim())) return false; if (/^\d{4}$/.test(b.date)) return !have.has(b.date); return !p || postDay(p) !== b.date.trim(); });
+  add("dates match the posts (or their study)", badDate.length === 0, badDate.map((b: Any) => b.date).join(", "));
   const badPlace = st.beats.filter((b: Any) => b.place && !PLACES[b.place]);
   add("places are known", badPlace.length === 0, badPlace.map((b: Any) => b.place).join(", "));
   const photo = st.photo_post_id ? posts.find((p) => p.id === st.photo_post_id) : null;
@@ -540,6 +550,10 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   // its own (beat 3 said "91,800 by the 2060s" over "Posts in the last 12 weeks")
   const offCard = st.beats.map((b: Any, i: number) => [b, i + 1]).filter(([b]: Any) => b.card === "weeks" && nums(`${b.headline} ${b.line}`).some((x) => !/^(19|20)\d\d$/.test(x) && parseFloat(x.replace(/,/g, "")) > 12));
   add("each card relates to its line", offCard.length === 0, offCard.map(([b, n]: Any) => `beat ${n}: the weeks card shows news activity, not "${String(b.headline).replace(/\[\[|\]\]/g, "").slice(0, 50)}"`).join(", "));
+  // Dec 30 (QA, story 48): a label compares only as the material does; "lithium with more silver" glossed a lab
+  // code (Li20Ag) the abstract never explains
+  const cmpLabels = st.beats.flatMap((b: Any, i: number) => [b.card_title, b.card_label, b.board_title, ...(b.bars || []).map((x: Any) => x.label), ...(b.rows || []).flatMap((x: Any) => [x.name, x.sub])].map((v) => [i + 1, String(v || "")])).flatMap(([n, v]: Any) => [...v.toLowerCase().matchAll(/\b(more|less|fewer|higher|lower|stronger|weaker|bigger|smaller|better|worse|some|most|least)\s+([a-z][a-z-]+)/g)].map((m) => [n, m[0]])).filter(([, ph]: Any) => !evidence.toLowerCase().includes(ph));
+  add("labels compare only as the material does", cmpLabels.length === 0, cmpLabels.slice(0, 3).map(([n, ph]: Any) => `beat ${n}: "${ph}"`).join(", "));
   const glitched = st.beats.filter((b: Any) => b.card_quote && GLITCH.test(String(b.card_quote)));
   add("quotes have no text glitches", glitched.length === 0, glitched.map((b: Any) => `"${String(b.card_quote).slice(0, 60)}"`).join(", "));
   // model or scenario results: worded as an estimate up front, never "saves lives"
@@ -777,7 +791,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   let redated = fixDates(st, chosen);
   const vary = (s: Any) => { if (lastAccent && lastAccent !== "red" && lastAccent !== "ink") for (let k = 0; k < 3 && s.beats?.[0]?.color === lastAccent; k++) rotateAccents(s); };
   vary(st);
-  const evidence = `${material} ${chosen.map((p: Any) => dayLabel(p.created_at)).join(" ")} ${visualsText(visuals, chosen)}`;
+  const evidence = `${material} ${chosen.map((p: Any) => postDay(p)).join(" ")} ${visualsText(visuals, chosen)}`;
   const perPost = postTexts(chosen, srcs, abs);
   // visual cards: the problem map rings the beat's own problem; a card without its data fails the check
   const fitVisuals = (s: Any) => { for (const b of s.beats || []) if (["problems", "weeks", "ripple"].includes(b.card)) { b.card_value = ""; b.bars = []; } for (const b of s.beats || []) if (b.card === "problems") { const p = chosen.find((x: Any) => Number(x.id) === Number(b.post_id)); b.visual = p?.node_key && visuals.problems?.items?.[p.node_key] ? p.node_key : ""; } };
@@ -789,7 +803,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const prevOpen = others[1] ? opening(others[1].spec) : "";
   const openCheck = () => { const o = opening(st); if (lastOpen && o === lastOpen && (j.length !== "quick" || o === prevOpen)) checks.push({ check: "opens differently from the latest story", ok: false, note: j.length === "quick" ? `the last two stories also open with ${o}` : `both open with ${lastOpen}` }); };
   openCheck();
-  const STRUCT = new Set(["quotes come from a source, not the post", "each card relates to its line", "model results are worded as estimates", "the scene carries the story", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post", "every number is in the material", "visual cards have their data", "an archive story doesn't read as news", "an archive story keeps the verdict's time qualifiers", "the Now beat follows the verdict"]);
+  const STRUCT = new Set(["labels compare only as the material does", "quotes come from a source, not the post", "each card relates to its line", "model results are worded as estimates", "the scene carries the story", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post", "every number is in the material", "visual cards have their data", "an archive story doesn't read as news", "an archive story keeps the verdict's time qualifiers", "the Now beat follows the verdict"]);
   if (checks.some((c) => !c.ok && STRUCT.has(c.check))) {
     const failed = checks.filter((c) => !c.ok).map((c) => `- ${c.check}${c.note ? ` (${c.note})` : ""}`).join("\n");
     const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThis is a ${j.length === "quick" ? "QUICK HIT: 2 or 3 beats" : "FULL story: 3 or 4 beats"}. The ${scene} must carry at least ${scene === "counter" ? 1 : 2} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence. Every beat shows something: its scene change or a card with content (a text card needs card_label as its body). Every beat must change what you see: a new place, board, year or number, or a different kind of card than the beat before. No lab terms at all in headlines, card titles, card labels, chart labels or board rows. Remove or replace every number the checks did not find: copy numbers exactly from the material, and never compute new ones (no ratios, differences, sums or rounding).`);
@@ -868,7 +882,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   if (used.has("problems")) keep.problems = visuals.problems; if (used.has("weeks")) keep.weeks = visuals.weeks;
   if (used.has("ripple")) keep.ripples = Object.fromEntries(st.beats.filter((b: Any) => b.card === "ripple").map((b: Any) => [b.post_id, visuals.ripples?.[b.post_id]]));
   const spec = { ...st, visuals: keep, ...(spot ? { spotlight: { post_id: chosen[0]?.id } } : {}), ...(arc ? { archive: { promise_id: arc.promise.id, made_year: arc.promise.made_year, due_year: arc.promise.due_year, status: arc.promise.status, checked_at: arc.promise.checked_at } } : {}), goal: { slug: g.slug, handle: g.handle, name: g.name }, trigger: j.trigger, scene, length: j.length,
-    posts: chosen.map((p: Any) => ({ id: p.id, date: dayLabel(p.created_at), kind: p.kind, media: p.media?.url && !p.media.none && !IS_VIDEO.test(p.media.url) && (p.media.score ?? 0) >= 7 ? { url: p.media.url, credit: p.media.credit, license: p.media.license, focal_y: p.media.focal_y } : null })),
+    posts: chosen.map((p: Any) => ({ id: p.id, date: postDay(p), kind: p.kind, media: p.media?.url && !p.media.none && !IS_VIDEO.test(p.media.url) && (p.media.score ?? 0) >= 7 ? { url: p.media.url, credit: p.media.credit, license: p.media.license, focal_y: p.media.focal_y } : null })),
     sources: srcs.map((s: Any) => ({ title: s.title, meta: [s.first_author ? `${String(s.first_author).trim().split(/\s+/).pop()} et al.` : "", s.venue, s.year].filter(Boolean).join(" · "), url: s.url, post_id: s.post_id })) };
   const now = new Date();
   const row = { goal_id: g.id, trigger: j.trigger, scene, spec, post_ids: chosen.map((p: Any) => p.id), checks, cost_usd: Number(spent.toFixed(4)),
@@ -976,7 +990,7 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
       const ps = await db(`posts?id=in.(${ids.join(",")})&select=id,kind,node_key,headline,body,sources,media,meta,created_at`) as Any[];
       const srcs = ps.flatMap((p: Any) => (p.sources || []).slice(0, 3).map((x: Any) => ({ ...x, post_id: p.id }))).slice(0, 8);
       const abs = await Promise.all(srcs.map((x: Any) => abstract(x.url)));
-      const material = buildMaterial(ps, srcs, abs), evidence = `${material} ${ps.map((p: Any) => dayLabel(p.created_at)).join(" ")}`;
+      const material = buildMaterial(ps, srcs, abs), evidence = `${material} ${ps.map((p: Any) => postDay(p)).join(" ")}`;
       const st = structuredClone(body.spec), scene = st.scene || old.scene, length = st.length || old.spec?.length || "full";
       labelPreprints(st, srcs); pickSources(st, srcs, abs);
       const checks = checkStory(st, ps, evidence, scene, length, st.visuals || {}, st.archive ? String((await db(`promises?id=eq.${Number(st.archive.promise_id)}&select=verdict`))?.[0]?.verdict ?? "") : false, [], postTexts(ps, srcs, abs));
