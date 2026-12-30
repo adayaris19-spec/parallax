@@ -573,7 +573,10 @@ export function guardRewrite(st: Any, before: string, recheck: () => Any[]) {
 }
 // qualifiers: the brief's word, or one meaning the same, must come just before the number
 const QGROUPS = [["up to", "at the earliest", "as much as", "as many as", "at most"], ["on average", "average", "typical", "typically"], ["median"], ["about", "around", "roughly", "nearly", "almost", "some"], ["more than", "over", "at least"], ["less than", "under", "fewer than"]];
-export function qualOf(unit: string) { const u = String(unit).toLowerCase(); return QGROUPS.flat().find((w) => new RegExp(`\\b${w}\\b`).test(u)) ?? ""; }
+// Dec 30 (story 47): "under", "over" and "some" count only alone in a part of the unit or leading it; "under an
+// optimistic assumption, 54.4%" is a condition ("under 54.4%" would say less than 54.4%), "children under 5" an age
+const LOOSE = new Set(["under", "over", "some"]);
+export function qualOf(unit: string) { const u = String(unit).toLowerCase(); const parts = u.split(/[(),;]/).map((x) => x.trim()); return QGROUPS.flat().find((w) => LOOSE.has(w) ? parts.some((x) => x === w) || new RegExp(`^${w} (?!(a|an|the|this|these|current|optimistic|\\d)\\b)`).test(u) : new RegExp(`\\b${w}\\b`).test(u)) ?? ""; }
 export function qualNear(text: string, value: string, q: string) {
   const g = QGROUPS.find((x) => x.includes(q)) ?? [q], t = String(text).toLowerCase().replace(/\[\[|\]\]|\*\*/g, ""), v = String(parseFloat(String(value).replace(/,/g, "")));
   for (const m of t.matchAll(/\d[\d,]*(?:\.\d+)?/g)) if (String(parseFloat(m[0].replace(/,/g, ""))) === v) { const pre = t.slice(Math.max(0, m.index! - 22), m.index!); if (g.includes("at least") && t[m.index! + m[0].length] === "+") continue; /* "20+" says "at least 20" */ if (!g.some((w) => pre.includes(w))) return false; }
@@ -620,6 +623,7 @@ export function trimLong(st: Any) {
     if (plainLen(b.line) > 90) { const parts = String(b.line).split(/(?<=[.!?])\s+/); while (parts.length > 1 && plainLen(parts.join(" ")) > 90) parts.pop(); if (parts.join(" ") !== b.line) { b.line = parts.join(" "); n++; } }
     // Dec 29 (story 37): a beat over 30 words with a quote card keeps the quote's first clause (still word for word)
     const words = () => `${b.headline} ${b.line} ${b.card_title} ${b.card_value} ${b.card_label} ${b.card_quote}`.replace(/\[\[|\]\]|\*\*/g, "").split(/\s+/).filter(Boolean).length;
+    if (words() > 30) { const parts = String(b.line).split(/(?<=[.!?])\s+/); while (parts.length > 1 && words() > 30) { parts.pop(); b.line = parts.join(" "); n++; } }
     if (b.card_quote && words() > 30) { const m = String(b.card_quote).match(/^(.+?)[:;,]\s/); if (m && m[1].split(/\s+/).length >= 5) { b.card_quote = m[1]; n++; } }
   }
   return n;
@@ -809,7 +813,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
         const trimmed = trimLong(st);
         if (trimmed) { const again = checkStory(st, chosen, evidence, scene, j.length, visuals, arc ? String(arc.promise.verdict ?? "") : false, quals, perPost);
           // kept only if it adds no failing check (a cut sentence never loses a card's number, a date or the verdict's words)
-          if (!again.some((c) => !c.ok && !checks.some((d) => !d.ok && d.check === c.check))) { checks = again; openCheck(); checks.push({ check: "trimmed to fit", ok: true, note: `${trimmed} line(s) cut at a sentence end` }); }
+          if (!again.some((c) => !c.ok && !checks.some((d) => !d.ok && d.check === c.check))) { checks = [...again, ...checks.filter((c) => c.check === "rewritten once")]; openCheck(); checks.push({ check: "trimmed to fit", ok: true, note: `${trimmed} line(s) cut at a sentence end` }); }
           else st.beats = JSON.parse(before); }
       }
     }
