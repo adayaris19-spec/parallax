@@ -232,7 +232,8 @@ function numbersOk(text: string, sources: string) {
 const tidy = (l: string) => String(l ?? "").replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF\u00AD]/g, "").replace(/\s+/g, " ").replace(/[\s"'`}\]*_~#]+$/g, "").replace(/^[\s"'`{\[]+/g, "").trim();
 const DEBRIS = /[{}\[\]"`]|\\n|":|[\p{Cc}\p{Cf}]/u;
 // The line ends at its full stop (Dec 30: "…reaching 77–88 K.Y" and "…for quantum computers.*" were saved).
-const ENDS = /[^.!?][.!?]$/;
+// A cut-off line ("…") isn't a finished sentence either (QA, Dec 30).
+const ENDS = /[^.!?\u2026][.!?]$/;
 // Commentary about the paper or the abstract is never part of a line (Dec 30: a retry added "but the abstract does not
 // name the species"). When a rule can't be met from the abstract, the paper is skipped.
 const META = /\b(?:the|its|this) abstract\b|\bthe summary (?:does|doesn['’]t|says|states|notes)\b|\b(?:species|setting|sample size|population|model organism)\s+(?:is|was|are|were)\s+not\s+(?:stated|specified|named|given|reported)\b/i;
