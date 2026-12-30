@@ -3814,6 +3814,12 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi.ph b{color:#fff}
 .yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi.ph .kind{position:absolute;top:8px;left:8px;max-width:calc(100% - 16px);white-space:nowrap;padding:3px 8px;border-radius:999px;background:rgba(10,11,16,.72);color:#fff;letter-spacing:.04em}
 @media (min-width:700px){.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gp{grid-auto-columns:64%}.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi b{-webkit-line-clamp:4}}
+/* Small Live is a photo widget (Design, Dec 30): its first photo or map covers the cell behind a dark gradient,
+   with the label on top and the context line at the bottom, in white. */
+.yp-grid>:is([data-ws=s],[data-size=s]):has(>.yp-gpim){isolation:isolate;justify-content:space-between;--wink:#fff;--wt1:rgba(255,255,255,.82);color:#fff}
+.yp-grid>:is([data-ws=s],[data-size=s]):has(>.yp-gpim)>.yp-gpim{position:absolute;inset:0;z-index:-2;display:block;height:auto;margin:0;border-radius:inherit;background-size:cover;background-position:center}
+.yp-grid>:is([data-ws=s],[data-size=s]):has(>.yp-gpim)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(180deg,rgba(10,11,16,.6) 0,rgba(10,11,16,.12) 34%,rgba(10,11,16,.2) 52%,rgba(10,11,16,.88) 100%)}
+.yp-grid>:is([data-ws=s],[data-size=s]):has(>.yp-gpim) :is(.yp-wl,.yp-wm,.yp-wn){color:#fff!important}
 /* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
