@@ -3603,7 +3603,11 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-wsw{position:static;align-self:flex-start;margin-top:12px;order:99;z-index:3;display:flex;gap:2px;padding:2px;border-radius:999px;background:rgba(10,11,16,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .yp-wsw button{all:unset;box-sizing:border-box;cursor:pointer;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
 .yp-wsw button::before{content:"";width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
-.yp-wsw [data-ypwt="auto"]::before{background:linear-gradient(135deg,#fff 0 50%,#0E1016 50% 100%)}
+/* Auto reads as "it changes": half white, half dark, a clear ring and an A that shows on both halves (owner: it looked like Light). */
+.yp-wsw [data-ypwt="auto"]{position:relative}
+.yp-wsw [data-ypwt="auto"]::before{background:linear-gradient(90deg,#fff 0 50%,#2B2E3A 50% 100%);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.85)}
+.yp-wsw [data-ypwt="auto"]::after{content:"A";position:absolute;inset:0;display:grid;place-items:center;font:800 12px/1 var(--f,system-ui);color:#fff;mix-blend-mode:difference;pointer-events:none}
+.yp-wsw [data-ypwt="dark"]::before{background:#0E1016;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
 .yp-wsw [data-ypwt="light"]::before{background:#fff}
 .yp-wsw [data-ypwt="dark"]::before{background:#0E1016}
 .yp-wsw [data-ypwt="goal"]::before{background:hsl(var(--gh,232) 62% 40%)}
@@ -3626,6 +3630,23 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-wsz{display:flex;gap:2px;align-self:flex-start;margin-top:8px;order:100;padding:2px;border-radius:999px;background:rgba(10,11,16,.72)}
 .yp-wsz button{all:unset;box-sizing:border-box;cursor:pointer;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff}
 .yp-wsz button[aria-checked=true]{background:#fff;color:#0A0B10}.yp-wsz button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+/* Widget sizes, the look (Design, Dec 30; Plus renders and wires data-size). The picker shows outlined boxes, not
+   letters: Small 12×12, Medium 22×12, Large 22×22; the label stays for screen readers. Content per type and size:
+   docs/design/plus/WIDGET_SIZES.md. */
+.yp-wsz button{font-size:0!important}
+.yp-wsz button::before{content:"";display:block;border:2px solid rgba(255,255,255,.8);border-radius:4px;box-sizing:border-box}
+.yp-wsz [data-ypsz="s"]::before{width:12px;height:12px}
+.yp-wsz [data-ypsz="m"]::before{width:22px;height:12px}
+.yp-wsz [data-ypsz="l"]::before{width:22px;height:22px}
+.yp-wsz button[aria-checked=true]{background:rgba(255,255,255,.16)!important}
+.yp-wsz button[aria-checked=true]::before{border-color:#fff;background:rgba(255,255,255,.3)}
+.yp-wsz button[disabled]{opacity:.3;cursor:default}
+.yp-grid{grid-auto-rows:minmax(150px,auto)}
+.yp-grid>[data-size=s] .yp-wn{font-size:44px}.yp-grid>[data-size=l] .yp-wn{font-size:52px}
+/* Auto says what it resolved to here (owner: Auto and Light gave the same result, with no hint why). CSS knows the
+   answer: Auto is the grid's alternation, light at 4n+2 and 4n+3, dark elsewhere. */
+.yp-grid.yp-editing .yp-w:not([data-wt])::after{content:"Auto: dark here, it follows the layout";order:101;margin-top:6px;font-size:12.5px;line-height:1.35;color:var(--wt1)}
+.yp-grid.yp-editing .yp-w:not([data-wt]):is(:nth-child(4n+2),:nth-child(4n+3))::after{content:"Auto: light here, it follows the layout"}
 .yp-whint{margin:0 0 8px;font-size:13px;color:var(--muted)}.yp-wlive{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .yp-grid.yp-editing .yp-w:focus-visible{outline:3px solid #8E97FF;outline-offset:2px}
 /* Arrange mode: a gentle wiggle (rotate, so it never fights the slide transforms). */
