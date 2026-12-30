@@ -117,3 +117,8 @@ The cap (`NEWS_DAILY_CAP`, default 20) bounds the worst case. The dry run below 
 - **EurekAlert** refuses bots (403). Some company investor-relations feeds (Intuitive Machines, GRAIL, QuantumScape) also refused the named bot in testing. They stay in the list and are reported as errors in `news_feeds.last_status`.
 - **Dates in the app:** a post whose event (`meta.event_date`) is 2 or more days before Parallax found it shows "Published 17 Dec"; others show how long ago it was found. Feeds still sort by when it was found.
 - **Goals with unread news are checked at the normal 20-hour interval,** even ones otherwise checked weekly (no followers, visits or priority area), so their news doesn't wait a week.
+
+## Follow-ups
+
+- **Jan 6 2027: NRC and IAEA headline words.** On Dec 30 the US NRC feed had 167 items and IAEA 15 with none kept: their releases rarely say "small modular", "advanced reactor" or "fusion" in the headline. After a week of items, propose extra `NEWS_WORDS` for small-modular-reactors (and fusion for IAEA) with examples of the items they would have kept and any false matches, before changing the matcher.
+- **Feed status:** AIMS and GBRMPA were deactivated on Dec 30 (403 to our named bot in 5 of 6 runs). General Fusion and TAE answered 403 on Dec 29 and recovered by Dec 30.
