@@ -3797,8 +3797,8 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi:nth-child(n+5){display:none}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpim{height:40%;min-height:56px}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
-/* Edit mode keeps every widget its size: the colour and size controls open in a popover when you tap a widget
-   (it takes focus), anchored under it, so they need no room inside the cell. */
+/* Edit mode keeps every widget its size: the colour and size controls open when you tap a widget (it takes
+   focus), inside the widget on a scrim, so they need no room in the cell and cover no neighbour. */
 .yp-grid.yp-editing>.yp-w{overflow:visible}
 /* Edit mode, iOS-style: the remove button is a badge on the widget's corner, so the content keeps the room it has
    outside Edit mode and fits the same fixed cell. */
@@ -3811,12 +3811,21 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-grid.yp-editing>.yp-w>:not(.yp-wed):not(.yp-wsw):not(.yp-wsz){opacity:.85}
 .yp-grid.yp-editing .yp-w :is(.yp-wsw,.yp-wsz){display:none}
 .yp-grid.yp-editing .yp-w:is(:focus-within,:focus,.yp-sel){z-index:15;box-shadow:0 0 0 2px hsl(var(--gh,232) 70% 55%),0 18px 40px -16px rgba(10,12,30,.5)}
-.yp-grid.yp-editing .yp-w:is(:focus-within,:focus,.yp-sel) :is(.yp-wsw,.yp-wsz){display:flex;position:absolute;left:8px;z-index:16;margin:0}
-.yp-grid.yp-editing .yp-w:is(:focus-within,:focus,.yp-sel) .yp-wsw{top:calc(100% + 8px)}
-.yp-grid.yp-editing .yp-w:is(:focus-within,:focus,.yp-sel) .yp-wsz{top:calc(100% + 60px)}
-.yp-grid.yp-editing .yp-w:is(:focus-within,:focus,.yp-sel) .yp-wsw{display:flex;grid-template-columns:none}
-.yp-grid.yp-editing .yp-w:not([data-wt])::after{position:absolute;left:8px;top:calc(100% + 112px);z-index:16;display:none;max-width:240px;padding:6px 10px;border-radius:10px;background:rgba(10,11,16,.82);color:#fff!important}
+/* The popover opens inside the selected widget, over its own content, so it never covers the next widget
+   (QA, Dec 30: a tap aimed at the widget below landed on S/M/L). Glass scrim, controls at the bottom. */
+.yp-grid.yp-editing .yp-w:is(:focus-within,:focus,.yp-sel) .yp-wctl{position:absolute;inset:0;z-index:16;display:flex;flex-direction:row;flex-wrap:wrap;align-content:flex-end;align-items:flex-end;gap:6px;padding:6px;border-radius:inherit;background:rgba(10,11,16,.62);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:none}
+.yp-grid.yp-editing .yp-w:is(:focus-within,:focus,.yp-sel) .yp-wctl>*{pointer-events:auto}
+.yp-grid.yp-editing .yp-w:is(.yp-lift,.yp-hold) .yp-wctl,.yp-grid.yp-editing .yp-w:is(.yp-lift,.yp-hold)::after{display:none!important}
+.yp-grid.yp-editing .yp-w:is(:focus-within,:focus,.yp-sel) :is(.yp-wsw,.yp-wsz){display:flex;position:static;margin:0}
+.yp-grid.yp-editing .yp-w:is(:focus-within,:focus,.yp-sel) .yp-wsw{grid-template-columns:none}
+/* Small: four swatches don't fit in a row at 44px, so they sit 2 by 2 above the sizes. */
+@container (max-width:260px){
+  .yp-grid.yp-editing .yp-w:is(:focus-within,:focus,.yp-sel) .yp-wsw{display:grid;grid-template-columns:repeat(2,44px);border-radius:24px}
+  .yp-grid.yp-editing .yp-w:is(:focus-within,:focus,.yp-sel) .yp-wctl{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;justify-content:flex-end}
+}
+.yp-grid.yp-editing .yp-w:not([data-wt])::after{position:absolute;left:10px;right:10px;top:12px;z-index:17;display:none;padding:6px 10px;border-radius:10px;background:rgba(10,11,16,.82);color:#fff!important;font-size:12.5px;margin:0}
 .yp-grid.yp-editing .yp-w:not([data-wt]):is(:focus-within,:focus,.yp-sel)::after{display:block}
+.yp-grid.yp-editing>.yp-w[data-ws=s]:not([data-wt])::after{display:none!important}
 /* Widget sizes, the look (Design, Dec 30; data-ws, Plus renders and wires it). The picker shows outlined boxes, not
    letters: Small 12×12, Medium 22×12, Large 22×22; the label stays for screen readers. Content per type and size:
    docs/design/plus/WIDGET_SIZES.md. */
@@ -8189,6 +8198,12 @@ function ypDragWire(grid) {
 // problem's title opened the goal map). The edit controls (× and the colour and size popover) still work.
 document.addEventListener('click', (e) => { if (!YP.edit || !e.target.closest?.('.yp-grid > .yp-w') || e.target.closest('.yp-wed, .yp-wctl')) return;
   if (e.target.closest('a, button, input, summary, label, select')) { e.preventDefault(); e.stopPropagation(); } }, true);
+// Edit mode: while a widget's popover is open, the first tap elsewhere in the grid only closes it (Manager, Dec 30).
+// mousedown's default is what moves focus, so stopping it keeps the tapped widget unselected; the click is eaten.
+let ypShut = 0;
+document.addEventListener('mousedown', (e) => { const a = document.activeElement, sel = a?.closest?.('.yp-grid.yp-editing > .yp-w');
+  if (!sel || sel.contains(e.target) || !e.target.closest?.('.yp-grid.yp-editing')) return; e.preventDefault(); a.blur(); ypShut = Date.now(); }, true);
+document.addEventListener('click', (e) => { if (Date.now() - ypShut > 800) return; ypShut = 0; e.preventDefault(); e.stopPropagation(); }, true);
 // Document listeners for the widget drag, attached once; they act on the grid now on screen (ypDrag).
 addEventListener('scroll', () => { const D = ypDrag, st = D?.st; if (st?.touch && !st.on && Math.abs(scrollY - st.sy) > 2) { clearTimeout(st.timer); st.el.classList.remove('yp-hold'); D.st = null; } }, { passive: true });
 document.addEventListener('touchmove', (e) => { const D = ypDrag, st = D?.st; if (!st?.touch) return; const t = [...e.touches].find((x) => x.identifier === st.id); if (t) D.move(t.clientX, t.clientY, e); }, { passive: false });
