@@ -85,17 +85,38 @@ async function db(path: string, init: { method?: string; body?: unknown; prefer?
   return text ? JSON.parse(text) : null;
 }
 
-async function getJson(url: string, ms = 20000, retry = true): Promise<any> { // deno-lint-ignore no-explicit-any
-  const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), ms);
-  try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { "User-Agent": `Parallax/1.0 (${MAIL || "research map"})`, Accept: "application/json" } });
-    // OpenAlex answers 429 for a burst as well as for a spent daily allowance: one retry after a pause.
-    if (r.status === 429 && retry) { await r.body?.cancel(); clearTimeout(t); await new Promise((ok) => setTimeout(ok, 2500)); return getJson(url, ms, false); }
-    if (!r.ok) throw new Error(`${new URL(url).host} answered ${r.status}`);
-    return await r.json();
-  } finally {
-    clearTimeout(t);
+// OpenAlex pacing (Manager, Dec 30: 7 of 22 counts got 429 right after the daily reset, a per-second limit).
+// Every OpenAlex request in this function waits its turn: at most OA_PER_SEC starts a second, across all
+// pools (3 a second: tested Dec 30, 8 a second still drew 429s). A 429 (or 503) is retried up to 3 times, waiting longer each time (Retry-After when given).
+const OA_PER_SEC = 3;   // 8 still drew 429s in testing; 3 a second gave none
+let oaNext = 0;
+async function oaTurn() {
+  const now = Date.now(), at = Math.max(now, oaNext);
+  oaNext = at + Math.ceil(1000 / OA_PER_SEC);
+  if (at > now) await new Promise((ok) => setTimeout(ok, at - now));
+}
+// deno-lint-ignore no-explicit-any
+async function getJson(url: string, ms = 20000): Promise<any> {
+  const oa = url.startsWith("https://api.openalex.org/");
+  const waits = [3000, 8000, 20000];
+  for (let attempt = 0; ; attempt++) {
+    if (oa) await oaTurn();
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), ms);
+    try {
+      const r = await fetch(url, { signal: ctl.signal, headers: { "User-Agent": `Parallax/1.0 (${MAIL || "research map"})`, Accept: "application/json" } });
+      if ((r.status === 429 || r.status === 503) && attempt < waits.length) {
+        const ra = Number(r.headers.get("retry-after"));
+        await r.body?.cancel();
+        clearTimeout(t);
+        await new Promise((ok) => setTimeout(ok, Number.isFinite(ra) && ra > 0 ? Math.min(ra * 1000, 30000) : waits[attempt]));
+        continue;
+      }
+      if (!r.ok) throw new Error(`${new URL(url).host} answered ${r.status}`);
+      return await r.json();
+    } finally {
+      clearTimeout(t);
+    }
   }
 }
 
