@@ -38,7 +38,7 @@ The owner asked for iOS-style sizes. Plus renders the content for each size, and
 | Challenge | the title | title + @goal · size (today) | the 3 newest challenges |
 | Number of the day | the figure (hero) | figure + the fact | + @goal and the source |
 | CO2 today | ppm (hero) | ppm + the record line | + the month slider and the NOAA source (today's full widget) |
-| Quakes near you | the count (hero) | the rings + the count | + the slider, the largest 3 listed, and the USGS source |
+| Quakes near you | the count (hero) | the rings + the count | + the slider, the largest 2 listed, and the USGS source (the widget's fixed height fits two rows) |
 | Since your last visit | the count (hero) | count + breakdown (today) | + the new items as rows |
 | Your streak | days (hero) | days + "Only you see this" | not offered |
 | What would $X unlock | the amount (hero), no slider | amount + slider + the covered step at the top of the list | today's full widget (2 rows + next in line) |

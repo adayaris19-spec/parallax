@@ -3790,7 +3790,7 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-grid>:is([data-ws=s],[data-size=s]) .yp-wn small{font-size:12.5px}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-wn{font-size:52px}
 /* The CO2 record line takes the height its size leaves. */
-.yp-grid>:is([data-ws=m],[data-size=m]) .yp-co2 svg{height:52px}.yp-grid>:is([data-ws=l],[data-size=l]) .yp-co2 svg{height:132px}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-co2 svg{height:52px}.yp-grid>:is([data-ws=m],[data-size=m]) .yp-qk{margin-top:4px}.yp-grid>:is([data-ws=m],[data-size=m]) .yp-qk svg{width:108px;height:108px}.yp-grid>:is([data-ws=l],[data-size=l]) .yp-qk svg{width:120px;height:120px}.yp-grid .yp-w:is([data-ws=m],[data-ws=l]):has(.yp-qk svg) .yp-wn.yp-wn{text-shadow:none}.yp-grid>:is([data-ws=l],[data-size=l]) .yp-co2 svg{height:132px}
 /* Large: the swipe rows (Goal posts, Live) become a 2×2 grid, so a Large widget is full, not half empty. */
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;overflow:visible;scroll-snap-type:none;margin:8px 0 0;padding:0;flex:1;min-height:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi{min-height:0;overflow:hidden}
@@ -3850,6 +3850,8 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-beyh{font-size:15px;font-weight:600;line-height:1.3;color:inherit;text-decoration:none}.yp-beyc small{font-size:12px;color:var(--muted)}
 .yp-beyf{all:unset;cursor:pointer;align-self:flex-start;min-height:44px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:600;background:rgba(127,127,127,.14)}.yp-beyf:focus-visible{outline:2px solid #3D4BF2;outline-offset:2px}
 .yp-grid.yp-editing .yp-w :is(a,button,input,summary,label,select){pointer-events:none}.yp-grid.yp-editing .yp-w :is(.yp-wed,.yp-wctl) :is(a,button,input,summary,label,select){pointer-events:auto}
+/* Quakes near you: the location button stays at every size; it's the only way in (Small hides .yp-wyn rows). */
+.yp-qloc button{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;margin-top:6px;text-align:center;min-height:44px;line-height:44px;border-radius:12px;font-size:15px;font-weight:700;background:rgba(127,127,127,.16)}.yp-qloc button:focus-visible{outline:2px solid #3D4BF2;outline-offset:2px}
 .yp-whint{margin:0 0 8px;font-size:13px;color:var(--muted)}.yp-wlive{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .yp-grid.yp-editing .yp-w:focus-visible{outline:3px solid #8E97FF;outline-offset:2px}
 /* Arrange mode: a gentle wiggle (rotate, so it never fights the slide transforms). */
@@ -8352,7 +8354,7 @@ function ypWidget(w, i) {
       ${L ? `<input type="range" class="yp-rng" min="0" max="${M.length - 1}" value="${M.length - 1}" data-ypco2r aria-label="Month">` : ''}<div class="yp-wm">${ypSrc(YP.co2.data.source_url, 'NOAA Global Monitoring Laboratory')}</div>`;
   } else if (w.id === 'quakes') {
     slug = 'earthquake-early-warning';
-    inner = `<div class="yp-wl">Quakes near you</div><div data-ypqk>${ypQuakes()}</div>`;
+    inner = `<div class="yp-wl">Quakes near you</div><div data-ypqk data-sz="${sz}">${ypQuakes(sz)}</div>`;
   } else if (w.id === 'overnight') {
     if (!YP.lastVisit) return '';
     const since = Date.parse(YP.lastVisit), n = YP.posts.filter((p) => Date.parse(p.created_at) > since).length, v = (t.catalysts_resolved || []).filter((x) => mine.has(x.slug) && Date.parse(x.checked_at) > since).length;
@@ -8386,18 +8388,23 @@ function ypCo2(k) {
     <div class="yp-wm"><b>${esc(lbl)}: ${ppm.toFixed(2)} ppm</b>${k < M.length - 1 ? ` · ${(last[1] - ppm).toFixed(1)} ppm lower than the latest month` : ' · the latest monthly mean'}</div>`;
 }
 // Quakes near you: USGS's M2.5+ feed for the past day, filtered on this device. The position is never saved or sent.
-function ypQuakes() {
+// Sizes (WIDGET_SIZES.md): Small the count; Medium the rings and the count; Large adds the radius, the largest 3, USGS.
+function ypQuakes(sz = 'l') {
   const Q = YP.quakes;
-  if (!Q?.pos) return `<div class="yp-wm">${Q?.err ? esc(Q.err) : 'See the last day’s M2.5+ earthquakes around you. Your location stays on this device.'}</div><div class="yp-wyn"><button type="button" data-ypqloc>Use my location</button></div>`;
+  if (!Q?.pos) return `<div class="yp-wm">${Q?.err ? esc(Q.err) : 'See the last day’s M2.5+ earthquakes around you. Your location stays on this device.'}</div><div class="yp-qloc"><button type="button" data-ypqloc>Use my location</button></div>`;
   if (!Q.feats) return '<div class="yp-wm"><span class="spin" style="display:inline-block"></span></div>';
   const R = Q.r || 500, rad = (d) => (d * Math.PI) / 180, [la1, lo1] = Q.pos;
   const near = Q.feats.map((f) => { const [lo2, la2] = f.geometry.coordinates, dLa = rad(la2 - la1), dLo = rad(lo2 - lo1), a = Math.sin(dLa / 2) ** 2 + Math.cos(rad(la1)) * Math.cos(rad(la2)) * Math.sin(dLo / 2) ** 2, d = 12742 * Math.asin(Math.sqrt(a)),
     b = Math.atan2(Math.sin(dLo) * Math.cos(rad(la2)), Math.cos(rad(la1)) * Math.sin(rad(la2)) - Math.sin(rad(la1)) * Math.cos(rad(la2)) * Math.cos(dLo)); return { p: f.properties, d, b }; }).filter((q) => q.d <= R).sort((a, b) => b.p.mag - a.p.mag);
   const C = 70, dots = near.map((q) => `<circle cx="${(C + Math.sin(q.b) * (q.d / R) * (C - 6)).toFixed(1)}" cy="${(C - Math.cos(q.b) * (q.d / R) * (C - 6)).toFixed(1)}" r="${Math.max(2, q.p.mag * 1.6).toFixed(1)}" fill="hsl(var(--gh) 70% 50% / .6)"/>`).join('');
-  const top = near[0];
-  return `<div class="yp-qk"><svg viewBox="0 0 140 140" role="img" aria-label="Earthquakes within ${R} km"><circle cx="70" cy="70" r="64" fill="none" stroke="currentColor" opacity=".2"/><circle cx="70" cy="70" r="32" fill="none" stroke="currentColor" opacity=".12"/>${dots}<circle cx="70" cy="70" r="3" fill="currentColor"/></svg>
-    <div><div class="yp-wn">${near.length}<small>M2.5+ within ${R} km, past 24 hours</small></div>${top ? `<div class="yp-wm">Largest: <a href="${esc(top.p.url)}" target="_blank" rel="noopener">M${top.p.mag} ${esc(top.p.place || '')}</a>, ${Math.round(top.d)} km away, ${esc(ago(new Date(top.p.time).toISOString()))} ago</div>` : '<div class="yp-wm">None in that radius.</div>'}</div></div>
-    <input type="range" class="yp-rng" min="100" max="1000" step="50" value="${R}" data-ypqr aria-label="Radius in km"><div class="yp-wm">${ypSrc('https://earthquake.usgs.gov/earthquakes/map/', 'U.S. Geological Survey')}</div>`;
+  if (sz === 's') return `<div class="yp-wn">${near.length}<small>M2.5+ within ${R} km, past 24 hours</small></div>`;
+  const svg = `<svg viewBox="0 0 140 140" role="img" aria-label="Earthquakes within ${R} km"><circle cx="70" cy="70" r="64" fill="none" stroke="currentColor" opacity=".2"/><circle cx="70" cy="70" r="32" fill="none" stroke="currentColor" opacity=".12"/>${dots}<circle cx="70" cy="70" r="3" fill="currentColor"/></svg>`;
+  const count = `<div class="yp-wn">${near.length}<small>M2.5+ within ${R} km, past 24 hours</small></div>`;
+  if (sz === 'm') return `<div class="yp-qk">${svg}<div>${count}</div></div>`;
+  // Large: the 2 largest as rows (a fixed-height widget fits two below the slider; QA, Dec 30), so no separate "Largest" line.
+  const big = near.slice(0, 2).map((q) => `<a class="yp-wr" href="${esc(q.p.url)}" target="_blank" rel="noopener"><b>M${q.p.mag} ${esc(q.p.place || '')}</b><small>${Math.round(q.d)} km away · ${esc(ago(new Date(q.p.time).toISOString()))} ago</small></a>`).join('');
+  return `<div class="yp-qk">${svg}<div>${count}${near.length ? '' : '<div class="yp-wm">None in that radius.</div>'}<div class="yp-wm">${ypSrc('https://earthquake.usgs.gov/earthquakes/map/', 'U.S. Geological Survey')}</div></div></div>
+    <input type="range" class="yp-rng" min="100" max="1000" step="50" value="${R}" data-ypqr aria-label="Radius in km">${big ? `<div class="yp-wrows">${big}</div>` : ''}`;
 }
 // "in the last 2 days", "in the last 3 hours"; a week or more: "since 20 Dec".
 function ypSince(iso) {
@@ -8508,11 +8515,11 @@ function ypWire(slot) {
   slot.querySelectorAll('[data-ypco2r]').forEach((r) => { r.oninput = () => { const box = r.parentElement.querySelector('[data-ypco2]'); if (box) box.innerHTML = ypCo2(Number(r.value)); }; });
   slot.querySelectorAll('[data-ypflip]').forEach((b) => { b.onclick = () => { const w = b.closest('.yp-w'), f = w.querySelector('.yp-bkf'), k = w.querySelector('.yp-bkb'), on = k.hidden; k.hidden = !on; f.hidden = on; b.textContent = on ? 'Back to the problem' : 'Who’s on it'; }; });
   slot.querySelectorAll('[data-ypbnext]').forEach((b) => { b.onclick = () => { YP.backI = (YP.backI || 0) + 1; ypRender(); }; });
-  const qWire = (box) => { box.querySelectorAll('[data-ypqloc]').forEach((b) => { b.onclick = () => { if (!navigator.geolocation) { YP.quakes = { err: 'This browser can’t share a location.' }; box.innerHTML = ypQuakes(); qWire(box); return; }
-      b.disabled = true; navigator.geolocation.getCurrentPosition(async (p) => { YP.quakes = { pos: [p.coords.latitude, p.coords.longitude], r: 500 }; box.innerHTML = ypQuakes(); qWire(box);
+  const qWire = (box) => { box.querySelectorAll('[data-ypqloc]').forEach((b) => { b.onclick = () => { if (!navigator.geolocation) { YP.quakes = { err: 'This browser can’t share a location.' }; box.innerHTML = ypQuakes(box.dataset.sz); qWire(box); return; }
+      b.disabled = true; navigator.geolocation.getCurrentPosition(async (p) => { YP.quakes = { pos: [p.coords.latitude, p.coords.longitude], r: 500 }; box.innerHTML = ypQuakes(box.dataset.sz); qWire(box);
         try { const j = await fetch('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson').then((r) => r.json()); YP.quakes.feats = j.features || []; } catch { YP.quakes = { err: 'Couldn’t reach USGS. Try again later.' }; }
-        box.innerHTML = ypQuakes(); qWire(box); }, () => { YP.quakes = { err: 'Location is off, so nothing to show. Nothing was saved.' }; box.innerHTML = ypQuakes(); qWire(box); }, { maximumAge: 600000, timeout: 15000 }); }; });
-    box.querySelectorAll('[data-ypqr]').forEach((r) => { r.onchange = r.oninput = () => { YP.quakes.r = Number(r.value); const v = r.value; box.innerHTML = ypQuakes(); qWire(box); const n = box.querySelector('[data-ypqr]'); if (n) { n.value = v; n.focus(); } }; }); };
+        box.innerHTML = ypQuakes(box.dataset.sz); qWire(box); }, () => { YP.quakes = { err: 'Location is off, so nothing to show. Nothing was saved.' }; box.innerHTML = ypQuakes(box.dataset.sz); qWire(box); }, { maximumAge: 600000, timeout: 15000 }); }; });
+    box.querySelectorAll('[data-ypqr]').forEach((r) => { r.onchange = r.oninput = () => { YP.quakes.r = Number(r.value); const v = r.value; box.innerHTML = ypQuakes(box.dataset.sz); qWire(box); const n = box.querySelector('[data-ypqr]'); if (n) { n.value = v; n.focus(); } }; }); };
   slot.querySelectorAll('[data-ypqk]').forEach(qWire);
   // A horizontal swipe scrolls the row; there is no fling-away gesture.
 }
