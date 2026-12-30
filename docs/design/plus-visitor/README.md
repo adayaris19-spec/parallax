@@ -27,3 +27,13 @@ These mockups are for the owner to approve before anything is built. No app code
 
 - **Widgets**: render the widget shells from the example set, without data in the DOM. The mockup blurs real public data with CSS, which is only good enough for a screenshot.
 - **Example set**: store it as a fixed object (post id 372 and promise id 17, or a copy of their fields), so it never changes with the live feed.
+
+## Built (PR)
+
+`built-390.png` and `built-1024.png` show the page as shipped in `index.html`: `plusVisitor()` and `plusVisitorWire()`, with the fixed example set in `PV_EX`. The approved trim:
+- **Stack**: one example card ("Example · from Dec 2026"), with 2 locked cards behind it.
+- **Widgets**: 2 readable example widgets (Number of the day, CO2), each with its source. The other 4 are label-only shapes with no data in the page.
+- **Crossovers**: the web as a silhouette, with the counts.
+- **Calendar**: 2 example promises, then a locked row.
+
+All visitor routes (`#/plus/feed`, `/crossovers`, `/calendar`) show this one page.
