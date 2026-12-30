@@ -3286,6 +3286,7 @@ body.sxon{overflow:hidden}
 .yp-v[data-yv] .yp-vs{flex:1;min-height:0;overflow:hidden}
 .yp-v[data-yv] .yp-vs svg{display:block;width:100%;height:100%;max-height:none}
 .yp-v[data-yv] .yp-ro{position:absolute;left:12px;right:12px;bottom:2px;min-height:0;padding:7px 10px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .15s;white-space:normal}
+.yp-v[data-yv].yp-vro .yp-ro{position:static;flex:none;opacity:1;pointer-events:auto;height:calc(2.7em + 14px);padding:7px 10px 0;border-bottom:7px solid transparent;box-sizing:border-box;margin:4px 12px 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;color:var(--t1)}.yp-v[data-yv].yp-vro.has .yp-ro{color:var(--t2);box-shadow:inset 3px 0 0 var(--lit)}.yp-v .pc.sel,.yp-v .lit.sel{stroke:var(--t2);stroke-width:2.5}
 .yp-v[data-yv].has .yp-ro{opacity:1}.lt .yp-v[data-yv] .yp-ro{background:#F1F2F6}.dk .yp-v[data-yv] .yp-ro{background:#22252F}
 .yp-foot{margin-top:8px;display:flex}.yp-foot .yp-src{margin-top:0}
 /* Each card is as tall as it needs, up to 536px; a photo post is 536px and its photo takes the space. */
@@ -7891,7 +7892,9 @@ const ypSheetKind = (it) => (it.kind === 'post' ? KIND[it.p.kind] || it.p.kind :
 function ypCard(it, i) {
   const dark = i % 2 === 1, g = it.g;
   let body = '', more = '', cls = '', vis = null;
-  const V = (fn, aria, nat) => { YPV[it.id] = fn; vis = true; return `<div class="yp-v" data-yv="${esc(it.id)}" style="flex-basis:${Math.round(nat)}px"><div class="yp-vs" role="img" aria-label="${esc(aria)}"></div><div class="yp-ro" aria-live="polite"></div></div>`; };
+  // ro: a readout that keeps its own space under the visual instead of floating over it (owner, Dec 30: on the research
+  // card it covered the month grid's last row), with its first text.
+  const V = (fn, aria, nat, ro) => { YPV[it.id] = fn; vis = true; return `<div class="yp-v${ro ? ' yp-vro' : ''}" data-yv="${esc(it.id)}" style="flex-basis:${Math.round(nat)}px"><div class="yp-vs" role="img" aria-label="${esc(aria)}"></div><div class="yp-ro" aria-live="polite">${ro ? esc(ro) : ''}</div></div>`; };
   if (it.kind === 'post') {
     const p = it.p, pm = postPic(p), s0 = (p.sources || [])[0], fresh = ypFresh(p.headline, p.body), pv = pm ? null : ypPostVis(p);
     const pre = s0 && (YP_PREPRINT.test(`${s0.venue || ''} ${s0.url || ''}`) || s0.source_type === 'preprint' || p.meta?.source_types === 'preprint');
@@ -7909,7 +7912,7 @@ function ypCard(it, i) {
     const br = (c.branch || []).length ? `<div class="yp-br"><div class="yp-brh">This branch · new papers this month</div>${c.branch.map((b) => { const lit = (c.node_keys || []).includes(b.node_key);
       return `<details class="yp-bi${lit ? ' lit' : ''}" style="--gh:${hue(g.slug)}"><summary><span>${esc(b.node_title)}${lit ? ' <em>this card</em>' : ''}</span><i><b style="width:${Math.round(((b.papers_this_month || 0) / mx) * 100)}%"></b></i><strong>${b.papers_this_month || 0}</strong></summary>${(b.papers || []).length ? b.papers.slice(0, lit ? 8 : 3).map((x) => `<a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">${esc(x.title)}<small>${ypPub(x)}</small></a>`).join('') : '<p>No new papers on this problem this month.</p>'}</details>`; }).join('')}</div>` : '';
     body = `${ypKick('New research', g)}${main ? `<div class="yp-hero"><b>${main.papers_this_month || 0}</b><span>${main.papers_this_month === 1 ? 'paper' : 'papers'}</span></div><div class="yp-cap">this month on: ${esc(main.node_title)}</div>` : ''}
-      <p class="yp-line">${esc(c.line)}</p>${c.paper?.preprint ? '<p class="yp-fn"><em class="yp-pp">Preprint, not yet peer reviewed</em></p>' : ''}${V((w, h) => ypVisResearch(c, ypToday(), w, h), 'This month so far: days with a new paper on this problem; the day of this card’s paper is lit', ypCalRows(c) * 44 + 34)}`;
+      <p class="yp-line">${esc(c.line)}</p>${c.paper?.preprint ? '<p class="yp-fn"><em class="yp-pp">Preprint, not yet peer reviewed</em></p>' : ''}${V((w, h) => ypVisResearch(c, ypToday(), w, h, true), 'This month so far: days with a new paper on this problem; the day of this card’s paper is lit', ypCalRows(c) * 44 + 34 + 52, (c.branch || []).some((b) => (b.papers || []).length > 1) ? `Lit: this card’s ${/^review$/i.test(c.study_type || '') ? 'review' : 'paper'}. Orange: other papers this month. Tap one to see it.` : `Lit: the day of this card’s ${/^review$/i.test(c.study_type || '') ? 'review' : 'paper'}.`)}`;
     more = `<div class="yp-due">Published ${esc(ypDm(c.paper?.published_on || c.day))} · ${esc(c.study_type || '')}</div>
       <div class="yp-pa"><a href="${esc(safeUrl(c.paper?.url) || '#')}" target="_blank" rel="noopener">${esc(c.paper?.title || '')}</a><small>${ypPub(c.paper || {})}</small></div>${br}
       <p class="yp-fn">Written once for everyone from the abstract.</p>
@@ -8057,20 +8060,24 @@ function ypVisPost(pv, W, H) {
 }
 
 // Research: the month calendar, cells sized to the space.
-function ypVisResearch(c, today = new Date().toISOString().slice(0, 10), W = 300, H = 190) {
+// ro: the card has a readout box under the grid, which also carries the key (owner, Dec 30), so the grid gets that
+// space, and each day with a paper has a full-cell tap area.
+function ypVisResearch(c, today = new Date().toISOString().slice(0, 10), W = 300, H = 190, ro = false) {
   const b = (c.branch || []).find((x) => (c.node_keys || []).includes(x.node_key)) || {}, by = {};
   const ym = String(c.paper?.published_on || c.day).slice(0, 7);
   for (const p of b.papers || []) if (p.date_precision !== 'month' && String(p.published_on).slice(0, 7) === ym) (by[+String(p.published_on).slice(8, 10)] ||= []).push(p);
   const [Y, M] = ym.split('-').map(Number), days = new Date(Date.UTC(Y, M, 0)).getUTCDate(), off = (new Date(Date.UTC(Y, M - 1, 1)).getUTCDay() + 6) % 7;
   const td = today.slice(0, 7) === ym ? +today.slice(8, 10) : days, main = +String(c.paper?.published_on || '').slice(8, 10), rows = Math.ceil((days + off) / 7);
-  const keyH = 26, cw = Math.min(52, (W - 32) / 7), ch = Math.max(24, Math.min(cw * 0.9, (H - keyH - 6) / rows)), gx = (W - 7 * cw) / 2, gy = Math.max(2, (H - keyH - rows * ch) / 2);
+  const keyH = ro ? 0 : 26, cw = Math.min(52, (W - 32) / 7), ch = ro ? Math.min(cw * 0.9, (H - 6) / rows) : Math.max(24, Math.min(cw * 0.9, (H - keyH - 6) / rows)), gx = (W - 7 * cw) / 2, gy = Math.max(2, (H - keyH - rows * ch) / 2);
   const at = (d) => { const k = d + off - 1; return [gx + (k % 7) * cw, gy + Math.floor(k / 7) * ch]; };
   let g = ypGlowW('rc', W, H, 3.2), lit = '';
-  for (let d = 1; d <= days; d++) { const [x, y] = at(d), ps = by[d], hi = d === main, fut = d > td, t = ps ? ps.map((p) => `${ypDmS(p.published_on)} · ${p.venue || ''}: ${p.title}`).join(' / ') : '';
+  for (let d = 1; d <= days; d++) { const [x, y] = at(d), ps = by[d], hi = d === main, fut = d > td, t = ps ? `${hi ? 'This card’s paper' : 'Also this month'} · ${ps.map((p) => `${ypDmS(p.published_on)} · ${p.venue || ''}: ${p.title}`).join(' / ')}` : '';
     const r = `<rect x="${x + 3}" y="${y + 3}" width="${cw - 6}" height="${ch - 6}" rx="7" class="${hi ? 'lit' : ps ? 'pc' : fut ? 'fc' : 'ec'} pop" style="--dl:${Math.min(d, td) * 14}ms"${ps ? ` data-t="${ypE(t)}"` : ''}/>`;
     if (hi) lit = r; else g += r;
     if (d === td) { g += `<rect x="${x + 1.5}" y="${y + 1.5}" width="${cw - 3}" height="${ch - 3}" rx="8.5" class="to"/>`; if (!hi) g += `<text x="${x + cw / 2}" y="${y + ch / 2 + 4.5}" text-anchor="middle" class="tn">${d}</text>`; } }
   if (lit) { const [x, y] = at(main); g += ypUnder(lit, 'rc') + `<text x="${x + cw / 2}" y="${y + ch / 2 + 4.5}" text-anchor="middle" class="hn pop" style="--dl:${main * 14}ms">${main}</text>`; }
+  if (ro) { for (let d = 1; d <= days; d++) if (by[d]) { const [x, y] = at(d), t = `${d === main ? (/^review$/i.test(c.study_type || '') ? 'This card’s review' : 'This card’s paper') : 'Also this month'} · ${by[d].map((p) => `${ypDmS(p.published_on)} · ${p.venue || ''}: ${p.title}`).join(' / ')}`;
+    g += `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="8" class="hit" data-t="${ypE(t)}"/>`; } return ypSvg(W, H, g); }
   const ky = gy + rows * ch + 18, kx = gx + 3;
   g += `<rect x="${kx}" y="${ky - 10}" width="11" height="11" rx="3" class="lit"/><text x="${kx + 17}" y="${ky}" class="axl">${/^review$/i.test(c.study_type || '') ? 'this review' : 'this paper'}</text>`;
   g += `<rect x="${kx + 108}" y="${ky - 10}" width="11" height="11" rx="3" class="pc"/><text x="${kx + 125}" y="${ky}" class="axl">other papers</text>`;
@@ -8365,8 +8372,12 @@ function ypWidget(w, i) {
     if (!L.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Number of the day</div><div class="yp-wm">No sourced numbers on your goals yet.</div></div>`;
     const f = L[Math.floor(Date.parse(`${ypToday()}T12:00:00Z`) / 86_400_000) % L.length], g = gOf(f.goal_id); slug = g?.slug || slug;
     // The hero is the amount as the fact writes it (Dec 30: "$15M" stood over "$14.55M"); else the rounded amount.
-    const asIn = [...String(f.fact).matchAll(/\$\s?(\d[\d,]*(?:\.\d+)?)\s?([KMBT]\b|(?:thousand|million|billion|trillion)\b)?/g)].find((m) => { const k = { K: 1e3, M: 1e6, B: 1e9, T: 1e12, thousand: 1e3, million: 1e6, billion: 1e9, trillion: 1e12 }[m[2] || ''] || 1, v = Number(m[1].replace(/,/g, '')) * k; return Math.abs(v - f.amount_usd) <= f.amount_usd * 0.1; })?.[0].trim();
-    inner = `<div class="yp-wl">Number of the day</div>${f.amount_usd ? `<div class="yp-wn">${esc(asIn ? asIn.replace(/\s+/g, ' ') : usdShort(f.amount_usd))}</div>` : ''}${S ? `<div class="yp-wm yp-wc">@${esc(g?.handle || '')} · ${esc(f.fact)}</div>` : `<div class="yp-wt">${esc(f.fact)}</div>`}${sz !== 'l' ? '' : `<div class="yp-wm">${[`@${esc(g?.handle || '')}`, f.year ? String(f.year) : '', ypSrc(f.source_url, (() => { try { return new URL(f.source_url).hostname.replace(/^www\./, ''); } catch { return 'Source'; } })())].filter(Boolean).join(' · ')}</div>`}`;
+    // The hero is an amount as the fact writes it (Dec 30: "$15M" stood over "$14.55M"; a "€123M" fact showed a "$133M"
+    // conversion no source gives): the $ amount within 10% of the stored one, else the fact's own amount in another
+    // currency when it gives no $ amount; with no amount in the fact, the rounded stored one; otherwise no hero.
+    const amts = [...String(f.fact).matchAll(/([$€£¥])\s?(\d[\d,]*(?:\.\d+)?)\s?([KMBT]\b|(?:thousand|million|billion|trillion)\b)?/g)], val = (m) => Number(m[2].replace(/,/g, '')) * ({ K: 1e3, M: 1e6, B: 1e9, T: 1e12, thousand: 1e3, million: 1e6, billion: 1e9, trillion: 1e12 }[m[3] || ''] || 1);
+    const asIn = (amts.find((m) => m[1] === '$' && Math.abs(val(m) - f.amount_usd) <= f.amount_usd * 0.1) || (!amts.some((m) => m[1] === '$') ? amts[0] : null))?.[0].trim();
+    inner = `<div class="yp-wl">Number of the day</div>${f.amount_usd && (asIn || !amts.length) ? `<div class="yp-wn">${esc(asIn ? asIn.replace(/\s+/g, ' ') : usdShort(f.amount_usd))}</div>` : ''}${S ? `<div class="yp-wm yp-wc">@${esc(g?.handle || '')} · ${esc(f.fact)}</div>` : `<div class="yp-wt">${esc(f.fact)}</div>`}${sz !== 'l' ? '' : `<div class="yp-wm">${[`@${esc(g?.handle || '')}`, f.year ? String(f.year) : '', ypSrc(f.source_url, (() => { try { return new URL(f.source_url).hostname.replace(/^www\./, ''); } catch { return 'Source'; } })())].filter(Boolean).join(' · ')}</div>`}`;
   } else if (w.id === 'co2') {
     const M = YP.co2?.data?.monthly;
     if (!M?.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">CO2 today</div><div class="yp-wm">The NOAA record is loading in the next hourly update.</div></div>`;
