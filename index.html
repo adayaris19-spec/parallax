@@ -3830,6 +3830,59 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 @media (prefers-reduced-motion:reduce){.yp-skel :is(.yp-skc,.yp-skg i){animation:none}}
 #term.yp-stale .page-sub::before{content:"";display:inline-block;width:7px;height:7px;margin:0 7px 1px 0;border-radius:50%;background:currentColor;opacity:.55;vertical-align:middle;animation:ypsk 1.4s ease-in-out infinite alternate}
 @media (prefers-reduced-motion:reduce){#term.yp-stale .page-sub::before{animation:none}}
+/* Plus for visitors (Dec 30): a hero, four numbered sections from the member product with fixed examples, one CTA. */
+.tm.pv{max-width:1100px}
+.pv-hero{padding:28px 0 8px;max-width:660px}
+.pv-eye{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.pv-hero h1{margin:8px 0 10px;font-size:clamp(30px,6vw,44px);line-height:1.08;letter-spacing:-.02em}
+.pv-hero p{margin:0 0 18px;font-size:16px;line-height:1.5;color:var(--ink2)}
+.pv-buy{min-height:48px;padding:0 24px;font-size:16px;border-radius:14px}
+.pv-free{display:block;margin-top:10px;font-size:13px;color:var(--muted)}
+.pv-sec{margin-top:44px}
+.pv-h{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.pv-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--ink);color:var(--bg)}
+.pv-h h2{margin:2px 0 4px;font-size:22px;letter-spacing:-.01em}
+.pv-h p{margin:0;font-size:14.5px;line-height:1.45;color:var(--muted);max-width:560px}
+.pv-lockl{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:14px;font-weight:600;color:var(--ink)}
+.pv-live[hidden]{display:none}.pv-live{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:0 0 4px}.pv-live b{font-size:44px;line-height:1;font-variant-numeric:tabular-nums}.pv-live span{font-size:14.5px;color:var(--muted)}
+.pv-ex{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--ink);color:var(--bg)}
+.pv-ex.sm{margin:0 0 10px}
+/* 1 · one example card in front, two locked cards behind it */
+.pv-s1{display:grid;gap:18px}
+@media (min-width:900px){.pv-s1{grid-template-columns:minmax(0,420px) 1fr;align-items:center;gap:48px}}
+.pv-deck{position:relative;padding:34px 40px 26px 0;max-width:460px;width:100%}
+.pv-deck>.pv-ex{position:absolute;top:0;left:0;z-index:3}
+.pv-back{position:absolute;left:0;right:40px;top:34px;bottom:26px;border-radius:28px;background:var(--card);box-shadow:0 10px 24px rgba(20,24,60,.10),inset 0 0 0 1px var(--line)}
+.pv-back.b1{transform:translateX(18px) rotate(2.5deg);opacity:.9}.pv-back.b2{transform:translateX(36px) rotate(5deg);opacity:.7}
+.pv-back::after{content:"";position:absolute;left:24px;right:24px;top:46%;height:12px;border-radius:6px;background:rgba(127,127,127,.18);box-shadow:0 22px 0 rgba(127,127,127,.18),0 44px 0 rgba(127,127,127,.12)}
+.pv-front{position:relative;z-index:2;min-height:200px}
+.pv-front .yp-c{width:100%;max-width:none;margin:0}
+.pv-dd{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:0;border-radius:14px;background:rgba(127,127,127,.12);font-size:14.5px;font-weight:600}
+/* 2 · the widget grid: two example widgets; the rest are shapes with their labels */
+.pv-ws{margin:0}.pv-ws .yp-grid{margin-top:0}
+.pv-sh i{display:block;height:12px;width:70%;margin-top:12px;border-radius:6px;background:currentColor;opacity:.12}.pv-sh i:first-of-type{height:34px;width:45%;margin-top:14px}.pv-sh i:last-of-type{width:50%}
+/* 3 · the goal web as a silhouette, with the counts */
+.pv-web{position:relative;min-height:260px;border-radius:22px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.pv-sil{filter:blur(3px);opacity:.5;pointer-events:none}.pv-sil :is(text,.grow){display:none}
+.pv-webc{position:absolute;inset:auto 0 0 0;display:flex;gap:28px;padding:16px 18px;background:linear-gradient(180deg,transparent,var(--card) 40%)}
+.pv-webc b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}.pv-webc span{font-size:13px;color:var(--muted)}
+/* 4 · the timeline's shape: two example promises, then a locked row */
+.pv-tl{position:relative;display:grid;gap:10px;padding-left:18px}
+.pv-tl::before{content:"";position:absolute;left:5px;top:10px;bottom:10px;width:2px;border-radius:1px;background:var(--line)}
+.pv-ti{position:relative;display:flex;gap:4px 14px;padding:14px;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.pv-ti::before{content:"";position:absolute;left:-17px;top:20px;width:10px;height:10px;border-radius:50%;background:var(--ink)}
+.pv-td{flex:none;width:52px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.pv-ti>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.pv-tk{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.pv-ti b{font-size:14.5px;line-height:1.4;font-weight:600}.pv-ti small{font-size:12.5px;line-height:1.4;color:var(--muted)}
+.pv-ti small a{position:relative;color:inherit}.pv-ti small a::after{content:"";position:absolute;inset:-14px -4px}
+.pv-bl{filter:blur(3px);opacity:.5}.pv-bl::before{background:rgba(127,127,127,.4)}
+.pv-bl .pv-td{height:14px;border-radius:7px;background:rgba(127,127,127,.25)}
+.pv-bl i{display:block;height:11px;width:75%;margin:3px 0;border-radius:6px;background:rgba(127,127,127,.25)}.pv-bl i+i{width:45%}
+.pv-two{display:grid;gap:0 32px}
+@media (min-width:900px){.pv-two{grid-template-columns:1fr 1fr;align-items:start}}
+.pv-end{margin:52px 0 24px;padding:28px 22px;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);text-align:center}
+.pv-end h2{margin:0 0 14px;font-size:24px}
 /* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
@@ -7046,6 +7099,84 @@ function teaserOverview(t, kstrip) {
     ${card('Goal index', t.goals_total || null, 'goals side by side', 'Solved, research growth, funding and time to go for every goal, updated daily.', 4)}
   </div>`;
 }
+// ---- Plus for visitors (owner, Dec 30): show the product, give away very little. A fixed example set, real and
+// sourced, each item labelled "Example" with its date, so it can't be read as a free daily feed. The only live
+// figures are counts. Widgets other than the two examples are shapes with labels: no data in the page.
+const PV_EX = {
+  post: {"id": 372, "goal_id": 9, "node_key": "b1.4", "kind": "advance", "headline": "Human neurons reveal a protein behind APOE2's protection against Alzheimer's", "body": "In matched human neurons, APOE4 cells formed oddly dense synapses, while protective APOE2 cells had more of the protein EIF4A1, also raised in APOE2 carriers' brains. Comparing risky and protective versions helps show which APOE4 effects really matter.", "plain_headline": "Human neurons reveal a protein behind APOE2's protection against Alzheimer's", "plain_body": "In matched human neurons, APOE4 cells formed oddly dense synapses, while protective APOE2 cells had more of the protein EIF4A1, also raised in APOE2 carriers' brains. Comparing risky and protective versions helps show which APOE4 effects really matter.", "media": {"v": 2, "url": "https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/pictures/end-alzheimers/574df20358e0.png", "alts": [{"url": "https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/pictures/end-alzheimers/77ca28021cce.jpg", "kind": "image", "shot": "micro", "tier": "subject", "score": 7, "width": 1280, "credit": "ZEISS Microscopy from Germany via Wikimedia Commons", "height": 814, "poster": "https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/pictures/end-alzheimers/77ca28021cce.jpg", "source": "commons", "focal_y": 40, "license": "CC BY 2.0", "source_url": "https://commons.wikimedia.org/wiki/File:Cultured_Rat_Hippocampal_Neuron_(24327909026).jpg"}], "kind": "image", "shot": "micro", "tier": "subject", "score": 7, "width": 1280, "credit": "ManuelSchottdorf via Wikimedia Commons", "height": 1100, "poster": "https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/pictures/end-alzheimers/574df20358e0.png", "source": "commons", "focal_y": 50, "license": "CC BY-SA 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:GFP_Neurons.png"}, "sources": [{"id": "W7253217964", "url": "https://doi.org/10.1038/s41467-026-80275-4", "year": 2026, "title": "EIF4A1-dependent translation mediates APOE2-driven synaptic regulation and attenuates Alzheimer’s disease–associated pathways in human neurons", "venue": "Nature Communications", "first_author": "Tyne L.M. McHugh"}], "independent_sources": 1, "expert_reviewed": false, "reviewer": null, "created_at": "2026-12-24T00:40:05.930201+00:00", "meta": null},
+  // budget_facts 15
+  number: { slug: 'moon-base', handle: 'MoonBase', amount: '$12.8M', fact: 'NASA awarded Masten $12.8M in the 2020 Tipping Point round.', src: 'https://www.nasa.gov/technology/2020-nasa-tipping-point-selections/', srcT: 'NASA' },
+  // goal_live co2-mlo, observed 28 Dec 2026
+  co2: { value: '431.96', on: '28 Dec 2026', src: 'https://gml.noaa.gov/ccgg/trends/', srcT: 'NOAA Global Monitoring Laboratory' },
+  // promises 17 and 5, pending
+  dates: [
+    { due: '2027', handle: 'GridStorage', made: 2017, claim: 'Wind and solar would supply 50–100% of Australia’s electricity within about ten years, requiring storage and more transmission to keep the grid stable.', src: 'https://doi.org/10.13140/rg.2.2.34287.89762', srcT: 'Off-River Pumped Hydro Energy Storage (PHES) Site Searching Methods and Results' },
+    { due: '2028', handle: 'Mars', made: 2018, claim: 'Elon Musk publicly aimed for SpaceX to fly a human crew to Mars by about 2028.', src: 'http://hdl.handle.net/11427/29855', srcT: 'Human settlement of Mars in the context of the Outer Space Treaty 1967' },
+  ],
+};
+const PV_SHELLS = [['Live · @Mars', 's'], ['Promise record', 's'], ['New idea', 's'], ['Back the problem', 's']];
+function plusVisitor(t) {
+  const tot = t.crossover_totals || {}, cta = `<button class="btn primary pv-buy" type="button" data-sub>Get Plus · ${esc(t.price)}</button>`;
+  const lock = (txt) => `<p class="pv-lockl"><span class="tz-lock" aria-hidden="true"></span>${txt}</p>`;
+  const exl = (txt, cls = '') => `<span class="pv-ex${cls}">${txt}</span>`;
+  const shell = ([l, sz]) => `<div class="yp-w pv-sh" data-ws="${sz}" aria-hidden="true"><div class="yp-wl">${esc(l)}</div><i></i><i></i><i></i></div>`;
+  const N = PV_EX.number, C = PV_EX.co2, web = t.preview?.crossovers?.web;
+  // The two examples are Medium, so each shows its source (Small widgets hide source chips).
+  const widgets = [
+    `<div class="yp-w" data-ws="m" style="--gh:${hue(N.slug)}"><div class="yp-wl">Number of the day</div><div class="yp-wn">${esc(N.amount)}</div><div class="yp-wm">@${esc(N.handle)} · ${esc(N.fact)}</div>${ypSrc(N.src, N.srcT)}</div>`,
+    `<div class="yp-w" data-ws="m" style="--gh:${hue('carbon-removal')}"><div class="yp-wl">CO2 today · Mauna Loa</div><div class="yp-wn">${esc(C.value)}<small>ppm, daily mean, ${esc(C.on)}</small></div>${ypSrc(C.src, C.srcT)}</div>`,
+    ...PV_SHELLS.map(shell)];
+  return `<section class="pv-hero">
+    <span class="pv-eye">Parallax Plus</span>
+    <h1>Stay informed on the future you care about</h1>
+    <p>Each morning, a short stack of what moved on the goals you follow. Then a home screen of widgets, the problems goals share, and what’s due next. Examples below are real Parallax posts, each sourced.</p>
+    ${cta}<small class="pv-free">${t.year_price ? `Or ${esc(t.year_price.replace('/year', ' a year'))}. ` : ''}The feed stays free for everyone.</small>
+  </section>
+  <section class="pv-sec">
+    <div class="pv-h"><span class="pv-n">1</span><div><h2>Your morning stack</h2><p>What moved on the goals you follow, one sourced card at a time.</p></div></div>
+    <div class="pv-s1">
+      <div class="pv-deck">${exl('Example · from Dec 2026')}<div class="pv-back b2"></div><div class="pv-back b1"></div><div class="pv-front" data-pvcard></div></div>
+      <div><p class="pv-live" data-pvtoday hidden></p>${lock('Your stack, and every card’s deep dive, with Plus')}</div>
+    </div>
+  </section>
+  <section class="pv-sec">
+    <div class="pv-h"><span class="pv-n">2</span><div><h2>Your home screen</h2><p>Pick from ${Object.keys(YP_WIDGETS).length} widgets, in three sizes and four colours.</p></div></div>
+    ${exl('Example widgets · from Dec 2026', ' sm')}<section class="yp-ws pv-ws"><div class="yp-grid">${widgets.join('')}</div></section>
+    ${lock('Live on your goals, with Plus')}
+  </section>
+  <div class="pv-two">
+  <section class="pv-sec">
+    <div class="pv-h"><span class="pv-n">3</span><div><h2>Crossovers</h2><p>Where solving one problem moves more than one goal.</p></div></div>
+    <div class="pv-web">${web ? `<div class="pv-sil" aria-hidden="true">${webSvg(web)}</div>` : ''}<div class="pv-webc">${tot.links ? `<div><b>${tot.links}</b><span>links between goals</span></div>` : ''}${tot.keystones ? `<div><b>${tot.keystones}</b><span>keystone problems</span></div>` : ''}</div></div>
+    ${lock('Which problems, ranked, with Plus')}
+  </section>
+  <section class="pv-sec">
+    <div class="pv-h"><span class="pv-n">4</span><div><h2>Calendar</h2><p>Trial readouts and promises ahead, on one timeline.</p></div></div>
+    ${exl('Examples · promises from the papers', ' sm')}<div class="pv-tl">${PV_EX.dates.map((d) => `<div class="pv-ti"><span class="pv-td">${esc(d.due)}</span><div><span class="pv-tk">Promise due · @${esc(d.handle)}</span><b>“${esc(d.claim)}”</b><small>Made in ${d.made} · <a href="${esc(d.src)}" target="_blank" rel="noopener">${esc(d.srcT)}</a></small></div></div>`).join('')}
+      <div class="pv-ti pv-bl" aria-hidden="true"><span class="pv-td"></span><div><i></i><i></i></div></div></div>
+    ${lock(t.catalysts_total ? `${t.catalysts_total} dates ahead in all, with Plus` : 'Every date, with Plus')}
+  </section>
+  </div>
+  <section class="pv-end"><h2>Your goals, every morning</h2>${cta}</section>`;
+}
+// The example card is the member card, drawn once the goals are known, and static: no Got it or Keep, and its
+// "…" is the lock. Its date shows as a date, not an age, since the example doesn't change.
+async function plusVisitorWire(box) {
+  box.querySelectorAll('[data-sub]').forEach((b) => { b.onclick = () => subscribe(b); });
+  const slot = box.querySelector('[data-pvcard]'), live = box.querySelector('[data-pvtoday]');
+  const all = await goals().catch(() => []), p = PV_EX.post, g = all.find((x) => x.id === p.goal_id);
+  if (slot && g) {
+    slot.innerHTML = ypCard({ id: `ex:${p.id}`, kind: 'post', day: p.created_at.slice(0, 10), g, p }, 0);
+    slot.querySelectorAll('[data-ypgot]').forEach((b) => { b.parentElement.outerHTML = '<p class="pv-dd"><span class="tz-lock" aria-hidden="true"></span>Deep dive with Plus</p>'; });
+    slot.querySelectorAll('.yp-when').forEach((e) => { e.textContent = ypDm(p.created_at); });
+    slot.querySelectorAll('.yp-more,[data-ypmore]').forEach((e) => e.remove());
+  }
+  // The one live figure in the stack: cards made in the last 24 hours, across every goal.
+  const since = new Date(Date.now() - 86_400_000).toISOString();
+  const n = await rest(`posts?select=id&kind=in.(advance,setback,bottleneck,solved,milestone,promise,announcement,forgotten)&created_at=gte.${encodeURIComponent(since)}`).then((r) => r.length, () => null);
+  if (live && n) { live.innerHTML = `<b>${n}</b><span>new card${n === 1 ? '' : 's'} on Parallax in the last 24 hours</span>`; live.hidden = false; }
+}
+
 // ---- Text | Visual (Dec 28). The figures as small charts, drawn from the same numbers as the text.
 function dotGrid(n, total) {
   if (!total) return '';
@@ -7617,6 +7748,7 @@ function renderTerminal(box, tab = 'overview') {
       <div style="text-align:center"><div class="price">${esc(t.price.replace('/month', ''))}<small> / month</small></div><p style="color:var(--muted);font-size:13px;margin:4px 0 14px">${trialNote()} The feed stays free for everyone.</p><button class="btn primary" style="width:100%;height:44px" type="button" data-sub>${t.trial_days ? `Start your free ${t.trial_days} days` : 'Subscribe monthly'}</button>${t.year_price ? `<button class="btn" style="width:100%;height:44px;margin-top:8px" type="button" data-sub="year">${esc(t.year_price.replace('/year', ''))} a year · two months free</button>` : ''}</div></div></section>`;
   const i = TTABS.findIndex(([id]) => id === tab);
   const next = tab !== 'feed' && TTABS[i + 1] ? `<p class="nexttab"><a class="btn" href="#/plus/${TTABS[i + 1][0]}">Next: ${TTABS[i + 1][1]} →</a></p>` : '';
+  if (!full) { box.innerHTML = `<div class="tm pv">${plusVisitor(t)}</div>`; plusVisitorWire(box).catch((e) => console.error(e)); return; }
   box.innerHTML = `<div class="tm">${head}<div class="tpane">${(() => { try { return panes[tab](); } catch (e) { console.error(e); return `<section class="panel"><div class="pad" style="color:var(--muted)">This section could not load. Please try again in a moment.</div></section>`; } })()}</div>${offer}${next}</div>`;
   // Centre the active tab inside the strip only (scrollIntoView would also scroll the page on phones).
   const on = box.querySelector('.ttabs [aria-selected=true]'), strip = on?.parentElement;
