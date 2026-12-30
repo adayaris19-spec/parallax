@@ -113,12 +113,13 @@ const PLACES: Record<string, [number, number]> = {
 // ---- 1. trigger (code)
 const TZ = "Europe/Paris"; // UTC+1 in winter, the owner's time
 export const dayLabel = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: TZ });
-// Dec 30 (QA, story 48): a beat is dated by its study, not by when Parallax posted it
+// Dec 30 (QA, story 48): a beat is dated by its study, not by when Parallax posted it: the source's stored date
+// (published_on or its Crossref date, as the feed's srcWhen since #298), else OpenAlex's publication_date
 export const PUBDATE = new Map<string, string>();
 const doiOf = (u: string) => String(u || "").replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").toLowerCase();
 export function postDay(p: Any) {
   const at = Date.parse(p.created_at);
-  const pub = (p.sources || []).map((x: Any) => PUBDATE.get(doiOf(x.url))).filter(Boolean).map((d: string) => Date.parse(`${d}T12:00:00Z`)).filter((t: number) => t <= at && t >= at - 60 * 864e5);
+  const pub = (p.sources || []).map((x: Any) => [x.published_on, x.date].find((d) => /^\d{4}-\d\d-\d\d/.test(String(d || "")))?.slice(0, 10) || PUBDATE.get(doiOf(x.url))).filter(Boolean).map((d: string) => Date.parse(`${d}T12:00:00Z`)).filter((t: number) => t <= at && t >= at - 60 * 864e5);
   return dayLabel(new Date(pub.length ? Math.min(...pub) : at).toISOString());
 }
 function triggers(posts: Any[]) {
