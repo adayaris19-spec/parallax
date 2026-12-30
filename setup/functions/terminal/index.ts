@@ -659,10 +659,25 @@ export function fieldOutliers(rows: { goal_id: number; node_key: string; year: n
   return held;
 }
 
+// The last report per access level, kept in this instance for a minute (owner, Dec 30: Your Parallax waited for a
+// 1.5 MB read of terminal_cache on every open).
+const MEM = new Map<boolean, { body: Record<string, unknown>; at: string; got: number }>();
+// What Your Parallax's feed doesn't use (it reads catalysts, research cards, money.awards and the header): left out of a
+// {"slim": true} reply, which goes from about 1.5 MB to 0.2 MB. Every other tab asks for the full report.
+const HEAVY = ["problems", "pipeline", "crossovers", "fixes", "history", "race", "fields", "opportunities", "tape"];
+const slimmed = (b: Record<string, unknown>) => {
+  const o: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(b)) if (!HEAVY.includes(k)) o[k] = v;
+  const m = b.money as { awards?: unknown } | undefined;
+  if (m) o.money = { awards: m.awards ?? [] };
+  return { ...o, slim: true };
+};
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   try {
+    const slim = await req.clone().json().then((b) => b?.slim === true).catch(() => false);
     const uid = await userId(req);
     const sub = uid ? (await db(`subscriptions?user_id=eq.${uid}&select=status,plan,current_period_end`))[0] : null;
     const status: string = sub?.status ?? "none";
@@ -674,16 +689,19 @@ Deno.serve(async (req) => {
     // The report takes a few seconds to build and is the same for everyone with the same access.
     // The last copy is served at once (with this person's own fields); one older than 5 minutes is
     // rebuilt in the background for the next visitor.
-    const hit = (await db(`terminal_cache?full_access=eq.${full}&select=body,at`).catch(() => []))[0];
+    const mem = MEM.get(full);
+    const hit = mem && Date.now() - mem.got < 60_000 ? mem : (await db(`terminal_cache?full_access=eq.${full}&select=body,at`).catch(() => []))[0];
+    if (hit && hit !== mem) MEM.set(full, { body: hit.body, at: hit.at, got: Date.now() });
     if (hit && Date.now() - new Date(hit.at).getTime() < 24 * 3600_000) {
       if (Date.now() - new Date(hit.at).getTime() > 5 * 60_000) {
         const again = build(full).catch((e) => console.error("terminal rebuild failed:", e instanceof Error ? e.message : e));
         // deno-lint-ignore no-explicit-any
         if (typeof (globalThis as any).EdgeRuntime !== "undefined") (globalThis as any).EdgeRuntime.waitUntil(again);
       }
-      return json({ ...hit.body, signed_in: !!uid, status });
+      return json({ ...(slim ? slimmed(hit.body) : hit.body), signed_in: !!uid, status });
     }
-    return json({ ...(await build(full)), signed_in: !!uid, status });
+    const fresh = await build(full);
+    return json({ ...(slim ? slimmed(fresh as Record<string, unknown>) : fresh), signed_in: !!uid, status });
   } catch (e) {
     console.error("terminal failed:", e instanceof Error ? e.message : e);
     return json({ error: "The Terminal could not load right now. Please try again in a minute." }, 500);

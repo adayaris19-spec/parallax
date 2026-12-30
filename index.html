@@ -3821,6 +3821,13 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-grid>:is([data-ws=s],[data-size=s]):has(>.yp-gpim)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(180deg,rgba(10,11,16,.6) 0,rgba(10,11,16,.12) 34%,rgba(10,11,16,.2) 52%,rgba(10,11,16,.88) 100%)}
 .yp-grid>:is([data-ws=s],[data-size=s]):has(>.yp-gpim) :is(.yp-wl,.yp-wm,.yp-wn){color:#fff!important}
 .yp-w .yp-wc .yp-wcr{display:block;margin-top:2px;font-size:12px;line-height:1.3;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Loading shape of Your Parallax while nothing is saved on this device (Dec 30): the stack card and the widgets. */
+.yp-skel{margin-top:12px}.yp-skc{position:relative;height:min(60vh,520px);border-radius:28px;background:rgba(127,127,127,.1);padding:24px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.yp-skc i{display:block;height:14px;border-radius:7px;background:rgba(127,127,127,.16)}.yp-skc i:first-child{width:40%}.yp-skc i:nth-child(2){height:56px;width:30%}.yp-skc i:nth-child(3){width:85%}.yp-skc i:nth-child(4){width:70%}
+.yp-skg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:28px}.yp-skg i{display:block;height:168px;border-radius:24px;background:rgba(127,127,127,.1)}
+@media (min-width:700px){.yp-skg{grid-template-columns:repeat(4,minmax(0,1fr))}.yp-skg i{height:184px}}
+.yp-skel :is(.yp-skc,.yp-skg i){animation:ypsk 1.4s ease-in-out infinite alternate}@keyframes ypsk{from{opacity:.55}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.yp-skel :is(.yp-skc,.yp-skg i){animation:none}}
 /* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
@@ -4411,8 +4418,8 @@ if (sb) {
       const prev = me ? me.id : null;
       await setSession(session);
       if (first) { first = false; resolveAuth(); }
-      if (event === 'SIGNED_IN' && session && prev !== session.user.id) afterSignIn();
-      if (event === 'SIGNED_OUT') { localFollows.set([]); toast('Signed out'); entryRoute = true; route(); }
+      if (event === 'SIGNED_IN' && session && prev !== session.user.id) { ypCacheDrop(session.user.id); afterSignIn(); }
+      if (event === 'SIGNED_OUT') { ypCacheDrop(); localFollows.set([]); toast('Signed out'); entryRoute = true; route(); }
     }, 0);
   });
 }
@@ -7557,6 +7564,7 @@ async function wireWatch(box) {
     wlState.loaded = true;
     if (data) { wlState.goals = data.goals; wlState.rules = { ...wlState.rules, ...(data.rules || {}) }; renderTerminal(box, 'calendar'); return; }
   }
+  if (!$('#wlSave')) return; // the tab was left while the watchlist loaded
   $('#wlSave').onclick = async () => {
     const goals = [...box.querySelectorAll('input[name=wg]:checked')].map((x) => x.value);
     const rules = Object.fromEntries(WRULES.map(([k]) => [k, !!box.querySelector(`input[name=wr][value=${k}]`)?.checked]));
@@ -7678,16 +7686,24 @@ function ypSave() {
   ypSaveT = setTimeout(() => { if (me && sb) sb.from('plus_state').upsert({ user_id: me.id, widgets: YP.state.widgets || [], stack: YP.state.stack, updated_at: new Date().toISOString() }).then(() => {}, () => {}); }, 600);
 }
 
-async function ypLoad(t) {
-  const all = await goals().catch(() => []);
-  const fl = localFollows.get();
-  YP.goals = all.filter((g) => fl.includes(g.slug) && g.status === 'ready');
-  const ids = YP.goals.map((g) => g.id).join(',');
-  // 30 days back: the stack fills a quiet day with real, dated items from the last month (owner, Dec 29: a member
-  // following only @Fusion saw an empty stack; its last post was 28 days old).
-  const since = new Date(Date.now() - 30 * 86_400_000).toISOString(), month = new Date(Date.now() - 30 * 86_400_000).toISOString();
-  try { const s = JSON.parse(localStorage.getItem('px.yp') || 'null'); if (s) YP.state = { widgets: s.widgets || null, stack: { done: s.stack?.done || {}, kept: s.stack?.kept || [], scope: s.stack?.scope || YP.state.stack.scope || {}, wv: s.stack?.wv || 0 } }; } catch { /* storage blocked */ }
-  const [posts, plus, promises, ideas, chals, saved, active, ideasAll, chalsAll] = await Promise.all([
+// The last Your Parallax per member, kept on this device so the page shows at once (owner, Dec 30): the slim report
+// (px.term.<uid>) and what Your Parallax fetched (px.ypc.<uid>), each with its time. Only the signed-in member's own,
+// and dropped on sign-out or when another account signs in.
+const YPC = { t: (u) => `px.term.${u}`, d: (u) => `px.ypc.${u}` };
+const ypSlim = (t) => { const o = {}; for (const [k, v] of Object.entries(t || {})) if (!['problems', 'pipeline', 'crossovers', 'fixes', 'history', 'race', 'fields', 'opportunities', 'tape'].includes(k)) o[k] = v; if (t?.money) o.money = { awards: t.money.awards || [] }; return { ...o, slim: true }; };
+function ypCacheSave(D, t) { if (!me || !t || t.error || t.access !== 'full') return; try { localStorage.setItem(YPC.t(me.id), JSON.stringify({ at: Date.now(), t: ypSlim(t) })); localStorage.setItem(YPC.d(me.id), JSON.stringify({ at: Date.now(), D })); } catch { /* full or blocked: the page just loads as before */ } }
+function ypCacheGet() { if (!me) return null; try { const a = JSON.parse(localStorage.getItem(YPC.t(me.id)) || 'null'), b = JSON.parse(localStorage.getItem(YPC.d(me.id)) || 'null'); return a?.t && b?.D ? { t: a.t, D: b.D, at: Math.min(a.at, b.at) } : null; } catch { return null; } }
+function ypCacheDrop(keep = null) { try { for (const k of Object.keys(localStorage)) if (/^px\.(term|ypc)\./.test(k) && (!keep || !k.endsWith(`.${keep}`))) localStorage.removeItem(k); } catch { /* nothing kept */ } }
+// While nothing is saved yet: the shape of the stack card and the widgets, not a blank page.
+const ypSkel = () => `<div class="yp-skel" aria-busy="true" aria-label="Loading Your Parallax"><div class="yp-skc"><i></i><i></i><i></i><i></i></div><div class="yp-skg">${'<i></i>'.repeat(6)}</div></div>`;
+const ypIds = () => { const fl = localFollows.get(); return (goalsCache || []).filter((g) => fl.includes(g.slug) && g.status === 'ready').map((g) => g.id).join(','); };
+// Everything Your Parallax fetches, in two parallel rounds (owner, Dec 30: it was 8 rounds one after another, about
+// 5.7 s after the terminal call). None of it needs the terminal, so terminalView starts it alongside that call.
+function ypFetch(ids) {
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString(), month = since;
+  const wk = new Date(Date.now() - 7 * 86_400_000).toISOString(), newsQ = `posts?select=${POST_COLS}&sources=cs.${encodeURIComponent('[{"type":"news"}]')}&created_at=gte.${encodeURIComponent(wk)}&order=created_at.desc&limit=8`;
+  return (async () => {
+    const [posts, plus, promises, ideas, chals, saved, active, ideasAll, chalsAll, newsMine, newsAll, lv, costs, nodes, orgs, facts, co2] = await Promise.all([
     ids ? rest(`posts?select=${POST_COLS}&goal_id=in.(${ids})&kind=in.(advance,setback,bottleneck,solved,milestone,promise,announcement,forgotten)&created_at=gte.${encodeURIComponent(since)}&order=created_at.desc&limit=60`).catch(() => []) : [],
     callFn('plus').catch(() => null),
     ids ? rest(`promises?goal_id=in.(${ids})&select=id,goal_id,claim,status,made_year,due_year,checked_at&limit=2000`).catch(() => []) : [],
@@ -7698,46 +7714,51 @@ async function ypLoad(t) {
     rest(`posts?select=goal_id&kind=neq.mapped&created_at=gte.${encodeURIComponent(month)}&limit=3000`).catch(() => []),
     rest('ideas?status=eq.open&select=id,goal_id,node_key,title,pitch,created_at&order=created_at.desc&limit=1').catch(() => []),
     rest('challenges?status=eq.open&select=id,goal_id,node_key,title,task,size,created_at&order=created_at.desc&limit=1').catch(() => []),
-  ]);
-  if (saved) YP.state = { widgets: Array.isArray(saved.widgets) && saved.widgets.length ? saved.widgets : YP.state.widgets, stack: { done: { ...(YP.state.stack.done || {}), ...(saved.stack?.done || {}) }, kept: [...new Set([...(saved.stack?.kept || []), ...(YP.state.stack.kept || [])])], scope: { ...(saved.stack?.scope || {}), ...(YP.state.stack.scope || {}) }, wv: Math.max(saved.stack?.wv || 0, YP.state.stack.wv || 0) } };
-  // Forget "done" marks older than 4 days: those cards have left the stack anyway.
-  const cut = ypShift(ypToday(), -32); // longer than the 30-day fill-back, so a cleared card doesn't come back
-  for (const [k, d] of Object.entries(YP.state.stack.done)) if (d < cut) delete YP.state.stack.done[k];
-  YP.posts = posts || [];
-  await paperDatesFor(YP.posts); // the real first date of each cited paper, for the source chips
-  YP.plus = plus && !plus.error ? plus : null;
-  YP.extra = { promises: promises || [], promiseRows: promises || [], ideas: ideas || [], chals: chals || [], ideasAll: ideasAll || [], chalsAll: chalsAll || [] };
-  YP.active = {}; for (const r of active || []) YP.active[r.goal_id] = (YP.active[r.goal_id] || 0) + 1;
-  // "Beyond your goals" (owner, Dec 30): after Clear., the newest post of the 3 most active goals you don't follow,
-  // each labelled. Never mixed into the stack; not counted in cards left or the day strip.
-  { const sug = ypSuggest(), bid = sug.map((x) => x.g.id).join(',');
-    const bp = bid ? await rest(`posts?select=${POST_COLS}&goal_id=in.(${bid})&kind=in.(advance,setback,bottleneck,solved,milestone,announcement)&order=created_at.desc&limit=30`).catch(() => []) : [];
-    YP.beyond = sug.map(({ g, n }) => ({ g, n, p: (bp || []).find((p) => p.goal_id === g.id) })).filter((x) => x.p); }
-  // News (owner, Dec 29): posts sourced from a news feed in the last 7 days, your goals first.
-  const wk = new Date(Date.now() - 7 * 86_400_000).toISOString(), newsQ = `posts?select=${POST_COLS}&sources=cs.${encodeURIComponent('[{"type":"news"}]')}&created_at=gte.${encodeURIComponent(wk)}&order=created_at.desc&limit=8`;
-  const [newsMine, newsAll] = await Promise.all([ids ? rest(`${newsQ}&goal_id=in.(${ids})`).catch(() => []) : [], rest(newsQ).catch(() => [])]);
-  YP.news = newsMine.length ? { rows: newsMine, all: false } : { rows: newsAll, all: true };
-  // Live (X3b): one reading per followed goal from a free public feed, saved hourly by the `live` function. Goals that
-  // share a feed (Mars, Life beyond Earth) show it once. No row, no tile.
-  const lv = ids ? await rest(`goal_live?goal_id=in.(${ids})&select=goal_id,feed,data,observed_at`).catch(() => []) : [];
-  // X4 (Dec 29): sourced next-step costs, blocked problems and their organisations, spending facts, and the CO2 record.
-  const [costs, nodes, orgs, facts, co2] = await Promise.all([
+
+      ids ? rest(`${newsQ}&goal_id=in.(${ids})`).catch(() => []) : [], rest(newsQ).catch(() => []),
+      ids ? rest(`goal_live?goal_id=in.(${ids})&select=goal_id,feed,data,observed_at`).catch(() => []) : [],
     ids ? rest(`node_costs?goal_id=in.(${ids})&sourced=is.true&next_high=gt.0&select=goal_id,node_key,next_step,next_low,next_high,next_time,sources`).catch(() => []) : [],
     ids ? rest(`nodes?goal_id=in.(${ids})&select=goal_id,key,title,plain_title,status,blocker_kind,blocker,plain_blocker`).catch(() => []) : [],
     ids ? rest(`goal_orgs?goal_id=in.(${ids})&select=goal_id,name,city,state,website,donate_url,problems,position&order=position.asc`).catch(() => []) : [],
     ids ? rest(`budget_facts?goal_id=in.(${ids})&select=id,goal_id,fact,amount_usd,year,source_title,source_url&order=id.asc&limit=1000`).catch(() => []) : [],
     rest('goal_live?feed=eq.co2-mlo&select=data,observed_at&limit=1').catch(() => []),
-  ]);
+
+    ]);
+    // Round 2: what depends on round 1. Active goals for "Beyond your goals"; the facts whose source is tagged to one goal.
+    const act = {}; for (const r of active || []) act[r.goal_id] = (act[r.goal_id] || 0) + 1;
+    const prevA = YP.active; YP.active = act; const sug = ypSuggest(); YP.active = prevA;
+    const bid = sug.map((x) => x.g.id).join(','), urls = [...new Set((facts || []).map((f) => f.source_url).filter(Boolean))], parts = [];
+    for (let k = 0; k < urls.length; k += 40) parts.push(urls.slice(k, k + 40).map((u) => `"${encodeURIComponent(u.replace(/"/g, ''))}"`).join(','));
+    const [, bp, tags] = await Promise.all([
+      paperDatesFor(posts || []), // the real first date of each cited paper, for the source chips
+      bid ? rest(`posts?select=${POST_COLS}&goal_id=in.(${bid})&kind=in.(advance,setback,bottleneck,solved,milestone,announcement)&order=created_at.desc&limit=30`).catch(() => []) : [],
+      Promise.all(parts.map((part) => rest(`budget_facts?source_url=in.(${part})&select=goal_id,source_url&limit=1000`).catch(() => []))),
+    ]);
+    return { ids, posts, plus, promises, ideas, chals, saved, act, ideasAll, chalsAll, newsMine, newsAll, lv, costs, nodes, orgs, facts, co2, sug: sug.map(({ g, n }) => ({ slug: g.slug, n })), bp, tags: tags.flat() };
+  })();
+}
+// Applies a fetch (fresh, or the copy saved on this device) to Your Parallax.
+function ypApply(D) {
+  const { posts, plus, promises, ideas, chals, saved, ideasAll, chalsAll, newsMine, newsAll, lv, costs, nodes, orgs, facts, co2 } = D;
+  if (saved) YP.state = { widgets: Array.isArray(saved.widgets) && saved.widgets.length ? saved.widgets : YP.state.widgets, stack: { done: { ...(YP.state.stack.done || {}), ...(saved.stack?.done || {}) }, kept: [...new Set([...(saved.stack?.kept || []), ...(YP.state.stack.kept || [])])], scope: { ...(saved.stack?.scope || {}), ...(YP.state.stack.scope || {}) }, wv: Math.max(saved.stack?.wv || 0, YP.state.stack.wv || 0) } };
+  // Forget "done" marks older than 4 days: those cards have left the stack anyway.
+  const cut = ypShift(ypToday(), -32); // longer than the 30-day fill-back, so a cleared card doesn't come back
+  for (const [k, d] of Object.entries(YP.state.stack.done)) if (d < cut) delete YP.state.stack.done[k];
+  YP.posts = posts || [];
+  YP.plus = plus && !plus.error ? plus : null;
+  YP.extra = { promises: promises || [], promiseRows: promises || [], ideas: ideas || [], chals: chals || [], ideasAll: ideasAll || [], chalsAll: chalsAll || [] };
+  YP.active = { ...(D.act || {}) };
+  // "Beyond your goals" (owner, Dec 30): after Clear., the newest post of the 3 most active goals you don't follow,
+  // each labelled. Never mixed into the stack; not counted in cards left or the day strip.
+  YP.beyond = (D.sug || []).map(({ slug, n }) => ({ g: (goalsCache || []).find((g) => g.slug === slug), n })).filter((x) => x.g).map(({ g, n }) => ({ g, n, p: (D.bp || []).find((p) => p.goal_id === g.id) })).filter((x) => x.p);
+  // News (owner, Dec 29): posts sourced from a news feed in the last 7 days, your goals first.
+  YP.news = (newsMine || []).length ? { rows: newsMine, all: false } : { rows: newsAll || [], all: true };
   const nodeOf = (gid, key) => (nodes || []).find((n) => n.goal_id === gid && n.key === key);
   YP.unlock = (costs || []).map((c) => ({ ...c, n: nodeOf(c.goal_id, c.node_key) })).filter((c) => c.n && c.n.status !== 'solved').sort((a, b) => a.next_high - b.next_high);
   YP.back = (nodes || []).filter((n) => n.status === 'blocked').map((n) => ({ n, orgs: (orgs || []).filter((o) => o.goal_id === n.goal_id && (o.problems || []).includes(n.key)) })).filter((x) => x.orgs.length);
   // Number of the day uses only facts whose source is tagged to that one goal: many sources are tagged to several goals,
   // some of them unrelated (Dec 29: a fusion neutron-source study on Spinal cord repair), until the tags are cleaned up.
-  const urls = [...new Set((facts || []).map((f) => f.source_url).filter(Boolean))], seen = {};
-  for (let k = 0; k < urls.length; k += 40) {
-    const part = urls.slice(k, k + 40).map((u) => `"${encodeURIComponent(u.replace(/"/g, ''))}"`).join(',');
-    for (const r of await rest(`budget_facts?source_url=in.(${part})&select=goal_id,source_url&limit=1000`).catch(() => [])) (seen[r.source_url] = seen[r.source_url] || new Set()).add(r.goal_id);
-  }
+  const seen = {}; for (const r of D.tags || []) (seen[r.source_url] = seen[r.source_url] || new Set()).add(r.goal_id);
   YP.nodes = nodes || []; YP.orgs = orgs || []; YP.costs = costs || []; // for the "…" deep dive too
   YP.facts = (facts || []).filter((f) => seen[f.source_url]?.size === 1).filter((f, i, L) => L.findIndex((x) => x.amount_usd === f.amount_usd && x.source_url === f.source_url) === i); // and one fact per source and amount
   YP.co2 = co2?.[0] || null; // (Dec 30: this had slipped into the comment above, so CO2 today never showed)
@@ -7761,6 +7782,21 @@ async function ypLoad(t) {
   if ((YP.state.stack.wv || 0) < 4) { if (!YP.state.widgets.some((w) => w.id === 'live')) YP.state.widgets.splice(YP.state.widgets[0]?.id === 'posts' ? 1 : 0, 0, { id: 'live' }); YP.state.stack.wv = 4; }
   if ((YP.state.stack.wv || 0) < 5) { const have = new Set(YP.state.widgets.map((w) => w.id)); YP.state.widgets.push(...['unlock', 'back', 'number'].filter((x) => !have.has(x)).map((id) => ({ id }))); YP.state.stack.wv = 5; }
   if (wv0 < 5) ypSave(); // keep the one-time step one-time: a widget the member removes later stays removed
+}
+// Your goals and your saved layout, before any data.
+function ypPrep(all) {
+  const fl = localFollows.get();
+  YP.goals = (all || []).filter((g) => fl.includes(g.slug) && g.status === 'ready');
+  const ids = YP.goals.map((g) => g.id).join(',');
+  try { const s = JSON.parse(localStorage.getItem('px.yp') || 'null'); if (s) YP.state = { widgets: s.widgets || null, stack: { done: s.stack?.done || {}, kept: s.stack?.kept || [], scope: s.stack?.scope || YP.state.stack.scope || {}, wv: s.stack?.wv || 0 } }; } catch { /* storage blocked */ }
+  return ids;
+}
+async function ypLoad(t) {
+  const ids = ypPrep(await goals().catch(() => []));
+  // A fetch terminalView started alongside the terminal call, if it is for these goals.
+  const pre = YP.pre && YP.pre.ids === ids ? YP.pre.p : null; YP.pre = null;
+  const D = await (pre || ypFetch(ids));
+  ypApply(D); ypCacheSave(D, t);
   YP.t = t;
 }
 
@@ -8498,7 +8534,7 @@ function ypGrid() {
 }
 
 function yourFeed(t) {
-  if (!YP.t) return '<div class="yp-load"><span class="spin" style="display:inline-block"></span></div>';
+  if (!YP.t) return ypSkel();
   if (!YP.goals.length) return `<section class="yp-none"><h2>Pick the goals you care about</h2><p>Your Parallax follows the goals you follow: a stack each day of what moved on them, then widgets you choose.</p><div class="yp-pick">${(goalsCache || []).filter((g) => g.status === 'ready').map((g) => `<button type="button" data-ypfollow="${esc(g.slug)}" style="--gh:${hue(g.slug)}"><i></i>${esc(g.name)}</button>`).join('')}</div></section>`;
   return ypStack() + ypGrid();
 }
@@ -8607,11 +8643,50 @@ function ypWire(slot) {
 function ypName(member) { const a = document.querySelector('.navlink.x'); if (a) { a.textContent = member ? 'Your Parallax' : 'Plus'; a.classList.toggle('member', !!member); } }
 authReady.then(async () => { if (!me || !sb) return; const { data } = await sb.from('subscriptions').select('status').eq('user_id', me.id).maybeSingle().then((r) => r, () => ({ data: null })); ypName(['active', 'trialing', 'comp'].includes(data?.status)); });
 let termAt = 0, termWho = null;
+// Your Parallax opens from the copy saved on this device, then refreshes quietly (owner, Dec 30: it sat on a spinner
+// until the terminal call and a chain of fetches had finished). Its own fetches start alongside the terminal call.
+async function ypOpen(box) {
+  const ids = ypIds(), who = me.id;
+  // The page can be opened twice while it loads (the route runs again once sign-in settles): one set of fetches serves both.
+  if (!YP.pre || YP.pre.ids !== ids) YP.pre = { ids, p: ypFetch(ids) };
+  if (!YP.slimP || YP.slimP.who !== who || Date.now() - YP.slimP.at > 15_000) YP.slimP = { who, at: Date.now(), p: callFn('terminal', { slim: true }).catch((e) => ({ error: e.message })) };
+  const slimP = YP.slimP.p;
+  // What's on screen already (this tab) or saved on this device draws at once.
+  const mem = term?.access === 'full' && termWho === who && YP.t === term, c = mem ? null : ypCacheGet();
+  if (mem || c) {
+    if (c) { term = c.t; termWho = who; termAt = 0; ypPrep(goalsCache); ypApply(c.D); YP.t = term; YP.calls = Object.fromEntries((YP.plus?.mine || []).map((m) => [m.key, m.choice])); YP.fp = ypFp(); } // a saved copy: any other tab, or the next open, fetches
+    renderTerminal(box, 'feed');
+    if (c || term.slim && !termAt) { box.classList.add('yp-stale'); const sub = box.querySelector('.page-sub'), at = c ? c.at : Date.now(); if (sub) sub.textContent = `Saved on this device ${whenAgo(new Date(at).toISOString()) === 'now' ? 'just now' : whenAgo(new Date(at).toISOString())} · refreshing`; }
+  } else box.innerHTML = `<div class="term-h"><div><h1 class="page-h">Your Parallax</h1><p class="page-sub">Loading</p></div></div>${ypSkel()}`;
+  const f = freshTerm(await slimP);
+  if (!box.isConnected || me?.id !== who) return;
+  if (f.error) { if (!c) box.innerHTML = note('Your Parallax could not load', esc(f.error), '<p><button class="btn" type="button" onclick="terminalView()">Try again</button></p>'); else { const sub = box.querySelector('.page-sub'); if (sub) sub.textContent = 'Showing the copy saved on this device; it could not refresh right now.'; } return; }
+  if (f.access !== 'full') { term = f; termAt = Date.now(); renderTerminal(box, 'feed'); return; } // not a member (any more): the offer page
+  term = f; termAt = Date.now(); termWho = who;
+  if (!c && !mem) { renderTerminal(box, 'feed'); } // ypMount loads, using the fetch already under way
+  else { if (!YP.fp) YP.fp = ypFp(); await ypLoad(f); YP.calls = Object.fromEntries((YP.plus?.mine || []).map((m) => [m.key, m.choice])); ypSwap(box, 0, YP.fp !== ypFp()); }
+  // The full report in the background, so the other tabs open at once as before.
+  callFn('terminal').then((x) => { if (me?.id === who && x && !x.error && x.access === 'full' && term === f) { term = freshTerm(x); termAt = Date.now(); } }).catch(() => {});
+}
+// The fresh data goes in only when it changes something, and never under a finger: not mid-drag, in Edit, with a
+// card's sheet open, or with focus inside; it waits for a quiet moment (up to a minute).
+// What the page shows, in short: the same fingerprint means nothing to redraw.
+const ypFp = () => JSON.stringify([YP.posts.map((p) => p.id), (YP.t?.research_cards || []).map((c) => `${c.goal_id}:${c.day}:${c.line}`), (YP.t?.catalysts || []).map((c) => c.id), (YP.t?.catalysts_resolved || []).map((c) => c.id), (YP.t?.money?.awards || []).map((a) => a.url), (YP.live || []).map((r) => r.observed_at), (YP.news?.rows || []).map((p) => p.id), YP.facts.length, YP.unlock.length, YP.back.length, YP.beyond.length, YP.co2?.observed_at, Object.keys(YP.plus?.counts || {}).length]);
+function ypSwap(box, n = 0, changed = true) {
+  if (!box.isConnected) return;
+  const busy = YP.edit || ypDrag?.st || box.querySelector('.yp-more:not([hidden])') || (box.contains(document.activeElement) && document.activeElement !== box);
+  if (changed && busy && n < 20) { setTimeout(() => ypSwap(box, n + 1, changed), 3000); return; }
+  const y = scrollY; box.classList.remove('yp-stale'); window.__ypFresh = true;
+  const sub = box.querySelector('.page-sub'); if (sub) sub.textContent = `Stay informed on the future you care about. Updated ${whenAgo(term.generated_at) === 'now' ? 'just now' : whenAgo(term.generated_at)}.`;
+  if (changed) { ypRender(); scrollTo(0, y); }
+}
 async function terminalView(tab = 'overview') {
   const welcome = tab === 'welcome';
   await goals().catch(() => []); // the watchlist and the goal web use the goal list
   // Switching tabs reuses the data loaded in the last 5 minutes, so it is instant.
-  if (!welcome && term && !term.error && Date.now() - termAt < 300_000 && termWho === (me ? me.id : null)) {
+  // Your feed is the only tab a slim report (no problems, crossovers or pipeline) can draw.
+  const feedTab = !welcome && (tab === 'feed' || !TTABS.some(([id]) => id === tab));
+  if (!welcome && term && !term.error && (!term.slim || feedTab) && Date.now() - termAt < 300_000 && termWho === (me ? me.id : null)) {
     view.innerHTML = '<div id="term"></div>';
     renderTerminal($('#term'), tab);
     return;
@@ -8620,6 +8695,7 @@ async function terminalView(tab = 'overview') {
   const box = $('#term');
   await authReady;
   if (!box.isConnected) return;
+  if (feedTab && me) { ypOpen(box); return; }
   // Right after checkout, Stripe's confirmation can take a few seconds to arrive.
   for (let i = 0; i < (welcome ? 10 : 1); i++) {
     if (welcome && i) {
