@@ -378,17 +378,22 @@ function datelineOf(text: string, feedDate: string): string {
 // standards for approving multi-cancer tests"); the post and the problem name the same product or scope (a
 // distinctive word in common besides the approval words); and the writer gave a new status.
 const APPROVAL_LEAF = /\b(approv\w*|licen[cs]\w*|certif\w*|authori[sz]\w*|clearance)\b/i;
-const RULES_LEAF = /\b(standards?|rules?|framework|path(way)?|harmoni[sz]\w*|international|endpoint|regime|guidance|policy)\b/i;
+// Rules and standards problems, and long programmes such as fuel qualification (one decision doesn't settle them).
+const RULES_LEAF = /\b(standards?|rules?|framework|path(way)?|harmoni[sz]\w*|international|endpoint|regime|guidance|policy|qualif\w*)\b/i;
 const APPROVAL_WORDS = new Set("approval approve approved approves approving regulatory regulator licence license licensed licensing certify certified certification authorization authorisation clearance cleared grant granted win obtain receive first".split(" "));
 // deno-lint-ignore no-explicit-any
-function approvalMove(kind: string, c: { new_status: string; headline: string; body: string }, leaf: any, srcs: Rec[]): boolean {
+// Returns false (no move), "partial" (the approval names the product but not the problem's whole scope: at most
+// "moving") or "full" (every distinctive word of the problem is in the post, e.g. "home-use" and "implant": may
+// be "solved").
+function approvalMove(kind: string, c: { new_status: string; headline: string; body: string }, leaf: any, srcs: Rec[]): false | "partial" | "full" {
   if (kind !== "milestone" || c.new_status === "unchanged") return false;
   if (!srcs.some((r) => r.stype === "regulator")) return false;
   const title = String(leaf.title ?? "");
   if (!APPROVAL_LEAF.test(title) || RULES_LEAF.test(title)) return false;
   const words = (t: string) => new Set((t.toLowerCase().match(/[a-z][a-z-]{4,}/g) ?? []).filter((w) => !APPROVAL_WORDS.has(w)));
-  const lw = words(title), pw = words(`${c.headline} ${c.body}`);
-  return [...lw].some((w) => pw.has(w));
+  const lw = [...words(title)], pw = words(`${c.headline} ${c.body}`);
+  if (!lw.some((w) => pw.has(w))) return false;
+  return lw.every((w) => pw.has(w)) ? "full" : "partial";
 }
 // Feed kinds (news_feeds.kind) as the source types QA asked for (docs/qa/news-guardrails.md, Dec 29).
 const STYPE: Record<string, string> = { regulator: "regulator", agency: "agency", health: "agency", lab: "lab", university: "lab", company: "company", trade: "press", nonprofit: "press" };
@@ -553,7 +558,8 @@ want to know when the work visibly moves. Kinds for news:
   it: hardware built, tested, shipped or moved to the pad; a launch, landing, docking or test fire; a reactor
   reaching criticality; a licence, permit or approval granted; a trial started or finished. Put it on the
   closest leaf with new_status "unchanged" (one exception: a regulator's approval, licence or certification on the
-  leaf that is about obtaining exactly that, for the same product or scope, may give that leaf a new status). From a company alone, only a publicly observable event (a launch,
+  leaf that is about obtaining exactly that, for the same product or scope, may give that leaf a new status: "solved"
+  only when the approval covers the leaf's whole scope, otherwise "in_progress"). From a company alone, only a publicly observable event (a launch,
   landing, deployment, rollout or static fire), worded as the company's statement ("Rocket Lab says it launched
   ..."), with no performance figures or results ("validated", "proved", "a record", a measured number): those
   need a paper, agency, lab or regulator. Say "launched", not "successfully launched".
@@ -760,9 +766,11 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     const approval = approvalMove(kind, c, leaf, ids.map((id) => recs[id]));
     const still = !approval && (kind === "announcement" || kind === "milestone"); // never move a problem
     let status = c.new_status === "unchanged" || still ? leaf.status : c.new_status;
+    // An approval that covers only part of the problem's scope (one trial, not home use) moves it at most to "moving".
+    if (approval === "partial" && status === "solved") status = "in_progress";
     // Parallax rule: "solved" needs two independent sources, counting the leaf's existing evidence. A regulator's
-    // decision on an approval problem is itself the event that settles it, so it counts there.
-    if (status === "solved" && !approval) {
+    // decision covering an approval problem's whole scope is itself the event that settles it, so it counts there.
+    if (status === "solved" && approval !== "full") {
       const prior = (leaf.evidence ?? []).map((e: { first_author?: string }) => e.first_author?.toLowerCase().trim()).filter(Boolean);
       // An organisation's own news release can't count toward "solved".
       const all = new Set([...prior, ...ids.filter((id) => !recs[id].news).map((id) => recs[id].first_author.toLowerCase().trim()).filter(Boolean)]);
