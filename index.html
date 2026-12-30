@@ -4226,10 +4226,25 @@ function quoteBlock(q, paper, made) {
 const postPic = (p) => (p && p.media && p.media.url && !p.media.none && p.media.kind === 'image' && safeUrl(p.media.url) ? p.media : null);
 // All of a post's checked photos, different ones: the main photo, then up to two more (media.alts).
 const picCredit = (m) => `${m.ai ? 'AI illustration' : `Photo: ${safeUrl(m.source_url) ? `<a href="${esc(m.source_url)}" target="_blank" rel="noopener">${esc(m.credit)}</a>` : esc(m.credit)}`}${m.license ? ` · ${esc(m.license)}` : ''}`;
+// A source's date (owner, Dec 30: "Journal of Materials Chemistry A, 2027" on a paper found 27 Dec 2026 was the
+// volume year). The paper's real first date where we have it (papers.published_on, by the paper-date rule), shown as
+// a month; otherwise its year, and never a year after this one: a future issue year is dropped, not shown.
+const PAPERD = {}; // OpenAlex id -> { published_on, date_precision }, filled where a view loads papers
+function srcWhen(x) {
+  const d = x?.published_on || x?.date ? { published_on: x.published_on || x.date, date_precision: x.date_precision } : PAPERD[x?.id];
+  const nowY = new Date(Date.now() + 3600_000).getUTCFullYear();
+  if (d?.published_on && String(d.published_on).slice(0, 4) <= String(nowY)) return d.date_precision === 'year' ? String(d.published_on).slice(0, 4) : monthLabel(String(d.published_on).slice(0, 7));
+  const y = Number(x?.year); return y > 1800 && y <= nowY ? String(y) : '';
+}
+async function paperDatesFor(posts) {
+  const ids = [...new Set((posts || []).flatMap((p) => (p.sources || []).map((x) => x.id)).filter((id) => /^W\d+$/.test(id || '') && !(id in PAPERD)))];
+  for (let k = 0; k < ids.length; k += 80) for (const r of await rest(`papers?id=in.(${ids.slice(k, k + 80).join(',')})&select=id,published_on,date_precision`).catch(() => [])) PAPERD[r.id] = r;
+  for (const id of ids) if (!(id in PAPERD)) PAPERD[id] = null;
+}
 function postCard(p, g, compact = false, { recap = true } = {}) {
   const srcs = (p.sources || []).slice(0, 4).map((x) => {
     const url = safeUrl(x.url);
-    const meta = [x.year, x.venue, SRC_TYPE[x.source_type]].filter(Boolean).join(', ');
+    const meta = [srcWhen(x), x.venue, SRC_TYPE[x.source_type]].filter(Boolean).join(', ');
     const t = esc(x.title);
     return `<li>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${t}</a>` : t}${meta ? ` <span>(${esc(meta)})</span>` : ''}</li>`;
   }).join('');
@@ -4304,7 +4319,7 @@ function postCard(p, g, compact = false, { recap = true } = {}) {
 const POST_SIGN = { advance: 'Step forward', solved: 'Solved', setback: 'Setback', bottleneck: 'Bottleneck', forgotten: 'Old idea', promise: 'Promise check', mapped: 'New', community: 'Member work', announcement: 'Announced', milestone: 'Milestone' };
 function postItem(p, g, leaves = [], { open = true } = {}) {
   const leaf = p.node_key && leaves.find((l) => l.key === p.node_key);
-  const srcs = (p.sources || []).slice(0, 6).map((x) => { const u = safeUrl(x.url), meta = [x.year, x.venue, SRC_TYPE[x.source_type]].filter(Boolean).join(', '); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}${meta ? ` <span>(${esc(meta)})</span>` : ''}</li>`; }).join('');
+  const srcs = (p.sources || []).slice(0, 6).map((x) => { const u = safeUrl(x.url), meta = [srcWhen(x), x.venue, SRC_TYPE[x.source_type]].filter(Boolean).join(', '); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}${meta ? ` <span>(${esc(meta)})</span>` : ''}</li>`; }).join('');
   const backed = p.kind === 'mapped' || p.kind === 'community' ? '' : p.independent_sources >= 2 ? ` · ✓ ${p.independent_sources} independent` : '';
   const text = p.plain_body || p.body || '';
   const inner = `${text ? `<p class="pit-b">${esc(text)}</p>` : ''}
@@ -5076,7 +5091,7 @@ function openLeaf(key, push = true) {
   music.stop(); watchState.obs?.disconnect();
   const b = branches.find((x) => x.key === l.parent_key);
   const h = helpers.find((x) => x.node_key === l.key);
-  const ev = (l.evidence || []).slice(0, 8).map((e) => { const u = safeUrl(e.url); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(e.title)}</a>` : esc(e.title)}${e.year ? ` <span>(${esc(e.year)})</span>` : ''}</li>`; }).join('');
+  const ev = (l.evidence || []).slice(0, 8).map((e) => { const u = safeUrl(e.url); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(e.title)}</a>` : esc(e.title)}${srcWhen(e) ? ` <span>(${esc(srcWhen(e))})</span>` : ''}</li>`; }).join('');
   const why = BLOCK[l.blocker_kind];
   const back = document.createElement('div');
   back.className = 'sheet-back';
@@ -5131,7 +5146,7 @@ async function loadLibrary(g, l, back) {
     const cited = new Set((l.evidence || []).map((e) => e.id));
     const more = rows.filter((x) => !cited.has(x.papers.id)).slice(0, 8);
     back.querySelector('#shCount').textContent = total.toLocaleString();
-    back.querySelector('#shMore').innerHTML = `<div class="kick" style="margin-top:12px">More from the library</div><ul class="srcs">${more.map((x) => { const p = x.papers; const u = safeUrl(p.url); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : esc(p.title)}${p.year ? ` <span>(${esc(p.year)})</span>` : ''}${SRC_LABEL[p.source] ? ` <span class="srcb">${SRC_LABEL[p.source]}</span>` : ''}</li>`; }).join('')}</ul>`;
+    back.querySelector('#shMore').innerHTML = `<div class="kick" style="margin-top:12px">More from the library</div><ul class="srcs">${more.map((x) => { const p = x.papers; const u = safeUrl(p.url); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : esc(p.title)}${srcWhen(p) ? ` <span>(${esc(srcWhen(p))})</span>` : ''}${SRC_LABEL[p.source] ? ` <span class="srcb">${SRC_LABEL[p.source]}</span>` : ''}</li>`; }).join('')}</ul>`;
   } catch { /* the key papers still show */ }
 }
 document.addEventListener('click', (e) => {
@@ -5739,7 +5754,7 @@ async function workspaceView(id) {
     if (!w) { await sb.from('challenge_work').upsert({ challenge_id: c.id, user_id: me.id }, { onConflict: 'challenge_id,user_id' }); w = { status: 'working', todos: [], notes: '' }; }
   }
   const res = (c.resources || []).map((r) => { const u = safeUrl(r.url); return u ? `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.title || u)}</a></li>` : ''; }).join('');
-  const pp = (papers || []).filter((x) => x.papers).map((x) => { const u = safeUrl(x.papers.url || ''); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.papers.title)}</a>` : esc(x.papers.title)} <span>(${esc(x.papers.year || '')})</span></li>`; }).join('');
+  const pp = (papers || []).filter((x) => x.papers).map((x) => { const u = safeUrl(x.papers.url || ''); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.papers.title)}</a>` : esc(x.papers.title)} <span>(${esc(srcWhen(x.papers))})</span></li>`; }).join('');
   const st = REVIEW[sub?.review_status];
   const todos = (w?.todos || []);
   const steps = sentences(c.task), bars = barItems(c.done_when);
@@ -5781,7 +5796,7 @@ async function workspaceView(id) {
             ${sub?.review_status === 'published' ? `<p><a href="#/p/${sub.post_id}">See it on the feed →</a></p>` : `<form id="wsSub"><input type="url" name="url" maxlength="500" placeholder="https://github.com/you/project" value="${esc(sub?.work_url || '')}" required><textarea name="note" maxlength="500" placeholder="What you did and found (optional)"></textarea><button class="btn primary wide" type="submit">${sub?.work_url ? 'Submit again' : 'Submit for review'}</button></form><p class="ws-fine">Public link · checked against the bar · 3 reviews a day</p>`}</section>`
           : ''}
         ${kinds ? `<section class="ws-card"><div class="kick">Start from</div><div class="ws-resl">${kinds}</div></section>` : ''}
-        ${papersList.length ? `<section class="ws-card"><details class="ws-papers"><summary><span class="kick" style="margin:0">Key papers · ${papersList.length}</span></summary><ul class="ws-list">${papersList.map((x) => { const u = safeUrl(x.papers.url || ''); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.papers.title)}</a>` : esc(x.papers.title)} <span>(${esc(x.papers.year || '')})</span></li>`; }).join('')}</ul></details></section>` : ''}
+        ${papersList.length ? `<section class="ws-card"><details class="ws-papers"><summary><span class="kick" style="margin:0">Key papers · ${papersList.length}</span></summary><ul class="ws-list">${papersList.map((x) => { const u = safeUrl(x.papers.url || ''); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.papers.title)}</a>` : esc(x.papers.title)} <span>(${esc(srcWhen(x.papers))})</span></li>`; }).join('')}</ul></details></section>` : ''}
         ${people.length ? `<section class="ws-card"><div class="kick">On this challenge · ${people.length}</div><div class="ws-people">${people.map((p) => `<a href="#/u/${encodeURIComponent(p.handle)}">@${esc(p.handle)}</a>`).join('')}</div></section>` : ''}
         ${mineTaken ? '<button class="linkish ws-drop" type="button" id="wsDrop">Drop this challenge</button>' : ''}
       </aside>
@@ -7442,6 +7457,7 @@ async function ypLoad(t) {
   const cut = ypShift(ypToday(), -32); // longer than the 30-day fill-back, so a cleared card doesn't come back
   for (const [k, d] of Object.entries(YP.state.stack.done)) if (d < cut) delete YP.state.stack.done[k];
   YP.posts = posts || [];
+  await paperDatesFor(YP.posts); // the real first date of each cited paper, for the source chips
   YP.plus = plus && !plus.error ? plus : null;
   YP.extra = { promises: promises || [], promiseRows: promises || [], ideas: ideas || [], chals: chals || [], ideasAll: ideasAll || [], chalsAll: chalsAll || [] };
   YP.active = {}; for (const r of active || []) YP.active[r.goal_id] = (YP.active[r.goal_id] || 0) + 1;
@@ -7595,7 +7611,7 @@ function ypCard(it, i) {
     const p = it.p, pm = postPic(p), s0 = (p.sources || [])[0], fresh = ypFresh(p.headline, p.body), pv = pm ? null : ypPostVis(p);
     const pre = s0 && (YP_PREPRINT.test(`${s0.venue || ''} ${s0.url || ''}`) || s0.source_type === 'preprint' || p.meta?.source_types === 'preprint');
     // The year sits in the visual when there is one, so the source chip names only the venue.
-    const src = s0 ? ypSrc(s0.url, (pv ? s0.venue : [s0.venue, s0.year].filter(Boolean).join(', ')) || 'Source') : '';
+    const src = s0 ? ypSrc(s0.url, (pv ? s0.venue : [s0.venue, srcWhen(s0)].filter(Boolean).join(' · ')) || 'Source') : '';
     body = `${pm ? `<div class="yp-ph" style="background-image:url('${esc(pm.url).replace(/'/g, '%27')}')"><span>${picCredit({ ...pm, credit: ypCredit(pm) })}</span></div>` : ''}
       ${ypKick(KIND[p.kind] || p.kind, g, `<span class="yp-when">${esc(postWhen(p))}</span>`)}
       <h3 class="yp-h${pm ? '' : ' big'}">${esc(p.headline)}</h3>${fresh ? `<p class="yp-s">${esc(fresh)}</p>` : ''}
@@ -8280,7 +8296,7 @@ function ideaPage(i, g, siblings) {
         </details>
         <details class="ws-card ip-more"><summary>The evidence${nv ? ` · ${esc(nv[0])}` : ''}</summary>
           <div class="ip-evgrid">
-            <div><div class="ip-k">Builds on</div>${papers ? `<ul class="ws-list">${i.builds_on.map((p) => `<li>${link(p)}${p.year ? ` <span>(${esc(p.year)})</span>` : ''}</li>`).join('')}</ul>` : '<p class="ws-sub">No library papers cited.</p>'}</div>
+            <div><div class="ip-k">Builds on</div>${papers ? `<ul class="ws-list">${i.builds_on.map((p) => `<li>${link(p)}${srcWhen(p) ? ` <span>(${esc(srcWhen(p))})</span>` : ''}</li>`).join('')}</ul>` : '<p class="ws-sub">No library papers cited.</p>'}</div>
             <div><div class="ip-k">Has it been tried?${nv ? ` · ${esc(nv[0])}` : ''}</div>${i.novelty_note ? `<p>${esc(i.novelty_note)}</p>` : ''}${(i.prior_art || []).length ? `<ul class="ws-list">${i.prior_art.map((p) => `<li>${link(p)}</li>`).join('')}</ul>` : ''}</div>
           </div></details>
         ${notes.length > 2 ? `<section class="ws-card ip-notes" id="ideaNotes"><div class="kick">All notes · ${notes.length}</div><div class="notes">${notes.map(noteHtml).join('')}</div></section>` : ''}
