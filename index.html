@@ -3796,6 +3796,8 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi{min-height:0;overflow:hidden}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi:nth-child(n+5){display:none}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpim{height:40%;min-height:56px}
+/* Whole-line clamp set by ypWFit (Dec 30). */.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc);overflow:hidden}
+/* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
 /* Edit mode keeps every widget its size: the colour and size controls open when you tap a widget (it takes
    focus), inside the widget on a scrim, so they need no room in the cell and cover no neighbour. */
@@ -8226,25 +8228,39 @@ function ypFlip(grid, change) {
 }
 // Each widget fits its fixed cell (Design, Dec 30): when it doesn't, whole parts are left out, least needed first:
 // a second meta line, repeated rows from the end, source chips, the meta line, the bar. Text is never cut mid-line.
-const YP_WFIT = ['.yp-wm ~ .yp-wm', '.yp-co2 > .yp-wm', '.yp-ur', '.yp-wr', '.yp-wp', '.yp-lvi', '.yp-wm .yp-src', '.yp-bkt', '.yp-wm', '.yp-rng', '.yp-wbar', '.yp-wt ~ .yp-wt'];
+// The context line under a Small hero (.yp-wc: what it is and whose, owner Dec 30) is never left out; it is clamped instead.
+const YP_WFIT = ['.yp-wm ~ .yp-wm:not(.yp-wc)', '.yp-co2 > .yp-wm', '.yp-ur', '.yp-wr', '.yp-wp', '.yp-lvi', '.yp-wm .yp-src', '.yp-bkt', '.yp-wm:not(.yp-wc)', '.yp-rng', '.yp-wbar', '.yp-wt ~ .yp-wt'];
 const YP_TFIT = ['small', '.kind', '.yp-gpim', '.yp-src'];
 function ypWFit(root = document) {
-  // In-flow content only (the Edit-mode popover sits outside the cell on purpose).
-  const over = (box) => { const r = box.getBoundingClientRect(), pb = parseFloat(getComputedStyle(box).paddingBottom) || 0;
-    return [...box.children].some((c) => !c.matches('.yp-wed,.yp-wsw,.yp-wsz,.yp-fx') && getComputedStyle(c).position !== 'absolute' && c.getClientRects().length && c.getBoundingClientRect().bottom > r.bottom - pb + 1); };
+  // In-flow content only (the Edit-mode popover sits outside the cell on purpose). A tile is also cut off by its widget
+  // (Dec 30: Medium post tiles are taller than the cell), so its limit is whichever bottom comes first.
+  const lim = (box) => { const r = box.getBoundingClientRect(), pb = parseFloat(getComputedStyle(box).paddingBottom) || 0, w = box.matches('.yp-gpi') && box.closest('.yp-w');
+    if (!w) return r.bottom - pb; const wr = w.getBoundingClientRect(), wpb = parseFloat(getComputedStyle(w).paddingBottom) || 0; return Math.min(r.bottom - pb, wr.bottom - wpb); };
+  const over = (box) => { const b = lim(box);
+    return [...box.children].some((c) => !c.matches('.yp-wed,.yp-wsw,.yp-wsz,.yp-fx') && getComputedStyle(c).position !== 'absolute' && c.getClientRects().length && c.getBoundingClientRect().bottom > b + 1); };
   const fit = (box, list) => { for (let n = 0; n < 40 && over(box); n++) { let done = false;
     for (const sel of list) { const e = [...box.querySelectorAll(sel)].filter((x) => !x.closest('.yp-fx')).pop(); if (e) { e.classList.add('yp-fx'); done = true; break; } }
     if (!done) break; } };
+  // Last resort: the text that still crosses the bottom is cut to the whole lines that fit, never a half line
+  // (owner, Dec 30: "in solid oxide" showed half a line). A line that can't fit at all is left out.
+  const clamp = (box, sel) => { for (const e of [...box.querySelectorAll(sel)].filter((x) => x.getClientRects().length && !x.closest('.yp-fx')).reverse()) {
+    if (!over(box)) return; const lh = parseFloat(getComputedStyle(e).lineHeight) || parseFloat(getComputedStyle(e).fontSize) * 1.25, room = lim(box) - e.getBoundingClientRect().top;
+    let k = Math.floor((room + 1) / lh); for (; k >= 1; k--) { e.classList.add('yp-clamp'); e.style.setProperty('--lc', k); if (!over(box) || e.getBoundingClientRect().bottom <= lim(box) + 1) break; }
+    if (k < 1) { e.classList.remove('yp-clamp'); e.style.removeProperty('--lc'); e.classList.add('yp-fx'); } } };
   for (const w of root.querySelectorAll('.yp-grid > .yp-w')) {
     w.querySelectorAll('.yp-fx').forEach((e) => e.classList.remove('yp-fx'));
-    // Tiles inside a Large widget first (each a small box of its own), then the widget.
-    for (const t of w.querySelectorAll('.yp-gpi')) if (t.getClientRects().length) fit(t, YP_TFIT);
-    fit(w, YP_WFIT);
+    w.querySelectorAll('.yp-clamp').forEach((e) => { e.classList.remove('yp-clamp'); e.style.removeProperty('--lc'); });
+    // Tiles first (each a small box of its own), then the widget.
+    for (const t of w.querySelectorAll('.yp-gpi')) if (t.getClientRects().length) { fit(t, YP_TFIT); clamp(t, 'b'); }
+    // A hero wider than its cell ("$14.55M" in a Small) is set smaller until it fits, never cut.
+    for (const n of w.querySelectorAll('.yp-wn')) { n.style.removeProperty('font-size'); let f = parseFloat(getComputedStyle(n).fontSize);
+      for (let k = 0; k < 12 && n.scrollWidth > n.clientWidth + 1 && f > 22; k++) { f *= 0.92; n.style.fontSize = `${f.toFixed(1)}px`; } }
+    fit(w, YP_WFIT); clamp(w, '.yp-wt, .yp-wc, .yp-wn small');
   }
 }
 let ypWFitT = 0; const ypWFitSoon = () => { clearTimeout(ypWFitT); ypWFitT = setTimeout(() => ypWFit(), 60); };
 new MutationObserver((ms) => { if (ms.some((m) => m.target.closest?.('.yp-grid') || [...m.addedNodes].some((n) => n.querySelector?.('.yp-grid')))) ypWFitSoon(); }).observe(document.documentElement, { childList: true, subtree: true });
-addEventListener('resize', ypWFitSoon);
+addEventListener('resize', ypWFitSoon); document.fonts?.ready.then(ypWFitSoon); // web fonts change line heights
 // Slider fill (Design, Dec 29): each widget slider shows how far along it is.
 const ypRngP = (r) => r.style.setProperty('--p', `${((r.value - r.min) / ((r.max - r.min) || 1)) * 100}%`);
 document.addEventListener('input', (e) => { if (e.target.matches?.('.yp-rng')) ypRngP(e.target); }, true);
@@ -8265,37 +8281,37 @@ function ypWidget(w, i) {
   let inner = '', slug = YP.goals[0]?.slug || 'parallax', dark = false;
   if (w.id === 'next') {
     const own = (t.catalysts || []).find((x) => mine.has(x.slug)), c = own || (t.catalysts || [])[0];
-    if (!c) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Next due</div><div class="yp-wm">No dates ahead yet.</div></div>` : '';
+    if (!c) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Next due</div><div class="yp-wm">No dates ahead yet.</div></div>`;
     slug = c.slug;
     const dd = (x) => (x.day ? ypDm(x.day) : monthLabel(x.date));
     if (L) { const C = (t.catalysts || []).filter((x) => (own ? mine.has(x.slug) : true)).slice(0, 3);
       inner = `<div class="yp-wl">Next due${own ? '' : allL}</div><div class="yp-wn">${esc(dd(c))}</div>${rows(C.map((x) => [x.title, `${dd(x)} · @${x.goal}`, '#/plus/calendar']))}<div class="yp-wm"><a href="#/plus/calendar">Calendar</a></div>`; }
-    else inner = `<div class="yp-wl">Next due${own ? '' : allL}</div><div class="yp-wn">${esc(dd(c))}</div>${S ? `<div class="yp-wm">@${esc(c.goal)}</div>` : `<div class="yp-wt">${esc(c.title)}</div><div class="yp-wm">@${esc(c.goal)} · <a href="#/plus/calendar">Calendar</a></div>`}`;
+    else inner = `<div class="yp-wl">Next due${own ? '' : allL}</div><div class="yp-wn">${esc(dd(c))}</div>${S ? `<div class="yp-wm yp-wc">@${esc(c.goal)} · ${esc(c.title)}</div>` : `<div class="yp-wt">${esc(c.title)}</div><div class="yp-wm">@${esc(c.goal)} · <a href="#/plus/calendar">Calendar</a></div>`}`;
   } else if (w.id === 'promise') {
     const P = YP.extra.promises, n = (s) => P.filter((p) => p.status === s).length, judged = P.filter((p) => p.status !== 'pending').length;
-    if (!judged) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Promise record</div><div class="yp-wm">No promises on your goals have been judged yet.</div></div>` : '';
+    if (!judged) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Promise record</div><div class="yp-wm">No promises on your goals have been judged yet.</div></div>`;
     const latest = L ? P.filter((p) => p.status !== 'pending' && p.checked_at).sort((a, b) => String(b.checked_at).localeCompare(String(a.checked_at))).slice(0, 3) : [];
-    if (S) inner = `<div class="yp-wl">Promise record</div><div class="yp-wn">${n('kept')}<small>kept of ${judged} judged</small></div>`;
+    if (S) inner = `<div class="yp-wl">Promise record</div><div class="yp-wn">${n('kept')}<small>kept of ${judged} judged</small></div><div class="yp-wm yp-wc">Promises on your goals, checked against sources</div>`;
     else inner = `<div class="yp-wl">Promise record</div><div class="yp-wn">${n('kept')}<small>kept of ${judged} judged</small></div>${rows(latest.map((p) => [`“${String(p.claim).slice(0, 90)}${String(p.claim).length > 90 ? '…' : ''}”`, `${PSTATUS[p.status] || p.status} · checked ${ypDm(String(p.checked_at).slice(0, 10))}`, (() => { const g = gOf(p.goal_id); return g ? `#/g/${g.slug}/promises` : ''; })()]))}<div class="yp-wbar">${['kept', 'partly', 'broken', 'unclear'].map((s) => `<i class="${s}" style="flex:${n(s) || 0}"></i>`).join('')}</div><div class="yp-wm">${n('partly')} partly · ${n('broken')} broken · ${n('unclear')} unclear · ${n('pending')} not due yet</div>`;
   } else if (w.id === 'money') {
     const by = (L) => L.slice().sort((x, y) => String(y.first_seen).localeCompare(String(x.first_seen)))[0], own = by((t.money?.awards || []).filter((x) => mine.has(x.slug))), a = own || by(t.money?.awards || []);
-    if (!a) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Money moving</div><div class="yp-wm">No public grants in the data yet.</div></div>` : '';
+    if (!a) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Money moving</div><div class="yp-wm">No public grants in the data yet.</div></div>`;
     slug = a.slug;
     const A = (t.money?.awards || []).filter((x) => (own ? mine.has(x.slug) : true)).sort((x, y) => String(y.first_seen).localeCompare(String(x.first_seen))).slice(0, 3);
-    inner = S ? `<div class="yp-wl">Money moving${own ? '' : allL}</div><div class="yp-wn">${esc(usdShort(a.amount))}</div>`
+    inner = S ? `<div class="yp-wl">Money moving${own ? '' : allL}</div><div class="yp-wn">${esc(usdShort(a.amount))}</div><div class="yp-wm yp-wc">@${esc(a.goal)} · to ${esc(a.recipient)}</div>`
       : L ? `<div class="yp-wl">Money moving${own ? '' : allL}</div><div class="yp-wn">${esc(usdShort(a.amount))}</div>${rows(A.map((x) => [`${usdShort(x.amount)} · ${x.recipient}`, `@${x.goal}${x.agency ? ` · ${x.agency}` : ''}`, safeUrl(x.url) ? x.url : '']))}<div class="yp-wm">USAspending</div>`
       : `<div class="yp-wl">Money moving${own ? '' : allL}</div><div class="yp-wn">${esc(usdShort(a.amount))}</div><div class="yp-wt">${esc(a.recipient)}</div><div class="yp-wm">@${esc(a.goal)} · ${ypSrc(a.url, 'USAspending')}</div>`;
   } else if (w.id === 'idea' || w.id === 'challenge') {
     const own = (w.id === 'idea' ? YP.extra.ideas : YP.extra.chals)[0], x = own || (w.id === 'idea' ? YP.extra.ideasAll : YP.extra.chalsAll)[0], g = x && gOf(x.goal_id);
-    if (!x) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">${w.id === 'idea' ? 'New idea' : 'Challenge'}</div><div class="yp-wm">None open yet.</div></div>` : '';
+    if (!x) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">${w.id === 'idea' ? 'New idea' : 'Challenge'}</div><div class="yp-wm">None open yet.</div></div>`;
     slug = g?.slug || slug;
     const X = (own ? (w.id === 'idea' ? YP.extra.ideas : YP.extra.chals) : (w.id === 'idea' ? YP.extra.ideasAll : YP.extra.chalsAll)).slice(0, 3), lbl = `<div class="yp-wl">${w.id === 'idea' ? 'New idea' : 'Challenge for you'}${own ? '' : allL}</div>`, path = w.id === 'idea' ? 'idea' : 'c';
-    inner = S ? `${lbl}<a class="yp-wt" href="#/${path}/${x.id}">${esc(x.title)}</a>`
+    inner = S ? `${lbl}<a class="yp-wt" href="#/${path}/${x.id}">${esc(x.title)}</a><div class="yp-wm yp-wc">@${esc(g?.handle || '')}</div>`
       : L && X.length > 1 ? `${lbl}${rows(X.map((y) => [y.title, `@${gOf(y.goal_id)?.handle || ''}${w.id === 'idea' ? ` · ${ago(y.created_at)}` : y.size ? ` · ${y.size}` : ''}`, `#/${path}/${y.id}`]))}`
       : `${lbl}<a class="yp-wt" href="#/${path}/${x.id}">${esc(x.title)}</a><div class="yp-wm">@${esc(g?.handle || '')}${w.id === 'idea' ? ` · ${esc(ago(x.created_at))}` : x.size ? ` · ${esc(x.size)}` : ''}</div>`;
   } else if (w.id === 'posts') {
     const g = gS(w.goal), ps = YP.wposts?.[w.goal];
-    if (ps && !ps.length && !YP.edit) return '';
+    if (ps && !ps.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">@${esc(g?.handle || w.goal)} · posts</div><div class="yp-wm">No posts on this goal yet.</div></div>`;
     slug = w.goal;
     // A square you swipe through (DATA.md §11): the goal's 10 newest posts, photo first where there is one.
     inner = `<div class="yp-wl">@${esc(g?.handle || w.goal)} · ${ps ? ps.length : ''} newest posts</div>${ps ? `<div class="yp-gp${L ? ' yp-gp4' : ''}">${(L ? ps.slice(0, 4) : ps).map((p) => { const pm = postPic(p), s0 = (p.sources || [])[0];
@@ -8303,38 +8319,41 @@ function ypWidget(w, i) {
   } else if (w.id === 'call') {
     // Make your call: an open question with a stored source and rule; the crowd split once 5 or more have called.
     const q = (YP.plus?.coming || []).find((x) => mine.has(x.slug) && safeUrl(x.source_url) && x.resolution_rule);
-    if (!q) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Make your call</div><div class="yp-wm">No open questions on your goals yet.</div></div>` : '';
+    if (!q) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Make your call</div><div class="yp-wm">No open questions on your goals yet.</div></div>`;
     slug = q.slug;
     const pick = YP.calls?.[q.key], c = (YP.plus?.counts || []).find((x) => x.key === q.key) || { yes: 0, no: 0 }, tot = c.yes + c.no;
     inner = `<div class="yp-wl">Make your call</div><div class="yp-wt">${esc(q.question)}</div><div class="yp-wm">${esc(String(q.title).slice(0, 90))} · @${esc(q.goal)}</div>
       ${pick ? `<div class="yp-wm"><b>Your call: ${pick === 'yes' ? 'Yes' : 'No'}</b> · ${tot >= 5 ? `${Math.round((c.yes / tot) * 100)}% yes · ${tot} calls` : 'Be among the first to call it'}</div>` : `<div class="yp-wyn">${['yes', 'no'].map((k) => `<button type="button" data-ypcall="${esc(q.key)}:${k}">${k === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div><div class="yp-wm">${tot >= 5 ? `${tot} calls so far` : 'Be among the first to call it'}</div>`}${L ? `<div class="yp-wm"><b>How it resolves:</b> ${esc(q.resolution_rule)}</div><div class="yp-wm">${ypSrc(q.source_url, 'Source')}</div>` : ''}`;
   } else if (w.id === 'news') {
     const N = YP.news?.rows || [];
-    if (!N.length) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">News</div><div class="yp-wm">No news posts this week.</div></div>` : '';
+    if (!N.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">News</div><div class="yp-wm">No news posts this week.</div></div>`;
     slug = (gOf(N[0].goal_id) || {}).slug || slug;
     inner = `<div class="yp-wl">News${YP.news.all ? allL : ''}</div>${N.slice(0, L ? 4 : 2).map((p) => { const s0 = (p.sources || []).find((x) => x.type === 'news') || {}, pm = postPic(p), g = gOf(p.goal_id);
       return `<a class="yp-wp${pm ? ' pic' : ''}" href="#/p/${p.id}">${pm ? `<span class="yp-wpi" style="background-image:url('${esc(pm.url).replace(/'/g, '%27')}')"></span>` : ''}<span><small>${esc([s0.venue, postWhen(p)].filter(Boolean).join(' · '))}</small><b>${esc(p.headline)}</b><small>@${esc(g?.handle || '')}</small></span></a>`; }).join('')}`;
   } else if (w.id === 'live') {
     // Every tile names its source and links to it; the reading's own time comes from the source (observed_at).
     const L = YP.live || [];
-    if (!L.length) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Live</div><div class="yp-wm">None of your goals has a live feed yet.</div></div>` : '';
+    if (!L.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Live</div><div class="yp-wm">None of your goals has a live feed yet.</div></div>`;
     slug = (gOf(L[0].goal_id) || {}).slug || slug;
     const r0 = L[0].data, n0 = r0.value != null ? r0 : null;
     if (S) inner = `<div class="yp-wl">Live · @${esc(gOf(L[0].goal_id)?.handle || '')}</div>${n0 ? `<div class="yp-wn">${esc(String(n0.value))}<small>${esc(n0.unit || '')}</small></div>` : ''}<div class="yp-wm">${esc(r0.headline)}</div>`;
-    else inner = `<div class="yp-wl">Live · ${L.length} feed${L.length === 1 ? '' : 's'} on your goals</div><div class="yp-gp${sz === 'l' ? ' yp-gp4' : ''}">${(sz === 'l' ? L.slice(0, 4) : L).map((r) => { const d = r.data, g = gOf(r.goal_id), pic = d.kind === 'photo' ? d.items?.[0]?.image : d.kind === 'map' ? d.image : '', a0 = r.observed_at ? ago(r.observed_at) : '', at = /^\d+[mhd]$/.test(a0) ? `${a0} ago` : a0;
+    else inner = `<div class="yp-wl">Live · ${L.length} feed${L.length === 1 ? '' : 's'} on your goals</div><div class="yp-gp${sz === 'l' ? ` yp-gp4${L.length === 1 ? ' yp-gp1' : ''}` : ''}">${(sz === 'l' ? L.slice(0, 4) : L).map((r) => { const d = r.data, g = gOf(r.goal_id), pic = d.kind === 'photo' ? d.items?.[0]?.image : d.kind === 'map' ? d.image : '', a0 = r.observed_at ? ago(r.observed_at) : '', at = /^\d+[mhd]$/.test(a0) ? `${a0} ago` : a0;
       const body = d.kind === 'number' ? `<span class="yp-lvn">${esc(String(d.value))}<small>${esc(d.unit || '')}</small></span><b>${esc(d.headline)}</b>${d.detail ? `<small>${esc(d.detail)}</small>` : ''}`
         : d.kind === 'list' ? `<b>${esc(d.headline)}</b>${d.value != null ? `<span class="yp-lvn">${esc(String(d.value))}<small>${esc(d.unit || '')}</small></span>` : ''}${(d.items || []).slice(0, d.value != null ? 2 : 3).map((x) => (safeUrl(x.url) ? `<a class="yp-lvi" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : '')).join('')}`
         : `<b>${esc(d.headline)}</b><small>${esc(d.kind === 'photo' ? d.items?.[0]?.camera || '' : d.detail || '')}</small>`;
-      return `<div class="yp-gpi yp-lv${pic ? ' ph' : ''}" style="--gh:${hue(g?.slug || slug)}">${pic ? `<a class="yp-gpim" href="${esc(safeUrl(d.items?.[0]?.url) ? d.items[0].url : d.source_url)}" target="_blank" rel="noopener" aria-label="${esc(d.headline)}" style="background-image:url('${esc(pic).replace(/'/g, '%27')}')"></a>` : ''}<span class="kind">@${esc(g?.handle || '')}${at ? ` · ${esc(at)}` : ''}</span>${body}<small>${ypSrc(d.source_url, d.credit || d.source || 'Source')}</small></div>`; }).join('')}</div>`;
+      return `<div class="yp-gpi yp-lv${pic ? ' ph' : ''}" style="--gh:${hue(g?.slug || slug)}">${pic ? (sz === 'l' && L.length === 1 && d.kind === 'photo' && (d.items || []).filter((x) => x.image).length > 1
+        // One feed at Large (owner, Dec 30: half the cell was empty): up to 4 of the photo feed's images, each to its own page.
+        ? `<div class="yp-gpims">${d.items.filter((x) => x.image).slice(0, 4).map((x) => `<a class="yp-gpim" href="${esc(safeUrl(x.url) ? x.url : d.source_url)}" target="_blank" rel="noopener" aria-label="${esc([d.headline, x.camera].filter(Boolean).join(', '))}" style="background-image:url('${esc(x.image).replace(/'/g, '%27')}')"></a>`).join('')}</div>`
+        : `<a class="yp-gpim" href="${esc(safeUrl(d.items?.[0]?.url) ? d.items[0].url : d.source_url)}" target="_blank" rel="noopener" aria-label="${esc(d.headline)}" style="background-image:url('${esc(pic).replace(/'/g, '%27')}')"></a>`) : ''}<span class="kind">@${esc(g?.handle || '')}${at ? ` · ${esc(at)}` : ''}</span>${body}<small>${ypSrc(d.source_url, d.credit || d.source || 'Source')}</small></div>`; }).join('')}</div>`;
   } else if (w.id === 'unlock') {
     // Cheapest first, counted at the top of each sourced range, so "covers" never overstates.
-    if (!YP.unlock?.length) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">What would $X unlock</div><div class="yp-wm">No sourced costs on your goals yet.</div></div>` : '';
+    if (!YP.unlock?.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">What would $X unlock</div><div class="yp-wm">No sourced costs on your goals yet.</div></div>`;
     slug = (gOf(YP.unlock[0].goal_id) || {}).slug || slug;
     inner = `<div class="yp-wl">What would $X unlock</div><div class="yp-unl" data-ypunl data-sz="${sz}">${ypUnlock(YP.unlockAt ?? 40, sz)}</div>
       ${S ? '' : `<input type="range" class="yp-rng" min="0" max="100" value="${YP.unlockAt ?? 40}" data-ypunlock aria-label="Amount of money">`}`;
   } else if (w.id === 'back') {
     const B = YP.back || [];
-    if (!B.length) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Back the problem</div><div class="yp-wm">No blocked problem on your goals has a listed organisation.</div></div>` : '';
+    if (!B.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Back the problem</div><div class="yp-wm">No blocked problem on your goals has a listed organisation.</div></div>`;
     const x = B[(YP.backI || 0) % B.length], g = gOf(x.n.goal_id); slug = g?.slug || slug;
     inner = `<div class="yp-wl">Back the problem${B.length > 1 ? ` · ${((YP.backI || 0) % B.length) + 1} of ${B.length}` : ''}</div>
       <div class="yp-bk"><div class="yp-bkf"><span class="yp-bkt">Blocked${x.n.blocker_kind ? ` · ${esc(x.n.blocker_kind)}` : ''}</span><a class="yp-wt" href="#/g/${encodeURIComponent(g?.slug || '')}/tree/${encodeURIComponent(x.n.key)}">${esc(x.n.plain_title || x.n.title)}</a><div class="yp-wm">@${esc(g?.handle || '')} · ${x.orgs.length} organisation${x.orgs.length === 1 ? '' : 's'} on it</div></div>
@@ -8343,12 +8362,14 @@ function ypWidget(w, i) {
   } else if (w.id === 'number') {
     // One fact a day: the day number picks it, so it changes daily and is the same for everyone that day.
     const L = YP.facts;
-    if (!L.length) return '';
+    if (!L.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Number of the day</div><div class="yp-wm">No sourced numbers on your goals yet.</div></div>`;
     const f = L[Math.floor(Date.parse(`${ypToday()}T12:00:00Z`) / 86_400_000) % L.length], g = gOf(f.goal_id); slug = g?.slug || slug;
-    inner = `<div class="yp-wl">Number of the day</div>${f.amount_usd ? `<div class="yp-wn">${esc(usdShort(f.amount_usd))}</div>` : ''}${S && f.amount_usd ? '' : `<div class="yp-wt">${esc(f.fact)}</div>`}${sz !== 'l' ? '' : `<div class="yp-wm">${[`@${esc(g?.handle || '')}`, f.year ? String(f.year) : '', ypSrc(f.source_url, (() => { try { return new URL(f.source_url).hostname.replace(/^www\./, ''); } catch { return 'Source'; } })())].filter(Boolean).join(' · ')}</div>`}`;
+    // The hero is the amount as the fact writes it (Dec 30: "$15M" stood over "$14.55M"); else the rounded amount.
+    const asIn = [...String(f.fact).matchAll(/\$\s?(\d[\d,]*(?:\.\d+)?)\s?([KMBT]\b|(?:thousand|million|billion|trillion)\b)?/g)].find((m) => { const k = { K: 1e3, M: 1e6, B: 1e9, T: 1e12, thousand: 1e3, million: 1e6, billion: 1e9, trillion: 1e12 }[m[2] || ''] || 1, v = Number(m[1].replace(/,/g, '')) * k; return Math.abs(v - f.amount_usd) <= f.amount_usd * 0.1; })?.[0].trim();
+    inner = `<div class="yp-wl">Number of the day</div>${f.amount_usd ? `<div class="yp-wn">${esc(asIn ? asIn.replace(/\s+/g, ' ') : usdShort(f.amount_usd))}</div>` : ''}${S ? `<div class="yp-wm yp-wc">@${esc(g?.handle || '')} · ${esc(f.fact)}</div>` : `<div class="yp-wt">${esc(f.fact)}</div>`}${sz !== 'l' ? '' : `<div class="yp-wm">${[`@${esc(g?.handle || '')}`, f.year ? String(f.year) : '', ypSrc(f.source_url, (() => { try { return new URL(f.source_url).hostname.replace(/^www\./, ''); } catch { return 'Source'; } })())].filter(Boolean).join(' · ')}</div>`}`;
   } else if (w.id === 'co2') {
     const M = YP.co2?.data?.monthly;
-    if (!M?.length) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">CO2 today</div><div class="yp-wm">The NOAA record is loading in the next hourly update.</div></div>` : '';
+    if (!M?.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">CO2 today</div><div class="yp-wm">The NOAA record is loading in the next hourly update.</div></div>`;
     slug = 'carbon-removal';
     inner = `<div class="yp-wl">CO2 today · Mauna Loa</div><div class="yp-wn">${esc(String(YP.co2.data.value))}<small>ppm, latest daily mean</small></div>${S ? '' : `<div class="yp-co2" data-ypco2>${ypCo2(M.length - 1)}</div>`}
       ${L ? `<input type="range" class="yp-rng" min="0" max="${M.length - 1}" value="${M.length - 1}" data-ypco2r aria-label="Month">` : ''}<div class="yp-wm">${ypSrc(YP.co2.data.source_url, 'NOAA Global Monitoring Laboratory')}</div>`;
@@ -8356,14 +8377,20 @@ function ypWidget(w, i) {
     slug = 'earthquake-early-warning';
     inner = `<div class="yp-wl">Quakes near you</div><div data-ypqk data-sz="${sz}">${ypQuakes(sz)}</div>`;
   } else if (w.id === 'overnight') {
-    if (!YP.lastVisit) return '';
-    const since = Date.parse(YP.lastVisit), n = YP.posts.filter((p) => Date.parse(p.created_at) > since).length, v = (t.catalysts_resolved || []).filter((x) => mine.has(x.slug) && Date.parse(x.checked_at) > since).length;
-    if (!(n + v)) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Since your last visit</div><div class="yp-wm">Nothing new on your goals ${esc(ypSince(YP.lastVisit))}.</div></div>` : '';
-    const newP = L ? YP.posts.filter((p) => Date.parse(p.created_at) > since).slice(0, 4) : [];
-    inner = S ? `<div class="yp-wl">Since your last visit</div><div class="yp-wn">${n + v}<small>new on your goals</small></div>` : `<div class="yp-wl">Since your last visit</div><div class="yp-wn">${n + v}<small>new on your goals</small></div>${rows(newP.map((p) => [p.headline, `${KIND[p.kind] || p.kind} · @${gOf(p.goal_id)?.handle || ''}`, `#/p/${p.id}`]))}<div class="yp-wm">${n} post${n === 1 ? '' : 's'} · ${v} promise${v === 1 ? '' : 's'} checked · ${esc(ypSince(YP.lastVisit))}</div>`;
+    // Never hidden (owner, Dec 30): with nothing new it says since when, and shows the newest on your goals.
+    const since = YP.lastVisit ? Date.parse(YP.lastVisit) : 0, P = YP.posts.slice().sort((x, y) => String(y.created_at).localeCompare(String(x.created_at))), n = since ? P.filter((p) => Date.parse(p.created_at) > since).length : 0, v = since ? (t.catalysts_resolved || []).filter((x) => mine.has(x.slug) && Date.parse(x.checked_at) > since).length : 0;
+    const row = (p) => [p.headline, `${KIND[p.kind] || p.kind} · @${gOf(p.goal_id)?.handle || ''} · ${ago(p.created_at)}`, `#/p/${p.id}`];
+    if (!(n + v)) {
+      const d = since ? new Date(since) : null, today = d && ypDay(d.toISOString()) === ypToday(), at = d ? (today ? d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Etc/GMT-1' }) : ypDm(ypDay(d.toISOString()))) : '', p0 = P[0], g0 = p0 && gOf(p0.goal_id);
+      inner = `<div class="yp-wl">Since your last visit</div><div class="yp-wt">${since ? `Nothing new since ${esc(at)}` : 'Your first visit'}</div>${p0 ? (!L ? `<div class="yp-wm yp-wc">Latest · @${esc(g0?.handle || '')}${S ? '' : ` · ${esc(ago(p0.created_at))}`}: <a href="#/p/${p0.id}">${esc(p0.headline)}</a></div>`
+        : `<div class="yp-wm yp-wc">Latest on your goals</div>${rows(P.slice(0, 4).map(row))}`) : '<div class="yp-wm yp-wc">No posts on your goals yet.</div>'}`;
+    } else {
+      const newP = L ? P.filter((p) => Date.parse(p.created_at) > since).slice(0, 4) : [];
+      inner = S ? `<div class="yp-wl">Since your last visit</div><div class="yp-wn">${n + v}<small>new on your goals</small></div><div class="yp-wm yp-wc">${esc(ypSince(YP.lastVisit))}</div>` : `<div class="yp-wl">Since your last visit</div><div class="yp-wn">${n + v}<small>new on your goals</small></div>${rows(newP.map(row))}<div class="yp-wm">${n} post${n === 1 ? '' : 's'} · ${v} promise${v === 1 ? '' : 's'} checked · ${esc(ypSince(YP.lastVisit))}</div>`;
+    }
   } else if (w.id === 'streak') {
     // Gentle and private: no badges, no ranks; it shows from two days in a row and resets quietly.
-    if (!YP.streak || YP.streak < 2) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Your streak</div><div class="yp-wm">Shows from two days in a row. Only you see it.</div></div>` : '';
+    if (!YP.streak || YP.streak < 2) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Your streak</div><div class="yp-wm">Shows from two days in a row. Only you see it.</div></div>`;
     inner = `<div class="yp-wl">Your streak</div><div class="yp-wn">${YP.streak}<small>days in a row</small></div><div class="yp-wm">Only you see this.</div>`;
   }
   return `<div class="yp-w${YP_WIDE.includes(w.id) ? ' wide' : ''}${dark ? ' dk' : ''}" data-ypw="${i}" style="--gh:${hue(slug)}">${ed}${inner}</div>`;
@@ -8374,7 +8401,7 @@ function ypUnlock(pos, sz = 'l') {
   let sum = 0; const cov = []; for (const c of L) { if (sum + c.next_high > x) break; sum += c.next_high; cov.push(c); }
   const nx = L[cov.length], gOf = (id) => (goalsCache || []).find((g) => g.id === id), row = (c) => { const s0 = (c.sources || [])[0], g = gOf(c.goal_id);
     return `<div class="yp-ur"><b>${esc(String(c.next_step).replace(/[.\s]+$/, ''))}</b><small>${[esc(usdRange(c.next_low, c.next_high)), `@${esc(g?.handle || '')}`, ypSrc(s0?.url, 'Source')].filter(Boolean).join(' · ')}</small></div>`; };
-  if (sz === 's') return `<div class="yp-wn">${esc(usdShort(x))}</div><div class="yp-wm">covers ${cov.length} of ${L.length} next steps</div>`;
+  if (sz === 's') return `<div class="yp-wn">${esc(usdShort(x))}</div><div class="yp-wm yp-wc">covers ${cov.length} of ${L.length} sourced next steps on your goals</div>`;
   if (sz === 'm') return `<div class="yp-wn">${esc(usdShort(x))}</div><div class="yp-wm">${cov.length ? `covers <b>${cov.length} of ${L.length}</b> sourced next step${L.length === 1 ? '' : 's'}, cheapest first` : `The cheapest needs up to ${esc(usdShort(L[0].next_high))}`}</div>${cov.slice(-1).map(row).join('')}`;
   return `<div class="yp-wn">${esc(usdShort(x))}</div><div class="yp-wm">${cov.length ? `covers <b>${cov.length} of ${L.length}</b> sourced next step${L.length === 1 ? '' : 's'} on your goals, cheapest first, at the top of each range` : `The cheapest sourced next step on your goals needs up to ${esc(usdShort(L[0].next_high))}`}</div>
     ${cov.slice(-2).reverse().map(row).join('')}${nx ? `<div class="yp-wm">Next in line: ${esc(String(nx.next_step).replace(/[.\s]+$/, ''))}, up to ${esc(usdShort(nx.next_high))}</div>` : '<div class="yp-wm">That covers every sourced next step on your goals.</div>'}`;
