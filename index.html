@@ -3858,6 +3858,10 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .pv-front{position:relative;z-index:2;min-height:200px}
 .pv-front .yp-c{width:100%;max-width:none;margin:0}
 .pv-front :is(.yp-ph a,.yp-src){position:relative}.pv-front .yp-ph a::after{content:"";position:absolute;inset:-14px -2px}.pv-front .yp-src::after{content:"";position:absolute;inset:-6px 0}
+.pv-what{list-style:none;margin:18px 0 6px;padding:0;display:grid;gap:12px}
+.pv-what li{display:flex;align-items:flex-start;gap:12px;font-size:15.5px;line-height:1.4}
+.pv-what svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--accent)}
+.pv-webc span{max-width:150px;display:block}
 .pv-dd{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:0;border-radius:14px;background:rgba(127,127,127,.12);font-size:14.5px;font-weight:600}
 /* 2 · the widget grid: two example widgets; the rest are shapes with their labels */
 .pv-ws{margin:0}.pv-ws .yp-grid{margin-top:0}
@@ -7137,7 +7141,7 @@ function plusVisitor(t) {
     <div class="pv-h"><span class="pv-n">1</span><div><h2>Your morning stack</h2><p>What moved on the goals you follow, one sourced card at a time.</p></div></div>
     <div class="pv-s1">
       <div class="pv-deck">${exl('Example · from Dec 2026')}<div class="pv-back b2"></div><div class="pv-back b1"></div><div class="pv-front" data-pvcard></div></div>
-      <div><p class="pv-live" data-pvtoday hidden></p>${lock('Your stack, and every card’s deep dive, with Plus')}</div>
+      <div class="pv-side"><p class="pv-live" data-pvtoday hidden></p><ul class="pv-what"><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>A short stack each morning on the goals you follow</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Got it to clear a card, Keep to save it</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>A sourced deep dive on every card</span></li></ul>${lock('Your stack, and every card’s deep dive, with Plus')}</div>
     </div>
   </section>
   <section class="pv-sec">
@@ -7148,11 +7152,11 @@ function plusVisitor(t) {
   <div class="pv-two">
   <section class="pv-sec">
     <div class="pv-h"><span class="pv-n">3</span><div><h2>Crossovers</h2><p>Where solving one problem moves more than one goal.</p></div></div>
-    <div class="pv-web">${web ? `<div class="pv-sil" aria-hidden="true">${webSvg(web)}</div>` : ''}<div class="pv-webc">${tot.links ? `<div><b>${tot.links}</b><span>links between goals</span></div>` : ''}${tot.keystones ? `<div><b>${tot.keystones}</b><span>keystone problems</span></div>` : ''}</div></div>
+    <div class="pv-web">${web ? `<div class="pv-sil" aria-hidden="true">${webSvg(web)}</div>` : ''}<div class="pv-webc">${tot.links ? `<div><b>${tot.links}</b><span>links between problems on different goals</span></div>` : ''}${tot.keystones ? `<div><b>${tot.keystones}</b><span>keystone problems</span></div>` : ''}</div></div>
     ${lock('Which problems, ranked, with Plus')}
   </section>
   <section class="pv-sec">
-    <div class="pv-h"><span class="pv-n">4</span><div><h2>Calendar</h2><p>Trial readouts and promises ahead, on one timeline.</p></div></div>
+    <div class="pv-h"><span class="pv-n">4</span><div><h2>Calendar</h2><p>Trial readouts, launches, promises and flybys, on one timeline.</p></div></div>
     ${exl('Examples · promises from the papers', ' sm')}<div class="pv-tl">${PV_EX.dates.map((d) => `<div class="pv-ti"><span class="pv-td">${esc(d.due)}</span><div><span class="pv-tk">Promise due · @${esc(d.handle)}</span><b>“${esc(d.claim)}”</b><small>Made in ${d.made} · <a href="${esc(d.src)}" target="_blank" rel="noopener">${esc(d.srcT)}</a></small></div></div>`).join('')}
       <div class="pv-ti pv-bl" aria-hidden="true"><span class="pv-td"></span><div><i></i><i></i></div></div></div>
     ${lock(t.catalysts_total ? `${t.catalysts_total} dates ahead in all, with Plus` : 'Every date, with Plus')}
@@ -7172,9 +7176,9 @@ async function plusVisitorWire(box) {
     slot.querySelectorAll('.yp-when').forEach((e) => { e.textContent = ypDm(p.created_at); });
     slot.querySelectorAll('.yp-more,[data-ypmore]').forEach((e) => e.remove());
   }
-  // The one live figure in the stack: cards made in the last 24 hours, across every goal.
+  // The one live figure in the stack: cards made in the last 24 hours, on live goals only.
   const since = new Date(Date.now() - 86_400_000).toISOString();
-  const n = await rest(`posts?select=id&kind=in.(advance,setback,bottleneck,solved,milestone,promise,announcement,forgotten)&created_at=gte.${encodeURIComponent(since)}`).then((r) => r.length, () => null);
+  const n = await rest(`posts?select=id,goals!inner(status)&goals.status=eq.ready&kind=in.(advance,setback,bottleneck,solved,milestone,promise,announcement,forgotten)&created_at=gte.${encodeURIComponent(since)}`).then((r) => r.length, () => null);
   if (live && n) { live.innerHTML = `<b>${n}</b><span>new card${n === 1 ? '' : 's'} on Parallax in the last 24 hours</span>`; live.hidden = false; }
 }
 
