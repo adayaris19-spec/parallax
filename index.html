@@ -7591,7 +7591,7 @@ function renderTerminal(box, tab = 'overview') {
   termTab = tab;
   const thisYear = new Date().getFullYear();
   const head = `<div class="term-h"><div><h1 class="page-h">${full ? 'Your Parallax' : 'Parallax Plus'}</h1>
-      <p class="page-sub">Stay informed on the future you care about. Updated ${esc(whenAgo(t.generated_at) === 'now' ? 'just now' : whenAgo(t.generated_at))}.</p></div>
+      <p class="page-sub">Stay informed on the future you care about. ${esc(ypWhen(t))}.</p></div>
       <div class="act">${full ? `<span class="pill">${t.status === 'comp' ? 'Complimentary' : 'Subscribed'}</span>${['comp', 'none'].includes(t.status) ? '' : '<button class="btn" type="button" id="tBill">Manage billing</button>'}` : `<button class="btn primary" type="button" data-sub>${proCta('Subscribe')}</button>`}</div></div>
     <nav class="tabs ttabs" role="tablist" aria-label="Terminal sections">${TTABS.map(([id, label]) => `<a class="tab" role="tab" href="#/plus/${id}" aria-selected="${id === tab}">${label}</a>`).join('')}</nav>`;
   const kstrip = `<section class="kstrip">
@@ -8023,7 +8023,9 @@ const ypKept = (kept) => (kept.length ? `<div class="yp-kept">${kept.map((x) => 
 function ypStack() {
   const items = ypItems(), today = ypToday(), done = YP.state.stack.done, days = [today, ypShift(today, -1), ypShift(today, -2)];
   const left = (d) => items.filter((x) => x.day === d && !done[x.id]);
-  if (!YP.day) YP.day = days.slice().reverse().find((d) => left(d).length) || today;
+  // The stack opens on Today, cleared or not (owner, Dec 30: it opened on the oldest day with cards left, Monday, with
+  // Today unread). A tapped day holds until the next open; a day that has rolled off the strip goes back to Today.
+  if (!YP.day || !days.includes(YP.day)) YP.day = today;
   const queue = left(YP.day), all = items.filter((x) => x.day === YP.day), cleared = Object.values(done).filter((d) => d === YP.day).length;
   const lbl = ['Today', 'Yesterday', new Date(`${days[2]}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })];
   const strip = `<div class="yp-days" role="tablist">${days.map((d, i) => { const n = left(d).length; return `<button type="button" role="tab" data-ypday="${d}" aria-selected="${d === YP.day}"><b>${lbl[i]}</b><small>${n ? `${n} ${d === today && items.some((x) => x.day === d && x.from) ? 'to read' : 'new'}` : items.some((x) => x.day === d) || Object.values(done).includes(d) ? 'caught up' : 'quiet'}</small>${n ? '<i></i>' : ''}</button>`; }).join('')}</div>`;
@@ -8542,7 +8544,7 @@ function yourFeed(t) {
 }
 
 async function ypMount(box, t) {
-  YP.box = box;
+  YP.box = box; YP.day = null; // every open starts on Today (a quiet refresh redraws without this, so it never jumps days)
   const slot = box.querySelector('[data-yp]');
   if (!slot) return;
   if (!YP.t || YP.t !== t) { await ypLoad(t); YP.calls = Object.fromEntries((YP.plus?.mine || []).map((m) => [m.key, m.choice])); }
@@ -8645,6 +8647,12 @@ function ypWire(slot) {
 function ypName(member) { const a = document.querySelector('.navlink.x'); if (a) { a.textContent = member ? 'Your Parallax' : 'Plus'; a.classList.toggle('member', !!member); } }
 authReady.then(async () => { if (!me || !sb) return; const { data } = await sb.from('subscriptions').select('status').eq('user_id', me.id).maybeSingle().then((r) => r, () => ({ data: null })); ypName(['active', 'trialing', 'comp'].includes(data?.status)); });
 let termAt = 0, termWho = null;
+// The header's time (QA, Dec 30): when this page checked, and the shared report's own age when it is older, since the
+// report is served from cache and rebuilt for the next visitor. Never "updated just now" over an older report.
+const ypWhen = (t) => { const w = (iso) => (whenAgo(iso) === 'now' ? 'just now' : whenAgo(iso));
+  if (!t?._got) return `Updated ${w(t?.generated_at)}`;
+  const gap = Date.parse(t._got) - Date.parse(t.generated_at || t._got);
+  return `Checked ${w(t._got)}${gap > 15 * 60_000 ? ` · report from ${w(t.generated_at)}` : ''}`; };
 // Your Parallax opens from the copy saved on this device, then refreshes quietly (owner, Dec 30: it sat on a spinner
 // until the terminal call and a chain of fetches had finished). Its own fetches start alongside the terminal call.
 async function ypOpen(box) {
@@ -8664,11 +8672,12 @@ async function ypOpen(box) {
   if (!box.isConnected || me?.id !== who) return;
   if (f.error) { if (!c) box.innerHTML = note('Your Parallax could not load', esc(f.error), '<p><button class="btn" type="button" onclick="terminalView()">Try again</button></p>'); else { box.classList.remove('yp-stale'); const sub = box.querySelector('.page-sub'); if (sub) sub.textContent = 'Showing the copy saved on this device; it could not refresh right now.'; } return; }
   if (f.access !== 'full') { ypCacheDrop(); term = f; termAt = Date.now(); renderTerminal(box, 'feed'); return; } // not a member (any more): the saved member copy goes, and the offer page shows
-  term = f; termAt = Date.now(); termWho = who;
+  // "Updated" is when this page fetched (owner, Dec 30: it said "53m ago", the shared report's age, right after a refresh).
+  f._got = new Date().toISOString(); term = f; termAt = Date.now(); termWho = who;
   if (!c && !mem) { renderTerminal(box, 'feed'); } // ypMount loads, using the fetch already under way
   else { if (!YP.fp) YP.fp = ypFp(); await ypLoad(f); YP.calls = Object.fromEntries((YP.plus?.mine || []).map((m) => [m.key, m.choice])); ypSwap(box, 0, YP.fp !== ypFp()); }
   // The full report in the background, so the other tabs open at once as before.
-  callFn('terminal').then((x) => { if (me?.id === who && x && !x.error && x.access === 'full' && term === f) { term = freshTerm(x); termAt = Date.now(); } }).catch(() => {});
+  callFn('terminal').then((x) => { if (me?.id === who && x && !x.error && x.access === 'full' && term === f) { term = freshTerm(x); term._got = new Date().toISOString(); termAt = Date.now(); } }).catch(() => {});
 }
 // The fresh data goes in only when it changes something, and never under a finger: not mid-drag, in Edit, with a
 // card's sheet open, or with focus inside; it waits for a quiet moment (up to a minute).
@@ -8679,7 +8688,7 @@ function ypSwap(box, n = 0, changed = true) {
   const busy = YP.edit || ypDrag?.st || box.querySelector('.yp-more:not([hidden])') || (box.contains(document.activeElement) && document.activeElement !== box);
   if (changed && busy) { if (n < 20) setTimeout(() => ypSwap(box, n + 1, changed), 3000); else { box.classList.remove('yp-stale'); const sub = box.querySelector('.page-sub'); if (sub && YP.cAt) sub.textContent = `Saved on this device ${whenAgo(new Date(YP.cAt).toISOString()) === 'now' ? 'just now' : whenAgo(new Date(YP.cAt).toISOString())}`; } return; } // still busy after a minute: no redraw under a finger; the next one shows the fresh data (QA)
   const y = scrollY; box.classList.remove('yp-stale'); window.__ypFresh = true;
-  const sub = box.querySelector('.page-sub'); if (sub) sub.textContent = `Stay informed on the future you care about. Updated ${whenAgo(term.generated_at) === 'now' ? 'just now' : whenAgo(term.generated_at)}.`;
+  const sub = box.querySelector('.page-sub'); if (sub) sub.textContent = `Stay informed on the future you care about. ${ypWhen(term)}.`;
   if (changed) { ypRender(); scrollTo(0, y); }
 }
 async function terminalView(tab = 'overview') {
