@@ -3353,6 +3353,10 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 /* Edit mode: the colour swatches and the size picker share one row under the content. */
 .yp-wctl{order:99;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
 .yp-wctl>.yp-wsw{margin:0}
+/* Auto says what it resolved to here (owner: Auto and Light gave the same result, with no hint why). CSS knows the
+   answer: Auto is the grid's alternation, light at 4n+2 and 4n+3, dark elsewhere. */
+.yp-grid.yp-editing .yp-w:not([data-wt]) .yp-wctl::after{content:"Auto: dark here, it follows the layout";flex-basis:100%;font-size:12.5px;line-height:1.35;color:var(--wt1)}
+.yp-grid.yp-editing .yp-w:not([data-wt]):is(:nth-child(4n+2),:nth-child(4n+3)) .yp-wctl::after{content:"Auto: light here, it follows the layout"}
 .yp-wsz{display:flex;gap:2px;padding:2px;border-radius:999px;background:rgba(10,11,16,.72);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .yp-wsz button{all:unset;box-sizing:border-box;cursor:pointer;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
 .yp-wsz button::before{content:"";display:block;border:2px solid rgba(255,255,255,.8);border-radius:4px;box-sizing:border-box}
