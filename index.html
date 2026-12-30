@@ -3373,7 +3373,6 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-w .yp-wed{top:6px;right:6px;gap:2px;padding:0;border-radius:999px;background:rgba(10,11,16,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .yp-w .yp-wed button{width:44px;height:44px;line-height:44px;font-size:17px;background:transparent}
 /* In Edit mode the widget makes room above its content for the pill (QA: 0 of 13 overlaps, as on main). */
-.yp-grid.yp-editing .yp-w{padding-top:58px}
 /* Calendar v2 (Design, Dec 29; owner on iPad: "this layout actually sucks"). One column at every width: a compact
    hero band, Coming up in full width, months as headers with their cards in a grid that wraps (1 column at 390,
    2–3 on iPad), then Resolved and Recently due in the same grid. Nothing is positioned; nothing overlaps or clips. */
@@ -3653,12 +3652,54 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-grid .yp-wslot.wide{grid-column:span 2}
 /* Sizes (owner, Dec 30): 2 columns on phones, 4 on iPad; Small 1x1, Medium 2x1, Large 2x2; the grid packs them. */
 .yp-grid{grid-auto-flow:row dense}
-.yp-grid>[data-size=s]{grid-column:span 1}.yp-grid>[data-size=m]{grid-column:span 2}.yp-grid>[data-size=l]{grid-column:span 2;grid-row:span 2}
-@media (min-width:700px){.yp-grid{grid-template-columns:repeat(4,1fr)}.yp-grid>[data-size=m],.yp-grid>[data-size=l]{grid-column:span 2}}
 .yp-wsz{display:flex;gap:2px;align-self:flex-start;margin-top:8px;order:100;padding:2px;border-radius:999px;background:rgba(10,11,16,.72)}
 .yp-wsz button{all:unset;box-sizing:border-box;cursor:pointer;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff}
 .yp-wsz button[aria-checked=true]{background:#fff;color:#0A0B10}.yp-wsz button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
-/* Widget sizes, the look (Design, Dec 30; Plus renders and wires data-size). The picker shows outlined boxes, not
+/* The widget grid (Design owns it; Manager, Dec 30): 2 columns on a phone, 4 on iPad, fixed rows that never
+   stretch (Edit mode too). data-ws on .yp-w: s = 1×1, m = 2×1, l = 2×2. Dense packing fills the gaps. */
+.yp-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:168px;grid-auto-flow:row dense;align-items:stretch}
+@media (min-width:700px){.yp-grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:184px}}
+.yp-grid>.yp-w,.yp-grid>.yp-wslot{grid-column:span 1;grid-row:span 1;min-height:0;height:auto}
+.yp-grid>:is([data-ws=m],[data-size=m]){grid-column:span 2}
+.yp-grid>:is([data-ws=l],[data-size=l]){grid-column:span 2;grid-row:span 2}
+.yp-grid>.yp-w.wide:not([data-ws]):not([data-size]){grid-column:span 2;grid-row:span 2}
+.yp-grid>.yp-w{overflow:hidden}
+/* A part that doesn't fit its size is left out whole (ypWFit), never cut mid-line. */
+.yp-w .yp-fx{display:none!important}
+/* Small: the label and the hero figure (for an idea or a challenge, its title). */
+.yp-grid>:is([data-ws=s],[data-size=s]) :is(.yp-gp,.yp-ur,.yp-rng,.yp-co2,.yp-qk svg,.yp-wyn,.yp-wp,.yp-wbar,.yp-bkb,.yp-src){display:none!important}
+.yp-grid>:is([data-ws=s],[data-size=s]) .yp-wn{font-size:44px}
+.yp-grid>:is([data-ws=s],[data-size=s]) .yp-wn~.yp-wt{display:none}
+.yp-grid>:is([data-ws=s],[data-size=s]) .yp-wt{font-size:13.5px;line-height:1.28}
+.yp-grid>:is([data-ws=s],[data-size=s]) .yp-wn small{font-size:12.5px}
+.yp-grid>:is([data-ws=l],[data-size=l]) .yp-wn{font-size:52px}
+/* Large: the swipe rows (Goal posts, Live) become a 2×2 grid, so a Large widget is full, not half empty. */
+.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;overflow:visible;scroll-snap-type:none;margin:8px 0 0;padding:0;flex:1;min-height:0}
+.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi{min-height:0;overflow:hidden}
+.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi:nth-child(n+5){display:none}
+.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpim{height:40%;min-height:56px}
+.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
+/* Edit mode keeps every widget its size: the colour and size controls open in a popover when you tap a widget
+   (it takes focus), anchored under it, so they need no room inside the cell. */
+.yp-grid.yp-editing>.yp-w{overflow:visible}
+/* Edit mode, iOS-style: the remove button is a badge on the widget's corner, so the content keeps the room it has
+   outside Edit mode and fits the same fixed cell. */
+.yp-grid.yp-editing .yp-w{padding-top:16px!important}
+.yp-grid.yp-editing .yp-w .yp-wed{top:-12px;right:-12px;left:auto;z-index:17;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.yp-grid.yp-editing .yp-w .yp-wed{top:-10px;right:-10px;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.yp-grid.yp-editing .yp-w .yp-wed button{position:relative;width:30px;height:30px;line-height:30px;font-size:15px;border-radius:50%;background:rgba(10,11,16,.78);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.28)}
+.yp-grid.yp-editing .yp-w .yp-wed button::after{content:"";position:absolute;inset:-7px}
+.yp-grid.yp-editing .yp-w .yp-wl{padding-right:20px}
+.yp-grid.yp-editing>.yp-w>:not(.yp-wed):not(.yp-wsw):not(.yp-wsz){opacity:.85}
+.yp-grid.yp-editing .yp-w :is(.yp-wsw,.yp-wsz){display:none}
+.yp-grid.yp-editing .yp-w:is(:focus-within,:focus,.yp-sel){z-index:15;box-shadow:0 0 0 2px hsl(var(--gh,232) 70% 55%),0 18px 40px -16px rgba(10,12,30,.5)}
+.yp-grid.yp-editing .yp-w:is(:focus-within,:focus,.yp-sel) :is(.yp-wsw,.yp-wsz){display:flex;position:absolute;left:8px;z-index:16;margin:0}
+.yp-grid.yp-editing .yp-w:is(:focus-within,:focus,.yp-sel) .yp-wsw{top:calc(100% + 8px)}
+.yp-grid.yp-editing .yp-w:is(:focus-within,:focus,.yp-sel) .yp-wsz{top:calc(100% + 60px)}
+.yp-grid.yp-editing .yp-w:is(:focus-within,:focus,.yp-sel) .yp-wsw{display:flex;grid-template-columns:none}
+.yp-grid.yp-editing .yp-w:not([data-wt])::after{position:absolute;left:8px;top:calc(100% + 112px);z-index:16;display:none;max-width:240px;padding:6px 10px;border-radius:10px;background:rgba(10,11,16,.82);color:#fff!important}
+.yp-grid.yp-editing .yp-w:not([data-wt]):is(:focus-within,:focus,.yp-sel)::after{display:block}
+/* Widget sizes, the look (Design, Dec 30; data-ws, Plus renders and wires it). The picker shows outlined boxes, not
    letters: Small 12×12, Medium 22×12, Large 22×22; the label stays for screen readers. Content per type and size:
    docs/design/plus/WIDGET_SIZES.md. */
 .yp-wsz button{font-size:0!important}
@@ -3669,8 +3710,6 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-wsz button[aria-checked=true]{background:rgba(255,255,255,.16)!important}
 .yp-wsz button[aria-checked=true]::before{border-color:#fff;background:rgba(255,255,255,.3)}
 .yp-wsz button[disabled]{opacity:.3;cursor:default}
-.yp-grid{grid-auto-rows:minmax(150px,auto)}
-.yp-grid>[data-size=s] .yp-wn{font-size:44px}.yp-grid>[data-size=l] .yp-wn{font-size:52px}
 /* Auto says what it resolved to here (owner: Auto and Light gave the same result, with no hint why). CSS knows the
    answer: Auto is the grid's alternation, light at 4n+2 and 4n+3, dark elsewhere. */
 .yp-grid.yp-editing .yp-w:not([data-wt])::after{content:"Auto: dark here, it follows the layout";order:101;margin-top:6px;font-size:12.5px;line-height:1.35;color:var(--wt1)}
@@ -7928,6 +7967,27 @@ function ypFlip(grid, change) {
     w.classList.remove('yp-flip'); w.style.transform = `translate(${a.left - b.left}px,${a.top - b.top}px)`; w.getBoundingClientRect();
     w.classList.add('yp-flip'); w.style.transform = ''; w.addEventListener('transitionend', () => w.classList.remove('yp-flip'), { once: true }); }
 }
+// Each widget fits its fixed cell (Design, Dec 30): when it doesn't, whole parts are left out, least needed first:
+// a second meta line, repeated rows from the end, source chips, the meta line, the bar. Text is never cut mid-line.
+const YP_WFIT = ['.yp-wm ~ .yp-wm', '.yp-ur', '.yp-wp', '.yp-lvi', '.yp-wm .yp-src', '.yp-bkt', '.yp-wm', '.yp-wbar', '.yp-wt ~ .yp-wt'];
+const YP_TFIT = ['small', '.kind', '.yp-gpim', '.yp-src'];
+function ypWFit(root = document) {
+  // In-flow content only (the Edit-mode popover sits outside the cell on purpose).
+  const over = (box) => { const r = box.getBoundingClientRect(), pb = parseFloat(getComputedStyle(box).paddingBottom) || 0;
+    return [...box.children].some((c) => !c.matches('.yp-wed,.yp-wsw,.yp-wsz,.yp-fx') && getComputedStyle(c).position !== 'absolute' && c.getClientRects().length && c.getBoundingClientRect().bottom > r.bottom - pb + 1); };
+  const fit = (box, list) => { for (let n = 0; n < 40 && over(box); n++) { let done = false;
+    for (const sel of list) { const e = [...box.querySelectorAll(sel)].filter((x) => !x.closest('.yp-fx')).pop(); if (e) { e.classList.add('yp-fx'); done = true; break; } }
+    if (!done) break; } };
+  for (const w of root.querySelectorAll('.yp-grid > .yp-w')) {
+    w.querySelectorAll('.yp-fx').forEach((e) => e.classList.remove('yp-fx'));
+    // Tiles inside a Large widget first (each a small box of its own), then the widget.
+    for (const t of w.querySelectorAll('.yp-gpi')) if (t.getClientRects().length) fit(t, YP_TFIT);
+    fit(w, YP_WFIT);
+  }
+}
+let ypWFitT = 0; const ypWFitSoon = () => { clearTimeout(ypWFitT); ypWFitT = setTimeout(() => ypWFit(), 60); };
+new MutationObserver((ms) => { if (ms.some((m) => m.target.closest?.('.yp-grid') || [...m.addedNodes].some((n) => n.querySelector?.('.yp-grid')))) ypWFitSoon(); }).observe(document.documentElement, { childList: true, subtree: true });
+addEventListener('resize', ypWFitSoon);
 // Slider fill (Design, Dec 29): each widget slider shows how far along it is.
 const ypRngP = (r) => r.style.setProperty('--p', `${((r.value - r.min) / ((r.max - r.min) || 1)) * 100}%`);
 document.addEventListener('input', (e) => { if (e.target.matches?.('.yp-rng')) ypRngP(e.target); }, true);
