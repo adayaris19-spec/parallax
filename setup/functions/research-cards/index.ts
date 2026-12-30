@@ -256,8 +256,12 @@ const QUAL = /\b(for|in) (most|some)\b|\bin part\b|\bon recordings\b/i;
 // Display only (QA, Dec 29): "1474.00" reads "1,474". A 4-digit year (1800–2100) keeps no separator.
 // A catalogue name keeps its digits as written (Dec 30: "HD 189733 b" came out as "HD 189,733 b"): a number right
 // after capital letters (HD, GJ, TOI-, WASP-, NGC, KIC) or right before a one-letter suffix (" b", "b") is a name.
-const showNums = (l: string) => l.replace(/\b(\d+)\.0+\b/g, "$1").replace(/\b\d{4,}\b/g, (n, at: number, all: string) =>
-  (n.length === 4 && +n >= 1800 && +n <= 2100) || /[A-Z]{1,6}[\s-]?$/.test(all.slice(Math.max(0, at - 8), at)) || /^\s?[a-z]\b/.test(all.slice(at + n.length, at + n.length + 3)) ? n : Number(n).toLocaleString("en-US"));
+const showNums = (l: string) => l.replace(/\b(\d+)\.0+\b/g, "$1").replace(/\b\d{4,}\b/g, (n: string, at: number, all: string) => {
+  // Two or more capitals before ("A 12000-patient" is a count); a letter right after ("1214b"), or after one space only
+  // when a catalogue prefix came first ("HD 189733 b"; "10000 m" is a count with a unit) (QA, Dec 30).
+  const pre = /\b[A-Z]{2,6}[\s-]?$/.test(all.slice(Math.max(0, at - 8), at)), after = all.slice(at + n.length, at + n.length + 3);
+  return (n.length === 4 && +n >= 1800 && +n <= 2100) || pre || /^[a-z]\b/.test(after) ? n : Number(n).toLocaleString("en-US");
+});
 function otherPlace(slug: string, title: string, abstract: string) {
   const own = PLACE[slug];
   if (!own) return false; // goals without a place of their own (Life beyond Earth spans many) are not checked
