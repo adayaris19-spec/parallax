@@ -7591,8 +7591,10 @@ function ypItems() {
   const done = YP.state.stack.done, left = () => recent.filter((x) => x.day === today && !done[x.id]).length;
   const back = items.filter((x) => x.g && x.day < first && x.day >= ypShift(today, -30) && (!done[x.id] || done[x.id] === today) && x.kind !== 'due' && x.kind !== 'call').sort((a, b) => b.day.localeCompare(a.day));
   // A fill-in cleared today stays in today's list (QA, Dec 29), so Keep and Look again find it; left() skips it.
-  for (const x of back) { if (left() >= 3) break; recent.push({ ...x, from: x.day, day: today }); }
-  if (left() < 3 || done[`follow:${today}`] === today) { const sug = ypSuggest(); if (sug.length) recent.push({ id: `follow:${today}`, kind: 'follow', day: today, g: null, sug }); }
+  // Cards cleared today count toward the 3, so clearing doesn't pull in yet more fill-ins and Today can be cleared (QA, Dec 30).
+  const todayN = () => recent.filter((x) => x.day === today && (!done[x.id] || done[x.id] === today)).length;
+  for (const x of back) { if (todayN() >= 3) break; recent.push({ ...x, from: x.day, day: today }); }
+  if (todayN() < 3 || done[`follow:${today}`] === today) { const sug = ypSuggest(); if (sug.length) recent.push({ id: `follow:${today}`, kind: 'follow', day: today, g: null, sug }); }
   return ypInterleave(recent);
 }
 // No two neighbours share a kind or a goal when the order allows it (owner, Dec 29: "very repetitive"). Greedy: take the
@@ -8205,6 +8207,8 @@ function ypDone(id, keep) {
   if (!row) { ypRender(); return; }
   const left = [...row.children].filter((c) => !c.classList.contains('yp-end') && c !== card).length;
   ypRowClear(card, left);
+  // The last card cleared on Today: Beyond your goals appears now, not only after a reload (QA, Dec 30).
+  if (!left && YP.day === ypToday()) setTimeout(() => { const s3 = YP.box?.querySelector('.yp-s3'); if (s3 && !s3.querySelector('.yp-bey')) { s3.insertAdjacentHTML('beforeend', ypBeyond()); s3.querySelectorAll('.yp-bey [data-ypfollow]').forEach((b) => { b.onclick = async () => { b.disabled = true; await follows.toggle(b.dataset.ypfollow); YP.t = null; ypMount(YP.box, term); }; }); } }, 400);
   // Keep the stack's header (the count) clear of the sticky tabs (owner, iPad, Dec 29): scroll up only if it's hidden.
   const s3 = row.closest('.yp-s3'), bar = [...document.querySelectorAll('.ttabs,.top')].reduce((m, e) => Math.max(m, getComputedStyle(e).position === 'sticky' ? e.getBoundingClientRect().bottom : 0), 0), lim = bar + 8, y = s3?.getBoundingClientRect().top;
   if (s3 && y < lim) scrollBy({ top: y - lim, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
