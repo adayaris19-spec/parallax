@@ -7470,7 +7470,8 @@ async function ypLoad(t) {
     const part = urls.slice(k, k + 40).map((u) => `"${encodeURIComponent(u.replace(/"/g, ''))}"`).join(',');
     for (const r of await rest(`budget_facts?source_url=in.(${part})&select=goal_id,source_url&limit=1000`).catch(() => [])) (seen[r.source_url] = seen[r.source_url] || new Set()).add(r.goal_id);
   }
-  YP.facts = (facts || []).filter((f) => seen[f.source_url]?.size === 1).filter((f, i, L) => L.findIndex((x) => x.amount_usd === f.amount_usd && x.source_url === f.source_url) === i); // and one fact per source and amount YP.co2 = co2?.[0] || null;
+  YP.facts = (facts || []).filter((f) => seen[f.source_url]?.size === 1).filter((f, i, L) => L.findIndex((x) => x.amount_usd === f.amount_usd && x.source_url === f.source_url) === i); // and one fact per source and amount
+  YP.co2 = co2?.[0] || null; // (Dec 30: this had slipped into the comment above, so CO2 today never showed)
   YP.live = (Array.isArray(lv) ? lv : []).sort((a, b) => YP.goals.findIndex((g) => g.id === a.goal_id) - YP.goals.findIndex((g) => g.id === b.goal_id)).filter((r, i, L) => r.data && L.findIndex((x) => x.feed === r.feed) === i);
   // Since your last visit, and a gentle private streak (days in a row); both kept on this device only.
   try {
