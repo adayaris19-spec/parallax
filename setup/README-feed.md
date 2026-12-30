@@ -357,6 +357,12 @@ downloaded). The `library` function refreshes one goal's counts per run (monthly
 after growing a library; `POST {"counts": true, "slug": "..."}` counts one goal now. The goal page's
 research bars, momentum and dot sizes use these counts, falling back to the library sample
 (`node_years`) for goals not yet counted. Free: about 25 OpenAlex requests per goal per month.
+What counts (Dec 29): journal articles and reviews only, never Zenodo (`type:article|review`,
+`primary_location.source.id:!S4306400562`). Zenodo uploads and arXiv preprints made 2026 look about twice
+2025 on every Fusion problem, and a preprint is counted again when its journal version appears. With
+`PREPRINT_COUNTS=1`, preprints are counted apart in `node_field_years.preprints`
+(`schema-field-preprints.sql`), at one more request per problem. Trends compare full years only: the goal
+page and the terminal read up to last year (the current year is still filling).
 
 ## 24. Real funding and clinical trials
 
