@@ -8485,8 +8485,8 @@ function ypWidget(w, i) {
     // Gentle: no badges, no ranks; it shows from two days in a row and resets quietly. The line under it says something
     // true and useful (owner, Dec 30: "Only you see this." said nothing): your best run when it is longer, else what
     // tomorrow makes it.
-    const best = YP.streakBest || 0, next = `Come back tomorrow for ${(YP.streak || 0) + 1}.`;
-    if (!YP.streak || YP.streak < 2) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Your streak</div><div class="yp-wm">Shows from two days in a row. ${next}${best >= 2 ? ` Best: ${best} days.` : ''}</div></div>`;
+    const best = YP.streakBest || 0, next = YP.streak ? `Come back tomorrow for ${YP.streak + 1}.` : ''; // 0: this device can't keep it (storage blocked), so no promise about tomorrow (QA)
+    if (!YP.streak || YP.streak < 2) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Your streak</div><div class="yp-wm">${['Shows from two days in a row.', next, best >= 2 ? `Best: ${best} days.` : ''].filter(Boolean).join(' ')}</div></div>`;
     inner = `<div class="yp-wl">Your streak</div><div class="yp-wn">${YP.streak}<small>days in a row</small></div><div class="yp-wm">${best > YP.streak ? `Best: ${best} days. ` : ''}${next}</div>`;
   }
   return `<div class="yp-w${YP_WIDE.includes(w.id) ? ' wide' : ''}${dark ? ' dk' : ''}" data-ypw="${i}" style="--gh:${hue(slug)}">${ed}${inner}</div>`;
