@@ -7809,7 +7809,7 @@ const YP_WIDGETS = {
   quakes: { name: 'Quakes near you', note: 'The last day’s earthquakes around you. Your location stays on this device' },
   live: { name: 'Live', note: 'Live readings on your goals: Mars photos, CO2, quakes, reefs, landings and more' },
   overnight: { name: 'Since your last visit', note: 'What moved on your goals since you were last here' },
-  streak: { name: 'Your streak', note: 'Days in a row you checked in. Private' },
+  streak: { name: 'Your streak', note: 'Days in a row you checked in, and your best run' },
 };
 
 function ypSaveLocal() { try { localStorage.setItem('px.yp', JSON.stringify(YP.state)); } catch { /* storage blocked */ } }
@@ -7897,7 +7897,7 @@ function ypApply(D) {
   YP.facts = (facts || []).filter((f) => seen[f.source_url]?.size === 1).filter((f, i, L) => L.findIndex((x) => x.amount_usd === f.amount_usd && x.source_url === f.source_url) === i); // and one fact per source and amount
   YP.co2 = co2?.[0] || null; // (Dec 30: this had slipped into the comment above, so CO2 today never showed)
   YP.live = (Array.isArray(lv) ? lv : []).sort((a, b) => YP.goals.findIndex((g) => g.id === a.goal_id) - YP.goals.findIndex((g) => g.id === b.goal_id)).filter((r, i, L) => r.data && L.findIndex((x) => x.feed === r.feed) === i);
-  // Since your last visit, and a gentle private streak (days in a row); both kept on this device only.
+  // Since your last visit, and a gentle streak (days in a row); both kept on this device only.
   try {
     // The visit mark moves on only when the last one is over 30 minutes old, and this tab keeps its "since" (QA, Dec 29:
     // it reset on every load).
@@ -7906,7 +7906,8 @@ function ypApply(D) {
     if (!prev || Date.now() - Date.parse(prev) > 30 * 60_000) localStorage.setItem('px.ypVisit', new Date().toISOString());
     const st = JSON.parse(localStorage.getItem('px.ypStreak') || '{}'), td = ypToday();
     YP.streak = st.day === td ? st.n : st.day === ypShift(td, -1) ? (st.n || 0) + 1 : 1;
-    localStorage.setItem('px.ypStreak', JSON.stringify({ day: td, n: YP.streak }));
+    YP.streakBest = Math.max(YP.streak, st.best || 0, st.n || 0); // the longest run on this device (older saves had none: their last run counts)
+    localStorage.setItem('px.ypStreak', JSON.stringify({ day: td, n: YP.streak, best: YP.streakBest }));
   } catch { YP.lastVisit = null; YP.streak = 0; }
   // The best 6 by default; an older saved layout gets the new widgets once (owner, Dec 29: "where are the widgets?").
   const g0 = YP.goals[0] ? [{ id: 'posts', goal: YP.goals[0].slug }] : [];
@@ -8613,9 +8614,12 @@ function ypWidget(w, i) {
       inner = S ? `<div class="yp-wl">Since your last visit</div><div class="yp-wn">${n + v}<small>new on your goals</small></div><div class="yp-wm yp-wc">${esc(ypSince(YP.lastVisit))}</div>` : `<div class="yp-wl">Since your last visit</div><div class="yp-wn">${n + v}<small>new on your goals</small></div>${rows(newP.map(row))}<div class="yp-wm">${n} post${n === 1 ? '' : 's'} · ${v} promise${v === 1 ? '' : 's'} checked · ${esc(ypSince(YP.lastVisit))}</div>`;
     }
   } else if (w.id === 'streak') {
-    // Gentle and private: no badges, no ranks; it shows from two days in a row and resets quietly.
-    if (!YP.streak || YP.streak < 2) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Your streak</div><div class="yp-wm">Shows from two days in a row. Only you see it.</div></div>`;
-    inner = `<div class="yp-wl">Your streak</div><div class="yp-wn">${YP.streak}<small>days in a row</small></div><div class="yp-wm">Only you see this.</div>`;
+    // Gentle: no badges, no ranks; it shows from two days in a row and resets quietly. The line under it says something
+    // true and useful (owner, Dec 30: "Only you see this." said nothing): your best run when it is longer, else what
+    // tomorrow makes it.
+    const best = YP.streakBest || 0, next = `Come back tomorrow for ${(YP.streak || 0) + 1}.`;
+    if (!YP.streak || YP.streak < 2) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Your streak</div><div class="yp-wm">Shows from two days in a row. ${next}${best >= 2 ? ` Best: ${best} days.` : ''}</div></div>`;
+    inner = `<div class="yp-wl">Your streak</div><div class="yp-wn">${YP.streak}<small>days in a row</small></div><div class="yp-wm">${best > YP.streak ? `Best: ${best} days. ` : ''}${next}</div>`;
   }
   return `<div class="yp-w${YP_WIDE.includes(w.id) ? ' wide' : ''}${dark ? ' dk' : ''}" data-ypw="${i}" style="--gh:${hue(slug)}">${ed}${inner}</div>`;
 }
