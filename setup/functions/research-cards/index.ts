@@ -199,13 +199,14 @@ Output: study_type, and line: ONE plain sentence of about 15 words (never more t
 Verb by study type: experiment, trial or observation = "finds", "reports" or "measured"; model, simulation or calculation = "models", "estimates", "simulates" or "predicts"; design or proposal = "proposes" or "presents"; review = "reviews", "surveys", "summarises" or "finds"; meta-analysis = "pooled N studies"; perspective or opinion = "argues".
 The paper must be about this goal. If it is about another place or goal (for example Mars when the goal is the Moon), set usable to false.
 Write exactly one sentence, ending with one full stop.
-Start with "A study", "A modelling study", "A review", "A meta-analysis", "A design paper", "A trial" or "An opinion piece", as fits, and give a concrete finding (what was measured, found or proposed), not a topic.
+Start with "A study", "A modelling study", "A review", "A meta-analysis", "A design paper", "A trial" or "An opinion piece", as fits, and give a concrete finding (what was measured, found or proposed), not a topic. Don't repeat the type in the verb ("A modelling study estimates", not "A modelling study models").
 Keep every hedge ("may", "suggests", "preliminary") and the scope (in mice, in cells, in a lab, in simulation, the sample size, one site, the trial phase).
 Keep qualifiers such as "for most", "in most", "for some", "some" or "in part", and the test setting ("on recordings", "in a 48-hour test case"), exactly where the abstract has them.
 If the abstract reports a trade-off or downside in the same or the next sentence as the main result, include it, even past 15 words (20 at most).
 A count with a share must use the number actually analysed ("6.8% of 29 analysed samples"), not the number collected.
 A mechanism shown only in vitro is labelled "in lab tests" (or "in cells"). For a health or medical paper, name the species or setting (patients, mice, cells, samples); if the abstract doesn't give one, set usable to false.
 Numbers only as the abstract gives them, with units; you may add thousands separators ("1,474"), but never add or drop decimals, round, or work one out.
+Write units plainly ("mg per litre", not "mg L−1"; spell out an abbreviation such as TDS as "dissolved solids"), keeping the number exactly as given.
 Never "will" or "would": a prediction is "could" or "may", with the abstract's own range ("could reach up to 77–88 K").
 Never: breakthrough, game-changing, revolutionary, solves, cure; "a step toward", "brings closer", "could solve", or anything about progress or a problem's status; health advice.
 "First", "never" or "no one has" only as the authors' claim ("the authors say it is the first ...").
@@ -225,7 +226,8 @@ function numbersOk(text: string, sources: string) {
 // Stray JSON or markup at the end of a line (a "}" was seen on Dec 29): trimmed; any left inside means no card.
 // Zero-width characters are stripped (a fusion line ended in U+200B, Dec 29); any other control or format character left
 // in the line is debris.
-const tidy = (l: string) => String(l ?? "").replace(/[\u200B-\u200D\uFEFF\u2060]/g, "").replace(/\s+/g, " ").replace(/[\s"'`}\]]+$/g, "").replace(/^[\s"'`{\[]+/g, "").trim();
+// Every invisible format mark goes (Dec 30: a U+200E left-to-right mark failed the stray-character check).
+const tidy = (l: string) => String(l ?? "").replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF\u00AD]/g, "").replace(/\s+/g, " ").replace(/[\s"'`}\]]+$/g, "").replace(/^[\s"'`{\[]+/g, "").trim();
 const DEBRIS = /[{}\[\]"`]|\\n|":|[\p{Cc}\p{Cf}]/u;
 // A share must be of the number analysed (Dec 29: "30 Kenyan patients … 6.8%" when the 6.8% was of 29 analysed samples).
 // When the abstract names an analysed count and the line gives a percentage, the line must carry that count.
@@ -252,7 +254,14 @@ const HEALTH = new Set(["cancer-blood-test", "end-alzheimers", "end-malaria", "e
 const SETTING = /\b(patients?|people|participants?|adults?|children|volunteers?|humans?|mice|mouse|rats?|primates?|monkeys?|pigs?|dogs?|zebrafish|animals?|in vitro|in vivo|in lab|lab tests?|in cells|cell cultures?|cultured cells|patient samples|clinical samples|blood samples|mosquito(?:e?s)?|cohort|trial|datasets?|recordings?|isolates?|strains?)\b/i;
 const QUAL = /\b(for|in) (most|some)\b|\bin part\b|\bon recordings\b/i;
 // Display only (QA, Dec 29): "1474.00" reads "1,474". A 4-digit year (1800–2100) keeps no separator.
-const showNums = (l: string) => l.replace(/\b(\d+)\.0+\b/g, "$1").replace(/\b\d{4,}\b/g, (n) => (n.length === 4 && +n >= 1800 && +n <= 2100 ? n : Number(n).toLocaleString("en-US")));
+// A catalogue name keeps its digits as written (Dec 30: "HD 189733 b" came out as "HD 189,733 b"): a number right
+// after capital letters (HD, GJ, TOI-, WASP-, NGC, KIC) or right before a one-letter suffix (" b", "b") is a name.
+const showNums = (l: string) => l.replace(/\b(\d+)\.0+\b/g, "$1").replace(/\b\d{4,}\b/g, (n: string, at: number, all: string) => {
+  // Two or more capitals before ("A 12000-patient" is a count); a letter right after ("1214b"), or after one space only
+  // when a catalogue prefix came first ("HD 189733 b"; "10000 m" is a count with a unit) (QA, Dec 30).
+  const pre = /\b[A-Z]{2,6}[\s-]?$/.test(all.slice(Math.max(0, at - 8), at)), after = all.slice(at + n.length, at + n.length + 3);
+  return (n.length === 4 && +n >= 1800 && +n <= 2100) || pre || /^[a-z]\b/.test(after) ? n : Number(n).toLocaleString("en-US");
+});
 function otherPlace(slug: string, title: string, abstract: string) {
   const own = PLACE[slug];
   if (!own) return false; // goals without a place of their own (Life beyond Earth spans many) are not checked
@@ -306,7 +315,9 @@ async function cardFor(g: Goal, used: Set<string>) {
   const p = main.l.papers;
   const user = `GOAL: ${g.name}\nPROBLEM ON ITS MAP: ${n.plain_title || n.title}\n\nPAPER: ${p.title}\nJOURNAL: ${p.venue || "unknown"}\nPUBLISHED: ${p.published_on}\nTYPE: ${main.preprint ? "preprint (not peer reviewed)" : main.abs.type ?? "paper"}\nABSTRACT: ${main.abs.text}`;
   const sources = `${p.title} ${main.abs.text}`;
-  const write = async (msgs: { role: "user" | "assistant"; content: string }[]) => {
+  // One retry on an unreadable reply (Dec 30: malaria failed on a JSON parse error).
+  const write = async (msgs: { role: "user" | "assistant"; content: string }[]) => { try { return await write1(msgs); } catch { return await write1(msgs).catch(() => null); } };
+  const write1 = async (msgs: { role: "user" | "assistant"; content: string }[]) => {
     // A short cap: the output is one sentence (Dec 29: one reply ran on for 40 sentences).
     const m = await claude.beta.messages.stream({ model: MODEL, max_tokens: 300, output_config: { effort: "low", format: betaZodOutputFormat(CardSchema) }, system: SYSTEM, messages: msgs } as never).finalMessage().then((x: unknown) => track(x));
     // deno-lint-ignore no-explicit-any
@@ -314,10 +325,11 @@ async function cardFor(g: Goal, used: Set<string>) {
     return o ? { ...o, line: tidy(o.line) } : null;
   };
   const check = (o: z.infer<typeof CardSchema>) => DEBRIS.test(o.line) ? "stray quotes, brackets or braces" : BANNED.test(o.line) ? "banned word" : !numbersOk(o.line, sources) ? "a number not written as in the abstract" : !VERB[o.study_type].test(o.line) ? `verb doesn't match a ${o.study_type} (use ${VERB[o.study_type].source.replace(/\\b|[()]/g, "").split("|").slice(0, 4).join(", ")})` : o.line.split(/\s+/).length > 22 ? "too long (keep it to about 15 words)" : /\b(first|never|no one has)\b/i.test(o.line) && !/\bauthors?\b/i.test(o.line) ? "first/never not attributed to the authors"
-    : HEALTH.has(g.slug) && !SETTING.test(o.line) ? "a health paper must say who or what was studied (patients, mice, cells, samples); if the abstract doesn't say, set usable to false"
+    : HEALTH.has(g.slug) && !['review', 'meta-analysis', 'opinion'].includes(o.study_type) && !SETTING.test(o.line) ? "a health paper must say who or what was studied (patients, mice, cells, samples); if the abstract doesn't say, set usable to false"
     : /\bin vitro\b/i.test(main.abs.text) && !/\bin vivo\b|\b(mice|patients|rats|animals?)\b/i.test(main.abs.text) && !/\b(in vitro|in lab|lab tests?|cells?)\b/i.test(o.line) ? "the work is in vitro only: say \"in lab tests\" or \"in cells\""
     : QUAL.test(main.abs.text) && !QUAL.test(o.line) ? "the abstract qualifies the result (for most / for some / on recordings): keep that qualifier"
     : /\d\s*%/.test(o.line) && analysedN(main.abs.text) && !numTokens(o.line).includes(analysedN(main.abs.text) as number) ? `the share is of ${analysedN(main.abs.text)} analysed items: say "of ${analysedN(main.abs.text)} analysed …"`
+    : /^A\s+modell?ing\s+study\s+(?:models|modell?ed|modeled)\b/i.test(o.line) ? 'don\'t repeat "model": write "A modelling study estimates/simulates/predicts/finds …"'
     : !OPENER.test(o.line) ? 'start with "A study", "A review", "A modelling study", "A trial", "A meta-analysis", "A design paper" or "An opinion piece", then a concrete finding'
     : /[.!?]\s+\S/.test(o.line.replace(/\b(e\.g|i\.e|et al|vs|approx|ca|Dr|St|No|Fig)\./gi, "")) ? "two sentences: write one sentence" : null;
   // More than 2 sentence ends (also "flown.The") is a degenerate reply: dropped before any check.
@@ -331,8 +343,13 @@ async function cardFor(g: Goal, used: Set<string>) {
     const first = out;
     const again = await write([{ role: "user", content: user }, { role: "assistant", content: JSON.stringify(first) }, { role: "user", content: `That line fails a check: ${why}. Write it again following every rule, about 15 words.` }]);
     // The study type stays the first reply's: a retry fixes the wording, it doesn't reclassify the paper.
-    const kept = again ? { ...again, study_type: first.study_type } : null;
-    if (kept && kept.usable && !runOn(kept.line) && !check(kept)) { out = kept; why = null; } else return { skipped: `code check: ${why}`, paper: p.id, line: first.line, retry: again?.line ?? null };
+    // When the first line fails a code check and the retry passes, the retry is used (Dec 30: RTS, TB, spinal and superbugs
+    // had good retries but were skipped). With the first reply's type if it passes that way; else, if the only problem
+    // with that type is the verb, with the retry's own type.
+    const kept = again ? { ...again, study_type: first.study_type } : null, own = again ? { ...again } : null;
+    const okAs = (x: typeof again) => !!x && x.usable && !runOn(x.line) && !check(x);
+    const use = okAs(kept) ? kept : okAs(own) && String(check(kept!)).startsWith("verb doesn't match") ? own : null;
+    if (use) { out = use; why = null; } else return { skipped: `code check: ${why}`, paper: p.id, line: first.line, retry: again?.line ?? null };
   }
   // The same claim check pulse uses, against the full abstract. Only ok or fixed goes on.
   const chk = await claimCheck(out.line, "", [{ title: p.title, year: p.year ?? null, venue: p.venue ?? null, first_author: p.first_author ?? null, abstract: main.abs.text }]);
