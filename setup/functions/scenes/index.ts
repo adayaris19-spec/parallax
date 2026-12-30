@@ -254,6 +254,7 @@ CLARITY COMES FIRST (Dec 28): write for a smart 14-year-old who has never seen P
 - Don't write "never flew", "never happened" or "nothing since" unless a source dated after the deadline says so; say what the sources show instead ("ended in 2014", "replaced by a ground project", "cancelled in 2018").
 - A beat never repeats another beat's quote or line.
 - A card shows what its own line is about. The weeks card shows how much news this goal had; use it only under a line about that, never under a line with its own number.
+- A quote card quotes a source's own words (its abstract or text), never the post's summary.
 - Never quote text with a glitch from the source (a stray space as in "2060 s" or "word ,"); pick another quote or another card.
 - A model, simulation or scenario result is an estimate: say "a model estimates" in the title or the first beat, and never "saves lives" or "saves N people"; say "N fewer early deaths (estimated)" instead.
 - Never do arithmetic for the reader: no "N years late", "N times more" or differences you worked out from two dates or two numbers, unless the material states that number itself. Show the sourced facts instead ("due by 2015", "ran to July 2020").
@@ -465,6 +466,13 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
   add("the photo is the post's own checked photo", !st.photo_post_id || !!(photo?.media?.url && !photo.media.none && !IS_VIDEO.test(photo.media.url) && (photo.media.score ?? 0) >= 7), photo?.media?.url && IS_VIDEO.test(photo.media.url) ? "the post's media is a video" : "");
   const quotes = st.beats.filter((b: Any) => b.card_quote && !evidence.toLowerCase().includes(b.card_quote.toLowerCase().replace(/[“”"]/g, "").trim()));
   add("quotes are exact", quotes.length === 0, quotes.length ? `${quotes.length} quote(s) not found word for word` : "");
+  // Dec 30 (story 48): a quote card quotes a source, never our own post: the quote must be in the beat's sources
+  // (their abstracts), not only in the post's headline or body ("Voids at the lithium–electrolyte interface cause
+  // contact loss…" was post 374's own sentence)
+  const q0 = (t: string) => t.toLowerCase().replace(/[“”"]/g, "").trim();
+  const ours = st.beats.filter((b: Any) => { if (!b.card_quote) return false; const own = perPost[String(b.post_id)]; const p = posts.find((x: Any) => Number(x.id) === Number(b.post_id)); if (own === undefined || !p) return false;
+    const mine = `${p.headline ?? ""} ${p.body ?? ""}`; const theirs = own.startsWith(mine) ? own.slice(mine.length) : own; return !theirs.toLowerCase().includes(q0(b.card_quote)); });
+  add("quotes come from a source, not the post", ours.length === 0, ours.map((b: Any) => `"${String(b.card_quote).slice(0, 60)}"`).join(", "));
   const notation = texts.filter((x) => /×\s*10|10\^|\^-?\d|\de-\d|Λ|λ/.test(String(x)));
   add("plain numbers (no scientific notation or symbols)", notation.length === 0, notation.slice(0, 2).join(" | ").slice(0, 120));
   // the scene carries the story: used in at least 3 beats (counter: 2)
@@ -781,7 +789,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const prevOpen = others[1] ? opening(others[1].spec) : "";
   const openCheck = () => { const o = opening(st); if (lastOpen && o === lastOpen && (j.length !== "quick" || o === prevOpen)) checks.push({ check: "opens differently from the latest story", ok: false, note: j.length === "quick" ? `the last two stories also open with ${o}` : `both open with ${lastOpen}` }); };
   openCheck();
-  const STRUCT = new Set(["each card relates to its line", "model results are worded as estimates", "the scene carries the story", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post", "every number is in the material", "visual cards have their data", "an archive story doesn't read as news", "an archive story keeps the verdict's time qualifiers", "the Now beat follows the verdict"]);
+  const STRUCT = new Set(["quotes come from a source, not the post", "each card relates to its line", "model results are worded as estimates", "the scene carries the story", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post", "every number is in the material", "visual cards have their data", "an archive story doesn't read as news", "an archive story keeps the verdict's time qualifiers", "the Now beat follows the verdict"]);
   if (checks.some((c) => !c.ok && STRUCT.has(c.check))) {
     const failed = checks.filter((c) => !c.ok).map((c) => `- ${c.check}${c.note ? ` (${c.note})` : ""}`).join("\n");
     const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThis is a ${j.length === "quick" ? "QUICK HIT: 2 or 3 beats" : "FULL story: 3 or 4 beats"}. The ${scene} must carry at least ${scene === "counter" ? 1 : 2} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence. Every beat shows something: its scene change or a card with content (a text card needs card_label as its body). Every beat must change what you see: a new place, board, year or number, or a different kind of card than the beat before. No lab terms at all in headlines, card titles, card labels, chart labels or board rows. Remove or replace every number the checks did not find: copy numbers exactly from the material, and never compute new ones (no ratios, differences, sums or rounding).`);
