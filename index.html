@@ -3690,6 +3690,7 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-beyt{align-self:flex-start;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:hsl(var(--gh) 60% 50% / .14);color:hsl(var(--gh) 55% 32%)}
 .yp-beyh{font-size:15px;font-weight:600;line-height:1.3;color:inherit;text-decoration:none}.yp-beyc small{font-size:12px;color:var(--muted)}
 .yp-beyf{all:unset;cursor:pointer;align-self:flex-start;min-height:44px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:600;background:rgba(127,127,127,.14)}.yp-beyf:focus-visible{outline:2px solid #3D4BF2;outline-offset:2px}
+.yp-grid.yp-editing .yp-w :is(a,button,input,summary,label,select){pointer-events:none}.yp-grid.yp-editing .yp-w :is(.yp-wed,.yp-wctl) :is(a,button,input,summary,label,select){pointer-events:auto}
 .yp-whint{margin:0 0 8px;font-size:13px;color:var(--muted)}.yp-wlive{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .yp-grid.yp-editing .yp-w:focus-visible{outline:3px solid #8E97FF;outline-offset:2px}
 /* Arrange mode: a gentle wiggle (rotate, so it never fights the slide transforms). */
@@ -7722,6 +7723,8 @@ async function ypDeepPromise(box) {
   box.innerHTML = `<section class="yp-dd"><h4>The promise</h4><p>“${esc(r.quote || r.claim)}”</p><p><small>${esc([r.made_year ? `Made ${r.made_year}` : '', r.due_year ? `due ${r.due_year}` : ''].filter(Boolean).join(', '))}</small>${src.url ? ` · ${link(src.url, src.title || src.venue || 'Where it was made')}${srcWhen(src) ? ` <small>${esc(srcWhen(src))}</small>` : ''}` : ''}</p></section>
     ${vs.length ? `<section class="yp-dd"><h4>How it was checked</h4>${vs.map((x) => `<p>${link(x.url, x.title || x.url)}${srcWhen(x) ? ` <small>${esc(srcWhen(x))}</small>` : ''}</p>`).join('')}</section>` : ''}`;
 }
+// The sheet's pinned header names what the card is (SHEET.md); its × closes the sheet through [data-ypmore].
+const ypSheetKind = (it) => (it.kind === 'post' ? KIND[it.p.kind] || it.p.kind : { rc: 'New research', verdict: 'Promise checked', award: 'Money moving', call: 'Make your call', due: 'Coming up', follow: 'Follow more goals' }[it.kind] || '');
 function ypCard(it, i) {
   const dark = i % 2 === 1, g = it.g;
   let body = '', more = '', cls = '', vis = null;
@@ -7784,7 +7787,7 @@ function ypCard(it, i) {
   if (!vis && cls !== 'ph') cls += ' fit';
   if (it.from) body = `<span class="yp-from">From ${esc(new Date(`${it.from}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }))}</span>` + body.replace(/<span class="yp-when">[^<]*<\/span>/, '');
   return `<article class="yp-c ${dark ? 'dk' : 'lt'} ${cls}${it.from ? ' yp-old' : ''}${it.kind === 'follow' ? ' yp-follow' : ''}" data-ypi="${esc(it.id)}" style="--gh:${hue(g ? g.slug : 'parallax')}"><div class="yp-in">${body}</div>
-    <div class="yp-more" hidden>${more}</div>
+    <div class="yp-more" hidden><div class="ys-h"><span class="ys-k"><b>${esc(ypSheetKind(it))}</b>${g ? ` · @${esc(g.handle)}` : ''}${it.kind === 'post' ? ` · ${esc(postWhen(it.p))}` : ''}</span><button type="button" class="ys-x" data-ypmore aria-label="Close">×</button></div>${more}</div>
     <div class="yp-bar"><button type="button" class="yp-mo" data-ypmore aria-label="Details and source">…</button><button type="button" class="yp-keep" data-ypkeep>Keep</button><button type="button" class="yp-got" data-ypgot>Got it ✓</button></div></article>`;
 }
 
@@ -8032,6 +8035,10 @@ function ypDragWire(grid) {
     const W = YP.state.widgets, a = vis[k], b = vis[j]; [W[a], W[b]] = [W[b], W[a]]; ypSave(); ypRender();
     const n = YP.box?.querySelector(`.yp-grid > [data-ypw="${b}"]`); n?.focus(); const live = YP.box?.querySelector('.yp-wlive'); if (live) live.textContent = `Moved to place ${j + 1} of ${vis.length}`; });
 }
+// Edit mode: a tap on a widget selects it; its links, buttons and sliders don't act (QA, Dec 30: a tap on Back the
+// problem's title opened the goal map). The edit controls (× and the colour and size popover) still work.
+document.addEventListener('click', (e) => { if (!YP.edit || !e.target.closest?.('.yp-grid > .yp-w') || e.target.closest('.yp-wed, .yp-wctl')) return;
+  if (e.target.closest('a, button, input, summary, label, select')) { e.preventDefault(); e.stopPropagation(); } }, true);
 // Document listeners for the widget drag, attached once; they act on the grid now on screen (ypDrag).
 addEventListener('scroll', () => { const D = ypDrag, st = D?.st; if (st?.touch && !st.on && Math.abs(scrollY - st.sy) > 2) { clearTimeout(st.timer); st.el.classList.remove('yp-hold'); D.st = null; } }, { passive: true });
 document.addEventListener('touchmove', (e) => { const D = ypDrag, st = D?.st; if (!st?.touch) return; const t = [...e.touches].find((x) => x.identifier === st.id); if (t) D.move(t.clientX, t.clientY, e); }, { passive: false });
@@ -8286,7 +8293,7 @@ function ypWire(slot) {
   slot.querySelectorAll('[data-ypday]').forEach((b) => { b.onclick = () => { YP.day = b.dataset.ypday; ypRender(); }; });
   slot.querySelectorAll('[data-ypgot]').forEach((b) => { b.onclick = () => ypDone(b.closest('[data-ypi]').dataset.ypi, false); });
   slot.querySelectorAll('[data-ypkeep]').forEach((b) => { b.onclick = () => ypDone(b.closest('[data-ypi]').dataset.ypi, true); });
-  slot.querySelectorAll('[data-ypmore]').forEach((b) => { b.onclick = () => { const m = b.closest('.yp-c').querySelector('.yp-more'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); if (!m.hidden) m.querySelectorAll('[data-ypddpr]').forEach(ypDeepPromise); }; });
+  slot.querySelectorAll('[data-ypmore]').forEach((b) => { b.onclick = () => { const m = b.closest('.yp-c').querySelector('.yp-more'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); if (!m.hidden) m.querySelectorAll('[data-ypddpr]').forEach(ypDeepPromise); const c = b.closest('.yp-c'), dots = c.querySelector('.yp-bar [data-ypmore]'); c.querySelectorAll('[data-ypmore]').forEach((x) => x.setAttribute('aria-expanded', String(!m.hidden))); (m.hidden ? dots : m.querySelector('.ys-x'))?.focus(); }; });
   slot.querySelectorAll('[data-ypagain]').forEach((b) => { b.onclick = () => { for (const [k, d] of Object.entries(YP.state.stack.done)) if (ypItems().some((x) => x.id === k && x.day === YP.day)) delete YP.state.stack.done[k]; ypSave(); ypRender(); }; });
   slot.querySelectorAll('[data-ypback]').forEach((b) => { b.onclick = () => { const id = b.dataset.ypback; delete YP.state.stack.done[id]; YP.state.stack.kept = YP.state.stack.kept.filter((x) => x !== id); YP.day = ypItems().find((x) => x.id === id)?.day || YP.day; ypSave(); ypRender(); }; });
   slot.querySelectorAll('[data-ypcall]').forEach((b) => { b.onclick = async () => {
