@@ -235,7 +235,7 @@ const DEBRIS = /[{}\[\]"`]|\\n|":|[\p{Cc}\p{Cf}]/u;
 const ENDS = /[^.!?][.!?]$/;
 // Commentary about the paper or the abstract is never part of a line (Dec 30: a retry added "but the abstract does not
 // name the species"). When a rule can't be met from the abstract, the paper is skipped.
-const META = /\b(?:the|its|this) (?:abstract|summary)\b|\b(?:species|setting|sample size|population|model organism)\s+(?:is|was|are|were)\s+not\s+(?:stated|specified|named|given|reported)\b/i;
+const META = /\b(?:the|its|this) abstract\b|\bthe summary (?:does|doesn['’]t|says|states|notes)\b|\b(?:species|setting|sample size|population|model organism)\s+(?:is|was|are|were)\s+not\s+(?:stated|specified|named|given|reported)\b/i;
 // A share must be of the number analysed (Dec 29: "30 Kenyan patients … 6.8%" when the 6.8% was of 29 analysed samples).
 // When the abstract names an analysed count and the line gives a percentage, the line must carry that count.
 function analysedN(abstract: string) {
@@ -258,7 +258,7 @@ const OPENER = /^(?:A|An)\s+(?:new\s+|small\s+|large\s+|\d[\d,]*-\w+\s+)?(?:[\w-
 const HEALTH = new Set(["cancer-blood-test", "end-alzheimers", "end-malaria", "end-superbugs", "end-tuberculosis", "restore-sight", "slow-aging", "spinal-cord-repair", "stop-pandemics", "brain-computer-interfaces"]);
 // A species or human word, or an explicit lab setting. A bare "cells", "tissue" or "samples" doesn't say who (QA, Dec 29:
 // "…to foam cells" passed while the abstract never said animals or people). Datasets and recordings count for decoding work. People in a health-services study (workers, staff, inpatients) count too (Dec 30: TB and superbugs were skipped).
-const SETTING = /\b((?:in|out)?patients?|(?:health(?:care)?[- ])?workers?|staff|nurses?|clinicians?|doctors?|physicians?|women|men|infants?|newborns?|students?|households?|residents?|people|participants?|adults?|children|volunteers?|humans?|mice|mouse|rats?|primates?|monkeys?|pigs?|dogs?|zebrafish|animals?|in vitro|in vivo|in lab|lab tests?|in cells|cell cultures?|cultured cells|patient samples|clinical samples|blood samples|(?:analy[sz]ed|genotyped|sequenced|tested) samples|mosquito(?:e?s)?|cohort|trial|datasets?|recordings?|isolates?|strains?)\b/i;
+const SETTING = /\b((?:in|out)?patients?|(?:health(?:care)?[- ])?workers?|staff|nurses?|clinicians?|doctors?|physicians?|women|men|infants?|newborns?|students?|households?|residents?|people|participants?|adults?|children|volunteers?|humans?|mice|mouse|rats?|primates?|monkeys?|pigs?|dogs?|zebrafish|animals?|in vitro|in vivo|in lab|lab tests?|in cells|cell cultures?|cultured cells|patient samples|clinical samples|blood samples|mosquito(?:e?s)?|cohort|trial|datasets?|recordings?|isolates?|strains?)\b/i;
 const QUAL = /\b(for|in) (most|some)\b|\bin part\b|\bon recordings\b/i;
 // Display only (QA, Dec 29): "1474.00" reads "1,474". A 4-digit year (1800–2100) keeps no separator.
 // A catalogue name keeps its digits as written (Dec 30: "HD 189733 b" came out as "HD 189,733 b"): a number right
@@ -342,10 +342,13 @@ async function cardFor(g: Goal, used: Set<string>) {
       [BANNED.test(l), "banned word"],
       [!numbersOk(l, sources), "a number not written as in the abstract"],
       [!VERB[o.study_type].test(l), `verb doesn't match a ${o.study_type} (use ${VERB[o.study_type].source.replace(/\\b|[()]/g, "").split("|").slice(0, 4).join(", ")}), or set the study_type that fits the paper (a proof or derivation is "theory")`],
+      // Theory is only for a proof or derivation, opened as one (QA, Dec 30: "A study shows drug cuts relapse." typed as
+      // theory passed the verb and opener checks).
+      [o.study_type === "theory" && (!/^A theory paper\b/i.test(l) || !/\b(prov|proof|theorem|lemma|deriv|analytic)/i.test(a)), 'not a proof or derivation: use "A theory paper proves/derives …" only when the abstract proves or derives a result; otherwise set the study_type that fits'],
       [l.split(/\s+/).length > 22, "too long (keep it to about 15 words)"],
       [/\b(first|never|no one has)\b/i.test(l) && !/\bauthors?\b/i.test(l), "first/never not attributed to the authors"],
-      [HEALTH.has(g.slug) && !["review", "meta-analysis", "opinion", "theory"].includes(o.study_type) && !SETTING.test(l), /\bin vitro\b/i.test(a) ? 'a health paper must say who or what was studied: the abstract names in vitro work, so say "in lab tests" for that part; if it names no species for the rest, set usable to false' : "a health paper must say who or what was studied (patients, workers, mice, cells, samples); if the abstract doesn't say, set usable to false"],
-      [/\bin vitro\b/i.test(a) && !/\bin vivo\b|\b(mice|patients|rats|animals?)\b/i.test(a) && !/\b(in vitro|in lab|lab tests?|cells?)\b/i.test(l), 'the work is in vitro only: say "in lab tests" or "in cells"'],
+      [HEALTH.has(g.slug) && !["review", "meta-analysis", "opinion"].includes(o.study_type) && !SETTING.test(l), /\bin vitro\b/i.test(a) ? 'a health paper must say who or what was studied: describe only a finding the abstract says was in vitro, with "in lab tests"; if the main result is in an unnamed animal or setting, set usable to false' : "a health paper must say who or what was studied (patients, workers, mice, patient samples, or in lab tests); if the abstract doesn't say, set usable to false"],
+      [/\bin vitro\b/i.test(a) && !/\bin vivo\b|\b(mice|patients|rats|animals?)\b/i.test(a) && !/\b(in vitro|in lab|lab tests?|cells?)\b/i.test(l), 'the abstract names in vitro work: put "in lab tests" (or "in cells") on a finding it says was in vitro, never on a result in animals or people; if that is not possible, set usable to false'],
       [QUAL.test(a) && !QUAL.test(l), "the abstract qualifies the result (for most / for some / on recordings): keep that qualifier"],
       [/\d\s*%/.test(l) && !!n && !numTokens(l).includes(n as number), `the share is of ${n} analysed items: say "of ${n} analysed …"`],
       [/^A\s+modell?ing\s+study\s+(?:models|modell?ed|modeled)\b/i.test(l), 'don\'t repeat "model": write "A modelling study estimates/simulates/predicts/finds …"'],
