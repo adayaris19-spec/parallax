@@ -1,0 +1,55 @@
+.pv-hero{padding:28px 0 8px;max-width:660px}
+.pv-eye{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent,#3D4BF2)}
+.pv-hero h1{margin:8px 0 10px;font-size:clamp(30px,6vw,44px);line-height:1.08;letter-spacing:-.02em}
+.pv-hero p{margin:0 0 18px;font-size:16px;line-height:1.5;color:var(--ink2,#444)}
+.pv-buy{min-height:48px;padding:0 24px;font-size:16px;border-radius:14px}
+.pv-free{display:block;margin-top:10px;font-size:13px;color:var(--muted,#777)}
+.pv-sec{margin-top:44px}
+.pv-h{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.pv-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--ink,#111);color:var(--bg,#fff)}
+.pv-h h2{margin:2px 0 4px;font-size:22px;letter-spacing:-.01em}
+.pv-h p{margin:0;font-size:14.5px;line-height:1.45;color:var(--muted,#666);max-width:560px}
+.pv-lockl{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;font-weight:600;color:var(--ink,#111)}
+.pv-live{display:flex;align-items:baseline;gap:10px;margin:18px 0 4px}.pv-live b{font-size:44px;line-height:1;font-variant-numeric:tabular-nums}.pv-live span{font-size:14.5px;color:var(--muted,#666)}
+/* 1 · the stack: one example card in front, two locked cards peeking behind */
+.pv-s1{display:grid;gap:18px}
+@media (min-width:900px){.pv-s1{grid-template-columns:minmax(0,420px) 1fr;align-items:center;gap:48px}}
+.pv-deck{position:relative;padding:34px 40px 26px 0;max-width:460px;width:100%}
+.pv-ex{position:absolute;top:0;left:0;z-index:3;display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--ink,#111);color:var(--bg,#fff)}
+.pv-ex.sm{min-height:24px}
+.pv-back{position:absolute;left:8%;right:8%;top:40px;bottom:8px;border-radius:28px;background:rgba(127,127,127,.16);box-shadow:0 10px 24px rgba(20,24,60,.08)}
+.pv-back{left:0;right:40px;top:34px;bottom:26px;background:var(--card,#fff);box-shadow:0 10px 24px rgba(20,24,60,.10),inset 0 0 0 1px var(--line,#e6e6ec)}
+.pv-back.b1{transform:translateX(18px) rotate(2.5deg);opacity:.9}
+.pv-back.b2{transform:translateX(36px) rotate(5deg);opacity:.7}
+.pv-back::after{content:"";position:absolute;left:24px;right:24px;top:46%;height:12px;border-radius:6px;background:rgba(127,127,127,.18);box-shadow:0 22px 0 rgba(127,127,127,.18),0 44px 0 rgba(127,127,127,.12)}
+.pv-front{position:relative;z-index:2}
+.pv-front .yp-c{width:100%;max-width:none;margin:0}
+.pv-dd{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;border-radius:14px;background:rgba(127,127,127,.12);font-size:14.5px;font-weight:600}
+/* 2 · widgets: the real look, content blurred, labels kept */
+.pv-grid .yp-wh,.pv-grid .yp-wlive{display:none}
+.pv-grid .yp-w>:not(.yp-wl):not(.yp-wed){filter:blur(10px);opacity:.6;pointer-events:none;user-select:none}
+.pv-grid .yp-w .yp-gp,.pv-grid .yp-w .yp-gpim{filter:blur(14px)}
+/* 3 · crossovers: the web's shape, no names */
+.pv-web{position:relative;border-radius:22px;background:var(--card,#fff);box-shadow:inset 0 0 0 1px var(--line,#e6e6ec);overflow:hidden}
+.pv-web .gwrap{filter:blur(3px);opacity:.55;pointer-events:none}
+.pv-web .gwrap :is(text,.grow,foreignObject){display:none}
+.pv-webc{position:absolute;inset:auto 0 0 0;display:flex;gap:28px;padding:16px 18px;background:linear-gradient(180deg,transparent,var(--card,#fff) 40%)}
+.pv-webc b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}.pv-webc span{font-size:13px;color:var(--muted,#666)}
+/* 4 · calendar: the timeline's shape, one example item */
+.pv-tl{position:relative;display:grid;gap:10px;padding-left:18px}
+.pv-tl::before{content:"";position:absolute;left:5px;top:10px;bottom:10px;width:2px;border-radius:1px;background:var(--line,#e2e2ea)}
+.pv-ti{position:relative;display:flex;flex-wrap:wrap;gap:4px 14px;padding:14px;border-radius:16px;background:var(--card,#fff);box-shadow:inset 0 0 0 1px var(--line,#e6e6ec)}
+.pv-ti::before{content:"";position:absolute;left:-17px;top:20px;width:10px;height:10px;border-radius:50%;background:var(--ink,#111)}
+.pv-td{flex:none;width:64px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.pv-ti>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.pv-tk{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#666)}
+.pv-ti b{font-size:14.5px;line-height:1.4;font-weight:600}.pv-ti small{font-size:12.5px;color:var(--muted,#666)}.pv-ti small a{color:inherit}
+.pv-ti .pv-ex{position:absolute;top:12px;right:12px;left:auto;margin:0}
+.pv-ti:has(.pv-ex) .pv-tk{padding-right:84px}
+.pv-bl{filter:blur(3px);opacity:.5}.pv-bl::before{background:rgba(127,127,127,.4)}
+.pv-bl .pv-td{height:14px;border-radius:7px;background:rgba(127,127,127,.25)}
+.pv-bl i{display:block;height:11px;width:75%;margin:3px 0;border-radius:6px;background:rgba(127,127,127,.25)}.pv-bl i+i{width:45%}
+.pv-two{display:grid;gap:0 32px}
+@media (min-width:900px){.pv-two{grid-template-columns:1fr 1fr;align-items:start}}
+.pv-end{margin:52px 0 24px;padding:28px 22px;border-radius:24px;background:var(--card,#fff);box-shadow:inset 0 0 0 1px var(--line,#e6e6ec);text-align:center}
+.pv-end h2{margin:0 0 14px;font-size:24px}
