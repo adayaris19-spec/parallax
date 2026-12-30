@@ -7918,8 +7918,10 @@ function ypDragWire(grid) {
     const r = t.getBoundingClientRect(), after = t.classList.contains('wide') ? st.y > r.top + r.height / 2 : st.y > r.bottom || (st.y > r.top && st.x > r.left + r.width / 2), ref = after ? t.nextElementSibling : t;
     if (ref === st.slot || (after && t.nextElementSibling === st.slot)) return; ypFlip(grid, () => grid.insertBefore(st.slot, ref)); };
   const follow = (x, y) => { st.x = x; st.y = y; st.el.style.setProperty('--dx', `${x - st.x0}px`); st.el.style.setProperty('--dy', `${y - st.y0}px`); place(); };
-  const begin = (el, x, y, touch, id) => { st = { el, x0: x, y0: y, x, y, touch, id, on: false }; if (touch) el.classList.add('yp-hold');
-    st.timer = setTimeout(() => { if (st && !st.on) start(); }, touch && !YP.edit ? 400 : 150); };
+  // A swipe always scrolls (QA, Dec 30): while a scroll runs, a browser may send touchmove only now and then, so a hold
+  // also ends if the page scrolled at all since the finger went down. Touch holds: 400 ms, 300 ms in arrange mode.
+  const begin = (el, x, y, touch, id) => { st = { el, x0: x, y0: y, x, y, touch, id, on: false, sy: scrollY }; if (touch) el.classList.add('yp-hold');
+    st.timer = setTimeout(() => { if (!st || st.on) return; if (st.touch && Math.abs(scrollY - st.sy) > 2) { st.el.classList.remove('yp-hold'); st = null; return; } start(); }, touch ? (YP.edit ? 300 : 400) : 150); };
   const finish = () => { clearTimeout(st?.timer); cancelAnimationFrame(st?.raf); const s0 = st; st = null; if (!s0) return; s0.el.classList.remove('yp-hold'); if (!s0.on) return;
     const eat = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; addEventListener('click', eat, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eat, { capture: true }), 60);
     ypFlip(grid, () => { s0.slot.replaceWith(s0.el); s0.el.classList.remove('yp-lift'); for (const k of ['position', 'left', 'top', 'width', 'height', 'margin', '--dx', '--dy']) s0.el.style.removeProperty(k); });
@@ -7944,6 +7946,7 @@ function ypDragWire(grid) {
     const n = YP.box?.querySelector(`.yp-grid > [data-ypw="${b}"]`); n?.focus(); const live = YP.box?.querySelector('.yp-wlive'); if (live) live.textContent = `Moved to place ${j + 1} of ${vis.length}`; });
 }
 // Document listeners for the widget drag, attached once; they act on the grid now on screen (ypDrag).
+addEventListener('scroll', () => { const D = ypDrag, st = D?.st; if (st?.touch && !st.on && Math.abs(scrollY - st.sy) > 2) { clearTimeout(st.timer); st.el.classList.remove('yp-hold'); D.st = null; } }, { passive: true });
 document.addEventListener('touchmove', (e) => { const D = ypDrag, st = D?.st; if (!st?.touch) return; const t = [...e.touches].find((x) => x.identifier === st.id); if (t) D.move(t.clientX, t.clientY, e); }, { passive: false });
 for (const k of ['touchend', 'touchcancel']) document.addEventListener(k, (e) => { const st = ypDrag?.st; if (st?.touch && ![...e.touches].some((x) => x.identifier === st.id)) ypDrag.finish(); });
 addEventListener('pointermove', (e) => { const st = ypDrag?.st; if (st && !st.touch && e.pointerId === st.id) ypDrag.move(e.clientX, e.clientY, e); }, { passive: false });
