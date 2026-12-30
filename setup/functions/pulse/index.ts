@@ -372,6 +372,24 @@ function datelineOf(text: string, feedDate: string): string {
   // A dateline a day after the feed's date is the publisher's time zone (a UTC feed timestamp of the evening before).
   return gap >= -1 && gap <= 30 ? iso : feedDate;
 }
+// An approval moves a problem only when all of these hold (Manager, Dec 30): the change is a milestone; a cited
+// source is a regulator (FDA, NRC); the problem's title is about obtaining an approval, licence or certification,
+// not about writing rules or standards ("Win regulatory approval for a home-use implant", not "Set regulatory
+// standards for approving multi-cancer tests"); the post and the problem name the same product or scope (a
+// distinctive word in common besides the approval words); and the writer gave a new status.
+const APPROVAL_LEAF = /\b(approv\w*|licen[cs]\w*|certif\w*|authori[sz]\w*|clearance)\b/i;
+const RULES_LEAF = /\b(standards?|rules?|framework|path(way)?|harmoni[sz]\w*|international|endpoint|regime|guidance|policy)\b/i;
+const APPROVAL_WORDS = new Set("approval approve approved approves approving regulatory regulator licence license licensed licensing certify certified certification authorization authorisation clearance cleared grant granted win obtain receive first".split(" "));
+// deno-lint-ignore no-explicit-any
+function approvalMove(kind: string, c: { new_status: string; headline: string; body: string }, leaf: any, srcs: Rec[]): boolean {
+  if (kind !== "milestone" || c.new_status === "unchanged") return false;
+  if (!srcs.some((r) => r.stype === "regulator")) return false;
+  const title = String(leaf.title ?? "");
+  if (!APPROVAL_LEAF.test(title) || RULES_LEAF.test(title)) return false;
+  const words = (t: string) => new Set((t.toLowerCase().match(/[a-z][a-z-]{4,}/g) ?? []).filter((w) => !APPROVAL_WORDS.has(w)));
+  const lw = words(title), pw = words(`${c.headline} ${c.body}`);
+  return [...lw].some((w) => pw.has(w));
+}
 // Feed kinds (news_feeds.kind) as the source types QA asked for (docs/qa/news-guardrails.md, Dec 29).
 const STYPE: Record<string, string> = { regulator: "regulator", agency: "agency", health: "agency", lab: "lab", university: "lab", company: "company", trade: "press", nonprofit: "press" };
 // Sources that may be the actor of their own decisions or work ("The FDA approved", "NASA launched").
@@ -534,7 +552,8 @@ want to know when the work visibly moves. Kinds for news:
 - milestone: a concrete step on this goal's path that has happened, even if no problem in the tree is solved by
   it: hardware built, tested, shipped or moved to the pad; a launch, landing, docking or test fire; a reactor
   reaching criticality; a licence, permit or approval granted; a trial started or finished. Put it on the
-  closest leaf with new_status "unchanged". From a company alone, only a publicly observable event (a launch,
+  closest leaf with new_status "unchanged" (one exception: a regulator's approval, licence or certification on the
+  leaf that is about obtaining exactly that, for the same product or scope, may give that leaf a new status). From a company alone, only a publicly observable event (a launch,
   landing, deployment, rollout or static fire), worded as the company's statement ("Rocket Lab says it launched
   ..."), with no performance figures or results ("validated", "proved", "a record", a measured number): those
   need a paper, agency, lab or regulator. Say "launched", not "successfully launched".
@@ -736,10 +755,14 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
       }
     }
 
-    const still = kind === "announcement" || kind === "milestone"; // never move a problem
+    // A regulator's approval may move the problem that IS that approval (Manager, Dec 30); every other milestone
+    // and every announcement leaves the problem as it was.
+    const approval = approvalMove(kind, c, leaf, ids.map((id) => recs[id]));
+    const still = !approval && (kind === "announcement" || kind === "milestone"); // never move a problem
     let status = c.new_status === "unchanged" || still ? leaf.status : c.new_status;
-    // Parallax rule: "solved" needs two independent sources, counting the leaf's existing evidence.
-    if (status === "solved") {
+    // Parallax rule: "solved" needs two independent sources, counting the leaf's existing evidence. A regulator's
+    // decision on an approval problem is itself the event that settles it, so it counts there.
+    if (status === "solved" && !approval) {
       const prior = (leaf.evidence ?? []).map((e: { first_author?: string }) => e.first_author?.toLowerCase().trim()).filter(Boolean);
       // An organisation's own news release can't count toward "solved".
       const all = new Set([...prior, ...ids.filter((id) => !recs[id].news).map((id) => recs[id].first_author.toLowerCase().trim()).filter(Boolean)]);
@@ -753,7 +776,9 @@ async function applyChanges(goal: Goal, leaves: Node[], recs: Record<string, Rec
     const post = {
       goal_id: goal.id, node_key: leaf.key, kind, headline: c.headline, body: c.body,
       sources: ids.map((id) => pub(recs[id])), independent_sources: authors(ids),
-      ...(anyNews || eventDate ? { meta: { event_date: eventDate, found_at: now, source_types: [...new Set(ids.map((id) => recs[id].stype ?? "paper"))] } } : {}),
+      ...(anyNews || eventDate ? { meta: { event_date: eventDate, found_at: now, source_types: [...new Set(ids.map((id) => recs[id].stype ?? "paper"))],
+        // Every status change an approval makes is logged on its post, with the regulator source behind it.
+        ...(approval && status !== leaf.status ? { status_change: { node_key: leaf.key, from: leaf.status, to: status, by: ids.filter((id) => recs[id].stype === "regulator").map((id) => recs[id].url) } } : {}) } } : {}),
     };
     if (anyNews) {
       // Held for publishNews, with the problem update it would make and the date it stops being news: 21 days
