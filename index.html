@@ -7754,7 +7754,7 @@ function ypBeyond() {
   const B = YP.beyond || []; if (!B.length) return '';
   return `<section class="yp-bey" aria-label="Beyond your goals"><h3>Beyond your goals</h3><p class="yp-beyn">Not counted in your stack. From the goals with the most posts this month that you don’t follow.</p>
     ${B.map(({ g, p }) => { const s0 = (p.sources || [])[0];
-      return `<article class="yp-beyc" style="--gh:${hue(g.slug)}"><span class="yp-beyt">Not on your goals · @${esc(g.handle)}</span><a class="yp-beyh" href="#/p/${p.id}">${esc(p.headline)}</a>
+      return `<article class="yp-beyc" style="--gh:${hue(g.slug)}"><span class="yp-beyt">@${esc(g.handle)}</span><a class="yp-beyh" href="#/p/${p.id}">${esc(p.headline)}</a>
         <small>${esc([KIND[p.kind] || p.kind, postWhen(p), s0 ? [s0.venue, srcWhen(s0)].filter(Boolean).join(' · ') : ''].filter(Boolean).join(' · '))}</small>
         <button type="button" class="yp-beyf" data-ypfollow="${esc(g.slug)}">Follow @${esc(g.handle)}</button></article>`; }).join('')}</section>`;
 }
