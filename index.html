@@ -8658,7 +8658,7 @@ async function ypOpen(box) {
   if (mem || c) {
     if (c) { term = c.t; termWho = who; termAt = 0; ypPrep(goalsCache); ypApply(c.D); YP.t = term; YP.calls = Object.fromEntries((YP.plus?.mine || []).map((m) => [m.key, m.choice])); YP.fp = ypFp(); } // a saved copy: any other tab, or the next open, fetches
     renderTerminal(box, 'feed');
-    if (c || term.slim && !termAt) { box.classList.add('yp-stale'); const sub = box.querySelector('.page-sub'), at = c ? c.at : Date.now(); if (sub) sub.textContent = `Saved on this device ${whenAgo(new Date(at).toISOString()) === 'now' ? 'just now' : whenAgo(new Date(at).toISOString())} · refreshing`; }
+    if (c || term.slim && !termAt) { box.classList.add('yp-stale'); const sub = box.querySelector('.page-sub'), at = YP.cAt = c ? c.at : Date.now(); if (sub) sub.textContent = `Saved on this device ${whenAgo(new Date(at).toISOString()) === 'now' ? 'just now' : whenAgo(new Date(at).toISOString())} · refreshing`; }
   } else box.innerHTML = `<div class="term-h"><div><h1 class="page-h">Your Parallax</h1><p class="page-sub">Loading</p></div></div>${ypSkel()}`;
   const f = freshTerm(await slimP);
   if (!box.isConnected || me?.id !== who) return;
@@ -8677,7 +8677,7 @@ const ypFp = () => JSON.stringify([YP.posts.map((p) => p.id), (YP.t?.research_ca
 function ypSwap(box, n = 0, changed = true) {
   if (!box.isConnected) return;
   const busy = YP.edit || ypDrag?.st || box.querySelector('.yp-more:not([hidden])') || (box.contains(document.activeElement) && document.activeElement !== box);
-  if (changed && busy) { if (n < 20) setTimeout(() => ypSwap(box, n + 1, changed), 3000); return; } // still busy after a minute: no redraw under a finger; the next one shows the fresh data (QA)
+  if (changed && busy) { if (n < 20) setTimeout(() => ypSwap(box, n + 1, changed), 3000); else { box.classList.remove('yp-stale'); const sub = box.querySelector('.page-sub'); if (sub && YP.cAt) sub.textContent = `Saved on this device ${whenAgo(new Date(YP.cAt).toISOString()) === 'now' ? 'just now' : whenAgo(new Date(YP.cAt).toISOString())}`; } return; } // still busy after a minute: no redraw under a finger; the next one shows the fresh data (QA)
   const y = scrollY; box.classList.remove('yp-stale'); window.__ypFresh = true;
   const sub = box.querySelector('.page-sub'); if (sub) sub.textContent = `Stay informed on the future you care about. Updated ${whenAgo(term.generated_at) === 'now' ? 'just now' : whenAgo(term.generated_at)}.`;
   if (changed) { ypRender(); scrollTo(0, y); }
