@@ -52,7 +52,7 @@ The owner asked for iOS-style sizes. Plus renders the content for each size, and
 
 The markup is Plus's (#292): `.yp-wsz` radios with `data-ypsz="s|m|l"`, next to the colour swatches.
 
-- **In Edit mode:** every widget keeps its size. The colour and size controls open in a popover just under the widget you tap (it takes focus), so they need no room in the cell.
+- **In Edit mode:** every widget keeps its size. Tapping a widget selects it (it takes focus), and its colour and size controls open inside it, on a glass scrim over its own content, so they never cover the next widget. Medium and Large show the controls in one row at the bottom, with the Auto caption at the top. Small stacks the four swatches 2 by 2 above the sizes, with no caption (no room at 44px taps). While a popover is open, the first tap elsewhere in the grid only closes it. The popover hides while you hold or drag a widget.
 - **The × button:** an iOS-style 30px badge on the corner, with a 44px tap area.
 
 - Design draws each button as an outlined box instead of a letter: 12×12 for Small, 22×12 for Medium, 22×22 for Large. The selected one is filled. The button labels stay for screen readers.
