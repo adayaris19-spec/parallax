@@ -257,8 +257,8 @@ const OPENER = /^(?:A|An)\s+(?:new\s+|small\s+|large\s+|\d[\d,]*-\w+\s+)?(?:[\w-
 // Health goals: a card must say who or what was studied (QA, Dec 29).
 const HEALTH = new Set(["cancer-blood-test", "end-alzheimers", "end-malaria", "end-superbugs", "end-tuberculosis", "restore-sight", "slow-aging", "spinal-cord-repair", "stop-pandemics", "brain-computer-interfaces"]);
 // A species or human word, or an explicit lab setting. A bare "cells", "tissue" or "samples" doesn't say who (QA, Dec 29:
-// "…to foam cells" passed while the abstract never said animals or people). Datasets and recordings count for decoding work.
-const SETTING = /\b(patients?|people|participants?|adults?|children|volunteers?|humans?|mice|mouse|rats?|primates?|monkeys?|pigs?|dogs?|zebrafish|animals?|in vitro|in vivo|in lab|lab tests?|in cells|cell cultures?|cultured cells|patient samples|clinical samples|blood samples|mosquito(?:e?s)?|cohort|trial|datasets?|recordings?|isolates?|strains?)\b/i;
+// "…to foam cells" passed while the abstract never said animals or people). Datasets and recordings count for decoding work. People in a health-services study (workers, staff, inpatients) count too (Dec 30: TB and superbugs were skipped).
+const SETTING = /\b((?:in|out)?patients?|(?:health(?:care)?[- ])?workers?|staff|nurses?|clinicians?|doctors?|physicians?|women|men|infants?|newborns?|students?|households?|residents?|people|participants?|adults?|children|volunteers?|humans?|mice|mouse|rats?|primates?|monkeys?|pigs?|dogs?|zebrafish|animals?|in vitro|in vivo|in lab|lab tests?|in cells|cell cultures?|cultured cells|patient samples|clinical samples|blood samples|(?:analy[sz]ed|genotyped|sequenced|tested) samples|mosquito(?:e?s)?|cohort|trial|datasets?|recordings?|isolates?|strains?)\b/i;
 const QUAL = /\b(for|in) (most|some)\b|\bin part\b|\bon recordings\b/i;
 // Display only (QA, Dec 29): "1474.00" reads "1,474". A 4-digit year (1800–2100) keeps no separator.
 // A catalogue name keeps its digits as written (Dec 30: "HD 189733 b" came out as "HD 189,733 b"): a number right
@@ -331,14 +331,29 @@ async function cardFor(g: Goal, used: Set<string>) {
     const o = (m as any).parsed_output as z.infer<typeof CardSchema> | null;
     return o ? { ...o, line: tidy(o.line) } : null;
   };
-  const check = (o: z.infer<typeof CardSchema>) => DEBRIS.test(o.line) ? "stray quotes, brackets or braces" : !ENDS.test(o.line) ? "end the sentence with one full stop and nothing after it" : META.test(o.line) ? "no comment about the abstract or the paper in the line; if a rule can't be met from the abstract, set usable to false" : BANNED.test(o.line) ? "banned word" : !numbersOk(o.line, sources) ? "a number not written as in the abstract" : !VERB[o.study_type].test(o.line) ? `verb doesn't match a ${o.study_type} (use ${VERB[o.study_type].source.replace(/\\b|[()]/g, "").split("|").slice(0, 4).join(", ")}), or set the study_type that fits the paper (a proof or derivation is "theory")` : o.line.split(/\s+/).length > 22 ? "too long (keep it to about 15 words)" : /\b(first|never|no one has)\b/i.test(o.line) && !/\bauthors?\b/i.test(o.line) ? "first/never not attributed to the authors"
-    : HEALTH.has(g.slug) && !['review', 'meta-analysis', 'opinion'].includes(o.study_type) && !SETTING.test(o.line) ? "a health paper must say who or what was studied (patients, mice, cells, samples); if the abstract doesn't say, set usable to false"
-    : /\bin vitro\b/i.test(main.abs.text) && !/\bin vivo\b|\b(mice|patients|rats|animals?)\b/i.test(main.abs.text) && !/\b(in vitro|in lab|lab tests?|cells?)\b/i.test(o.line) ? "the work is in vitro only: say \"in lab tests\" or \"in cells\""
-    : QUAL.test(main.abs.text) && !QUAL.test(o.line) ? "the abstract qualifies the result (for most / for some / on recordings): keep that qualifier"
-    : /\d\s*%/.test(o.line) && analysedN(main.abs.text) && !numTokens(o.line).includes(analysedN(main.abs.text) as number) ? `the share is of ${analysedN(main.abs.text)} analysed items: say "of ${analysedN(main.abs.text)} analysed …"`
-    : /^A\s+modell?ing\s+study\s+(?:models|modell?ed|modeled)\b/i.test(o.line) ? 'don\'t repeat "model": write "A modelling study estimates/simulates/predicts/finds …"'
-    : !OPENER.test(o.line) ? 'start with "A study", "A review", "A modelling study", "A theory paper", "A trial", "A meta-analysis", "A design paper" or "An opinion piece", then a concrete finding'
-    : /[.!?]\s+\S/.test(o.line.replace(/\b(e\.g|i\.e|et al|vs|approx|ca|Dr|St|No|Fig)\./gi, "")) ? "two sentences: write one sentence" : null;
+  // Every check that fails, in order; the retry is told all of them at once (Dec 30: malaria's retry fixed the length it
+  // was told about, then failed the share rule it wasn't told about).
+  const fails = (o: z.infer<typeof CardSchema>) => {
+    const l = o.line, a = main.abs.text, n = analysedN(a);
+    return ([
+      [DEBRIS.test(l), "stray quotes, brackets or braces"],
+      [!ENDS.test(l), "end the sentence with one full stop and nothing after it"],
+      [META.test(l), "no comment about the abstract or the paper in the line; if a rule can't be met from the abstract, set usable to false"],
+      [BANNED.test(l), "banned word"],
+      [!numbersOk(l, sources), "a number not written as in the abstract"],
+      [!VERB[o.study_type].test(l), `verb doesn't match a ${o.study_type} (use ${VERB[o.study_type].source.replace(/\\b|[()]/g, "").split("|").slice(0, 4).join(", ")}), or set the study_type that fits the paper (a proof or derivation is "theory")`],
+      [l.split(/\s+/).length > 22, "too long (keep it to about 15 words)"],
+      [/\b(first|never|no one has)\b/i.test(l) && !/\bauthors?\b/i.test(l), "first/never not attributed to the authors"],
+      [HEALTH.has(g.slug) && !["review", "meta-analysis", "opinion", "theory"].includes(o.study_type) && !SETTING.test(l), /\bin vitro\b/i.test(a) ? 'a health paper must say who or what was studied: the abstract names in vitro work, so say "in lab tests" for that part; if it names no species for the rest, set usable to false' : "a health paper must say who or what was studied (patients, workers, mice, cells, samples); if the abstract doesn't say, set usable to false"],
+      [/\bin vitro\b/i.test(a) && !/\bin vivo\b|\b(mice|patients|rats|animals?)\b/i.test(a) && !/\b(in vitro|in lab|lab tests?|cells?)\b/i.test(l), 'the work is in vitro only: say "in lab tests" or "in cells"'],
+      [QUAL.test(a) && !QUAL.test(l), "the abstract qualifies the result (for most / for some / on recordings): keep that qualifier"],
+      [/\d\s*%/.test(l) && !!n && !numTokens(l).includes(n as number), `the share is of ${n} analysed items: say "of ${n} analysed …"`],
+      [/^A\s+modell?ing\s+study\s+(?:models|modell?ed|modeled)\b/i.test(l), 'don\'t repeat "model": write "A modelling study estimates/simulates/predicts/finds …"'],
+      [!OPENER.test(l), 'start with "A study", "A review", "A modelling study", "A theory paper", "A trial", "A meta-analysis", "A design paper" or "An opinion piece", then a concrete finding'],
+      [/[.!?]\s+\S/.test(l.replace(/\b(e\.g|i\.e|et al|vs|approx|ca|Dr|St|No|Fig)\./gi, "")), "two sentences: write one sentence"],
+    ] as [boolean, string][]).filter(([bad]) => bad).map(([, why]) => why);
+  };
+  const check = (o: z.infer<typeof CardSchema>) => fails(o)[0] ?? null;
   // More than 2 sentence ends (also "flown.The") is a degenerate reply: dropped before any check.
   const runOn = (l: string) => (l.match(/[.!?](?:\s+|(?=[A-Z]))/g) ?? []).length > 2;
   let out = await write([{ role: "user", content: user }]);
@@ -348,7 +363,7 @@ async function cardFor(g: Goal, used: Set<string>) {
   // One retry with the reason (Manager, Dec 29), then skip.
   if (why) {
     const first = out;
-    const again = await write([{ role: "user", content: user }, { role: "assistant", content: JSON.stringify(first) }, { role: "user", content: `That line fails a check: ${why}. Write it again following every rule, about 15 words.` }]);
+    const again = await write([{ role: "user", content: user }, { role: "assistant", content: JSON.stringify(first) }, { role: "user", content: `That line fails ${fails(first).length > 1 ? "these checks" : "a check"}: ${fails(first).join("; ")}. Write it again following every rule, about 15 words.` }]);
     // The study type stays the first reply's: a retry fixes the wording, it doesn't reclassify the paper.
     // When the first line fails a code check and the retry passes, the retry is used (Dec 30: RTS, TB, spinal and superbugs
     // had good retries but were skipped). With the first reply's type if it passes that way; else, if the only problem
@@ -356,7 +371,9 @@ async function cardFor(g: Goal, used: Set<string>) {
     const kept = again ? { ...again, study_type: first.study_type } : null, own = again ? { ...again } : null;
     const okAs = (x: typeof again) => !!x && x.usable && !runOn(x.line) && !check(x);
     const use = okAs(kept) ? kept : okAs(own) && String(check(kept!)).startsWith("verb doesn't match") ? own : null;
-    if (use) { out = use; why = null; } else return { skipped: `code check: ${why}`, paper: p.id, line: first.line, retry: again?.line ?? null };
+    if (use) { out = use; why = null; } else return { skipped: `code check: ${why}`, paper: p.id, line: first.line, retry: again?.line ?? null,
+      // Why the retry failed too (Manager, Dec 30: the reported reason was only the first line's).
+      retry_skipped: !again ? "writer: no reply" : !again.usable ? "writer: not usable" : runOn(again.line) ? "writer: run-on reply" : fails(kept!).join("; ") || null };
   }
   // The same claim check pulse uses, against the full abstract. Only ok or fixed goes on.
   const chk = await claimCheck(out.line, "", [{ title: p.title, year: p.year ?? null, venue: p.venue ?? null, first_author: p.first_author ?? null, abstract: main.abs.text }]);
