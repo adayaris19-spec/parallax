@@ -206,6 +206,7 @@ If the abstract reports a trade-off or downside in the same or the next sentence
 A count with a share must use the number actually analysed ("6.8% of 29 analysed samples"), not the number collected.
 A mechanism shown only in vitro is labelled "in lab tests" (or "in cells"). For a health or medical paper, name the species or setting (patients, mice, cells, samples); if the abstract doesn't give one, set usable to false.
 Numbers only as the abstract gives them, with units; you may add thousands separators ("1,474"), but never add or drop decimals, round, or work one out.
+Write units plainly ("mg per litre", not "mg L−1"; spell out an abbreviation such as TDS as "dissolved solids"), keeping the number exactly as given.
 Never "will" or "would": a prediction is "could" or "may", with the abstract's own range ("could reach up to 77–88 K").
 Never: breakthrough, game-changing, revolutionary, solves, cure; "a step toward", "brings closer", "could solve", or anything about progress or a problem's status; health advice.
 "First", "never" or "no one has" only as the authors' claim ("the authors say it is the first ...").
