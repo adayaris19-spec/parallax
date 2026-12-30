@@ -944,7 +944,7 @@ async function claimAudit(limit: number) {
     const c = await claimCheck(p.headline, p.body ?? "", texts).catch((e) => ({ result: "error", note: String(e).slice(0, 200) }) as unknown as Claim);
     return { post_id: p.id, result: c.result, headline: c.headline ?? null, body: c.body ?? null, note: c.note ?? null, abstracts: texts.length };
   });
-  if (rows.length) await db("post_claim_checks", { method: "POST", body: rows, prefer: "return=minimal" });
+  if (rows.length) await db("post_claim_checks?on_conflict=post_id", { method: "POST", body: rows, prefer: "resolution=merge-duplicates,return=minimal" });
   const tally: Record<string, number> = {};
   for (const r of rows) tally[r.result] = (tally[r.result] ?? 0) + 1;
   return { checked: rows.length, tally, left: all.length - done.size - rows.length };
