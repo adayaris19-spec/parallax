@@ -175,7 +175,7 @@ async function abstractOf(id: string, from: string): Promise<Abs | null> {
   return null;
 }
 
-const TYPES = ["experiment", "trial", "observation", "model", "design", "review", "meta-analysis", "opinion"] as const;
+const TYPES = ["experiment", "trial", "observation", "model", "theory", "design", "review", "meta-analysis", "opinion"] as const;
 // The verbs each study type may use (QA rule 2). The line must use one of them.
 const VERB: Record<(typeof TYPES)[number], RegExp> = {
   // Widened Dec 29 (Manager): every review and most models failed on a too-narrow list. Still no "proves" or "shows".
@@ -183,6 +183,8 @@ const VERB: Record<(typeof TYPES)[number], RegExp> = {
   trial: /\b(finds|found|reports|reported|measured|tested)\b/i,
   observation: /\b(finds|found|reports|reported|measured|observed|observes)\b/i,
   model: /\b(models|modelled|modeled|estimates|estimated|simulates|simulated|calculates|calculated|predicts|predicted|finds|found)\b/i,
+  // A proof or derivation is not a model (Dec 30: a quantum-internet proof was forced into "A modelling study estimates").
+  theory: /\b(proves|proved|derives|derived|shows|showed|establishes|established)\b/i,
   design: /\b(proposes|proposed|designs|designed|presents|presented|describes|described|reports|reported)\b/i,
   review: /\b(reviews|reviewed|summari[sz]es|summari[sz]ed|surveys|surveyed|argues|argued|finds|found|examines|examined|outlines|outlined)\b/i,
   "meta-analysis": /\b(pooled|pools|pooling)\b/i,
@@ -196,10 +198,10 @@ const CardSchema = z.object({
 const SYSTEM = `You write the one-line summary of ONE new paper for a Parallax research card, for a curious non-expert.
 Input: the goal, the problem on its map the paper is linked to, and the paper (title, journal, date, type, full abstract).
 Output: study_type, and line: ONE plain sentence of about 15 words (never more than 20) saying what the paper did and found, from the abstract only. Plain text only: no quotes, brackets or braces.
-Verb by study type: experiment, trial or observation = "finds", "reports" or "measured"; model, simulation or calculation = "models", "estimates", "simulates" or "predicts"; design or proposal = "proposes" or "presents"; review = "reviews", "surveys", "summarises" or "finds"; meta-analysis = "pooled N studies"; perspective or opinion = "argues".
+Verb by study type: experiment, trial or observation = "finds", "reports" or "measured"; model, simulation or calculation = "models", "estimates", "simulates" or "predicts"; theory, proof or derivation (no data, no simulation) = "proves", "derives" or "shows"; design or proposal = "proposes" or "presents"; review = "reviews", "surveys", "summarises" or "finds"; meta-analysis = "pooled N studies"; perspective or opinion = "argues".
 The paper must be about this goal. If it is about another place or goal (for example Mars when the goal is the Moon), set usable to false.
 Write exactly one sentence, ending with one full stop.
-Start with "A study", "A modelling study", "A review", "A meta-analysis", "A design paper", "A trial" or "An opinion piece", as fits, and give a concrete finding (what was measured, found or proposed), not a topic. Don't repeat the type in the verb ("A modelling study estimates", not "A modelling study models").
+Start with "A study", "A modelling study", "A theory paper", "A review", "A meta-analysis", "A design paper", "A trial" or "An opinion piece", as fits, and give a concrete finding (what was measured, found or proposed), not a topic. Don't repeat the type in the verb ("A modelling study estimates", not "A modelling study models").
 Keep every hedge ("may", "suggests", "preliminary") and the scope (in mice, in cells, in a lab, in simulation, the sample size, one site, the trial phase).
 Keep qualifiers such as "for most", "in most", "for some", "some" or "in part", and the test setting ("on recordings", "in a 48-hour test case"), exactly where the abstract has them.
 If the abstract reports a trade-off or downside in the same or the next sentence as the main result, include it, even past 15 words (20 at most).
@@ -227,8 +229,13 @@ function numbersOk(text: string, sources: string) {
 // Zero-width characters are stripped (a fusion line ended in U+200B, Dec 29); any other control or format character left
 // in the line is debris.
 // Every invisible format mark goes (Dec 30: a U+200E left-to-right mark failed the stray-character check).
-const tidy = (l: string) => String(l ?? "").replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF\u00AD]/g, "").replace(/\s+/g, " ").replace(/[\s"'`}\]]+$/g, "").replace(/^[\s"'`{\[]+/g, "").trim();
+const tidy = (l: string) => String(l ?? "").replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF\u00AD]/g, "").replace(/\s+/g, " ").replace(/[\s"'`}\]*_~#]+$/g, "").replace(/^[\s"'`{\[]+/g, "").trim();
 const DEBRIS = /[{}\[\]"`]|\\n|":|[\p{Cc}\p{Cf}]/u;
+// The line ends at its full stop (Dec 30: "…reaching 77–88 K.Y" and "…for quantum computers.*" were saved).
+const ENDS = /[^.!?][.!?]$/;
+// Commentary about the paper or the abstract is never part of a line (Dec 30: a retry added "but the abstract does not
+// name the species"). When a rule can't be met from the abstract, the paper is skipped.
+const META = /\b(?:the|its|this) (?:abstract|summary)\b|\b(?:species|setting|sample size|population|model organism)\s+(?:is|was|are|were)\s+not\s+(?:stated|specified|named|given|reported)\b/i;
 // A share must be of the number analysed (Dec 29: "30 Kenyan patients … 6.8%" when the 6.8% was of 29 analysed samples).
 // When the abstract names an analysed count and the line gives a percentage, the line must carry that count.
 function analysedN(abstract: string) {
@@ -246,7 +253,7 @@ function analysedN(abstract: string) {
 const PLACE: Record<string, RegExp> = { mars: /\b(mars|martian)\b/i, "moon-base": /\b(moon|lunar|cislunar|selenian)\b/i };
 // The line opens with what kind of paper it is (Manager, Dec 29: "Review of afforestation cases … finds justice
 // trade-offs" got through as a headline).
-const OPENER = /^(?:A|An)\s+(?:new\s+|small\s+|large\s+|\d[\d,]*-\w+\s+)?(?:[\w-]+\s+){0,3}?(?:study|review|meta-analysis|trial|design paper|opinion piece|perspective|survey|analysis|modell?ing study|simulation study|experiment|preprint)\b/i;
+const OPENER = /^(?:A|An)\s+(?:new\s+|small\s+|large\s+|\d[\d,]*-\w+\s+)?(?:[\w-]+\s+){0,3}?(?:study|review|meta-analysis|trial|design paper|opinion piece|perspective|survey|analysis|modell?ing study|simulation study|theory paper|experiment|preprint)\b/i;
 // Health goals: a card must say who or what was studied (QA, Dec 29).
 const HEALTH = new Set(["cancer-blood-test", "end-alzheimers", "end-malaria", "end-superbugs", "end-tuberculosis", "restore-sight", "slow-aging", "spinal-cord-repair", "stop-pandemics", "brain-computer-interfaces"]);
 // A species or human word, or an explicit lab setting. A bare "cells", "tissue" or "samples" doesn't say who (QA, Dec 29:
@@ -324,13 +331,13 @@ async function cardFor(g: Goal, used: Set<string>) {
     const o = (m as any).parsed_output as z.infer<typeof CardSchema> | null;
     return o ? { ...o, line: tidy(o.line) } : null;
   };
-  const check = (o: z.infer<typeof CardSchema>) => DEBRIS.test(o.line) ? "stray quotes, brackets or braces" : BANNED.test(o.line) ? "banned word" : !numbersOk(o.line, sources) ? "a number not written as in the abstract" : !VERB[o.study_type].test(o.line) ? `verb doesn't match a ${o.study_type} (use ${VERB[o.study_type].source.replace(/\\b|[()]/g, "").split("|").slice(0, 4).join(", ")})` : o.line.split(/\s+/).length > 22 ? "too long (keep it to about 15 words)" : /\b(first|never|no one has)\b/i.test(o.line) && !/\bauthors?\b/i.test(o.line) ? "first/never not attributed to the authors"
+  const check = (o: z.infer<typeof CardSchema>) => DEBRIS.test(o.line) ? "stray quotes, brackets or braces" : !ENDS.test(o.line) ? "end the sentence with one full stop and nothing after it" : META.test(o.line) ? "no comment about the abstract or the paper in the line; if a rule can't be met from the abstract, set usable to false" : BANNED.test(o.line) ? "banned word" : !numbersOk(o.line, sources) ? "a number not written as in the abstract" : !VERB[o.study_type].test(o.line) ? `verb doesn't match a ${o.study_type} (use ${VERB[o.study_type].source.replace(/\\b|[()]/g, "").split("|").slice(0, 4).join(", ")}), or set the study_type that fits the paper (a proof or derivation is "theory")` : o.line.split(/\s+/).length > 22 ? "too long (keep it to about 15 words)" : /\b(first|never|no one has)\b/i.test(o.line) && !/\bauthors?\b/i.test(o.line) ? "first/never not attributed to the authors"
     : HEALTH.has(g.slug) && !['review', 'meta-analysis', 'opinion'].includes(o.study_type) && !SETTING.test(o.line) ? "a health paper must say who or what was studied (patients, mice, cells, samples); if the abstract doesn't say, set usable to false"
     : /\bin vitro\b/i.test(main.abs.text) && !/\bin vivo\b|\b(mice|patients|rats|animals?)\b/i.test(main.abs.text) && !/\b(in vitro|in lab|lab tests?|cells?)\b/i.test(o.line) ? "the work is in vitro only: say \"in lab tests\" or \"in cells\""
     : QUAL.test(main.abs.text) && !QUAL.test(o.line) ? "the abstract qualifies the result (for most / for some / on recordings): keep that qualifier"
     : /\d\s*%/.test(o.line) && analysedN(main.abs.text) && !numTokens(o.line).includes(analysedN(main.abs.text) as number) ? `the share is of ${analysedN(main.abs.text)} analysed items: say "of ${analysedN(main.abs.text)} analysed …"`
     : /^A\s+modell?ing\s+study\s+(?:models|modell?ed|modeled)\b/i.test(o.line) ? 'don\'t repeat "model": write "A modelling study estimates/simulates/predicts/finds …"'
-    : !OPENER.test(o.line) ? 'start with "A study", "A review", "A modelling study", "A trial", "A meta-analysis", "A design paper" or "An opinion piece", then a concrete finding'
+    : !OPENER.test(o.line) ? 'start with "A study", "A review", "A modelling study", "A theory paper", "A trial", "A meta-analysis", "A design paper" or "An opinion piece", then a concrete finding'
     : /[.!?]\s+\S/.test(o.line.replace(/\b(e\.g|i\.e|et al|vs|approx|ca|Dr|St|No|Fig)\./gi, "")) ? "two sentences: write one sentence" : null;
   // More than 2 sentence ends (also "flown.The") is a degenerate reply: dropped before any check.
   const runOn = (l: string) => (l.match(/[.!?](?:\s+|(?=[A-Z]))/g) ?? []).length > 2;
