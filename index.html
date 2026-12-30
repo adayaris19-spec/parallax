@@ -3797,7 +3797,7 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi{min-height:0;overflow:hidden}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi:nth-child(n+5){display:none}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpim{height:40%;min-height:56px}
-/* Whole-line clamp set by ypWFit (Dec 30). */.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc);overflow:hidden}
+/* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc);overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
 /* Edit mode keeps every widget its size: the colour and size controls open when you tap a widget (it takes
@@ -8242,7 +8242,10 @@ function ypWFit(root = document) {
   // In-flow content only (the Edit-mode popover sits outside the cell on purpose). A tile is also cut off by its widget
   // (Dec 30: Medium post tiles are taller than the cell), so its limit is whichever bottom comes first.
   const lim = (box) => { const r = box.getBoundingClientRect(), pb = parseFloat(getComputedStyle(box).paddingBottom) || 0, w = box.matches('.yp-gpi') && box.closest('.yp-w');
-    if (!w) return r.bottom - pb; const wr = w.getBoundingClientRect(), wpb = parseFloat(getComputedStyle(w).paddingBottom) || 0; return Math.min(r.bottom - pb, wr.bottom - wpb); };
+    if (!w) return r.bottom - pb; let b = r.bottom - pb;
+    // Every box between the tile and its widget that clips (the row's scroller does, in Edit too), and the widget.
+    for (let a = box.parentElement; a && a !== w; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.overflowY !== 'visible') b = Math.min(b, a.getBoundingClientRect().bottom - (parseFloat(cs.borderBottomWidth) || 0)); }
+    const wr = w.getBoundingClientRect(), wpb = parseFloat(getComputedStyle(w).paddingBottom) || 0; return Math.min(b, wr.bottom - wpb); };
   const over = (box) => { const b = lim(box);
     return [...box.children].some((c) => !c.matches('.yp-wed,.yp-wsw,.yp-wsz,.yp-fx') && getComputedStyle(c).position !== 'absolute' && c.getClientRects().length && c.getBoundingClientRect().bottom > b + 1); };
   const fit = (box, list) => { for (let n = 0; n < 40 && over(box); n++) { let done = false;
@@ -8252,11 +8255,15 @@ function ypWFit(root = document) {
   // (owner, Dec 30: "in solid oxide" showed half a line). A line that can't fit at all is left out.
   const clamp = (box, sel) => { for (const e of [...box.querySelectorAll(sel)].filter((x) => x.getClientRects().length && !x.closest('.yp-fx')).reverse()) {
     if (!over(box)) return; const lh = parseFloat(getComputedStyle(e).lineHeight) || parseFloat(getComputedStyle(e).fontSize) * 1.25, room = lim(box) - e.getBoundingClientRect().top;
-    let k = Math.floor((room + 1) / lh); for (; k >= 1; k--) { e.classList.add('yp-clamp'); e.style.setProperty('--lc', k); if (!over(box) || e.getBoundingClientRect().bottom <= lim(box) + 1) break; }
-    if (k < 1) { e.classList.remove('yp-clamp'); e.style.removeProperty('--lc'); e.classList.add('yp-fx'); } } };
+    // The box is also capped at exactly k lines: a line-clamped box can be a few px taller than its lines, which showed
+    // the top of the next line (QA, Dec 30).
+    let k = Math.floor((room + 1) / lh); for (; k >= 1; k--) { e.classList.add('yp-clamp'); e.style.setProperty('--lc', k); e.style.maxHeight = `${k * lh}px`; if (!over(box) || e.getBoundingClientRect().bottom <= lim(box) + 1) break; }
+    if (k < 1) { e.classList.remove('yp-clamp'); e.style.removeProperty('--lc'); e.style.removeProperty('max-height'); e.classList.add('yp-fx'); } } };
+  // Measured unrotated: Edit mode's wiggle tilts each widget, and a tilted box measures a few px taller (QA, Dec 30).
+  const grids = [...root.querySelectorAll('.yp-grid')]; grids.forEach((g) => g.classList.add('yp-fitting'));
   for (const w of root.querySelectorAll('.yp-grid > .yp-w')) {
     w.querySelectorAll('.yp-fx').forEach((e) => e.classList.remove('yp-fx'));
-    w.querySelectorAll('.yp-clamp').forEach((e) => { e.classList.remove('yp-clamp'); e.style.removeProperty('--lc'); });
+    w.querySelectorAll('.yp-clamp').forEach((e) => { e.classList.remove('yp-clamp'); e.style.removeProperty('--lc'); e.style.removeProperty('max-height'); });
     // Tiles first (each a small box of its own), then the widget.
     for (const t of w.querySelectorAll('.yp-gpi')) if (t.getClientRects().length) { fit(t, YP_TFIT); clamp(t, 'b'); }
     // A hero wider than its cell ("$14.55M" in a Small) is set smaller until it fits, never cut.
@@ -8264,6 +8271,7 @@ function ypWFit(root = document) {
       for (let k = 0; k < 12 && n.scrollWidth > n.clientWidth + 1 && f > 22; k++) { f *= 0.92; n.style.fontSize = `${f.toFixed(1)}px`; } }
     fit(w, YP_WFIT); clamp(w, '.yp-wt, .yp-wc, .yp-wn small');
   }
+  grids.forEach((g) => g.classList.remove('yp-fitting'));
 }
 let ypWFitT = 0; const ypWFitSoon = () => { clearTimeout(ypWFitT); ypWFitT = setTimeout(() => ypWFit(), 60); };
 new MutationObserver((ms) => { if (ms.some((m) => m.target.closest?.('.yp-grid') || [...m.addedNodes].some((n) => n.querySelector?.('.yp-grid')))) ypWFitSoon(); }).observe(document.documentElement, { childList: true, subtree: true });
@@ -8375,8 +8383,10 @@ function ypWidget(w, i) {
     // The hero is an amount as the fact writes it (Dec 30: "$15M" stood over "$14.55M"; a "€123M" fact showed a "$133M"
     // conversion no source gives): the $ amount within 10% of the stored one, else the fact's own amount in another
     // currency when it gives no $ amount; with no amount in the fact, the rounded stored one; otherwise no hero.
-    const amts = [...String(f.fact).matchAll(/([$€£¥])\s?(\d[\d,]*(?:\.\d+)?)\s?([KMBT]\b|(?:thousand|million|billion|trillion)\b)?/g)], val = (m) => Number(m[2].replace(/,/g, '')) * ({ K: 1e3, M: 1e6, B: 1e9, T: 1e12, thousand: 1e3, million: 1e6, billion: 1e9, trillion: 1e12 }[m[3] || ''] || 1);
-    const asIn = (amts.find((m) => m[1] === '$' && Math.abs(val(m) - f.amount_usd) <= f.amount_usd * 0.1) || (!amts.some((m) => m[1] === '$') ? amts[0] : null))?.[0].trim();
+    const amts = [...String(f.fact).matchAll(/([$€£¥])\s?(\d[\d,]*(?:\.\d+)?)\s?([KMBT]\b|[kmb]n?\b|(?:thousand|million|billion|trillion)\b)?/g)], val = (m) => Number(m[2].replace(/,/g, '')) * ({ K: 1e3, M: 1e6, B: 1e9, T: 1e12, k: 1e3, m: 1e6, mn: 1e6, b: 1e9, bn: 1e9, thousand: 1e3, million: 1e6, billion: 1e9, trillion: 1e12 }[m[3] || ''] || 1);
+    // The closest $ amount, not the first (QA: "spent $14M of a $15M award").
+    const near = amts.filter((m) => m[1] === '$').sort((a, b) => Math.abs(val(a) - f.amount_usd) - Math.abs(val(b) - f.amount_usd))[0];
+    const asIn = ((near && Math.abs(val(near) - f.amount_usd) <= f.amount_usd * 0.1 ? near : null) || (!amts.some((m) => m[1] === '$') ? amts[0] : null))?.[0].trim();
     inner = `<div class="yp-wl">Number of the day</div>${f.amount_usd && (asIn || !amts.length) ? `<div class="yp-wn">${esc(asIn ? asIn.replace(/\s+/g, ' ') : usdShort(f.amount_usd))}</div>` : ''}${S ? `<div class="yp-wm yp-wc">@${esc(g?.handle || '')} · ${esc(f.fact)}</div>` : `<div class="yp-wt">${esc(f.fact)}</div>`}${sz !== 'l' ? '' : `<div class="yp-wm">${[`@${esc(g?.handle || '')}`, f.year ? String(f.year) : '', ypSrc(f.source_url, (() => { try { return new URL(f.source_url).hostname.replace(/^www\./, ''); } catch { return 'Source'; } })())].filter(Boolean).join(' · ')}</div>`}`;
   } else if (w.id === 'co2') {
     const M = YP.co2?.data?.monthly;
