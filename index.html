@@ -3191,6 +3191,9 @@ body.sxon{overflow:hidden}
 .yp-yn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.yp-yn button{all:unset;cursor:pointer;text-align:center;padding:13px 0;border-radius:16px;font-size:20px;font-weight:700;background:var(--soft)}
 .yp-yn button.on{outline:2px solid currentColor;outline-offset:-2px}.yp-yn button[disabled]:not(.on){opacity:.35;cursor:default}
 .yp-lock{margin:10px 0 0;font-size:14px;color:var(--t2)}
+.yp-dd{margin:0 0 16px}.yp-dd h4{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7}.yp-dd p{margin:0 0 6px}.yp-dd small{font-size:12px;opacity:.75}
+.yp-ddp b,.yp-ddp small{display:block}.yp-ddp small{margin-top:2px}.yp-ddst{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(127,127,127,.16)}
+.yp-ddc{display:flex;flex-direction:column;gap:2px;margin:6px 0;padding:10px 12px;border-radius:12px;background:rgba(127,127,127,.1)}.yp-ddc small{font-size:12px;opacity:.75}.yp-ddo a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
 .yp-more{padding:4px 20px 6px;font-size:14px;line-height:1.45;color:var(--t2)}.yp-more p{margin:0 0 8px}.yp-more a{color:#7C86FF}.lt .yp-more a{color:#3D4BF2}
 .yp-bar{display:flex;gap:8px;padding:10px 20px 16px}
 .yp-bar button{all:unset;cursor:pointer;height:44px;line-height:44px;border-radius:14px;text-align:center;font-size:15px;font-weight:600;background:var(--soft)}
@@ -4198,10 +4201,25 @@ function quoteBlock(q, paper, made) {
 const postPic = (p) => (p && p.media && p.media.url && !p.media.none && p.media.kind === 'image' && safeUrl(p.media.url) ? p.media : null);
 // All of a post's checked photos, different ones: the main photo, then up to two more (media.alts).
 const picCredit = (m) => `${m.ai ? 'AI illustration' : `Photo: ${safeUrl(m.source_url) ? `<a href="${esc(m.source_url)}" target="_blank" rel="noopener">${esc(m.credit)}</a>` : esc(m.credit)}`}${m.license ? ` · ${esc(m.license)}` : ''}`;
+// A source's date (owner, Dec 30: "Journal of Materials Chemistry A, 2027" on a paper found 27 Dec 2026 was the
+// volume year). The paper's real first date where we have it (papers.published_on, by the paper-date rule), shown as
+// a month; otherwise its year, and never a year after this one: a future issue year is dropped, not shown.
+const PAPERD = {}; // OpenAlex id -> { published_on, date_precision }, filled where a view loads papers
+function srcWhen(x) {
+  const d = x?.published_on || x?.date ? { published_on: x.published_on || x.date, date_precision: x.date_precision } : PAPERD[x?.id];
+  const nowY = new Date(Date.now() + 3600_000).getUTCFullYear();
+  if (d?.published_on && String(d.published_on).slice(0, 4) <= String(nowY)) return d.date_precision === 'year' ? String(d.published_on).slice(0, 4) : monthLabel(String(d.published_on).slice(0, 7));
+  const y = Number(x?.year); return y > 1800 && y <= nowY ? String(y) : '';
+}
+async function paperDatesFor(posts) {
+  const ids = [...new Set((posts || []).flatMap((p) => (p.sources || []).map((x) => x.id)).filter((id) => /^W\d+$/.test(id || '') && !(id in PAPERD)))];
+  for (let k = 0; k < ids.length; k += 80) for (const r of await rest(`papers?id=in.(${ids.slice(k, k + 80).join(',')})&select=id,published_on,date_precision`).catch(() => [])) PAPERD[r.id] = r;
+  for (const id of ids) if (!(id in PAPERD)) PAPERD[id] = null;
+}
 function postCard(p, g, compact = false, { recap = true } = {}) {
   const srcs = (p.sources || []).slice(0, 4).map((x) => {
     const url = safeUrl(x.url);
-    const meta = [x.year, x.venue, SRC_TYPE[x.source_type]].filter(Boolean).join(', ');
+    const meta = [srcWhen(x), x.venue, SRC_TYPE[x.source_type]].filter(Boolean).join(', ');
     const t = esc(x.title);
     return `<li>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${t}</a>` : t}${meta ? ` <span>(${esc(meta)})</span>` : ''}</li>`;
   }).join('');
@@ -4276,7 +4294,7 @@ function postCard(p, g, compact = false, { recap = true } = {}) {
 const POST_SIGN = { advance: 'Step forward', solved: 'Solved', setback: 'Setback', bottleneck: 'Bottleneck', forgotten: 'Old idea', promise: 'Promise check', mapped: 'New', community: 'Member work', announcement: 'Announced', milestone: 'Milestone' };
 function postItem(p, g, leaves = [], { open = true } = {}) {
   const leaf = p.node_key && leaves.find((l) => l.key === p.node_key);
-  const srcs = (p.sources || []).slice(0, 6).map((x) => { const u = safeUrl(x.url), meta = [x.year, x.venue, SRC_TYPE[x.source_type]].filter(Boolean).join(', '); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}${meta ? ` <span>(${esc(meta)})</span>` : ''}</li>`; }).join('');
+  const srcs = (p.sources || []).slice(0, 6).map((x) => { const u = safeUrl(x.url), meta = [srcWhen(x), x.venue, SRC_TYPE[x.source_type]].filter(Boolean).join(', '); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}${meta ? ` <span>(${esc(meta)})</span>` : ''}</li>`; }).join('');
   const backed = p.kind === 'mapped' || p.kind === 'community' ? '' : p.independent_sources >= 2 ? ` · ✓ ${p.independent_sources} independent` : '';
   const text = p.plain_body || p.body || '';
   const inner = `${text ? `<p class="pit-b">${esc(text)}</p>` : ''}
@@ -5048,7 +5066,7 @@ function openLeaf(key, push = true) {
   music.stop(); watchState.obs?.disconnect();
   const b = branches.find((x) => x.key === l.parent_key);
   const h = helpers.find((x) => x.node_key === l.key);
-  const ev = (l.evidence || []).slice(0, 8).map((e) => { const u = safeUrl(e.url); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(e.title)}</a>` : esc(e.title)}${e.year ? ` <span>(${esc(e.year)})</span>` : ''}</li>`; }).join('');
+  const ev = (l.evidence || []).slice(0, 8).map((e) => { const u = safeUrl(e.url); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(e.title)}</a>` : esc(e.title)}${srcWhen(e) ? ` <span>(${esc(srcWhen(e))})</span>` : ''}</li>`; }).join('');
   const why = BLOCK[l.blocker_kind];
   const back = document.createElement('div');
   back.className = 'sheet-back';
@@ -5103,7 +5121,7 @@ async function loadLibrary(g, l, back) {
     const cited = new Set((l.evidence || []).map((e) => e.id));
     const more = rows.filter((x) => !cited.has(x.papers.id)).slice(0, 8);
     back.querySelector('#shCount').textContent = total.toLocaleString();
-    back.querySelector('#shMore').innerHTML = `<div class="kick" style="margin-top:12px">More from the library</div><ul class="srcs">${more.map((x) => { const p = x.papers; const u = safeUrl(p.url); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : esc(p.title)}${p.year ? ` <span>(${esc(p.year)})</span>` : ''}${SRC_LABEL[p.source] ? ` <span class="srcb">${SRC_LABEL[p.source]}</span>` : ''}</li>`; }).join('')}</ul>`;
+    back.querySelector('#shMore').innerHTML = `<div class="kick" style="margin-top:12px">More from the library</div><ul class="srcs">${more.map((x) => { const p = x.papers; const u = safeUrl(p.url); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(p.title)}</a>` : esc(p.title)}${srcWhen(p) ? ` <span>(${esc(srcWhen(p))})</span>` : ''}${SRC_LABEL[p.source] ? ` <span class="srcb">${SRC_LABEL[p.source]}</span>` : ''}</li>`; }).join('')}</ul>`;
   } catch { /* the key papers still show */ }
 }
 document.addEventListener('click', (e) => {
@@ -5711,7 +5729,7 @@ async function workspaceView(id) {
     if (!w) { await sb.from('challenge_work').upsert({ challenge_id: c.id, user_id: me.id }, { onConflict: 'challenge_id,user_id' }); w = { status: 'working', todos: [], notes: '' }; }
   }
   const res = (c.resources || []).map((r) => { const u = safeUrl(r.url); return u ? `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.title || u)}</a></li>` : ''; }).join('');
-  const pp = (papers || []).filter((x) => x.papers).map((x) => { const u = safeUrl(x.papers.url || ''); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.papers.title)}</a>` : esc(x.papers.title)} <span>(${esc(x.papers.year || '')})</span></li>`; }).join('');
+  const pp = (papers || []).filter((x) => x.papers).map((x) => { const u = safeUrl(x.papers.url || ''); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.papers.title)}</a>` : esc(x.papers.title)} <span>(${esc(srcWhen(x.papers))})</span></li>`; }).join('');
   const st = REVIEW[sub?.review_status];
   const todos = (w?.todos || []);
   const steps = sentences(c.task), bars = barItems(c.done_when);
@@ -5753,7 +5771,7 @@ async function workspaceView(id) {
             ${sub?.review_status === 'published' ? `<p><a href="#/p/${sub.post_id}">See it on the feed →</a></p>` : `<form id="wsSub"><input type="url" name="url" maxlength="500" placeholder="https://github.com/you/project" value="${esc(sub?.work_url || '')}" required><textarea name="note" maxlength="500" placeholder="What you did and found (optional)"></textarea><button class="btn primary wide" type="submit">${sub?.work_url ? 'Submit again' : 'Submit for review'}</button></form><p class="ws-fine">Public link · checked against the bar · 3 reviews a day</p>`}</section>`
           : ''}
         ${kinds ? `<section class="ws-card"><div class="kick">Start from</div><div class="ws-resl">${kinds}</div></section>` : ''}
-        ${papersList.length ? `<section class="ws-card"><details class="ws-papers"><summary><span class="kick" style="margin:0">Key papers · ${papersList.length}</span></summary><ul class="ws-list">${papersList.map((x) => { const u = safeUrl(x.papers.url || ''); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.papers.title)}</a>` : esc(x.papers.title)} <span>(${esc(x.papers.year || '')})</span></li>`; }).join('')}</ul></details></section>` : ''}
+        ${papersList.length ? `<section class="ws-card"><details class="ws-papers"><summary><span class="kick" style="margin:0">Key papers · ${papersList.length}</span></summary><ul class="ws-list">${papersList.map((x) => { const u = safeUrl(x.papers.url || ''); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.papers.title)}</a>` : esc(x.papers.title)} <span>(${esc(srcWhen(x.papers))})</span></li>`; }).join('')}</ul></details></section>` : ''}
         ${people.length ? `<section class="ws-card"><div class="kick">On this challenge · ${people.length}</div><div class="ws-people">${people.map((p) => `<a href="#/u/${encodeURIComponent(p.handle)}">@${esc(p.handle)}</a>`).join('')}</div></section>` : ''}
         ${mineTaken ? '<button class="linkish ws-drop" type="button" id="wsDrop">Drop this challenge</button>' : ''}
       </aside>
@@ -7389,6 +7407,7 @@ async function ypLoad(t) {
   const cut = ypShift(ypToday(), -32); // longer than the 30-day fill-back, so a cleared card doesn't come back
   for (const [k, d] of Object.entries(YP.state.stack.done)) if (d < cut) delete YP.state.stack.done[k];
   YP.posts = posts || [];
+  await paperDatesFor(YP.posts); // the real first date of each cited paper, for the source chips
   YP.plus = plus && !plus.error ? plus : null;
   YP.extra = { promises: promises || [], promiseRows: promises || [], ideas: ideas || [], chals: chals || [], ideasAll: ideasAll || [], chalsAll: chalsAll || [] };
   YP.active = {}; for (const r of active || []) YP.active[r.goal_id] = (YP.active[r.goal_id] || 0) + 1;
@@ -7417,6 +7436,7 @@ async function ypLoad(t) {
     const part = urls.slice(k, k + 40).map((u) => `"${encodeURIComponent(u.replace(/"/g, ''))}"`).join(',');
     for (const r of await rest(`budget_facts?source_url=in.(${part})&select=goal_id,source_url&limit=1000`).catch(() => [])) (seen[r.source_url] = seen[r.source_url] || new Set()).add(r.goal_id);
   }
+  YP.nodes = nodes || []; YP.orgs = orgs || []; YP.costs = costs || []; // for the "…" deep dive too
   YP.facts = (facts || []).filter((f) => seen[f.source_url]?.size === 1).filter((f, i, L) => L.findIndex((x) => x.amount_usd === f.amount_usd && x.source_url === f.source_url) === i); // and one fact per source and amount YP.co2 = co2?.[0] || null;
   YP.live = (Array.isArray(lv) ? lv : []).sort((a, b) => YP.goals.findIndex((g) => g.id === a.goal_id) - YP.goals.findIndex((g) => g.id === b.goal_id)).filter((r, i, L) => r.data && L.findIndex((x) => x.feed === r.feed) === i);
   // Since your last visit, and a gentle private streak (days in a row); both kept on this device only.
@@ -7533,6 +7553,59 @@ const ypCredit = (m) => { const c = String(m.credit || '').replace(/\s*\/\s*n\/?
 const ypYrs = (n) => { if (n >= 1) { const y = Math.round(n); return `${y} year${y === 1 ? '' : 's'}`; } const m = Math.max(1, Math.round(n * 12)); return `${m} month${m === 1 ? '' : 's'}`; };
 const ypFy = (d) => { const t = new Date(d); return t.getUTCFullYear() + (t.getUTCMonth() + (t.getUTCDate() - 1) / 31) / 12; };
 
+// The "…" sheet (owner, Dec 30: "a real deep dive"): everything we already hold about the card, in sections, each only
+// when there is data, all from stored data and sources (no per-member AI). Shared sections: the problem it touches,
+// who works on it, the same problem lately, what's next. Then the card type's own sections.
+const YP_NST = { blocked: 'Blocked', in_progress: 'In progress', solved: 'Solved', open: 'Open' };
+function ypDeep(it) {
+  const g = it.g, gid = g?.id, sec = (h, x) => (x ? `<section class="yp-dd"><h4>${esc(h)}</h4>${x}</section>` : '');
+  const link = (u, t) => (safeUrl(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>` : esc(t));
+  const key = it.kind === 'post' ? it.p.node_key : it.kind === 'rc' ? (it.c.node_keys || [])[0] : it.kind === 'verdict' ? it.v.key : it.kind === 'award' ? it.a.key : it.kind === 'due' ? it.c.key : null;
+  const n = key && (YP.nodes || []).find((x) => x.goal_id === gid && x.key === key), cost = key && (YP.costs || []).find((x) => x.goal_id === gid && x.node_key === key);
+  const orgs = key ? (YP.orgs || []).filter((o) => o.goal_id === gid && (o.problems || []).includes(key)) : [];
+  const recent = key ? (YP.posts || []).filter((p) => p.goal_id === gid && p.node_key === key && !(it.kind === 'post' && p.id === it.p.id)).slice(0, 3) : [];
+  const nextC = (YP.t?.catalysts || []).find((c) => c.slug === g?.slug && key && c.key === key) || (YP.t?.catalysts || []).find((c) => c.slug === g?.slug);
+  const own = [];
+  if (it.kind === 'post') {
+    const p = it.p, papers = (p.sources || []).filter((x) => x.type !== 'news'), s0 = papers[0];
+    own.push(sec('What happened', p.body ? `<p>${esc(p.body)}</p>` : ''));
+    if (s0) { const pre = YP_PREPRINT.test(`${s0.venue || ''} ${s0.url || ''}`) || s0.source_type === 'preprint' || p.meta?.source_types === 'preprint';
+      own.push(sec(papers.length > 1 ? 'The studies' : 'The study', papers.slice(0, 3).map((x) => `<p class="yp-ddp"><b>${link(x.url, x.title || 'The source')}</b><small>${esc([x.first_author ? `First author: ${x.first_author}` : '', x.venue, srcWhen(x), SRC_TYPE[x.source_type] || ''].filter(Boolean).join(' · '))}</small>${/doi\.org\//.test(x.url || '') ? `<small>DOI ${esc(String(x.url).replace(/^https?:\/\/(dx\.)?doi\.org\//, ''))}</small>` : ''}</p>`).join('') + (pre ? '<p><em class="yp-pp">Preprint, not yet peer reviewed</em></p>' : ''))); }
+    const news = (p.sources || []).filter((x) => x.type === 'news');
+    if (news.length) own.push(sec('Reported by', news.map((x) => `<p>${link(x.url, x.venue || x.title || 'Source')}${srcWhen(x) ? ` <small>${esc(srcWhen(x))}</small>` : ''}</p>`).join('')));
+  } else if (it.kind === 'verdict') {
+    own.push(sec('The verdict', it.v.verdict ? `<p>${esc(it.v.verdict)}</p>` : ''));
+    own.push(`<div data-ypddpr="${esc(String(it.v.id).replace('pr:', ''))}"></div>`); // the promise's own source, quote and the checker's sources, fetched on open
+  } else if (it.kind === 'award') {
+    const a = it.a;
+    own.push(sec('The award', `<p><b>${esc(usdShort(a.amount))}</b> to <b>${esc(a.recipient)}</b>${a.agency ? ` from ${esc(a.agency)}` : ''}</p>${a.title ? `<p>${esc(a.title)}</p>` : ''}<p><small>First seen ${esc(ypDm(String(a.first_seen).slice(0, 10)))}</small> · ${link(a.url, 'USAspending')}</p>`));
+  } else if (it.kind === 'call') {
+    const q = it.q;
+    own.push(sec('The question', `<p><b>${esc(q.question)}</b></p><p>${esc(q.title)}</p>${q.date ? `<p><small>Due ${esc(monthLabel(String(q.date).slice(0, 7)))}</small></p>` : ''}`));
+    own.push(sec('How it resolves', `<p>${esc(q.resolution_rule)}</p><p>${link(q.source_url, q.kind === 'trial' ? 'ClinicalTrials.gov' : 'The source')}</p><p><small>Calls are for fun and for tracking your own judgement. No money is staked.</small></p>`));
+  } else if (it.kind === 'due') {
+    const c = it.c;
+    own.push(sec('What’s due', `<p><b>${esc(c.title)}</b></p>${c.detail ? `<p>${esc(c.detail)}</p>` : ''}<p>${link(c.url, 'The source')}</p>`));
+  }
+  const prob = n ? `<p><b>${esc(n.plain_title || n.title)}</b> <span class="yp-ddst ${esc(n.status || 'open')}">${esc(YP_NST[n.status] || 'Open')}</span></p>${n.plain_blocker || n.blocker ? `<p><small>What’s in the way</small><br>${esc(n.plain_blocker || n.blocker)}</p>` : ''}
+    ${cost ? `<div class="yp-ddc"><small>Next step, sourced</small><b>${esc(String(cost.next_step).replace(/[.\s]+$/, ''))}</b><span>${esc(usdRange(cost.next_low, cost.next_high))}${cost.next_time ? ` · ${esc(cost.next_time)}` : ''}${(cost.sources || [])[0]?.url ? ` · ${link(cost.sources[0].url, 'Source')}` : ''}</span></div>` : ''}
+    <p><a href="#/g/${encodeURIComponent(g.slug)}/tree/${encodeURIComponent(n.key)}">The problem on the goal map</a></p>` : '';
+  const shared = [
+    sec('Why it matters for the goal', prob),
+    sec('Who’s working on it', orgs.slice(0, 4).map((o) => `<p>${link(o.donate_url || o.website, o.name)}${[o.city, o.state].filter(Boolean).length ? ` <small>${esc([o.city, o.state].filter(Boolean).join(', '))}</small>` : ''}</p>`).join('')),
+    sec('Same problem, recently', recent.map((p) => `<p><a href="#/p/${p.id}">${esc(p.headline)}</a> <small>${esc(postWhen(p))}</small></p>`).join('')),
+    sec('What’s next', nextC && !(it.kind === 'due' && nextC.id === it.c.id) ? `<p><b>${esc(nextC.day ? ypDm(nextC.day) : monthLabel(nextC.date))}</b> · ${link(nextC.url, nextC.title)}</p>` : ''),
+  ];
+  return [...own, ...shared].join('');
+}
+async function ypDeepPromise(box) {
+  const id = Number(box.dataset.ypddpr); if (!id || box.dataset.done) return; box.dataset.done = 1;
+  const [r] = await rest(`promises?id=eq.${id}&select=claim,quote,source,made_year,due_year,verdict_sources`).catch(() => []); if (!r) return;
+  const link = (u, t) => (safeUrl(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>` : esc(t)), src = r.source || {};
+  const vs = (r.verdict_sources || []).slice(0, 4);
+  box.innerHTML = `<section class="yp-dd"><h4>The promise</h4><p>“${esc(r.quote || r.claim)}”</p><p><small>${esc([r.made_year ? `Made ${r.made_year}` : '', r.due_year ? `due ${r.due_year}` : ''].filter(Boolean).join(', '))}</small>${src.url ? ` · ${link(src.url, src.title || src.venue || 'Where it was made')}${srcWhen(src) ? ` <small>${esc(srcWhen(src))}</small>` : ''}` : ''}</p></section>
+    ${vs.length ? `<section class="yp-dd"><h4>How it was checked</h4>${vs.map((x) => `<p>${link(x.url, x.title || x.url)}${srcWhen(x) ? ` <small>${esc(srcWhen(x))}</small>` : ''}</p>`).join('')}</section>` : ''}`;
+}
 function ypCard(it, i) {
   const dark = i % 2 === 1, g = it.g;
   let body = '', more = '', cls = '', vis = null;
@@ -7541,14 +7614,14 @@ function ypCard(it, i) {
     const p = it.p, pm = postPic(p), s0 = (p.sources || [])[0], fresh = ypFresh(p.headline, p.body), pv = pm ? null : ypPostVis(p);
     const pre = s0 && (YP_PREPRINT.test(`${s0.venue || ''} ${s0.url || ''}`) || s0.source_type === 'preprint' || p.meta?.source_types === 'preprint');
     // The year sits in the visual when there is one, so the source chip names only the venue.
-    const src = s0 ? ypSrc(s0.url, (pv ? s0.venue : [s0.venue, s0.year].filter(Boolean).join(', ')) || 'Source') : '';
+    const src = s0 ? ypSrc(s0.url, (pv ? s0.venue : [s0.venue, srcWhen(s0)].filter(Boolean).join(' · ')) || 'Source') : '';
     body = `${pm ? `<div class="yp-ph" style="background-image:url('${esc(pm.url).replace(/'/g, '%27')}')"><span>${picCredit({ ...pm, credit: ypCredit(pm) })}</span></div>` : ''}
       ${ypKick(KIND[p.kind] || p.kind, g, `<span class="yp-when">${esc(postWhen(p))}</span>`)}
       <h3 class="yp-h${pm ? '' : ' big'}">${esc(p.headline)}</h3>${fresh ? `<p class="yp-s">${esc(fresh)}</p>` : ''}
       ${pre ? '<p class="yp-fn"><em class="yp-pp">Preprint, not yet peer reviewed</em></p>' : ''}
       ${pv ? V((w, h) => ypVisPost(pv, w, h), pv.type === 'share' ? 'The share in the headline, one square per percent' : 'The years in this post on a timeline', pv.type === 'share' ? 124 : 108) : ''}${src ? `<div class="yp-foot">${src}</div>` : ''}`;
     if (pm) cls = 'ph';
-    more = `${p.body ? `<p>${esc(p.body)}</p>` : ''}<p><a href="#/p/${p.id}">Open the post</a></p>`;
+    more = `${ypDeep(it)}<p class="yp-ddo"><a href="#/p/${p.id}">Open the full post</a></p>`;
   } else if (it.kind === 'rc') {
     const c = it.c, mx = Math.max(1, ...(c.branch || []).map((b) => b.papers_this_month || 0)), main = (c.branch || []).find((b) => (c.node_keys || []).includes(b.node_key));
     const br = (c.branch || []).length ? `<div class="yp-br"><div class="yp-brh">This branch · new papers this month</div>${c.branch.map((b) => { const lit = (c.node_keys || []).includes(b.node_key);
@@ -7558,7 +7631,7 @@ function ypCard(it, i) {
     more = `<div class="yp-due">Published ${esc(ypDm(c.paper?.published_on || c.day))} · ${esc(c.study_type || '')}</div>
       <div class="yp-pa"><a href="${esc(safeUrl(c.paper?.url) || '#')}" target="_blank" rel="noopener">${esc(c.paper?.title || '')}</a><small>${ypPub(c.paper || {})}</small></div>${br}
       <p class="yp-fn">Written once for everyone from the abstract.</p>
-      ${(c.also || []).length ? `<p><b>Also new on this goal</b></p>${c.also.map((x) => `<p><a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">${esc(x.title)}</a><br><small>${ypPub(x)}</small></p>`).join('')}` : ''}<p>One research card per goal per day, only when a paper on the goal was published in the last 7 days. The line is about one paper; the others are titles and links.</p>`;
+      ${(c.also || []).length ? `<p><b>Also new on this goal</b></p>${c.also.map((x) => `<p><a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">${esc(x.title)}</a><br><small>${ypPub(x)}</small></p>`).join('')}` : ''}<p>One research card per goal per day, only when a paper on the goal was published in the last 7 days. The line is about one paper; the others are titles and links.</p>${ypDeep(it)}`;
   } else if (it.kind === 'verdict') {
     const v = it.v, pid = Number(String(v.id).replace('pr:', '')), rows = YP.extra.promiseRows.filter((p) => p.goal_id === g.id);
     const row = rows.find((p) => p.id === pid) || {}, made = row.made_year || null, due = +v.date || row.due_year, judged = rows.filter((p) => p.status && p.status !== 'pending' && p.checked_at);
@@ -7566,25 +7639,25 @@ function ypCard(it, i) {
     // "Broken" and one line of context; the full quote; the promise on its own axis (made → due → checked).
     body = `${ypKick('Promise checked', g)}<div class="yp-hero yp-vw"><b>${esc(PSTATUS[v.status] || v.status)}</b></div>${v.verdict ? `<p class="yp-ctx">${esc(firstSentenceOf(v.verdict))}</p>` : ''}
       <p class="yp-q full">“${esc(ypQuote(row.claim || v.title))}”</p>${due ? V((w, h) => ypVisVerdict({ made, due, checked: v.checked_at, status: v.status, id: pid }, judged, g, w, h), `The promise on a timeline: made ${made || ''}, due ${due}, checked ${ypDm(v.checked_at)}`, judged.length >= 2 ? 150 : 108) : ''}`;
-    more = `${v.verdict ? `<p>${esc(v.verdict)}</p>` : ''}${row.claim && ypQuote(row.claim) !== row.claim ? `<p><b>The promise</b><br>“${esc(row.claim)}”</p>` : ''}<p>Promises are quoted word for word from the research and checked once their deadline passes, with sources.</p>${it.post ? `<p><a href="#/p/${it.post}">Read the check and its sources</a></p>` : ''}<p><a href="#/g/${encodeURIComponent(g.slug)}/promises">All promises on @${esc(g.handle)}</a></p>`;
+    more = `${ypDeep(it)}<p><small>Promises are quoted word for word from the research and checked once their deadline passes, with sources.</small></p>${it.post ? `<p class="yp-ddo"><a href="#/p/${it.post}">Open the full post</a></p>` : ''}`;
   } else if (it.kind === 'award') {
     const a = it.a;
     body = `${ypKick('Money moving', g)}<div class="yp-hero"><b>${esc(usdShort(a.amount))}</b></div><div class="yp-cap"><b>${esc(a.recipient)}</b>${a.agency ? ` · from ${esc(a.agency)}` : ''}</div>
       ${a.title ? `<p class="yp-line">${esc(a.title)}</p>` : ''}${a.problem ? `<p class="yp-s">On the problem: ${esc(a.problem)}</p>` : ''}
       <div class="yp-foot">${ypSrc(a.url, 'USAspending')}</div>`;
-    more = '<p>Public US grants and contracts that name this goal’s problems, from USAspending.gov.</p>';
+    more = `${ypDeep(it)}<p><small>Public US grants and contracts that name this goal’s problems, from USAspending.gov.</small></p>`;
   } else if (it.kind === 'call') {
     const q = it.q, pick = YP.calls?.[q.key];
     body = `${ypKick('Make your call', g)}<p class="yp-q2">${esc(q.question)}</p><p class="yp-q">“${esc(ypQuote(q.title))}”</p>${V((w, h) => ypVisCall(q, new Date(), w, h), 'Timeline to the date this call resolves', 112)}
       <div class="yp-yn">${['yes', 'no'].map((k) => `<button type="button" data-ypcall="${esc(q.key)}:${k}" class="${pick === k ? 'on' : ''}"${pick ? ' disabled' : ''}>${k === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div>
       ${pick ? `<p class="yp-lock">Locked: ${pick === 'yes' ? 'Yes' : 'No'}. You’ll see the result when it resolves.</p>` : ''}`;
-    more = `<p><b>How this resolves</b></p><p>${esc(q.resolution_rule)}</p><p>Calls are for fun and for tracking your own judgement. No money is staked.</p>${ypSrc(q.source_url, q.kind === 'trial' ? 'ClinicalTrials.gov' : 'The source')}`;
+    more = ypDeep(it);
   } else if (it.kind === 'due') {
     const c = it.c, n = Math.round((Date.parse(`${c.day}T12:00:00Z`) - Date.parse(`${ypToday()}T12:00:00Z`)) / 86_400_000);
     const others = (YP.t?.catalysts || []).filter((x) => x.id !== c.id && x.day && YP.goals.some((y) => y.slug === x.slug));
     body = `${ypKick('Coming up', g)}<div class="yp-hero"><b>${n <= 0 ? 'Today' : n}</b>${n > 0 ? `<span>${n === 1 ? 'day' : 'days'} to go</span>` : ''}</div>
       <h3 class="yp-h">${esc(c.title)}</h3>${c.detail ? `<p class="yp-s">${esc(c.detail)}</p>` : ''}${V((w, h) => ypVisDue(c, others, ypToday(), w, h), 'The next two weeks, with this date lit', 24 + Math.ceil(((new Date(`${ypToday()}T12:00:00Z`).getUTCDay() + 6) % 7 + 15) / 7) * 44)}<div class="yp-foot">${ypSrc(c.url, 'Source')}</div>`;
-    more = '<p>Dates come from Launch Library 2, ClinicalTrials.gov and the promises Parallax tracks. Add it to your waiting list in the Calendar to get an alert when it is settled.</p>';
+    more = `${ypDeep(it)}<p><small>Dates come from Launch Library 2, ClinicalTrials.gov and the promises Parallax tracks. Add it to your waiting list in the Calendar to get an alert when it is settled.</small></p>`;
   }
   if (it.kind === 'follow') {
     body = `${ypKick('Follow more goals', null)}<div class="yp-hero"><b>${it.sug.length}</b><span>goals moving</span></div><div class="yp-cap">most posts in the last 30 days, among goals you don’t follow</div>
@@ -8040,7 +8113,7 @@ function ypWire(slot) {
   slot.querySelectorAll('[data-ypday]').forEach((b) => { b.onclick = () => { YP.day = b.dataset.ypday; ypRender(); }; });
   slot.querySelectorAll('[data-ypgot]').forEach((b) => { b.onclick = () => ypDone(b.closest('[data-ypi]').dataset.ypi, false); });
   slot.querySelectorAll('[data-ypkeep]').forEach((b) => { b.onclick = () => ypDone(b.closest('[data-ypi]').dataset.ypi, true); });
-  slot.querySelectorAll('[data-ypmore]').forEach((b) => { b.onclick = () => { const m = b.closest('.yp-c').querySelector('.yp-more'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); }; });
+  slot.querySelectorAll('[data-ypmore]').forEach((b) => { b.onclick = () => { const m = b.closest('.yp-c').querySelector('.yp-more'); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); if (!m.hidden) m.querySelectorAll('[data-ypddpr]').forEach(ypDeepPromise); }; });
   slot.querySelectorAll('[data-ypagain]').forEach((b) => { b.onclick = () => { for (const [k, d] of Object.entries(YP.state.stack.done)) if (ypItems().some((x) => x.id === k && x.day === YP.day)) delete YP.state.stack.done[k]; ypSave(); ypRender(); }; });
   slot.querySelectorAll('[data-ypback]').forEach((b) => { b.onclick = () => { const id = b.dataset.ypback; delete YP.state.stack.done[id]; YP.state.stack.kept = YP.state.stack.kept.filter((x) => x !== id); YP.day = ypItems().find((x) => x.id === id)?.day || YP.day; ypSave(); ypRender(); }; });
   slot.querySelectorAll('[data-ypcall]').forEach((b) => { b.onclick = async () => {
@@ -8226,7 +8299,7 @@ function ideaPage(i, g, siblings) {
         </details>
         <details class="ws-card ip-more"><summary>The evidence${nv ? ` · ${esc(nv[0])}` : ''}</summary>
           <div class="ip-evgrid">
-            <div><div class="ip-k">Builds on</div>${papers ? `<ul class="ws-list">${i.builds_on.map((p) => `<li>${link(p)}${p.year ? ` <span>(${esc(p.year)})</span>` : ''}</li>`).join('')}</ul>` : '<p class="ws-sub">No library papers cited.</p>'}</div>
+            <div><div class="ip-k">Builds on</div>${papers ? `<ul class="ws-list">${i.builds_on.map((p) => `<li>${link(p)}${srcWhen(p) ? ` <span>(${esc(srcWhen(p))})</span>` : ''}</li>`).join('')}</ul>` : '<p class="ws-sub">No library papers cited.</p>'}</div>
             <div><div class="ip-k">Has it been tried?${nv ? ` · ${esc(nv[0])}` : ''}</div>${i.novelty_note ? `<p>${esc(i.novelty_note)}</p>` : ''}${(i.prior_art || []).length ? `<ul class="ws-list">${i.prior_art.map((p) => `<li>${link(p)}</li>`).join('')}</ul>` : ''}</div>
           </div></details>
         ${notes.length > 2 ? `<section class="ws-card ip-notes" id="ideaNotes"><div class="kick">All notes · ${notes.length}</div><div class="notes">${notes.map(noteHtml).join('')}</div></section>` : ''}
