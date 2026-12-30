@@ -3685,6 +3685,11 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-wrows{display:flex;flex-direction:column;gap:2px;margin-top:6px}.yp-wr{display:flex;flex-direction:column;justify-content:center;min-height:44px;padding:4px 0;border-top:1px solid var(--wline,rgba(127,127,127,.2));color:inherit;text-decoration:none}
 .yp-wr b{font-size:14px;line-height:1.3;font-weight:600}.yp-wr small{font-size:12px;color:var(--wt1,inherit);opacity:.85}
 .yp-gp.yp-gp4{grid-auto-flow:row;grid-template-columns:1fr 1fr;grid-auto-columns:auto;overflow:visible;scroll-snap-type:none}
+.yp-bey{margin:18px 0 0}.yp-bey h3{margin:0 0 4px;font-size:17px;font-weight:700}.yp-beyn{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.yp-beyc{display:flex;flex-direction:column;gap:6px;margin:0 0 10px;padding:14px;border-radius:18px;background:var(--card);border:1px dashed var(--line)}
+.yp-beyt{align-self:flex-start;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:hsl(var(--gh) 60% 50% / .14);color:hsl(var(--gh) 55% 32%)}
+.yp-beyh{font-size:15px;font-weight:600;line-height:1.3;color:inherit;text-decoration:none}.yp-beyc small{font-size:12px;color:var(--muted)}
+.yp-beyf{all:unset;cursor:pointer;align-self:flex-start;min-height:44px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:600;background:rgba(127,127,127,.14)}.yp-beyf:focus-visible{outline:2px solid #3D4BF2;outline-offset:2px}
 .yp-whint{margin:0 0 8px;font-size:13px;color:var(--muted)}.yp-wlive{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .yp-grid.yp-editing .yp-w:focus-visible{outline:3px solid #8E97FF;outline-offset:2px}
 /* Arrange mode: a gentle wiggle (rotate, so it never fights the slide transforms). */
@@ -4055,13 +4060,21 @@ async function syncFollows() {
   const list = await goals();
   const { data: rows, error } = await sb.from('follows').select('goal_id').eq('user_id', me.id);
   if (error) return;
+  // The account's follows are the truth (owner, Dec 30: the stack showed a goal they don't follow). A goal followed on
+  // this device but not on the account is pushed only if it was followed since the last sync (as a visitor, say);
+  // otherwise it was unfollowed elsewhere and is dropped here too, instead of being followed again.
   const mine = new Set(rows.map((r) => r.goal_id));
-  const local = localFollows.get();
-  const missing = list.filter((g) => local.includes(g.slug) && !mine.has(g.id));
+  const local = localFollows.get(), last = localStorage.getItem('px.followSync') || '';
+  let at = {}; try { at = JSON.parse(localStorage.getItem('px.followAt') || '{}'); } catch { /* storage blocked */ }
+  // First sync under this rule on a device (no px.followSync yet): keep every local follow once, as before, so nobody
+  // loses a follow made before this change (Manager, Dec 30).
+  const missing = list.filter((g) => local.includes(g.slug) && !mine.has(g.id) && (!last || (at[g.slug] && at[g.slug] > last)));
   if (missing.length) {
-    await sb.from('follows').upsert(missing.map((g) => ({ user_id: me.id, goal_id: g.id })), { onConflict: 'user_id,goal_id', ignoreDuplicates: true });
+    const { error: e2 } = await sb.from('follows').upsert(missing.map((g) => ({ user_id: me.id, goal_id: g.id })), { onConflict: 'user_id,goal_id', ignoreDuplicates: true });
+    if (e2) return;
   }
-  localFollows.set([...new Set([...local, ...list.filter((g) => mine.has(g.id)).map((g) => g.slug)])]);
+  localFollows.set([...new Set([...list.filter((g) => mine.has(g.id)).map((g) => g.slug), ...missing.map((g) => g.slug)])]);
+  try { localStorage.setItem('px.followSync', new Date().toISOString()); } catch { /* storage blocked */ }
 }
 
 const PROFILE_COLS = 'id,handle,display_name,bio,skills,created_at';
@@ -7506,6 +7519,11 @@ async function ypLoad(t) {
   YP.plus = plus && !plus.error ? plus : null;
   YP.extra = { promises: promises || [], promiseRows: promises || [], ideas: ideas || [], chals: chals || [], ideasAll: ideasAll || [], chalsAll: chalsAll || [] };
   YP.active = {}; for (const r of active || []) YP.active[r.goal_id] = (YP.active[r.goal_id] || 0) + 1;
+  // "Beyond your goals" (owner, Dec 30): after Clear., the newest post of the 3 most active goals you don't follow,
+  // each labelled. Never mixed into the stack; not counted in cards left or the day strip.
+  { const sug = ypSuggest(), bid = sug.map((x) => x.g.id).join(',');
+    const bp = bid ? await rest(`posts?select=${POST_COLS}&goal_id=in.(${bid})&kind=in.(advance,setback,bottleneck,solved,milestone,announcement)&order=created_at.desc&limit=30`).catch(() => []) : [];
+    YP.beyond = sug.map(({ g, n }) => ({ g, n, p: (bp || []).find((p) => p.goal_id === g.id) })).filter((x) => x.p); }
   // News (owner, Dec 29): posts sourced from a news feed in the last 7 days, your goals first.
   const wk = new Date(Date.now() - 7 * 86_400_000).toISOString(), newsQ = `posts?select=${POST_COLS}&sources=cs.${encodeURIComponent('[{"type":"news"}]')}&created_at=gte.${encodeURIComponent(wk)}&order=created_at.desc&limit=8`;
   const [newsMine, newsAll] = await Promise.all([ids ? rest(`${newsQ}&goal_id=in.(${ids})`).catch(() => []) : [], rest(newsQ).catch(() => [])]);
@@ -7580,8 +7598,10 @@ function ypItems() {
   const done = YP.state.stack.done, left = () => recent.filter((x) => x.day === today && !done[x.id]).length;
   const back = items.filter((x) => x.g && x.day < first && x.day >= ypShift(today, -30) && (!done[x.id] || done[x.id] === today) && x.kind !== 'due' && x.kind !== 'call').sort((a, b) => b.day.localeCompare(a.day));
   // A fill-in cleared today stays in today's list (QA, Dec 29), so Keep and Look again find it; left() skips it.
-  for (const x of back) { if (left() >= 3) break; recent.push({ ...x, from: x.day, day: today }); }
-  if (left() < 3 || done[`follow:${today}`] === today) { const sug = ypSuggest(); if (sug.length) recent.push({ id: `follow:${today}`, kind: 'follow', day: today, g: null, sug }); }
+  // Cards cleared today count toward the 3, so clearing doesn't pull in yet more fill-ins and Today can be cleared (QA, Dec 30).
+  const todayN = () => recent.filter((x) => x.day === today && (!done[x.id] || done[x.id] === today)).length;
+  for (const x of back) { if (todayN() >= 3) break; recent.push({ ...x, from: x.day, day: today }); }
+  if (todayN() < 3 || done[`follow:${today}`] === today) { const sug = ypSuggest(); if (sug.length) recent.push({ id: `follow:${today}`, kind: 'follow', day: today, g: null, sug }); }
   return ypInterleave(recent);
 }
 // No two neighbours share a kind or a goal when the order allows it (owner, Dec 29: "very repetitive"). Greedy: take the
@@ -7785,7 +7805,16 @@ function ypStack() {
   const dateL = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Etc/GMT-1' });
   return `<section class="yp-s3"><div class="yp-top"><div><span class="yp-kk">Your stack</span><h2>${esc(dateL)}</h2></div><div class="yp-n"><b>${queue.length}</b><small>${queue.length === 1 ? 'card left' : 'cards left'}</small></div></div>
     ${strip}<div class="yp-rail" data-yprow>${queue.map((it) => ypCard(it, all.indexOf(it))).join('')}${fin}</div><div class="yp-dots" data-ypdots></div>
-    ${queue.length ? '<p class="yp-hint">Slide for the next card. Got it clears one; Keep saves it.</p>' : ''}</section>`;
+    ${queue.length ? '<p class="yp-hint">Slide for the next card. Got it clears one; Keep saves it.</p>' : ''}${queue.length || YP.day !== today ? '' : ypBeyond()}</section>`;
+}
+// After Clear.: what moved on a few goals you don't follow, each said so, with one tap to follow.
+function ypBeyond() {
+  const B = YP.beyond || []; if (!B.length) return '';
+  return `<section class="yp-bey" aria-label="Beyond your goals"><h3>Beyond your goals</h3><p class="yp-beyn">Not counted in your stack. From the goals with the most posts this month that you don’t follow.</p>
+    ${B.map(({ g, p }) => { const s0 = (p.sources || [])[0];
+      return `<article class="yp-beyc" style="--gh:${hue(g.slug)}"><span class="yp-beyt">@${esc(g.handle)}</span><a class="yp-beyh" href="#/p/${p.id}">${esc(p.headline)}</a>
+        <small>${esc([KIND[p.kind] || p.kind, postWhen(p), s0 ? [s0.venue, srcWhen(s0)].filter(Boolean).join(' · ') : ''].filter(Boolean).join(' · '))}</small>
+        <button type="button" class="yp-beyf" data-ypfollow="${esc(g.slug)}">Follow @${esc(g.handle)}</button></article>`; }).join('')}</section>`;
 }
 
 // ---- One-screen card fronts and one glow per card (Design, Dec 29: mock 1798569014-d011, written against .yp-c).
@@ -8241,6 +8270,8 @@ function ypDone(id, keep) {
   if (!row) { ypRender(); return; }
   const left = [...row.children].filter((c) => !c.classList.contains('yp-end') && c !== card).length;
   ypRowClear(card, left);
+  // The last card cleared on Today: Beyond your goals appears now, not only after a reload (QA, Dec 30).
+  if (!left && YP.day === ypToday()) setTimeout(() => { const s3 = YP.box?.querySelector('.yp-s3'); if (s3 && !s3.querySelector('.yp-bey')) { s3.insertAdjacentHTML('beforeend', ypBeyond()); s3.querySelectorAll('.yp-bey [data-ypfollow]').forEach((b) => { b.onclick = async () => { b.disabled = true; await follows.toggle(b.dataset.ypfollow); YP.t = null; ypMount(YP.box, term); }; }); } }, 400);
   // Keep the stack's header (the count) clear of the sticky tabs (owner, iPad, Dec 29): scroll up only if it's hidden.
   const s3 = row.closest('.yp-s3'), bar = [...document.querySelectorAll('.ttabs,.top')].reduce((m, e) => Math.max(m, getComputedStyle(e).position === 'sticky' ? e.getBoundingClientRect().bottom : 0), 0), lim = bar + 8, y = s3?.getBoundingClientRect().top;
   if (s3 && y < lim) scrollBy({ top: y - lim, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
