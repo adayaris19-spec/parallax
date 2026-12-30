@@ -3366,6 +3366,60 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-wsz [aria-checked="true"]{background:rgba(255,255,255,.16)}.yp-wsz [aria-checked="true"]::before{border-color:#fff;background:rgba(255,255,255,.28)}
 .yp-wsz button[disabled]{opacity:.3;cursor:default}
 .yp-wsz button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+/* The "…" sheet as a deep dive (owner via Manager, Dec 29). Sized to its content: it rises from the card's button
+   bar and is never taller than the card, so a short sheet leaves no empty white. Sections are scannable: a small
+   uppercase head, then one idea each. Markup: docs/design/plus/SHEET.md. */
+.yp-c .yp-more{top:auto;max-height:calc(100% - 70px);box-shadow:0 -14px 30px -18px rgba(10,12,30,.35)}
+.yp-c .yp-more:has(>.ys-h){padding:0 0 10px}
+.yp-c.dk .yp-more{box-shadow:0 -14px 30px -18px rgba(0,0,0,.7)}
+.ys-h{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:8px;padding:14px 12px 10px 20px;background:inherit;border-bottom:1px solid rgba(127,127,127,.16)}
+.yp-c.lt .ys-h{background:#fff}.yp-c.dk .ys-h{background:#181A22}
+.ys-h .ys-k{flex:1;min-width:0;font-size:12.5px;font-weight:650;color:var(--t1)}
+.ys-h .ys-k b{color:inherit;font-weight:700}
+.ys-x{all:unset;cursor:pointer;flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;color:var(--t2);background:var(--soft)}
+.ys-x:focus-visible{outline:2px solid hsl(var(--gh,232) 70% 55%);outline-offset:2px}
+.ys{padding:14px 20px 0}
+.ys+.ys{margin-top:4px;border-top:1px solid rgba(127,127,127,.12)}
+.ys>h4{margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--t1)}
+.ys p{margin:0 0 8px;font-size:15px;line-height:1.5;color:var(--t2)}
+.ys p.ys-lead{font-size:16px;color:inherit}
+.ys a{color:inherit;text-decoration:underline;text-decoration-color:rgba(127,127,127,.45);text-underline-offset:3px}
+/* The study: one card. */
+.yp-c .yp-more .ys-paper{color:inherit}
+.ys-paper{display:grid;gap:4px;padding:12px 14px;border-radius:14px;background:var(--soft);text-decoration:none!important}
+.ys-paper b{font-size:14.5px;line-height:1.35;font-weight:650}
+.ys-paper small{font-size:12.5px;color:var(--t1)}
+.ys-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.ys-tags span{font-size:12px;font-weight:650;padding:3px 8px;border-radius:8px;background:rgba(127,127,127,.14);color:var(--t2)}
+.ys-tags .pp{background:rgba(208,138,18,.14);color:#8F5B06}.dk .ys-tags .pp{color:#F5B84B}
+/* Why it matters: the problem, its status, then short facts. */
+.ys-prob{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}
+.ys-prob b{flex:1;font-size:15px;line-height:1.35;font-weight:650}
+.ys-st{flex:none;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;background:rgba(127,127,127,.14)}
+.ys-st.blocked{background:rgba(224,72,78,.14);color:#B8333A}.dk .ys-st.blocked{color:#FF8A8A}
+.ys-st.progress{background:rgba(208,138,18,.14);color:#8F5B06}.dk .ys-st.progress{color:#F5B84B}
+.ys-st.solved{background:rgba(20,149,95,.14);color:#0E7A4D}.dk .ys-st.solved{color:#3DDC97}
+.ys-facts{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 8px}
+.ys-facts dt{font-size:12.5px;font-weight:650;color:var(--t1)}
+.ys-facts dd{margin:0;font-size:14px;line-height:1.4;color:var(--t2)}
+.ys-facts dd b{color:inherit;font-variant-numeric:tabular-nums}
+/* Lists: who, history, what's next, sources. Rows are 44px tall where they link. */
+.ys ul,.ys ol{list-style:none;margin:0 0 8px;padding:0}
+.ys-who li{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid rgba(127,127,127,.12)}.ys-who li:first-child{border-top:0}
+.ys-who li>span{flex:1;min-width:0;display:grid;gap:1px}.ys-who b{font-size:14px;font-weight:650}.ys-who small{font-size:12.5px;color:var(--t1)}
+.ys-who a.ys-btn{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;font-size:13.5px;font-weight:650;text-decoration:none;background:var(--soft)}
+.ys-hist,.ys-next{position:relative;padding-left:16px!important}
+.ys-hist::before,.ys-next::before{content:"";position:absolute;left:4px;top:6px;bottom:6px;width:2px;border-radius:1px;background:rgba(127,127,127,.22)}
+.ys-hist li,.ys-next li{position:relative;display:grid;gap:2px;padding:6px 0}
+.ys-hist li::before,.ys-next li::before{content:"";position:absolute;left:-15px;top:12px;width:8px;height:8px;border-radius:50%;background:rgba(127,127,127,.55)}
+.ys-next li:first-child::before{background:hsl(var(--gh,232) 70% 55%);box-shadow:0 0 0 3px hsl(var(--gh,232) 70% 55% / .18),0 0 10px hsl(var(--gh,232) 70% 55% / .6)}
+.ys-hist time,.ys-next time{font-size:12px;font-weight:700;color:var(--t1);font-variant-numeric:tabular-nums}
+.ys-hist span,.ys-next span{font-size:14px;line-height:1.4;color:var(--t2)}
+.ys-src li{display:grid;gap:2px;padding:8px 0;border-top:1px solid rgba(127,127,127,.12)}.ys-src li:first-child{border-top:0}
+.ys-src a{font-size:14px;line-height:1.35}.ys-src small{font-size:12.5px;color:var(--t1)}
+.ys-foot{padding:10px 20px 4px;font-size:12px;color:var(--t1)}
+/* iPad: the same sheet with a little more air. */
+@media (min-width:700px){.ys{padding:16px 24px 0}.ys-h{padding-left:24px}.ys p{font-size:15.5px}}
 /* Calendar views (owner, Dec 29): a small Timeline / List switch; Timeline is the default. */
 .tl.ypx .tl-main>.fp-ch{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
 .tl.ypx .tl-view{margin-left:auto;display:inline-flex;padding:3px;border-radius:999px;background:var(--sunk,#F1F2F4)}
