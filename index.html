@@ -8245,7 +8245,7 @@ function ypFetch(ids) {
 
       ids ? rest(`${newsQ}&goal_id=in.(${ids})`).catch(() => []) : [], rest(newsQ).catch(() => []),
       ids ? rest(`goal_live?goal_id=in.(${ids})&select=goal_id,feed,data,observed_at`).catch(() => []) : [],
-    ids ? restAll(`node_costs?goal_id=in.(${ids})&sourced=is.true&next_high=gt.0&select=goal_id,node_key,next_step,next_low,next_high,next_time,sources`).catch(() => []) : [],
+    ids ? restAll(`node_costs?goal_id=in.(${ids})&next_high=gt.0&select=goal_id,node_key,next_step,next_low,next_high,next_time,sources`).catch(() => []) : [],
     ids ? restAll(`nodes?goal_id=in.(${ids})&select=goal_id,key,parent_key,title,plain_title,status,blocker_kind,blocker,plain_blocker`).catch(() => []) : [],
       // Research heat: papers per problem per year, full years only (2026 is not over), 12 years back.
       ids ? restAll(`node_field_years?goal_id=in.(${ids})&year=gte.${+ypToday().slice(0, 4) - 12}&year=lte.${+ypToday().slice(0, 4) - 1}&select=goal_id,node_key,year,n&order=goal_id.asc,node_key.asc,year.asc&limit=50000`).catch(() => []) : [],
@@ -8284,7 +8284,9 @@ function ypApply(D) {
   // News (owner, Dec 29): posts sourced from a news feed in the last 7 days, your goals first.
   YP.news = (newsMine || []).length ? { rows: newsMine, all: false } : { rows: newsAll || [], all: true };
   const nodeOf = (gid, key) => (nodes || []).find((n) => n.goal_id === gid && n.key === key);
-  YP.unlock = (costs || []).map((c) => ({ ...c, n: nodeOf(c.goal_id, c.node_key) })).filter((c) => c.n && c.n.status !== 'solved').sort((a, b) => a.next_high - b.next_high);
+  // Every costed next step on an unsolved problem, as the goal page counts them (QA, Dec 31: with only the rows marked
+  // sourced, 82 of 812, "covers N of M" and "the cheapest" disagreed with the goal page).
+  YP.unlock = (costs || []).map((c) => ({ ...c, n: nodeOf(c.goal_id, c.node_key) })).filter((c) => c.n && c.n.parent_key && c.n.status !== 'solved').sort((a, b) => a.next_high - b.next_high);
   YP.back = (nodes || []).filter((n) => n.status === 'blocked').map((n) => ({ n, orgs: (orgs || []).filter((o) => o.goal_id === n.goal_id && (o.problems || []).includes(n.key)) })).filter((x) => x.orgs.length);
   // Number of the day uses only facts whose source is tagged to that one goal: many sources are tagged to several goals,
   // some of them unrelated (Dec 29: a fusion neutron-source study on Spinal cord repair), until the tags are cleaned up.
