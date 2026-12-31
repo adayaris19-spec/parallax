@@ -12,7 +12,7 @@
 // except the webhook (see setup/README-feed.md).
 //
 // Secrets: STRIPE_SECRET_KEY (sk_test_... while testing, sk_live_... when live).
-// Optional: TERMINAL_PRICE_CENTS (default 1500 = $15/month; the one plan, shown as Parallax Plus), PLUS_PRICE_CENTS (default 1200 = $12/month), SITE_URL.
+// Optional: TERMINAL_PRICE_CENTS (default 1500 = $15/month; the one plan, shown as Parallax Plus), TERMINAL_YEAR_PRICE_CENTS (default 10 months), SITE_URL.
 
 import Stripe from "npm:stripe@22.6.2";
 
@@ -96,11 +96,8 @@ export const priceLabel = (cents: number) => `$${(cents / 100).toFixed(cents % 1
 const YEAR_CENTS = Number(Deno.env.get("TERMINAL_YEAR_PRICE_CENTS") ?? String(CENTS * 10));
 const LOOKUP_YEAR = "parallax_terminal_yearly";
 
-// Plus ($12/month, $120/year): the weekly video brief, what's coming, predictions. Pro includes it.
-const PLUS_CENTS = Number(Deno.env.get("PLUS_PRICE_CENTS") ?? "1200");
 // Pro: a free trial for first-time subscribers, card required, charged when it ends unless cancelled.
 const TRIAL_DAYS = Number(Deno.env.get("PRO_TRIAL_DAYS") ?? "0"); // off for now; set to 7 to bring it back
-const PLUS_YEAR_CENTS = Number(Deno.env.get("PLUS_YEAR_PRICE_CENTS") ?? String(PLUS_CENTS * 10));
 // The current price for a lookup key. When the configured amount changes, a new Stripe price takes the
 // lookup key; existing subscriptions keep the price they signed up at. Every price carries
 // metadata.tier, so the webhook knows Plus from Pro even for old prices without the lookup key.
@@ -112,13 +109,6 @@ async function currentPrice(key: string, tier: "plus" | "pro", cents: number, in
   }
   if (found) await stripeApi().prices.update(found.id, { metadata: { tier } }); // keep the old one recognisable
   return (await stripeApi().prices.create({ product: found ? String(found.product) : await product(), currency: "usd", unit_amount: cents, recurring: { interval }, lookup_key: key, transfer_lookup_key: true, metadata: { tier } })).id;
-}
-async function plusPrice(plan: "month" | "year" = "month"): Promise<string> {
-  const key = plan === "year" ? "parallax_plus_yearly" : "parallax_plus_monthly";
-  return currentPrice(key, "plus", plan === "year" ? PLUS_YEAR_CENTS : PLUS_CENTS, plan, async () => {
-    const other = (await stripeApi().prices.list({ lookup_keys: [plan === "year" ? "parallax_plus_monthly" : "parallax_plus_yearly"], active: true, limit: 1 })).data[0];
-    return other ? String(other.product) : (await stripeApi().products.create({ name: "Parallax Plus", description: "Your week in progress: a weekly video brief on the goals you follow, what's coming next, and predictions." })).id;
-  });
 }
 
 // The Terminal's prices, created once and found by their lookup keys afterwards.
@@ -171,7 +161,7 @@ Deno.serve(async (req) => {
       if (Deno.env.get("STRIPE_SECRET_KEY")) {
         try { await stripeApi().balance.retrieve(); stripe = "ok"; } catch (e) { stripe = stripeProblem(e); }
       }
-      return json({ status: row?.status ?? "none", plan: row?.plan ?? null, plus_price: priceLabel(PLUS_CENTS), plus_year_price: `$${(PLUS_YEAR_CENTS / 100).toFixed(0)}/year`, current_period_end: row?.current_period_end ?? null, trial_days: TRIAL_DAYS, price: priceLabel(CENTS), year_price: `$${(YEAR_CENTS / 100).toFixed(YEAR_CENTS % 100 ? 2 : 0)}/year`, stripe });
+      return json({ status: row?.status ?? "none", plan: row?.plan ?? null, plus_price: priceLabel(CENTS), plus_year_price: `$${(YEAR_CENTS / 100).toFixed(0)}/year`, current_period_end: row?.current_period_end ?? null, trial_days: TRIAL_DAYS, price: priceLabel(CENTS), year_price: `$${(YEAR_CENTS / 100).toFixed(YEAR_CENTS % 100 ? 2 : 0)}/year`, stripe });
     }
     if (!user) return json({ error: "Sign in first." }, 401);
 
