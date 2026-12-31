@@ -1280,7 +1280,7 @@ body.home main{max-width:1080px}
 .hm-ex{display:block;margin-top:auto;padding-top:18px;text-decoration:none}
 .hm-ex div{border-radius:14px;background:var(--sunk);padding:14px 15px;transition:background .15s}
 .hm-ex:hover div{background:color-mix(in srgb,var(--sunk) 70%,var(--accent-soft))}
-.hm-ex small{display:block;font:500 11.5px var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.hm-ex small{display:block;font:500 12px var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .hm-ex b{display:block;margin-top:6px;font-size:14.5px;line-height:1.38;font-weight:550}
 .hm-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:30px;counter-reset:s}
 .hm-steps div{border-top:2px solid var(--ink);padding-top:16px}
@@ -2694,7 +2694,7 @@ body.bfx-on{overflow:hidden}
 .movers{margin:14px 0 4px;border-radius:16px;background:var(--glass,rgba(255,255,255,.62));border:1px solid var(--glass-edge,rgba(16,17,40,.06));box-shadow:inset 0 1px 0 var(--glass-line,#fff)}
 .movers summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:11px 14px;font-size:13.5px}
 .movers summary::-webkit-details-marker{display:none}
-.mv-k{font:500 10.5px/1.2 var(--m);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.mv-k{font:500 12px/1.2 var(--m);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .mv-l{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .mv-l a{text-decoration:none;font-weight:500;color:var(--ink)}
 .mv-l a:hover{text-decoration:underline}
@@ -3168,7 +3168,7 @@ body.sxon{overflow:hidden}
   input[type=checkbox]{width:20px;height:20px}
 }
 @media (max-width:760px){
-  .kind,.sig,.lbl,.ro-l,.gv-k,.fx-lab,.prom-h,.mv-k{font-size:11px}
+  .kind,.sig,.lbl,.ro-l,.gv-k,.fx-lab,.prom-h{font-size:11px}.mv-k{font-size:12px}
 }
 /* tappable story details (Dec 28): every dot, pin, bar, mark and row has a hit area of at least 32 px */
 .sx [data-i]{cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -4699,7 +4699,7 @@ const goalById = (list, id) => list.find((g) => g.id === id);
 // ------------------------------------------------------------ post card
 // Source types from official news (Dec 29): say whose word it is, and preprint vs published.
 const SRC_TYPE = { company: 'company statement', press: 'press release', preprint: 'preprint, not yet peer reviewed' };
-const KIND = { community: 'Community work', mapped: 'New goal', bottleneck: 'Bottleneck', advance: 'Advance', setback: 'Setback', solved: 'Branch solved', forgotten: 'Forgotten idea', promise: 'Promise check', announcement: 'Announced', milestone: 'Milestone' };
+const KIND = { community: 'Community work', mapped: 'New goal', bottleneck: 'Bottleneck', advance: 'Advance', setback: 'Setback', solved: 'Solved', forgotten: 'Old idea', promise: 'Promise check', announcement: 'Announced', milestone: 'Milestone' };
 const PSTATUS = { kept: 'Kept', partly: 'Partly kept', broken: 'Broken', pending: 'Not due yet', unclear: 'Unclear' };
 function quoteBlock(q, paper, made) {
   const u = safeUrl(paper && paper.url);
