@@ -62,8 +62,7 @@ const REELS = {
         { at: 0, style: 'top:1080px;right:330px;font-size:46px;color:#C8CAD0;line-height:1.3', html: 'with an implanted stimulator switched on.' },
       ] },
       { from: 4, to: 8, bg: { color: '#000' }, spine: 0.4, layers: [
-        { at: 0.1, style: 'top:620px;font-size:120px;font-weight:900;letter-spacing:-.03em', html: 'On purpose.' },
-        { at: 0.7, style: 'top:800px;right:330px;font-size:50px;color:#C8CAD0;line-height:1.3', html: 'They had been injured about eight years earlier, on average.' },
+        { at: 0.1, style: 'top:560px;right:330px;font-size:104px;font-weight:900;line-height:1.02;letter-spacing:-.03em', html: 'About eight years after their injury, on average.' },
       ] },
       { from: 8, to: 14, bg: { color: '#000' }, spine: 1, layers: [
         { at: 0.1, style: 'top:420px;right:330px;font-size:76px;font-weight:800;line-height:1.05;letter-spacing:-.02em', html: 'The trick: mild electrical stimulation from an implant on the lower spinal cord.' },
@@ -72,7 +71,7 @@ const REELS = {
         src('“Reactivating spinal circuits to enable voluntary movement after clinically complete paralysis”, PNAS, 2026'),
       ] },
       { from: 14, to: 17, bg: { color: '#000' }, spine: 0.2, layers: [
-        { at: 0.1, style: 'top:640px;right:330px;font-size:84px;font-weight:800;line-height:1.08;letter-spacing:-.02em', html: 'One study. Where does spinal cord repair really stand?' },
+        { at: 0.1, style: 'top:640px;right:330px;font-size:84px;font-weight:800;line-height:1.08;letter-spacing:-.02em', html: 'Where does spinal cord repair really stand?' },
       ] },
       endCard(17, 'Repairing spinal cord injuries'),
     ],
@@ -83,7 +82,7 @@ const REELS = {
     scenes: [
       { from: 0, to: 3.6, bg: { img: 'dart_both', x0: 0, y0: 0, s0: 1.0, x1: -40, y1: 30, s1: 1.12, flipY: false }, layers: [
         { at: 0, style: 'top:250px;font-size:112px;font-weight:900;line-height:1.02;letter-spacing:-.03em', html: 'Humans have already changed an asteroid’s orbit.' },
-        { at: 0.3, cls: 'lab', style: 'bottom:470px', html: 'Real image taken by NASA’s DART, 2.5 minutes before impact' },
+        { at: 0, cls: 'lab', style: 'bottom:470px', html: 'Real image taken by NASA’s DART, 2.5 minutes before impact' },
         credit('NASA / Johns Hopkins APL'),
       ] },
       { from: 3.5, to: 7.1, bg: { img: 'dart_crate', x0: 0, y0: 0, s0: 1.02, x1: 0, y1: -20, s1: 1.12 }, layers: [
@@ -128,7 +127,7 @@ const REELS = {
       { from: 4, to: 9.1, bg: { img: 'moxie_lower', x0: 0, y0: 0, s0: 1.0, x1: -30, y1: 0, s1: 1.12 }, layers: [
         { at: 0.1, style: 'top:250px;font-size:100px;font-weight:900;letter-spacing:-.03em', html: '20 April 2021.' },
         { at: 0.6, style: 'bottom:620px;font-size:48px;color:#F3F3F4;line-height:1.3', html: 'A small device inside NASA’s Perseverance rover, called MOXIE, split carbon dioxide from Martian air to make a small amount of oxygen.' },
-        { at: 0.3, cls: 'lab', style: 'bottom:500px', html: 'MOXIE being lowered into Perseverance before launch · Sound: MOXIE at work on Mars' },
+        { at: 0.3, cls: 'lab', style: 'bottom:500px', html: 'MOXIE being lowered into Perseverance · Sound: MOXIE on Mars, recorded 27 May 2021' },
         src('Date: NASA, “NASA’s Perseverance Mars Rover Extracts First Oxygen from Red Planet”, 21 Apr 2021'),
         credit('NASA/JPL-Caltech · sound NASA/JPL-Caltech/CNES/IRAP'),
       ] },
