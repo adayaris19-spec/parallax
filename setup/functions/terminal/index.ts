@@ -686,7 +686,20 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   try {
-    const slim = await req.clone().json().then((b) => b?.slim === true).catch(() => false);
+    const ask = await req.clone().json().catch(() => ({}));
+    const slim = ask?.slim === true;
+    // Keep-warm (Manager, Dec 31: an hourly call keeps both reports under an hour old). It returns no report, and
+    // rebuilds a tier only when its copy is over 5 minutes old and no build is running, so calling it often costs
+    // nothing extra. No AI calls are made by build(): database reads only.
+    if (ask?.warm === true) {
+      const rows = await db("terminal_cache?select=full_access,at").catch(() => []);
+      const age = (f: boolean) => { const r = rows.find((x: { full_access: boolean }) => x.full_access === f); return r ? Date.now() - new Date(r.at).getTime() : Infinity; };
+      const started = [false, true].filter((f) => age(f) > 5 * 60_000 && !BUILDING.has(f));
+      const work = Promise.all(started.map((f) => rebuild(f).catch((e) => console.error("terminal warm failed:", e instanceof Error ? e.message : e))));
+      // deno-lint-ignore no-explicit-any
+      if (typeof (globalThis as any).EdgeRuntime !== "undefined") (globalThis as any).EdgeRuntime.waitUntil(work); else await work;
+      return json({ ok: true, rebuilding: started.map((f) => (f ? "full" : "preview")) });
+    }
     const uid = await userId(req);
     const sub = uid ? (await db(`subscriptions?user_id=eq.${uid}&select=status,plan,current_period_end`))[0] : null;
     const status: string = sub?.status ?? "none";
