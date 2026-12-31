@@ -9814,7 +9814,9 @@ function splitSentences(t) {
   let start = 0;
   for (const m of s.matchAll(/[.!?]+["”’)\]]*(?= ["“‘(]?[A-Z])/g)) {
     const end = m.index + m[0].length, piece = s.slice(start, end);
-    if (m[0][0] === '.' && m[0].length === 1 && ABBR.test(s.slice(Math.max(start, m.index - 12), m.index + 1))) continue;
+    // A lone capital right after a number is a unit ("160 K.", "1 G."), not an initial: that full stop ends the sentence (QA).
+    const w = s.slice(Math.max(start, m.index - 12), m.index + 1);
+    if (m[0][0] === '.' && m[0].length === 1 && ABBR.test(w) && !/\d\s?[A-Z]\.$/.test(w)) continue;
     out.push(piece.trim()); start = end;
   }
   const rest = s.slice(start).trim(); if (rest) out.push(rest);
