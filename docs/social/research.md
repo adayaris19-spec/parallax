@@ -1,0 +1,119 @@
+# What makes posts spread: research for Parallax's social launch
+
+Written Dec 31, 2026 for the owner's review. Every claim has a source with its date. Where sources disagree, or only marketing blogs say something, this file says so. Most of what's known about the algorithms comes from what platform heads say in public plus vendor studies of their own users. None of it is controlled science, so treat it as direction, not law.
+
+## 1. How the platforms rank posts
+
+### Instagram (Reels, carousels, Stories)
+
+- **The three signals that matter most: watch time, likes, and sends** (sharing a post by DM). Adam Mosseri, head of Instagram, said this in 2025. **Likes count more for reaching followers; sends count more for reaching non-followers.** That makes sends the growth signal for a new account. Sources: [Social Media Today, 2025](https://www.socialmediatoday.com/news/instagram-shares-algorithm-insights-for-2025/738034/), [Buffer, 2026 guide](https://buffer.com/resources//instagram-algorithms/).
+- In 2024 Mosseri went further: "sends per reach" tracks overall reach more closely than anything else, in his experience. Source: [Search Engine Journal](https://www.searchenginejournal.com/instagram-algorithm-shift-why-sends-matter-more-than-ever/521389/), [t3n](https://t3n.de/news/instagram-chef-mosseri-warum-viele-reels-views-kein-zeichen-fuer-erfolg-sind-1744320/).
+- Instagram's own explainer: each surface (Feed, Reels, Stories, Explore) has its own ranking, built on predictions of what you'll do with a post. Source: [Instagram, "Instagram Ranking Explained"](https://about.instagram.com/blog/announcements/instagram-ranking-explained) (2023, still the official text).
+- **Originality matters, and it's getting stricter.**
+  - Since 2022 Instagram has preferred original posts over reposts ([TechCrunch, Apr 2022](https://techcrunch.com/2022/04/20/instagram-ranking-system-recommend-original-content/?tpcc=tcplustwitter)).
+  - In 2024: Reels from accounts that post unoriginal content 10 or more times in 30 days stop being recommended ([Engadget](https://www.engadget.com/instagrams-algorithm-overhaul-will-reward-original-content-and-penalize-aggregators-130018977.html)).
+  - In April 2026 the same rule was extended to photos and carousels, judged on what an account posts over a month ([PetaPixel, Apr 30 2026](https://petapixel.com/2026/04/30/new-instagram-policies-target-reposted-content/), [Tubefilter](https://tubefilter.com/2026/04/30/instagram-removes-algorithm-recommendations-repost-content-aggregator)).
+  - Reels showing another app's watermark (for example TikTok's) aren't recommended. Our own logo is fine ([Social Media Today](https://www.socialmediatoday.com/news/instagram-clarifies-that-including-your-own-logo-on-a-reel-is-ok/730852/)).
+  - **For Parallax:** our cards and charts are original. Reposting NASA's photos or videos as they are is not, so we always add our own layer: a verdict, a chart, a timeline.
+- **Hashtags help search, not reach.** In December 2025 Instagram capped hashtags at 5 a post. Mosseri calls hashtags-for-reach a myth and suggests 3–5 relevant ones. Sources: [Social Media Today, Dec 2025](https://www.socialmediatoday.com/news/instagram-implements-new-limits-on-hashtag-use/808309/), [Business Today, Dec 19 2025](https://www.businesstoday.in/technology/news/story/no-more-hashtag-stuffing-instagram-limits-hashtag-usage-to-just-5-per-reel-and-post-507444-2025-12-19).
+- **Reels can run to 3 minutes** (since Jan 2025, up from 90 s). Reports disagree on whether longer Reels lose reach. A report attributes "no ideal length; it depends on the story" to Mosseri, but I couldn't confirm that from Instagram itself. Sources: [Social Media Today](https://www.socialmediatoday.com/news/instagram-will-recommend-longer-reels/737913/), [Marketing Dive](https://www.marketingdive.com/news/instagram-reels-tips-3-minutes-unfiltered-nyc/742335/).
+- **Trial Reels** go to non-followers first, so you can test a hook without showing it to followers. Launched Dec 2024. Reports say it needs a public account with **1,000+ followers**, so we can't use it at the very start. Sources: [Instagram Creators blog](https://creators.instagram.com/blog/instagram-trial-reels), [TechCrunch, Dec 2024](https://techcrunch.com/2024/12/10/instagram-rolls-out-trial-reels-that-arent-shown-to-a-creators-followers).
+- **Carousels vs Reels.** Socialinsider's 2025 study of brand accounts:
+  - Average engagement: carousels 0.55%, Reels 0.52%.
+  - Reels lead on shares and comments; carousels lead on saves.
+  - Source: [Socialinsider 2026 benchmarks](https://www.socialinsider.io/instagram-benchmarks).
+  - [Buffer](https://buffer.com/resources/instagram-reach-engagement-analysis/) finds the same split: **Reels for reach, carousels for engagement.**
+  - The vendors' figures use different methods and can't be compared exactly.
+- **Posting often doesn't seem to hurt.** Mosseri says there's no perfect number and that a second Reel shouldn't affect one that's taking off. Buffer's data (2.1 million posts, correlational) shows reach per post rising with frequency, with 3–5 posts a week as a sensible target. Sources: [Buffer](https://buffer.com/resources/how-often-to-post-on-instagram/), [Inc.](https://inc.com/michael-tasner/instagram-adam-mosseri-algorithm-marketing-content/91404321).
+- **Collab posts** appear on both accounts' profiles and in both audiences' feeds, and the engagement is shared. This is the biggest free reach lever for a small account. The number of co-authors allowed varies by source (3–5), so check in the app. Sources: [Hootsuite](https://blog.hootsuite.com/instagram-collab-post/), [Sprout Social](https://sproutsocial.com/insights/instagram-collab-post/).
+
+### X
+
+- **The code is public but the weights aren't.** In January 2026 X published its "For You" ranking code (Grok-based; it predicts how likely you are to reply, repost, like and so on). The trained model isn't published. Sources: [TechCrunch, Jan 20 2026](https://techcrunch.com/2026/01/20/x-open-sources-its-algorithm-while-facing-a-transparency-fine-and-grok-controversies/), [GitHub xai-org/x-algorithm](https://github.com/xai-org/x-algorithm), [heise](https://heise.de/-11147699).
+- **Replies count far more than likes.** In the 2023 release, a reply was worth about 27 retweets, and a reply the author answered about 75. That's the old system; the 2026 weights aren't public. **Blocks, mutes and reports count against a post**, so bait backfires. Source: [Engadget on the 2026 release](https://www.engadget.com/social-media/xs-open-source-algorithm-isnt-a-win-for-transparency-researchers-say-181836233.html?src=rss); the 2023 figures are as reported there.
+- **Links are disputed.**
+  - In 2024 Musk said X deprioritises link posts ([Washington Times, Nov 2024](https://m.washingtontimes.com/news/2024/nov/26/elon-musk-hints-x-deprioritizes-links-keep-users-p/)).
+  - Buffer found link posts from non-Premium accounts got a median engagement of zero from March 2025 ([Buffer](https://buffer.com/resources/links-on-x/)).
+  - In July 2026 X's head of product said the penalty ended over a year earlier ([PPC Land](https://ppc.land/x-drops-year-old-link-penalty-musk-tells-zuckerberg-on-platform/)).
+  - **Practical rule for us:** the post itself carries the image and the fact; the link goes in the first reply. Test both ways in weeks 1–2.
+
+## 2. Accounts worth learning from
+
+What's documented about them, not guesses. Follower numbers change; dates are given where we have them.
+
+| Account | What they do | What's documented |
+|---|---|---|
+| **The Daily Aus** (Instagram news, Australia) | Explainer carousels | Three years of daily bulletins with little growth, then 3,000 → 40,000 followers in 12 months in 2020, when they repackaged dense COVID briefings into carousels that answered people's immediate questions. The founders credit sharing in small group chats and not buying followers. 85% of the audience is under 35. Later 549,000 followers and a 180,000-subscriber newsletter. [UNSW BusinessThink](https://businessthink.unsw.edu.au/articles/daily-aus-youth-news-sam-koslowski), [Wikipedia](https://en.wikipedia.org/wiki/The_Daily_Aus), [Mediaweek](https://mediaweek.com.au/how-the-daily-aus-is-reaching-young-people-through-newsletters) |
+| **Our World in Data** | One chart, one takeaway | Their own year-end review: nearly 60 million views of their posts across social media in 2025. Their team says "a clear chart and takeaway" is one of the most successful ways their work is shared on X and Instagram. Their newsletter brings the most survey responses. [OWID, Top of the Charts 2025](https://ourworldindata.org/top-of-the-charts-2025), [OWID audience survey](https://ourworldindata.org/audience-survey-results) |
+| **Visual Capitalist** | Big single-image infographics | Their 2018 review: a global GDP chart got 37,000 social shares and 750,000 views. Old, but the format still works. [Visual Capitalist, 2018](https://visualcapitalist.com/our-top-infographics-of-2018) |
+| **NASA** | Real images with "interesting information attached" | A Goddard social lead: share every story on at least one platform; on Instagram, compelling images with information attached. NASA's main Instagram passed 4.6 million followers in a little over two years. NASA is now cutting its number of accounts ("Fewer Feeds, More Focus"). [TIME LightBox](https://time.com/3810761/lightbox-follow-friday-nasa-goddard), [PopSci](https://www.popsci.com/how-nasa-trains-astronauts-for-instagram-and-beyond/), [NASA social media](https://www.nasa.gov/social-media/) |
+| **ESA** | Satellite images, mission updates and ISS views as carousels | [Marie Curie Alumni newsletter](https://www.mariecuriealumni.eu/newsletters/45th-mcaa-newsletter/special-issue-science-communication-making-research-accessible-tiktok-trust-rethinking-science) |
+| **Kurzgesagt** | Deeply researched, optimistic explainers | Their own pages: a deep dive into books and papers before scripting; the feeling they aim for is optimism. Now over 60 staff. [Kurzgesagt, process](https://kurzgesagt.org/youtube/), [who we are](https://kurzgesagt.org/who-we-are) |
+| **Hank Green** (TikTok) | Answers viewers' questions on camera | His most popular TikToks answer questions followers send in. He said he first thought "you can't do science communication in a minute". [Yale Scientific, 2021](https://www.yalescientific.org/2021/04/into-the-newsroom-teaching-through-tiktoks), [MIT News, 2025](https://news.mit.edu/2025/3-questions-hank-green-science-communication-and-curiosity-0529) |
+| **Everyday Astronaut** (Tim Dodd) | Launch livestreams, a face, explainers | For Artemis II (Apr 2026), Streams Charts ranked him the most-watched individual, non-media streamer; his replay has 1.5 million views. The NASA stream peaked near 4 million concurrent viewers. [Tubefilter, Apr 2026](https://www.tubefilter.com/2026/04/07/nasa-is-broadcasting-history-live-on-youtube/), [Streams Charts](https://streamscharts.com/news/artemis-ii-lanch-becomes-top-tier-streaming-event-reaching-10-million-live-viewers) |
+| **NASASpaceflight** | Live launch coverage, fast news | 1.56 million YouTube subscribers on Dec 2 2026, up from 1.01 million in Apr 2024. [vidIQ](https://vidiq.com/youtube-stats/channel/@nasaspaceflight/about/), [Wikipedia](https://www.wikipedia.org/wiki/NASASpaceFlight) |
+| **Women astronaut influencers** (academic study) | News shares, interview clips, flight suits and microgravity footage | [Journal of Science Communication, 2026](https://jcom.sissa.it/article/pubid/JCOM_2506_2026_A08/) |
+
+**Research on science accounts in general.** A 2025 study of 170 science profiles on TikTok, Instagram and YouTube found TikTok had the highest engagement, and that emotional tone alone didn't predict success. For Instagram, it recommends pairing facts with an inspirational tone. [Computers in Human Behavior, 2025](https://www.sciencedirect.com/science/article/pii/S0747563225003139), [PsyPost summary](https://www.psypost.org/how-science-goes-viral-the-hidden-rules-of-tiktok-instagram-and-youtube/).
+
+**What they have in common:**
+- one clear takeaway per post;
+- real images, not illustrations of illustrations;
+- a recurring format people recognise;
+- being fast on live events (launches);
+- a person on camera for the biggest accounts (Hank Green, Tim Dodd).
+
+## 3. Why people share
+
+- **High-arousal emotion spreads; low-arousal doesn't.** Awe, excitement, anger and anxiety make articles more likely to be shared; sadness makes them less likely. This held after controlling for how useful or surprising the article was, and **awe-inspiring content was among the most shared**. Berger & Milkman, "What Makes Online Content Viral?", *Journal of Marketing Research* 2012, about 7,000 New York Times articles plus experiments. [PDF](https://faculty.wharton.upenn.edu/wp-content/uploads/2011/11/Virality.pdf)
+- **STEPPS**, Berger's six reasons people share (*Contagious*, 2013):
+  - **Social currency:** it makes the sharer look in the know.
+  - **Triggers:** it's on people's minds.
+  - **Emotion.**
+  - **Public:** it's visible.
+  - **Practical value.**
+  - **Stories.**
+  - Sources: [Stanford GSB](https://www.gsb.stanford.edu/insights/why-do-some-ideas-spread), [APA podcast](https://www.apa.org/news/podcasts/speaking-of-psychology/viral).
+- **Curiosity gaps.** Curiosity is the feeling of a gap between what you know and what you want to know. It's strongest when people expect the answer to close the gap. Loewenstein, "The Psychology of Curiosity", *Psychological Bulletin* 1994 ([PDF](https://www.cmu.edu/dietrich/sds/docs/loewenstein/PsychofCuriosity.pdf)); Golman & Loewenstein ([PDF](https://www.cmu.edu/dietrich/sds/docs/golman/golman_loewenstein_curiosity.pdf)). **For us:** a hook has to open a gap we actually close in the post ("NASA promised this 3 times. Here's what happened.").
+- **Controversy only works in moderation.** It raises conversation up to a moderate level, then lowers it as discomfort takes over. Moderate controversy got the most interest when people were anonymous; when they expected to be identified, they preferred safer topics. Chen & Berger, *Journal of Consumer Research* 2013. [Penn repository](https://repository.upenn.edu/marketing_papers/350/), [Wharton summary](https://knowledge.wharton.upenn.edu/article/finding-companys-controversy-sweet-spot/). **For us:** "Will Musk's Mars date hold?" is moderate and invites debate. Politics is past the peak; avoid it.
+- **Identity and stakes.** People share what says something about them ("I'm into space", "I care about malaria"); STEPPS calls this social currency. A promise with a date and a verdict gives stakes, a scoreboard and a winner.
+- **Save-for-later value.** Carousels earn the most saves (section 1). Explainers, timelines and "every X in one place" lists are the save-worthy types.
+
+## 4. Hooks, captions, first frames, sound, length
+
+The evidence is weakest here: mostly marketing blogs, not platforms or studies.
+
+- **First seconds.** Marketing sites agree the first 2–3 seconds decide the scroll ([Metricool](https://metricool.com/instagram-reels-length/), [Renderforest](https://www.renderforest.com/blog/how-long-should-instagram-reel-be)). I found no Instagram statement giving a number. Our own shorts research found that speech in the first 3 seconds holds viewers better than music alone ([Emplifi](https://emplifi.io/?p=23678), in `docs/shorts/SUMMARY.md` §11).
+- **Hook patterns that fit our accuracy rules:**
+  - a dated promise plus a verdict: "In 2005 they said 2020.";
+  - a number and its change: "22 papers → 363";
+  - "this exists now" with real footage;
+  - a question with a real resolution date.
+- **Text on screen.** Put the claim on screen in the first frame, large, in sentence case: many people watch muted. This matches the owner's settled shorts rule of documentary subtitles with no speech boxes.
+- **Captions.** First line = the hook, because it shows before "more". Then the fact, the source and one question to answer in the comments. Up to 5 hashtags.
+- **Covers and first frames.** One readable claim, a real photo, no clutter. Carousel slide 1 is the cover; it should open a curiosity gap that slide 2 starts to close.
+- **Length.** No official sweet spot; Instagram allows 3 minutes. The owner's best videos were the Oct 28 Instagram pack, at 21–25 s (`docs/shorts/SUMMARY.md`). Start at 15–30 s and lengthen only if watch time holds.
+- **Sound.** Use an original score or voice. Don't post silent Reels. One secondary source says muted Reels rank lower ([Buffer](https://buffer.com/resources//instagram-algorithms/)); not confirmed by Instagram.
+
+## 5. Growing from zero
+
+- **Collabs** with labs, science communicators and student space societies: the post lands in both feeds (section 1).
+- **Reply where the audience already is.** Sourced replies on NASA, ESA, SpaceX, ITER and Nature posts within the first hour. On X, replies are the highest-value action (section 1).
+- **Live events.** Launch days bring the biggest audiences in space (Artemis II streams, above). Have a promise-check card ready before the launch window.
+- **Communities.** Reddit, Hacker News and Product Hunt, as set out in `playbook.md`.
+- **A newsletter for an audience we own.** The Daily Aus calls Instagram "a rented audience" ([Splice](https://splicemedia.com/pink/the-daily-auss-zara-seidler-on-how-they-built-a-modern-news-business-for-young-people-on-instagram)). Our Monday email is that owned audience.
+- **What not to do:**
+  - **Engagement bait** ("comment YES", "tag a friend", "like if…") is demoted by Meta's own policy ([Meta, 2017](https://about.fb.com/news/2017/12/news-feed-fyi-fighting-engagement-bait-on-facebook/), [Meta Transparency Center](https://transparency.meta.com/features/approach-to-ranking/content-distribution-guidelines/engagement-bait/)). "Which do you think?" with a real question is fine; "comment 🚀 for part 2" isn't.
+  - **Reposting** others' videos or photos unchanged: it costs recommendations (section 1).
+  - **Buying followers, follow-for-follow, engagement pods.** The Daily Aus credits not buying their audience for their credibility. Fake followers would also drag down the per-reach rates that Instagram watches (our inference, not a published rule).
+  - **Hashtag stuffing.** Capped at 5 anyway.
+  - **Rage bait on X:** mutes, blocks and reports count against a post.
+
+## 6. What this means for Parallax (the brainstorm starts in `ideas.md`)
+
+1. **Optimise for sends.** Every post should be something you'd DM a friend: "look, NASA said 2020". Promise verdicts and "this exists now" are built to be sent.
+2. **Reels for reach, carousels for saves.** Start with Reels and carousels, with single images as the third format.
+3. **Awe, plus a scoreboard.** Awe drives sharing; dated promises add stakes and moderate debate.
+4. **Recurring series** people recognise: "Promise check", "Then vs now", "This exists now", "Make your call".
+5. **Be first on launch days,** with a pre-checked card ready.
+6. **Collabs and sourced replies** are the free distribution. Ads come later and only if the owner chooses.
