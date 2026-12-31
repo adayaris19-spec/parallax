@@ -3956,6 +3956,43 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .tm.pv .pv-end{margin:52px 0 24px;padding:28px 22px;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);text-align:center}
 .tm.pv .pv-end h2{margin:0 0 14px;font-size:24px}
 /* Research heat: the goal's papers per year (Dec 31); the last 4 full years, the trend window, are lit. */.yp-hb svg{display:block;width:100%;height:64px;margin:8px 0 2px}.yp-hb rect{fill:currentColor;opacity:.28}.yp-hb rect.on{opacity:.8}
+
+/* Goal page hierarchy (owner, Dec 31: "everything's just grey, black and white; I don't know where to look").
+   Three levels: the hero; section titles (a kicker in the goal's colour over a large title); body text. The goal's
+   colour (--gh, from its avatar) marks only kickers, the active tab, the check marks and the key figures. Fewer
+   boxes: the cards that stay are the bottleneck, the map and Support; the rest sit on the page. */
+body.goalpage{--gc:hsl(var(--gh,230) 58% 38%);--gcs:hsl(var(--gh,230) 70% 50% / .08);--gcl:hsl(var(--gh,230) 55% 55%)}
+.goalpage .gtabs .tab[aria-selected=true]{border-bottom:2.5px solid var(--gcl)}
+/* section kickers: the goal's colour, small capitals */
+.goalpage .gbody :is(.gwhy>.kick,.rn>.kick,.gtake>.kick,.fx-h .kick,.gv-top>.gv-k,.gnews>.kick){color:var(--gc);font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+.goalpage .gbody > *{margin-top:0}
+.goalpage .gbody > .gs,.goalpage .gbody > .fx,.goalpage .gbody > .gv,.goalpage .gbody > .rn{margin-top:56px}
+.goalpage .gbody > .gwhy{margin-top:36px}
+/* Why it matters: the reason reads as a lede; the outcomes are checked in the goal's colour */
+.goalpage .gwhy-t{font-size:21px!important;line-height:1.4;font-weight:500;letter-spacing:-.01em;max-width:62ch}
+.goalpage .gwhy-k{margin-top:14px}
+.goalpage .gwhy-c li{font-size:15.5px}
+.goalpage .gwhy-c li::before{color:var(--gcl)}
+/* Right now: the one card that says what everything waits on, marked with the goal's colour on its edge */
+.goalpage .rn{position:relative;border:0;box-shadow:inset 0 0 0 1px var(--line),0 18px 40px -28px rgba(14,16,34,.35);padding:28px 30px 24px}
+.goalpage .rn::before{content:"";position:absolute;left:0;top:26px;bottom:26px;width:4px;border-radius:0 4px 4px 0;background:var(--gcl)}
+.goalpage .rn-t{font-size:28px!important;line-height:1.2;letter-spacing:-.02em}
+.goalpage .rn-lede{font-size:17px!important;margin-top:6px}
+.goalpage .rn-qa dt{margin-top:14px}
+.goalpage .rn-cost{background:none;border-top:1px solid var(--line);border-radius:0;padding:14px 0 0;max-width:none}
+.goalpage .rn-cost .mono{color:var(--gc);font-weight:600}
+/* What it would take: two figures on the page, no boxes */
+.goalpage .gtake .wt2{gap:0}
+.goalpage .wt2 .row{background:none;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:16px 0}
+.goalpage .wt2 .row:first-child{border-top:1px solid var(--line)}
+.goalpage .wt2 .row .t{font-size:17px!important;font-weight:600}
+.goalpage .wt2 .row b{font-size:26px!important;letter-spacing:-.02em;color:var(--ink)}
+.goalpage .wt2 .conf{background:none;border:0;padding:12px 0 0}
+/* Support: the title at section size; the two ways side by side, not boxed */
+.goalpage .gv-num span{font-size:28px!important;letter-spacing:-.02em}
+.goalpage .way{background:none;border:0;border-radius:0;padding:4px 0 4px 16px;border-left:2px solid var(--line)}
+/* Latest: each post's headline a step up */
+.goalpage .lt-r b{font-size:16.5px!important}
 /* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
@@ -5366,6 +5403,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   }
 
   document.body.classList.add('goalpage');
+  document.body.style.setProperty('--gh', hue(g.slug)); // the goal's colour, from its avatar, for the whole page
   view.innerHTML = hero + tabs + `<div class="gbody${tab === 'overview' ? '' : ' narrow'}" style="--gh:${hue(g.slug)}">${tab === 'overview' ? nextPromise(g, promises) : ''}${body}${isHealthGoal(g, evidence) ? medNote('gp') : ''}</div>`;
   refreshFollowers();
   if (tab === 'overview') { drawField(focusKey); fieldW = $('#fxMap')?.clientWidth || 0; if (scrollField) $('#field')?.scrollIntoView(); }
@@ -11204,7 +11242,7 @@ function route() {
   closeModal();
   document.querySelector('.sheet-back')?.remove();
   sxStop();
-  document.body.classList.remove('goalpage', 'labpage', 'noscroll', 'swipe', 'home');
+  document.body.classList.remove('goalpage', 'labpage', 'noscroll', 'swipe', 'home'); document.body.style.removeProperty('--gh');
   toggleMenu(false);
   const query = location.hash.includes('?') ? location.hash.split('?')[1] : '';
   const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').map(decodeURIComponent);
