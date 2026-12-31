@@ -436,16 +436,17 @@ added to the Home Screen (iOS 16.4+).
   paying subscriber's watchlist: posts on watched goals, Phase 2/3 trial readouts and promises due
   within 30 days, and new opportunities; up to 6 alerts a day for subscribers.
 
-## 30. Parallax Plus ($12/month; Pro includes it)
+## 30. Parallax Plus (the one plan: $15/month or $150/year)
 
 `#/plus` ("Your week in progress"): the weekly brief as a short video in the Watch player (the goals
 the person follows first), what's coming next (Phase 2/3 trial readouts and promises coming due) as
 cards, and predictions on each ("Will this Phase 2 meet its main goal?"), with everyone's split and
 a personal track record once `prediction_results` are filled in. Served by the `plus` function (no
 AI); visitors get a sample. `schema-plus.sql`: `predictions` (only paying subscribers can save one),
-`prediction_counts`, `prediction_results`. Billing: `{"action":"checkout","tier":"plus"}` creates
-Plus prices on first use ($12/month, $120/year; PLUS_PRICE_CENTS / PLUS_YEAR_PRICE_CENTS override);
-the Stripe webhook records `plan = 'plus'` for them; the Terminal and watchlists stay Pro-only.
+`prediction_counts`, `prediction_results`. Billing: every checkout uses the one plan's price
+(`TERMINAL_PRICE_CENTS`, default 1500 = $15/month; `TERMINAL_YEAR_PRICE_CENTS`, default 10 months =
+$150/year), and the `plus` function reports that same price. The Stripe webhook still recognises older
+prices tagged `tier: plus`.
 
 ## 31. Pro-only market data: money, the race, the pipeline
 
@@ -503,9 +504,9 @@ Deploy `digest` with **verify_jwt false**, because the unsubscribe link is opene
 
 ## 35. Prices
 
-**Current prices:** Plus is $12/month or $120/year. Pro is $55/month or $550/year.
+**Current price:** one plan, Parallax Plus, at $15/month or $150/year.
 
-**Changing a price:** set `PLUS_PRICE_CENTS`, `PLUS_YEAR_PRICE_CENTS`, `TERMINAL_PRICE_CENTS` or `TERMINAL_YEAR_PRICE_CENTS`, or edit the defaults in `billing`, `plus` and `terminal`.
+**Changing a price:** set `TERMINAL_PRICE_CENTS` or `TERMINAL_YEAR_PRICE_CENTS`, or edit the defaults in `billing`, `plus` and `terminal` (all three read the same two settings).
 
 - On the next checkout, `billing` creates a new Stripe price and moves the lookup key onto it (`transfer_lookup_key`). Existing subscribers keep the price they signed up at.
 - Every price carries `metadata.tier` (`plus` or `pro`), and `stripe-webhook` reads it. That way, an old price that has lost its lookup key still maps to the right plan.

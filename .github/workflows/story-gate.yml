@@ -1,6 +1,7 @@
 # Story render gate: plays every update story waiting in status 'checking' on a phone and an iPad
 # screen, beat by beat, on this repository's engine (main), and tells the scenes function whether each
-# beat looked different from the one before. Passing stories go on to the owner's review email.
+# beat looked different from the one before. Passing stories go live (SCENES_AUTO=1) or to the review email.
+# Runs on its hourly schedule and, when GH_DISPATCH_TOKEN is set in Supabase, the moment scenes saves a story.
 # Needs the repository secret RENDER_TOKEN (the same value as the functions' RENDER_TOKEN secret);
 # without it the job does nothing. Frames are kept as a workflow artifact for 7 days.
 name: Story render gate

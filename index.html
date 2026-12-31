@@ -9646,7 +9646,9 @@ document.addEventListener('click', (e) => { const t = e.target.closest('[data-to
 // Problems held by hand until a person reviews them, whatever the rule says (Dec 31: their counts are real
 // research but not on the problem's own topic, and no on-topic query was found). As "<goal slug>:<node key>".
 const FIELD_HELD = new Set(['clean-orbits:b1.3', 'clean-orbits:b3.1', 'earthquake-early-warning:b5.2']);
-const FIELD_REVIEWED = new Set(['restore-coral-reefs:b6.3', 'clean-water:b4.2', 'clean-orbits:b1.1']);
+// Dec 31, second batch (Teams): bci b2.4 (low-latency decoding), space-solar-power b2.1 (microwave beaming), moon-base
+// b2.5 (lunar thermal control): held 3+ years, top 2025 results read and on topic.
+const FIELD_REVIEWED = new Set(['restore-coral-reefs:b6.3', 'clean-water:b4.2', 'clean-orbits:b1.1', 'brain-computer-interfaces:b2.4', 'space-solar-power:b2.1', 'moon-base:b2.5']);
 // The problems to hold back: any year from a to b above 10x the median of that year's non-zero counts
 // across the goal's problems. yrs = {node_key: {year: n}}.
 function fieldOutliers(slug, yrs, a, b) {
