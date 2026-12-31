@@ -427,8 +427,26 @@ async function cardFor(g: Goal, used: Set<string>) {
   const fixed = chk.result === "fixed" ? stop(tidy(chk.headline ?? "")) : out.line;
   if (!fixed) return { skipped: "claim check: fixed, but no corrected line", paper: p.id, line: out.line, note: chk.note ?? null };
   const after = check({ ...out, line: fixed });
-  if (after) return { skipped: `code check after the claim check: ${after}`, paper: p.id, line: out.line, fixed, note: chk.note ?? null };
-  const line = showNums(fixed);
+  let final = fixed, result: string = chk.result, rewrite: Record<string, unknown> | null = null;
+  // The claim check's corrected wording is a headline, not a card line ("Survey in southeastern Nigeria: …"), so it can
+  // fail the card rules (Manager, Dec 31: TB and quantum computing were skipped this way). Then the writer gets ONE more
+  // turn with the claim check's note and its corrected wording, and the new line goes through every code check and the
+  // claim check again. Only a clean "ok" goes on; anything else is a skip, as before.
+  if (after) {
+    const skip = (why: string, extra: Record<string, unknown> = {}) => ({ skipped: `code check after the claim check: ${after}`, paper: p.id, line: out.line, fixed, note: chk.note ?? null, rewrite_skipped: why, ...extra });
+    if (chk.result !== "fixed") return skip("not a fixed line");
+    const again = await write([{ role: "user", content: user }, { role: "assistant", content: JSON.stringify(out) }, { role: "user", content: `A fact check against the abstract found a problem with that line: ${chk.note ?? "it went beyond the abstract"}. Its corrected wording was: "${fixed}". That wording breaks the card rules (${fails({ ...out, line: fixed }).join("; ")}). Write the line again in the card style, keeping the fact check's correction and every rule, about 15 words. If it can't be done from the abstract, set usable to false.` }]);
+    const kept = again ? { ...again, study_type: out.study_type } : null;
+    if (!kept || !kept.usable) return skip(!again ? "writer: no reply" : "writer: not usable");
+    if (runOn(kept.line)) return skip("writer: run-on reply", { rewrite: kept.line.slice(0, 200) });
+    const bad = fails(kept);
+    if (bad.length) return skip(bad.join("; "), { rewrite: kept.line });
+    const chk2 = await claimCheck(kept.line, "", [{ title: p.title, year: p.year ?? null, venue: p.venue ?? null, first_author: p.first_author ?? null, abstract: main.abs.text }]);
+    rewrite = { line: kept.line, check: chk2.result, note: chk2.note ?? null };
+    if (chk2.result !== "ok") return skip(`claim check on the rewrite: ${chk2.result}`, { rewrite: kept.line, rewrite_note: chk2.note ?? null });
+    final = kept.line; result = "ok after rewrite";
+  }
+  const line = showNums(final);
   const pick = (x: { l: any; preprint: boolean }) => ({ id: x.l.paper_id, title: x.l.papers.title, first_author: x.l.papers.first_author ?? null, venue: x.l.papers.venue ?? null, published_on: x.l.papers.published_on, date_source: x.l.papers.date_source ?? null, date_precision: x.l.papers.date_precision ?? null, url: x.l.papers.url, preprint: x.preprint, node_key: x.l.node_key, node_title: (nodeOf.get(x.l.node_key) as { plain_title?: string; title: string }).plain_title || (nodeOf.get(x.l.node_key) as { title: string }).title });
   return {
     goal_id: g.id, day: to, line, study_type: out.study_type,
@@ -441,7 +459,9 @@ async function cardFor(g: Goal, used: Set<string>) {
       return nodes.filter((x: { parent_key: string }) => x.parent_key === par).map((x: { key: string; plain_title?: string; title: string; status: string }) => { const a = (by.get(x.key) ?? []).sort((p, q) => String(q.published_on).localeCompare(String(p.published_on)));
         return { node_key: x.key, node_title: x.plain_title || x.title, status: x.status, papers_this_month: a.length, papers: a.slice(0, litKeys.has(x.key) ? 62 : 3).map((p) => ({ id: p.id, title: p.title, url: p.url, venue: p.venue ?? null, published_on: p.published_on, date_precision: p.date_precision, preprint: PREPRINT.test(`${p.venue ?? ""} ${p.url ?? ""}`) })) }; }); })(),
     paper_ids: ok.map((x) => x.l.paper_id), node_keys: [...new Set(ok.map((x) => x.l.node_key))],
-    abstract: main.abs.text, check: chk.result, model: MODEL,
+    abstract: main.abs.text, check: result, model: MODEL,
+    // The first line, the claim check's correction and the rewrite, when the rewrite turn ran (dry runs show them).
+    ...(rewrite ? { first_line: out.line, fixed, first_note: chk.note ?? null, rewrite } : {}),
   };
 }
 
@@ -472,7 +492,8 @@ async function run(slug?: string, dry = false, sample = 0) {
       made++;
       for (const id of c.paper_ids) used.add(id);
       for (const x of [c.paper, ...(c.also ?? [])]) if (x?.title) used.add(normTitle(x.title));
-      if (!dry) await db("research_cards?on_conflict=goal_id,day", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: c });
+      // The rewrite's trail (first line, correction, rewrite) is for dry runs and the run log only: the table has no columns for it.
+      if (!dry) { const { first_line: _a, fixed: _b, first_note: _c, rewrite: _d, ...row } = c as Record<string, unknown>; await db("research_cards?on_conflict=goal_id,day", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: row }); }
       out.push(dry ? { slug: g.slug, ...c } : { slug: g.slug, paper: c.paper.id });
     } else out.push({ slug: g.slug, ...(c ?? { skipped: "no fresh paper passes the checks" }) });
   }
