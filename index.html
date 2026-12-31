@@ -8220,7 +8220,20 @@ function ypSave() {
 // (px.term.<uid>) and what Your Parallax fetched (px.ypc.<uid>), each with its time. Only the signed-in member's own,
 // and dropped on sign-out or when another account signs in.
 const YPC = { t: (u) => `px.term.${u}`, d: (u) => `px.ypc.${u}` };
-const ypSlim = (t) => { const o = {}; for (const [k, v] of Object.entries(t || {})) if (!['problems', 'pipeline', 'crossovers', 'fixes', 'history', 'race', 'fields', 'opportunities', 'tape'].includes(k)) o[k] = v; if (t?.money) o.money = { awards: t.money.awards || [] }; return { ...o, slim: true }; };
+// What the Stack's visual cards need from the full report (QA, Dec 31: the slim report and the saved copy drop
+// crossovers, fields and history, so a normal open had no visual cards): the goal web, ripples of the last 8 days,
+// keystones without their link lists, the fields, and 100 days of snapshots for the goals you follow.
+function ypVisSlice(t) {
+  const cx = t?.crossovers; if (!cx) return t?.vis || null;
+  const since = new Date(Date.now() - 8 * 86_400_000).toISOString(), ids = new Set(ypIds().split(',').map(Number)), from = ypShift(ypToday(), -100);
+  const gs = (goalsCache || []).filter((g) => ids.has(g.id)), slugs = new Set(gs.map((g) => g.slug)), hs = new Set(gs.map((g) => g.handle));
+  // Only what touches your goals, and only the fields the cards read (about 30 KB for two goals).
+  const ks = (cx.keystones || []).filter((k) => (k.handles || []).filter((h) => hs.has(h)).length >= 2)
+    .map((k) => ({ title: k.title, desc: k.desc, goals: k.goals, handles: k.handles, hub: k.hub, members: (k.members || []).map((m) => ({ slug: m.slug, key: m.key, goal: m.goal, title: m.title })) }));
+  return { crossovers: { web: cx.web, ripples: (cx.ripples || []).filter((r) => String(r.at) >= since), keystones: ks },
+    fields: (t.fields || []).filter((f) => slugs.has(f.slug)), history: (t.history || []).filter((h) => ids.has(h.goal_id) && h.day >= from) };
+}
+const ypSlim = (t) => { const o = {}; for (const [k, v] of Object.entries(t || {})) if (!['problems', 'pipeline', 'crossovers', 'fixes', 'history', 'race', 'fields', 'opportunities', 'tape'].includes(k)) o[k] = v; if (t?.money) o.money = { awards: t.money.awards || [] }; const v = ypVisSlice(t); if (v) o.vis = v; return { ...o, slim: true }; };
 function ypCacheSave(D, t) { if (!me || !t || t.error || t.access !== 'full') return; try { localStorage.setItem(YPC.t(me.id), JSON.stringify({ at: Date.now(), t: ypSlim(t) })); localStorage.setItem(YPC.d(me.id), JSON.stringify({ at: Date.now(), D })); } catch { /* full or blocked: the page just loads as before */ } }
 function ypCacheGet() { if (!me) return null; try { const a = JSON.parse(localStorage.getItem(YPC.t(me.id)) || 'null'), b = JSON.parse(localStorage.getItem(YPC.d(me.id)) || 'null'); return a?.t && b?.D ? { t: a.t, D: b.D, at: Math.min(a.at, b.at) } : null; } catch { return null; } }
 function ypCacheDrop(keep = null) { try { for (const k of Object.keys(localStorage)) if (/^px\.(term|ypc)\./.test(k) && (!keep || !k.endsWith(`.${keep}`))) localStorage.removeItem(k); } catch { /* nothing kept */ } }
@@ -8391,7 +8404,8 @@ function ypItems() {
 // your goals that changed in the last 7 days, carries a source or basis line, and its id is the event, so Got it and
 // Keep work as for any card. Members only: they read the full report (crossovers, fields, history).
 function ypVisItems(today, done) {
-  const t = YP.t || {}; if (t.access !== 'full') return [];
+  const T = YP.t || {}; if (T.access !== 'full') return [];
+  const t = T.crossovers ? T : { ...T, ...(T.vis || {}) };
   const mine = new Set(YP.goals.map((g) => g.slug)), gS = (slug) => YP.goals.find((g) => g.slug === slug), wk = ypShift(today, -7), out = [];
   const ok = (id) => !done[id] || done[id] === today, fresh = (iso) => iso && ypDay(iso) > wk && ypDay(iso) <= today;
   const rip = (t.crossovers?.ripples || []).filter((r) => fresh(r.at));
@@ -8597,11 +8611,14 @@ function ypCard(it, i) {
     // A ripple on the goal globe: the result's goal and the goals it also moves, the arcs between them.
     const r = it.r, aff = r.affects || [], src = (goalsCache || []).find((x) => x.slug === r.from?.slug), mineSrc = YP.goals.some((x) => x.slug === r.from?.slug);
     const other = aff.find((a) => a.slug !== g.slug) || aff[0], oh = (goalsCache || []).find((x) => x.slug === other?.slug)?.handle || other?.goal;
-    body = `${ypKick('Ripple', g, `<span class="yp-when">${esc(ypDm(it.from))}</span>`)}${V((w, h) => ypVisRipple(r, w, h), `A result on @${src?.handle || r.from?.goal} also moves ${aff.map((a) => `@${a.goal}`).join(', ')}`, 150)}
-      <h3 class="yp-h">One result moves ${aff.length + 1} goals</h3>
+    // Goals, not problems (QA, Dec 31: one ripple had 7 affected problems on 3 goals), and "bears on": a ripple is a link by
+    // shared research, not a measured effect.
+    const nG = new Set([r.from?.slug, ...aff.map((a) => a.slug)]).size, others = [...new Set(aff.map((a) => a.goal))].map((h) => `@${h}`).join(', ');
+    body = `${ypKick('Ripple', g, `<span class="yp-when">${esc(ypDm(it.from))}</span>`)}${V((w, h) => ypVisRipple(r, w, h), `A result on @${src?.handle || r.from?.goal} also bears on ${others}`, 150)}
+      <h3 class="yp-h">One result bears on ${nG} goals</h3>
       <p class="yp-s">${mineSrc ? `${esc(r.headline)}. It also bears on @${esc(oh || '')}: ${esc(other?.title || '')}.` : `On @${esc(src?.handle || r.from?.goal || '')}: ${esc(r.headline)}. It bears on your problem: ${esc(aff.find((a) => a.slug === g.slug)?.title || '')}.`}</p>
       <div class="yp-foot"><a class="yp-src" href="#/p/${Number(r.post)}">The post and its sources</a></div>`;
-    more = `${aff.map((a) => `<section class="yp-dd"><h4>Why it moves @${esc(a.goal)}</h4><p><b>${esc(a.title)}</b></p><p>${esc(a.why || '')}</p></section>`).join('')}<p class="yp-ddo"><a href="#/p/${Number(r.post)}">Open the full post</a></p>`;
+    more = `${aff.map((a) => `<section class="yp-dd"><h4>Why it bears on @${esc(a.goal)}</h4><p><b>${esc(a.title)}</b></p><p>${esc(a.why || '')}</p></section>`).join('')}<p class="yp-ddo"><a href="#/p/${Number(r.post)}">Open the full post</a></p>`;
   } else if (it.kind === 'vtrend') {
     // Research trend: papers per year in the goal's field (OpenAlex), full years only.
     const ys = it.ys, last = ys.at(-1), Y1 = last.year, base = ys.find((y) => y.year === Y1 - 6) || ys[0], mx = Math.max(...ys.map((y) => y.papers));
@@ -8740,8 +8757,8 @@ function ypVisVerdict(p, judged, g, W, H) {
 // ---- Visual cards' drawings (styling: Design). Each draws at the card's size.
 // The ripple on the goal globe: the real globe layout, turned so the result's goal and the goals it moves face you.
 function ypVisRipple(r, W, H) {
-  const web = YP.t?.crossovers?.web; if (!web) return '';
-  const { P } = globeLayout(web), ends = [r.from?.slug, ...(r.affects || []).map((a) => a.slug)].filter((x) => P[x]); if (ends.length < 2) return '';
+  const web = (YP.t?.crossovers || YP.t?.vis?.crossovers)?.web; if (!web) return '';
+  const { P } = globeLayout(web), ends = [...new Set([r.from?.slug, ...(r.affects || []).map((a) => a.slug)])].filter((x) => P[x]); if (ends.length < 2) return '';
   const nrm = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const f = nrm(ends.reduce((m, x) => m.map((c, k) => c + P[x][k]), [0, 0, 0])), rx = nrm(cr([0, 1, 0], f)), ry = cr(f, rx);
   // Zoom so the goals in the ripple sit well apart, but keep part of the sphere's edge in view.
@@ -9405,10 +9422,18 @@ async function ypOpen(box) {
   if (f.access !== 'full') { ypCacheDrop(); term = f; termAt = Date.now(); renderTerminal(box, 'feed'); return; } // not a member (any more): the saved member copy goes, and the offer page shows
   // "Updated" is when this page fetched (owner, Dec 30: it said "53m ago", the shared report's age, right after a refresh).
   f._got = new Date().toISOString(); term = f; termAt = Date.now(); termWho = who;
+  // The visual cards' data from the copy on screen stays until the full report replaces it (it isn't in the slim one).
+  if (!f.vis && !f.crossovers && YP.t?.access === 'full') { const v = YP.t.vis || ypVisSlice(YP.t); if (v) f.vis = v; }
   if (!c && !mem) { renderTerminal(box, 'feed'); } // ypMount loads, using the fetch already under way
   else { if (!YP.fp) YP.fp = ypFp(); await ypLoad(f); YP.calls = Object.fromEntries((YP.plus?.mine || []).map((m) => [m.key, m.choice])); ypSwap(box, 0, YP.fp !== ypFp()); }
   // The full report in the background, so the other tabs open at once as before.
-  callFn('terminal').then((x) => { if (me?.id === who && x && !x.error && x.access === 'full' && term === f) { term = freshTerm(x); term._got = new Date().toISOString(); termAt = Date.now(); } }).catch(() => {});
+  callFn('terminal').then((x) => { if (me?.id === who && x && !x.error && x.access === 'full' && term === f) { term = freshTerm(x); term._got = new Date().toISOString(); termAt = Date.now();
+    // The visual cards' data goes into the stack's copy and the saved copy; the stack redraws if its visual cards change.
+    // On the slim report itself (the stack may not have taken it yet) and on the copy on screen.
+    const was = ypVisItems(ypToday(), YP.state.stack.done).map((v) => v.id).join(), v = ypVisSlice(x); f.vis = v;
+    if (YP.t && YP.t !== f && YP.t.access === 'full' && !YP.t.crossovers) YP.t.vis = v;
+    try { const k = YPC.t(who), a = JSON.parse(localStorage.getItem(k) || 'null'); if (a?.t) { a.t.vis = v; localStorage.setItem(k, JSON.stringify(a)); } } catch { /* storage full or blocked */ }
+    if (box.isConnected && ypVisItems(ypToday(), YP.state.stack.done).map((v) => v.id).join() !== was) ypSwap(box, 0, true); } }).catch(() => {});
 }
 // The fresh data goes in only when it changes something, and never under a finger: not mid-drag, in Edit, with a
 // card's sheet open, or with focus inside; it waits for a quiet moment (up to a minute).
