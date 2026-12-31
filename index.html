@@ -5062,7 +5062,7 @@ function legalView(kind, section) {
     ${sec('what', 'What Parallax is', `<p>Parallax follows big goals (curing diseases, clean energy, space) by reading published research with AI. Maps, statuses, timelines, cost estimates, ideas, posts and videos are written by an AI (Claude, by Anthropic) under rules described on <a href="#/how">How Parallax works</a>. They are a starting point for your own judgement, not facts we guarantee. The AI can be wrong, sources can be incomplete, and numbers are estimates.</p>`)}
     ${sec('medical', 'Not medical advice', `<p>Nothing on Parallax is medical advice, diagnosis or treatment. Health goals, problems, trials, ideas and posts describe research, not what is right for any person. Always ask a doctor or other qualified health professional about your own health, and never ignore professional advice or delay getting it because of something on Parallax. Ideas to try are research suggestions for scientists to judge, not treatments to try on yourself. If you think you have a medical emergency, call your local emergency number.</p>`)}
     ${sec('accounts', 'Accounts', `<p>You can read Parallax without an account. To follow goals, make calls or subscribe, you sign in with Google or an email code. You need to be at least 13 (or the minimum age in your country), and old enough to make a payment to subscribe. Keep your sign-in safe; you are responsible for what happens under your account. You can delete your account at any time in Settings; this also cancels any subscription.</p>`)}
-    ${sec('paid', 'Parallax Plus', `<ul><li><b>Price.</b> Plus is $15 a month or $150 a year, plus any tax. If you subscribed earlier at a different price, you keep the price you signed up at. Payments are handled by <a href="https://stripe.com" target="_blank" rel="noopener">Stripe</a>; Parallax never sees your full card number.</li><li><b>Renewal.</b> Subscriptions renew automatically each month or year until you cancel.</li><li><b>Cancelling.</b> Cancel any time from Manage billing. You keep access until the end of the period you paid for, and you are not charged again.</li><li><b>Refunds.</b> Payments are not refunded for partly used periods, except where the law requires it. If something went wrong, contact us and we will look at it.</li><li><b>Changes.</b> If a price goes up we tell you before it applies to you, and you can cancel before then.</li><li><b>What you get.</b> Paid features may change as Parallax improves. Data in Plus (trials, crossovers, promises, calls) comes from public sources and AI, with the same limits as the rest of the site.</li><li><b>Not financial advice.</b> Funding, grants, trials and “where money would go furthest” are information, not investment, financial or giving advice.</li></ul>`)}
+    ${sec('paid', 'Parallax Plus (Your Parallax)', `<ul><li><b>Price.</b> Plus is $15 a month or $150 a year, plus any tax. If you subscribed earlier at a different price, you keep the price you signed up at. Payments are handled by <a href="https://stripe.com" target="_blank" rel="noopener">Stripe</a>; Parallax never sees your full card number.</li><li><b>Renewal.</b> Subscriptions renew automatically each month or year until you cancel.</li><li><b>Cancelling.</b> Cancel any time from Manage billing. You keep access until the end of the period you paid for, and you are not charged again.</li><li><b>Refunds.</b> Payments are not refunded for partly used periods, except where the law requires it. If something went wrong, contact us and we will look at it.</li><li><b>Changes.</b> If a price goes up we tell you before it applies to you, and you can cancel before then.</li><li><b>What you get.</b> Paid features may change as Parallax improves. Data in Plus (trials, crossovers, promises, calls) comes from public sources and AI, with the same limits as the rest of the site.</li><li><b>Not financial advice.</b> Funding, grants, trials and “where money would go furthest” are information, not investment, financial or giving advice.</li></ul>`)}
     ${sec('donations', 'Donations', `<p>Donations go to registered charities through <a href="https://www.every.org" target="_blank" rel="noopener">Every.org</a>, a nonprofit platform, under its own terms. Every.org takes the gift, pays the organisation and sends the receipt; Parallax never holds the money and takes no cut. Parallax does not guarantee how an organisation uses a gift.</p>`)}
     ${sec('content', 'What you post', `<p>When you post on Parallax (a profile, ratings and notes on ideas, idea requests, mistake reports, team pages), you keep ownership of it and let Parallax show it on the site and use it to run and improve Parallax. Don’t post anything illegal, harmful, misleading, hateful or that you have no right to share, don’t impersonate others, and don’t try to break, overload or scrape the site. We may remove content or close accounts that break these rules.</p>`)}
     ${sec('calls', 'Calls and predictions', `<p>Calls are for fun and for tracking your own judgement. No money is staked or won, and results are settled from public sources (ClinicalTrials.gov, Europe PMC, the promises Parallax tracks), which can be wrong or late.</p>`)}
@@ -7885,7 +7885,7 @@ const wlState = { goals: null, rules: { signals: true, catalysts: true, opportun
 // turned off) and alert emails for followed goals (Plus; off unless turned on).
 let emailWeekly = null, emailAlerts = null, emailPlus = null;
 const emailSwitch = () => `<label class="emsw"><input type="checkbox" data-email-weekly${emailWeekly === false ? '' : ' checked'}><span><b>Weekly email, Mondays</b><small>The week’s most surprising number or its scoreboard, in under a minute.</small></span></label>`;
-const alertSwitch = () => `<label class="emsw"><input type="checkbox" data-email-alerts${emailAlerts ? ' checked' : ''}${emailPlus === false ? ' disabled' : ''}><span><b>Email me when a goal I follow moves</b><small>${emailPlus === false ? 'With <a href="#/plus">Parallax Plus</a>.' : 'Advances, setbacks, solved problems and promise checks. At most one email a day.'}</small></span></label>`;
+const alertSwitch = () => `<label class="emsw"><input type="checkbox" data-email-alerts${emailAlerts ? ' checked' : ''}${emailPlus === false ? ' disabled' : ''}><span><b>Email me when a goal I follow moves</b><small>${emailPlus === false ? 'In <a href="#/plus">Your Parallax</a>.' : 'Advances, setbacks, solved problems and promise checks. At most one email a day.'}</small></span></label>`;
 async function loadEmailPref() {
   if (!me || !sb || emailWeekly !== null) return;
   const [{ data }, { data: sub }] = await Promise.all([
@@ -7953,13 +7953,13 @@ async function wireWatch(box) {
 function renderTerminal(box, tab = 'overview') {
   const t = term, k = t.kpis, full = t.access === 'full';
   if (full) markTermSeen();
-  // Naming (Manager, Dec 29): the product is Parallax Plus; a member's own space is Your Parallax.
+  // Naming (Manager, Dec 31): the page is Your Parallax for everyone; Parallax Plus stays the legal and billing name (Terms).
   ypName(full); document.title = 'Your Parallax';
   tab = TAB_ALIAS[tab] || tab; // old links
   if (!TTABS.some(([id]) => id === tab)) tab = 'feed';
   termTab = tab;
   const thisYear = new Date().getFullYear();
-  const head = `<div class="term-h"><div><h1 class="page-h">${full ? 'Your Parallax' : 'Parallax Plus'}</h1>
+  const head = `<div class="term-h"><div><h1 class="page-h">Your Parallax</h1>
       <p class="page-sub">Stay informed on the future you care about. ${esc(ypWhen(t))}.</p></div>
       <div class="act">${full ? `<span class="pill">${t.status === 'comp' ? 'Complimentary' : 'Subscribed'}</span>${['comp', 'none'].includes(t.status) ? '' : '<button class="btn" type="button" id="tBill">Manage billing</button>'}` : `<button class="btn primary" type="button" data-sub>${proCta('Subscribe')}</button>`}</div></div>
     <nav class="tabs ttabs" role="tablist" aria-label="Terminal sections">${TTABS.map(([id, label]) => `<a class="tab" role="tab" href="#/plus/${id}" aria-selected="${id === tab}">${label}</a>`).join('')}</nav>`;
@@ -9124,7 +9124,7 @@ async function terminalView(tab = 'overview') {
   // Right after checkout, Stripe's confirmation can take a few seconds to arrive.
   for (let i = 0; i < (welcome ? 10 : 1); i++) {
     if (welcome && i) {
-      box.innerHTML = note('Setting up Parallax Plus', 'Your payment went through. Switching on your access, this takes a few seconds.', '<p><span class="spin" style="display:inline-block"></span></p>');
+      box.innerHTML = note('Setting up Your Parallax', 'Your payment went through. Switching on your access, this takes a few seconds.', '<p><span class="spin" style="display:inline-block"></span></p>');
       await new Promise((r) => setTimeout(r, 2500));
       if (!box.isConnected) return;
     }
@@ -9137,7 +9137,7 @@ async function terminalView(tab = 'overview') {
   renderTerminal(box, welcome ? 'feed' : tab);
   if (welcome) {
     history.replaceState(null, '', location.pathname + '#/plus');
-    toast(term.access === 'full' ? 'Welcome to Parallax Plus' : 'Payment received. Access can take a minute, reload soon.');
+    toast(term.access === 'full' ? 'Welcome to Your Parallax' : 'Payment received. Access can take a minute, reload soon.');
   }
 }
 
