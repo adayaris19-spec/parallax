@@ -4277,6 +4277,20 @@ async function rest(path) {
   const rows = await r.json();
   return Array.isArray(rows) ? rows.map(plain) : rows;
 }
+// The database answers at most 1,000 rows per read whatever the limit says (Dec 31: 1,000 of 9,905 research rows
+// came back). restAll reads in pages of 1,000 until a short page or the path's own limit. Give it an order.
+async function restAll(path) {
+  const want = +(/[?&]limit=(\d+)/.exec(path)?.[1] || 0);
+  if (want <= 1000) return rest(path);
+  const base = path.replace(/([?&])limit=\d+(&|$)/, '$1').replace(/[?&]$/, ''), sep = base.includes('?') ? '&' : '?';
+  const out = [];
+  for (let o = 0; o < want; o += 1000) {
+    const page = await rest(`${base}${sep}limit=${Math.min(1000, want - o)}&offset=${o}`);
+    out.push(...page);
+    if (page.length < 1000) break;
+  }
+  return out;
+}
 // Show the plain-language version of a goal, problem or post when there is one (see the simplify function).
 function plain(x) {
   if (!x || typeof x !== 'object') return x;
@@ -8062,12 +8076,12 @@ function ypFetch(ids) {
     const [posts, plus, promises, ideas, chals, saved, active, ideasAll, chalsAll, newsMine, newsAll, lv, costs, nodes, fyears, orgs, facts, co2] = await Promise.all([
     ids ? rest(`posts?select=${POST_COLS}&goal_id=in.(${ids})&kind=in.(advance,setback,bottleneck,solved,milestone,promise,announcement,forgotten)&created_at=gte.${encodeURIComponent(since)}&order=created_at.desc&limit=60`).catch(() => []) : [],
     callFn('plus').catch(() => null),
-    ids ? rest(`promises?goal_id=in.(${ids})&select=id,goal_id,claim,status,made_year,due_year,checked_at&limit=2000`).catch(() => []) : [],
+    ids ? restAll(`promises?goal_id=in.(${ids})&select=id,goal_id,claim,status,made_year,due_year,checked_at&order=id.asc&limit=20000`).catch(() => []) : [],
     ids ? rest(`ideas?goal_id=in.(${ids})&status=eq.open&select=id,goal_id,node_key,title,pitch,created_at&order=created_at.desc&limit=3`).catch(() => []) : [],
     ids ? rest(`challenges?goal_id=in.(${ids})&status=eq.open&select=id,goal_id,node_key,title,task,size,created_at&order=created_at.desc&limit=3`).catch(() => []) : [],
     me && sb ? sb.from('plus_state').select('widgets,stack').eq('user_id', me.id).maybeSingle().then((r) => r.data, () => null) : null,
     // Real activity per goal (posts in 30 days), for the "Follow more goals" card.
-    rest(`posts?select=goal_id&kind=neq.mapped&created_at=gte.${encodeURIComponent(month)}&limit=3000`).catch(() => []),
+    restAll(`posts?select=goal_id&kind=neq.mapped&created_at=gte.${encodeURIComponent(month)}&order=id.asc&limit=20000`).catch(() => []),
     rest('ideas?status=eq.open&select=id,goal_id,node_key,title,pitch,created_at&order=created_at.desc&limit=1').catch(() => []),
     rest('challenges?status=eq.open&select=id,goal_id,node_key,title,task,size,created_at&order=created_at.desc&limit=1').catch(() => []),
 
@@ -8076,9 +8090,9 @@ function ypFetch(ids) {
     ids ? rest(`node_costs?goal_id=in.(${ids})&sourced=is.true&next_high=gt.0&select=goal_id,node_key,next_step,next_low,next_high,next_time,sources`).catch(() => []) : [],
     ids ? rest(`nodes?goal_id=in.(${ids})&select=goal_id,key,parent_key,title,plain_title,status,blocker_kind,blocker,plain_blocker`).catch(() => []) : [],
       // Research heat: papers per problem per year, full years only (2026 is not over), 12 years back.
-      ids ? rest(`node_field_years?goal_id=in.(${ids})&year=gte.${+ypToday().slice(0, 4) - 12}&year=lte.${+ypToday().slice(0, 4) - 1}&select=goal_id,node_key,year,n&limit=20000`).catch(() => []) : [],
+      ids ? restAll(`node_field_years?goal_id=in.(${ids})&year=gte.${+ypToday().slice(0, 4) - 12}&year=lte.${+ypToday().slice(0, 4) - 1}&select=goal_id,node_key,year,n&order=goal_id.asc,node_key.asc,year.asc&limit=50000`).catch(() => []) : [],
     ids ? rest(`goal_orgs?goal_id=in.(${ids})&select=goal_id,name,city,state,website,donate_url,problems,position&order=position.asc`).catch(() => []) : [],
-    ids ? rest(`budget_facts?goal_id=in.(${ids})&select=id,goal_id,fact,amount_usd,year,source_title,source_url&order=id.asc&limit=1000`).catch(() => []) : [],
+    ids ? restAll(`budget_facts?goal_id=in.(${ids})&select=id,goal_id,fact,amount_usd,year,source_title,source_url&order=id.asc&limit=20000`).catch(() => []) : [],
     rest('goal_live?feed=eq.co2-mlo&select=data,observed_at&limit=1').catch(() => []),
 
     ]);
@@ -8090,7 +8104,7 @@ function ypFetch(ids) {
     const [, bp, tags] = await Promise.all([
       paperDatesFor(posts || []), // the real first date of each cited paper, for the source chips
       bid ? rest(`posts?select=${POST_COLS}&goal_id=in.(${bid})&kind=in.(advance,setback,bottleneck,solved,milestone,announcement)&order=created_at.desc&limit=30`).catch(() => []) : [],
-      Promise.all(parts.map((part) => rest(`budget_facts?source_url=in.(${part})&select=goal_id,source_url&limit=1000`).catch(() => []))),
+      Promise.all(parts.map((part) => restAll(`budget_facts?source_url=in.(${part})&select=goal_id,source_url&order=id.asc&limit=20000`).catch(() => []))),
     ]);
     return { ids, posts, plus, promises, ideas, chals, saved, act, ideasAll, chalsAll, newsMine, newsAll, lv, costs, nodes, fyears, orgs, facts, co2, sug: sug.map(({ g, n }) => ({ slug: g.slug, n })), bp, tags: tags.flat() };
   })();
