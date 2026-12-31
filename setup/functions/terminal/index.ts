@@ -39,12 +39,13 @@ async function userId(req: Request): Promise<string | null> {
 
 const PAID = ["active", "trialing", "comp"];
 
-// How fresh the research behind a problem is: its newest paper, and how many came out in the last 3 years.
+// How fresh the research behind a problem is: its newest paper, and how many came out in the last 3 full years
+// (Manager, Dec 31: trends stop at the last full year; the current year is not over).
 // deno-lint-ignore no-explicit-any
 function paperAges(evidence: any[] | null) {
   const years = (evidence ?? []).map((e) => e?.year).filter((y) => Number.isInteger(y)) as number[];
   const now = new Date().getUTCFullYear();
-  return { papers: years.length, newest: years.length ? Math.max(...years) : null, recent: years.filter((y) => y >= now - 2).length };
+  return { papers: years.length, newest: years.length ? Math.max(...years) : null, recent: years.filter((y) => y >= now - 3 && y <= now - 1).length };
 }
 const round = (x: number, d = 3) => Math.round(x * 10 ** d) / 10 ** d;
 
@@ -643,7 +644,8 @@ async function build(full: boolean) {
 }
 
 // Problems whose count was checked by hand and is right, as "<goal slug>:<node key>" (keep in step with index.html).
-const FIELD_REVIEWED = new Set<string>([]);
+// Reviewed Dec 31: genuinely large fields (keep in step with index.html).
+const FIELD_REVIEWED = new Set<string>(["restore-coral-reefs:b6.3", "clean-water:b4.2", "clean-orbits:b1.1"]);
 export function fieldOutliers(rows: { goal_id: number; node_key: string; year: number; n: number }[], slugOf: Map<number, string>) {
   const by = new Map<string, number[]>();
   for (const r of rows) if (r.n > 0) { const k = `${r.goal_id}/${r.year}`; (by.get(k) ?? by.set(k, []).get(k)!).push(r.n); }
