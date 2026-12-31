@@ -4277,17 +4277,32 @@ async function rest(path) {
   const rows = await r.json();
   return Array.isArray(rows) ? rows.map(plain) : rows;
 }
-// The database answers at most 1,000 rows per read whatever the limit says (Dec 31: 1,000 of 9,905 research rows
-// came back). restAll reads in pages of 1,000 until a short page or the path's own limit. Give it an order.
+// The database answers at most 1,000 rows per read, whatever limit= says (Dec 31: 1,000 of 9,905 research rows came
+// back). restAll is the same helper as db() in setup/functions: a read that fills a first page of 1,000 is read again
+// in pages of 1,000, ordered by the path's own order and then the table's key, until a short page or the path's
+// own limit. Reads that fit in one page come back as before.
+const DB_KEYS = {
+  ai_usage: 'id', budget_fact_reviews: 'id', budget_facts: 'id', claims: 'id', contributions: 'id',
+  crossovers: 'goal_a,key_a,goal_b,key_b', daily_stories: 'goal_id,day', goal_snapshots: 'goal_id,day', goals: 'id', ideas: 'id',
+  measurements: 'id', node_costs: 'goal_id,node_key', node_evidence: 'goal_id,node_key,source', node_evidence_checks: 'goal_id,node_key',
+  node_field_years: 'goal_id,node_key,year', node_links: 'goal_id,a,b', node_papers: 'goal_id,node_key,paper_id',
+  node_years: 'goal_id,node_key,year', nodes: 'id', observations: 'id', papers: 'id', post_claim_checks: 'post_id', posts: 'id',
+  promises: 'id', pulse_jobs: 'batch_id', records: 'id', trial_pipeline: 'goal_id,nct', visuals: 'id',
+};
 async function restAll(path) {
-  const want = +(/[?&]limit=(\d+)/.exec(path)?.[1] || 0);
-  if (want <= 1000) return rest(path);
-  const base = path.replace(/([?&])limit=\d+(&|$)/, '$1').replace(/[?&]$/, ''), sep = base.includes('?') ? '&' : '?';
+  const want = +(/[?&]limit=(\d+)/.exec(path)?.[1] || Infinity);
+  if (want <= 1000 || /[?&]offset=/.test(path)) return rest(path);
+  let base = path.replace(/([?&])limit=\d+(&|$)/, '$1').replace(/[?&]$/, '');
+  const sep = () => (base.includes('?') ? '&' : '?');
+  const first = await rest(`${base}${sep()}limit=1000`);
+  if (!Array.isArray(first) || first.length < 1000) return first;
+  const key = DB_KEYS[base.split('?')[0]], ko = key ? key.split(',').map((k) => `${k}.asc`).join(',') : '';
+  if (ko) base = /[?&]order=/.test(base) ? base.replace(/([?&]order=)([^&]*)/, `$1$2,${ko}`) : `${base}${sep()}order=${ko}`;
   const out = [];
   for (let o = 0; o < want; o += 1000) {
-    const page = await rest(`${base}${sep}limit=${Math.min(1000, want - o)}&offset=${o}`);
+    const n = Math.min(1000, want - o), page = await rest(`${base}${sep()}limit=${n}&offset=${o}`);
     out.push(...page);
-    if (page.length < 1000) break;
+    if (page.length < n) break;
   }
   return out;
 }
@@ -4589,9 +4604,9 @@ let crossIdx = new Map(); // "goalId/key" -> problems in other goals it also mov
 async function goals(force = false) {
   if (!goalsCache || force) {
     const [list, pics, cross] = await Promise.all([
-      rest(`goals?select=${GOAL_COLS}&status=neq.failed&order=name.asc&limit=2000`),
+      restAll(`goals?select=${GOAL_COLS}&status=neq.failed&order=name.asc,id.asc&limit=2000`),
       rest('goal_pictures?select=goal_id,pics').catch(() => []),
-      rest('crossovers?source=neq.rejected&select=goal_a,key_a,goal_b,key_b,why&limit=5000').catch(() => []),
+      restAll('crossovers?source=neq.rejected&select=goal_a,key_a,goal_b,key_b,why&order=goal_a.asc,key_a.asc,goal_b.asc,key_b.asc&limit=5000').catch(() => []),
     ]);
     // Crossovers: a problem shared with other goals (posts on it say which goals it also moves).
     crossIdx = new Map();
@@ -5897,7 +5912,7 @@ async function youView() {
   const watches = localWatches.get(), wn = watches.filter((k) => k.startsWith('n:')).map((k) => k.slice(2).split('/')).filter(([gid, key]) => /^\d+$/.test(gid) && key), wp = watches.filter((k) => k.startsWith('pr:')).map((k) => k.slice(3)).filter((x) => /^\d+$/.test(x));
   const nodeQ = wn.map(([gid, key]) => `and(goal_id.eq.${gid},key.eq.${clean(key)})`), postQ = wn.map(([gid, key]) => `and(goal_id.eq.${gid},node_key.eq.${clean(key)})`);
   const [posts, nodes, proms, wPosts, gifts] = await Promise.all([
-    fol.length ? rest(`posts?goal_id=in.(${fol.map((g) => g.id).join(',')})&kind=in.(advance,setback,solved)&created_at=gt.${encodeURIComponent(since)}&select=id,goal_id,node_key,kind,headline,plain_headline,created_at&order=created_at.desc&limit=2000`).catch(() => []) : [],
+    fol.length ? restAll(`posts?goal_id=in.(${fol.map((g) => g.id).join(',')})&kind=in.(advance,setback,solved)&created_at=gt.${encodeURIComponent(since)}&select=id,goal_id,node_key,kind,headline,plain_headline,created_at&order=created_at.desc,id.desc&limit=2000`).catch(() => []) : [],
     nodeQ.length ? rest(`nodes?or=(${nodeQ.join(',')})&select=goal_id,key,title,plain_title,status`).catch(() => []) : [],
     wp.length ? rest(`promises?id=in.(${wp.join(',')})&select=id,goal_id,claim,status,due_year,checked_at`).catch(() => []) : [],
     postQ.length ? rest(`posts?or=(${postQ.join(',')})&created_at=gt.${encodeURIComponent(d30)}&select=goal_id,node_key,kind,created_at&limit=500`).catch(() => []) : [],
@@ -6288,7 +6303,7 @@ async function challengesView(skill) {
   } catch (e) { view.innerHTML = navTabs('challenges') + failNote(e, 'route()'); return; }
   await authReady; await loadTaken();
   const byId = new Map(all.map((g) => [g.id, g]));
-  const nodes = await rest(`nodes?goal_id=in.(${[...new Set(list.map((c) => c.goal_id))].join(',') || 0})&parent_key=not.is.null&select=goal_id,key,title,plain_title`).catch(() => []);
+  const nodes = await restAll(`nodes?goal_id=in.(${[...new Set(list.map((c) => c.goal_id))].join(',') || 0})&parent_key=not.is.null&select=goal_id,key,title,plain_title`).catch(() => []);
   const ptitle = (c) => { const x = nodes.find((n) => n.goal_id === c.goal_id && n.key === c.node_key); return x ? (x.plain_title || x.title) : ''; };
   const freq = new Map(); for (const s of list.flatMap((c) => c.skills || [])) freq.set(s, (freq.get(s) || 0) + 1);
   const skills = [...freq.keys()].sort((a, b) => freq.get(b) - freq.get(a)); // most common first
@@ -8087,8 +8102,8 @@ function ypFetch(ids) {
 
       ids ? rest(`${newsQ}&goal_id=in.(${ids})`).catch(() => []) : [], rest(newsQ).catch(() => []),
       ids ? rest(`goal_live?goal_id=in.(${ids})&select=goal_id,feed,data,observed_at`).catch(() => []) : [],
-    ids ? rest(`node_costs?goal_id=in.(${ids})&sourced=is.true&next_high=gt.0&select=goal_id,node_key,next_step,next_low,next_high,next_time,sources`).catch(() => []) : [],
-    ids ? rest(`nodes?goal_id=in.(${ids})&select=goal_id,key,parent_key,title,plain_title,status,blocker_kind,blocker,plain_blocker`).catch(() => []) : [],
+    ids ? restAll(`node_costs?goal_id=in.(${ids})&sourced=is.true&next_high=gt.0&select=goal_id,node_key,next_step,next_low,next_high,next_time,sources`).catch(() => []) : [],
+    ids ? restAll(`nodes?goal_id=in.(${ids})&select=goal_id,key,parent_key,title,plain_title,status,blocker_kind,blocker,plain_blocker`).catch(() => []) : [],
       // Research heat: papers per problem per year, full years only (2026 is not over), 12 years back.
       ids ? restAll(`node_field_years?goal_id=in.(${ids})&year=gte.${+ypToday().slice(0, 4) - 12}&year=lte.${+ypToday().slice(0, 4) - 1}&select=goal_id,node_key,year,n&order=goal_id.asc,node_key.asc,year.asc&limit=50000`).catch(() => []) : [],
     ids ? rest(`goal_orgs?goal_id=in.(${ids})&select=goal_id,name,city,state,website,donate_url,problems,position&order=position.asc`).catch(() => []) : [],
@@ -9308,7 +9323,7 @@ async function labView(slug, sort = 'top') {
     const g = slug && list.find((x) => x.slug === slug);
     [ideas, nodes] = await Promise.all([
       rest(`ideas?status=eq.open${g ? `&goal_id=eq.${g.id}` : ''}&select=${IDEA_COLS}&order=created_at.desc&limit=200`),
-      rest(`nodes?parent_key=not.is.null${g ? `&goal_id=eq.${g.id}` : ''}&select=goal_id,key,title,plain_title`),
+      restAll(`nodes?parent_key=not.is.null${g ? `&goal_id=eq.${g.id}` : ''}&select=goal_id,key,title,plain_title`),
     ]);
   } catch (e) { view.innerHTML = failNote(e, 'route()'); return; }
   for (const n of nodes) labState.nodes[`${n.goal_id}:${n.key}`] = n.plain_title || n.title;
@@ -11060,7 +11075,7 @@ async function moversStrip(before) {
   if (!before || !before.parentNode) return;
   const since = new Date(Date.now() - 7 * 864e5);
   const [rows, list] = await Promise.all([
-    rest(`posts?kind=in.(advance,setback)&created_at=gte.${encodeURIComponent(since.toISOString())}&select=goal_id,kind&limit=2000`).catch(() => null),
+    restAll(`posts?kind=in.(advance,setback)&created_at=gte.${encodeURIComponent(since.toISOString())}&select=goal_id,kind&order=id.asc&limit=2000`).catch(() => null),
     goals().catch(() => []),
   ]);
   if (!rows || !before.isConnected || before.parentNode.querySelector('.movers')) return;
