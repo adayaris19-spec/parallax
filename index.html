@@ -8174,7 +8174,7 @@ const YP_WIDGETS = {
   posts: { name: 'Goal posts', note: 'Swipe a goal’s 10 newest posts, with photos' },
   call: { name: 'Make your call', note: 'A dated question on your goals, and what everyone called' },
   news: { name: 'News', note: 'News on your goals this week, from the source' },
-  unlock: { name: 'What would $X unlock', note: 'Drag an amount and see which sourced next steps on your goals it covers' },
+  unlock: { name: 'What would $X unlock', note: 'Drag an amount and see which next steps on your goals it would cover, at Parallax’s estimates' },
   back: { name: 'Back the problem', note: 'A blocked problem on your goals and the organisations working on it' },
   number: { name: 'Number of the day', note: 'A sourced spending fact on your goals, a new one each day' },
   co2: { name: 'CO2 today', note: 'Scrub NOAA’s Mauna Loa record from 1958 to now' },
@@ -8245,7 +8245,7 @@ function ypFetch(ids) {
 
       ids ? rest(`${newsQ}&goal_id=in.(${ids})`).catch(() => []) : [], rest(newsQ).catch(() => []),
       ids ? rest(`goal_live?goal_id=in.(${ids})&select=goal_id,feed,data,observed_at`).catch(() => []) : [],
-    ids ? restAll(`node_costs?goal_id=in.(${ids})&sourced=is.true&next_high=gt.0&select=goal_id,node_key,next_step,next_low,next_high,next_time,sources`).catch(() => []) : [],
+    ids ? restAll(`node_costs?goal_id=in.(${ids})&next_high=gt.0&select=goal_id,node_key,next_step,next_low,next_high,next_time,sources`).catch(() => []) : [],
     ids ? restAll(`nodes?goal_id=in.(${ids})&select=goal_id,key,parent_key,title,plain_title,status,blocker_kind,blocker,plain_blocker`).catch(() => []) : [],
       // Research heat: papers per problem per year, full years only (2026 is not over), 12 years back.
       ids ? restAll(`node_field_years?goal_id=in.(${ids})&year=gte.${+ypToday().slice(0, 4) - 12}&year=lte.${+ypToday().slice(0, 4) - 1}&select=goal_id,node_key,year,n&order=goal_id.asc,node_key.asc,year.asc&limit=50000`).catch(() => []) : [],
@@ -8284,7 +8284,9 @@ function ypApply(D) {
   // News (owner, Dec 29): posts sourced from a news feed in the last 7 days, your goals first.
   YP.news = (newsMine || []).length ? { rows: newsMine, all: false } : { rows: newsAll || [], all: true };
   const nodeOf = (gid, key) => (nodes || []).find((n) => n.goal_id === gid && n.key === key);
-  YP.unlock = (costs || []).map((c) => ({ ...c, n: nodeOf(c.goal_id, c.node_key) })).filter((c) => c.n && c.n.status !== 'solved').sort((a, b) => a.next_high - b.next_high);
+  // Every costed next step on an unsolved problem, as the goal page counts them (QA, Dec 31: with only the rows marked
+  // sourced, 82 of 812, "covers N of M" and "the cheapest" disagreed with the goal page).
+  YP.unlock = (costs || []).map((c) => ({ ...c, n: nodeOf(c.goal_id, c.node_key) })).filter((c) => c.n && c.n.parent_key && c.n.status !== 'solved').sort((a, b) => a.next_high - b.next_high);
   YP.back = (nodes || []).filter((n) => n.status === 'blocked').map((n) => ({ n, orgs: (orgs || []).filter((o) => o.goal_id === n.goal_id && (o.problems || []).includes(n.key)) })).filter((x) => x.orgs.length);
   // Number of the day uses only facts whose source is tagged to that one goal: many sources are tagged to several goals,
   // some of them unrelated (Dec 29: a fusion neutron-source study on Spinal cord repair), until the tags are cleaned up.
@@ -8461,7 +8463,7 @@ function ypDeep(it) {
     own.push(sec('What’s due', `<p><b>${esc(c.title)}</b></p>${c.detail ? `<p>${esc(c.detail)}</p>` : ''}<p>${link(c.url, 'The source')}</p>`));
   }
   const prob = n ? `<p><b>${esc(n.plain_title || n.title)}</b> <span class="yp-ddst ${esc(n.status || 'open')}">${esc(YP_NST[n.status] || 'Open')}</span></p>${n.plain_blocker || n.blocker ? `<p><small>What’s in the way</small><br>${esc(n.plain_blocker || n.blocker)}</p>` : ''}
-    ${cost ? `<div class="yp-ddc"><small>Next step, sourced</small><b>${esc(String(cost.next_step).replace(/[.\s]+$/, ''))}</b><span>${esc(usdRange(cost.next_low, cost.next_high))}${cost.next_time ? ` · ${esc(cost.next_time)}` : ''}${(cost.sources || [])[0]?.url ? ` · ${link(cost.sources[0].url, 'Source')}` : ''}</span></div>` : ''}
+    ${cost ? `<div class="yp-ddc"><small>Next step · Parallax estimate</small><b>${esc(String(cost.next_step).replace(/[.\s]+$/, ''))}</b><span>${esc(usdRange(cost.next_low, cost.next_high))}${cost.next_time ? ` · ${esc(cost.next_time)}` : ''}${(cost.sources || [])[0]?.url ? ` · ${link(cost.sources[0].url, 'Basis')}` : ''}</span></div>` : ''}
     <p><a href="#/g/${encodeURIComponent(g.slug)}/tree/${encodeURIComponent(n.key)}">The problem on the goal map</a></p>` : '';
   const shared = [
     sec('Why it matters for the goal', prob),
@@ -8962,8 +8964,9 @@ function ypWidget(w, i) {
         ? `<div class="yp-gpims">${d.items.filter((x) => x.image).slice(0, 4).map((x) => `<a class="yp-gpim" href="${esc(safeUrl(x.url) ? x.url : d.source_url)}" target="_blank" rel="noopener" aria-label="${esc([d.headline, x.camera].filter(Boolean).join(', '))}" style="background-image:url('${esc(x.image).replace(/'/g, '%27')}')"></a>`).join('')}</div>`
         : `<a class="yp-gpim" href="${esc(safeUrl(d.items?.[0]?.url) ? d.items[0].url : d.source_url)}" target="_blank" rel="noopener" aria-label="${esc(d.headline)}" style="background-image:url('${esc(pic).replace(/'/g, '%27')}')"></a>`) : ''}<span class="kind">@${esc(g?.handle || '')}${at ? ` · ${esc(at)}` : ''}</span>${body}<small>${ypSrc(d.source_url, d.credit || d.source || 'Source')}</small></div>`; }).join('')}</div>`;
   } else if (w.id === 'unlock') {
-    // Cheapest first, counted at the top of each sourced range, so "covers" never overstates.
-    if (!YP.unlock?.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">What would $X unlock</div><div class="yp-wm">No sourced costs on your goals yet.</div></div>`;
+    // Cheapest first, counted at the top of each range, so "covers" never overstates. The prices are Parallax's own
+    // estimates (Manager, Dec 31: "sourced" on a cost row is about its totals' basis, not the next-step price).
+    if (!YP.unlock?.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">What would $X unlock</div><div class="yp-wm">No cost estimates on your goals yet.</div></div>`;
     slug = (gOf(YP.unlock[0].goal_id) || {}).slug || slug;
     inner = `<div class="yp-wl">What would $X unlock</div><div class="yp-unl" data-ypunl data-sz="${sz}">${ypUnlock(YP.unlockAt ?? 40, sz)}</div>
       ${S ? '' : `<input type="range" class="yp-rng" min="0" max="100" value="${YP.unlockAt ?? 40}" data-ypunlock aria-label="Amount of money">`}`;
@@ -9040,11 +9043,11 @@ function ypUnlock(pos, sz = 'l') {
   const L = YP.unlock || [], lo = Math.max(1e4, L[0]?.next_high || 1e5), hi = L.reduce((a, c) => a + c.next_high, 0) || lo, raw = lo * Math.pow(hi / lo, pos / 100), mag = Math.pow(10, Math.max(0, Math.floor(Math.log10(raw)) - 1)), x = pos >= 100 ? hi : Math.ceil(raw / mag) * mag; // the far end is the exact total, so "all" is reachable
   let sum = 0; const cov = []; for (const c of L) { if (sum + c.next_high > x) break; sum += c.next_high; cov.push(c); }
   const nx = L[cov.length], gOf = (id) => (goalsCache || []).find((g) => g.id === id), row = (c) => { const s0 = (c.sources || [])[0], g = gOf(c.goal_id);
-    return `<div class="yp-ur"><b>${esc(String(c.next_step).replace(/[.\s]+$/, ''))}</b><small>${[esc(usdRange(c.next_low, c.next_high)), `@${esc(g?.handle || '')}`, ypSrc(s0?.url, 'Source')].filter(Boolean).join(' · ')}</small></div>`; };
-  if (sz === 's') return `<div class="yp-wn">${esc(usdShort(x))}</div><div class="yp-wm yp-wc">covers ${cov.length} of ${L.length} sourced next steps on your goals</div>`;
-  if (sz === 'm') return `<div class="yp-wn">${esc(usdShort(x))}</div><div class="yp-wm">${cov.length ? `covers <b>${cov.length} of ${L.length}</b> sourced next step${L.length === 1 ? '' : 's'}, cheapest first` : `The cheapest needs up to ${esc(usdShort(L[0].next_high))}`}</div>${cov.slice(-1).map(row).join('')}`;
-  return `<div class="yp-wn">${esc(usdShort(x))}</div><div class="yp-wm">${cov.length ? `covers <b>${cov.length} of ${L.length}</b> sourced next step${L.length === 1 ? '' : 's'} on your goals, cheapest first, at the top of each range` : `The cheapest sourced next step on your goals needs up to ${esc(usdShort(L[0].next_high))}`}</div>
-    ${cov.slice(-2).reverse().map(row).join('')}${nx ? `<div class="yp-wm">Next in line: ${esc(String(nx.next_step).replace(/[.\s]+$/, ''))}, up to ${esc(usdShort(nx.next_high))}</div>` : '<div class="yp-wm">That covers every sourced next step on your goals.</div>'}`;
+    return `<div class="yp-ur"><b>${esc(String(c.next_step).replace(/[.\s]+$/, ''))}</b><small>${[esc(usdRange(c.next_low, c.next_high)), `@${esc(g?.handle || '')}`, ypSrc(s0?.url, 'Basis')].filter(Boolean).join(' · ')}</small></div>`; };
+  if (sz === 's') return `<div class="yp-wn">${esc(usdShort(x))}</div><div class="yp-wm yp-wc">covers ${cov.length} of ${L.length} next steps on your goals (Parallax estimates)</div>`;
+  if (sz === 'm') return `<div class="yp-wn">${esc(usdShort(x))}</div><div class="yp-wm">${cov.length ? `covers <b>${cov.length} of ${L.length}</b> next step${L.length === 1 ? '' : 's'}, cheapest first, at Parallax estimates` : `The cheapest needs up to ${esc(usdShort(L[0].next_high))} (Parallax estimate)`}</div>${cov.slice(-1).map(row).join('')}`;
+  return `<div class="yp-wn">${esc(usdShort(x))}</div><div class="yp-wm">${cov.length ? `covers <b>${cov.length} of ${L.length}</b> next step${L.length === 1 ? '' : 's'} on your goals, cheapest first, at the top of each Parallax estimate` : `The cheapest next step on your goals needs up to ${esc(usdShort(L[0].next_high))}, by Parallax’s estimate`}</div>
+    ${cov.slice(-2).reverse().map(row).join('')}${nx ? `<div class="yp-wm">Next in line: ${esc(String(nx.next_step).replace(/[.\s]+$/, ''))}, up to ${esc(usdShort(nx.next_high))}</div>` : '<div class="yp-wm">That covers every estimated next step on your goals.</div>'}`;
 }
 // CO2 today: NOAA's monthly means as a line; the marker follows the scrubber.
 function ypCo2(k) {
