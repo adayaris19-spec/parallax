@@ -1,12 +1,13 @@
-// PARALLAX plus — Supabase Edge Function named `plus`. "Your week" for Parallax Plus ($12/month; Pro
-// includes it): the weekly brief as a short video, what's coming next (trial readouts and promises
+// PARALLAX plus — Supabase Edge Function named `plus`. "Your week" for Parallax Plus (one plan,
+// $15/month or $150/year, the same price source as the terminal and billing): the weekly brief as a short video, what's coming next (trial readouts and promises
 // coming due) and predictions. No AI here: everything comes from data Parallax already has.
 // Request: POST {} with the person's access token (or none, for the sample).
 // Answer:  {access: "full" | "preview", brief, coming, counts, mine, results, price, year_price}
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const PLUS_CENTS = Number(Deno.env.get("PLUS_PRICE_CENTS") ?? "1200");
-const PLUS_YEAR_CENTS = Number(Deno.env.get("PLUS_YEAR_PRICE_CENTS") ?? String(PLUS_CENTS * 10));
+// One price for Parallax Plus, read the same way as the terminal and billing (Manager, Dec 31: this said $12).
+const CENTS = Number(Deno.env.get("TERMINAL_PRICE_CENTS") ?? "1500");
+const YEAR_CENTS = Number(Deno.env.get("TERMINAL_YEAR_PRICE_CENTS") ?? String(CENTS * 10));
 const PAID = ["active", "trialing", "comp"];
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -178,7 +179,7 @@ Deno.serve(async (req) => {
       access: full ? "full" : "preview",
       signed_in: !!uid,
       plan: sub?.plan ?? null,
-      price: `$${(PLUS_CENTS / 100).toFixed(0)}/month`, year_price: `$${(PLUS_YEAR_CENTS / 100).toFixed(0)}/year`,
+      price: `$${(CENTS / 100).toFixed(CENTS % 100 ? 2 : 0)}/month`, year_price: `$${(YEAR_CENTS / 100).toFixed(0)}/year`,
       // The sample: the brief's headline and first item, the next coming event, one question.
       brief: b ? (full ? b : { week: b.week, headline: b.headline, tldr: (b.tldr ?? []).slice(0, 1), moved: (b.moved ?? []).slice(0, 1) }) : null,
       coming: full ? coming : coming.slice(0, 1),
