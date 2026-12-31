@@ -8677,7 +8677,7 @@ function ypCard(it, i) {
     const q = it.q, pick = YP.calls?.[q.key], by = String(q.date || '').slice(0, 4);
     body = `${ypKick(pick ? 'Your call' : 'Make your call', g)}<p class="yp-q2">${esc(q.question)}</p><p class="yp-q">“${esc(ypQuote(q.title))}”</p>${V((w, h) => ypVisCall(q, new Date(), w, h), 'Timeline to the date this call resolves', 112)}
       <div class="yp-yn${pick ? ' done' : ''}">${['yes', 'no'].map((k) => `<button type="button" data-ypcall="${esc(q.key)}:${k}" class="${pick === k ? 'on' : ''}"${pick ? ` disabled aria-pressed="${pick === k}"` : ''}>${k === 'yes' ? 'Yes' : 'No'}${pick === k ? ' ✓' : ''}</button>`).join('')}</div>
-      ${pick ? `<p class="yp-lock">Your call: ${pick === 'yes' ? 'Yes' : 'No'} · locked until it resolves${by ? ` in ${esc(by)}` : ''}</p>` : ''}`;
+      ${pick ? `<p class="yp-lock">Your call: ${pick === 'yes' ? 'Yes' : 'No'} · locked until it resolves${by ? ` (due ${esc(by)})` : ''}</p>` : ''}`;
     more = ypDeep(it);
   } else if (it.kind === 'due') {
     const c = it.c, n = Math.round((Date.parse(`${c.day}T12:00:00Z`) - Date.parse(`${ypToday()}T12:00:00Z`)) / 86_400_000);
