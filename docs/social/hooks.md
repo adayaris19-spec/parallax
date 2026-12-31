@@ -42,6 +42,8 @@ Every number below comes from a named source, most of them rows already in our d
 
 ## The top 3 as Reel mocks (`docs/social/hooks/`)
 
+**Rendered as real videos (Dec 31):** `tools/social-render/` and every on-screen line in `reels-text.md`. The DART video uses DART's real final images in place of the illustration.
+
 Each Reel has 4 frames, 15–20 s. Frame 1 carries the whole hook with the sound off. Parallax appears only on the end card.
 
 ### 1. "47/47" (`hooks/paralysis/f1–f4.jpg`)
@@ -75,7 +77,7 @@ Each Reel has 4 frames, 15–20 s. Frame 1 carries the whole hook with the sound
 - No copyrighted clips; ESA material only after checking each item's licence.
 - Voice: the settled Kokoro voice. Subtitles a phrase at a time.
 
-**Captions** (for QA with the frames):
+**Captions** (for QA with the frames). Each one ends with the intro line: "Parallax tracks humanity's biggest goals: what moved, what's in the way. This one is on parallaxprogress.com (link in bio)."
 - **47/47:** "47 of 47 people with motor complete spinal cord injuries moved their legs on purpose, while an implanted stimulator on the lower spinal cord was on. They had been injured about eight years earlier, on average. Not walking, and one study. Source: 'Reactivating spinal circuits to enable voluntary movement after clinically complete paralysis', PNAS, 2026." Hashtags: #SpinalCordInjury #Neuroscience #Science
 - **DART:** "On 26 September 2022, NASA crashed its DART spacecraft into Dimorphos, a small moon of the asteroid Didymos, and shortened its orbit. Sources: NASA Science, 'Didymos & Dimorphos'; PNAS, 2023." Hashtags: #NASA #DART #PlanetaryDefense #Asteroid
 - **MOXIE:** "On 20 April 2021, a small device inside NASA's Perseverance rover made a small amount of oxygen from Martian air. It did it seven times between landing and the end of 2021. Sources: NASA, 21 Apr 2021; Science Advances, 2022." Hashtags: #Mars #NASA #Perseverance #Space
