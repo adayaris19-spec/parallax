@@ -3927,6 +3927,7 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 @media (min-width:900px){.pv-two{grid-template-columns:1fr 1fr;align-items:start}}
 .pv-end{margin:52px 0 24px;padding:28px 22px;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);text-align:center}
 .pv-end h2{margin:0 0 14px;font-size:24px}
+/* Research heat: the goal's papers per year (Dec 31); the last 4 full years, the trend window, are lit. */.yp-hb svg{display:block;width:100%;height:64px;margin:8px 0 2px}.yp-hb rect{fill:currentColor;opacity:.28}.yp-hb rect.on{opacity:.8}
 /* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
@@ -6419,7 +6420,7 @@ function oppPanel(t) {
     return `<section class="panel">${head}${answerBox(t.answers?.opportunities)}<div class="opp">
       ${col('Funding gaps', 'Unsolved problems whose main obstacle is money, not knowledge.', po.funding, pc.funding, (p) => `${STATUS_LABEL[p.status]} · <b>${p.sources}</b> sources`)}
       ${col('Gone quiet', 'Unsolved, and the newest research behind them is 5+ years old.', po.quiet, pc.quiet, (p) => `newest paper <b>${p.newest}</b>`)}
-      ${col('Heating up', 'Unsolved problems with the most papers in the last 3 years.', po.hot, pc.hot, (p) => `<b>${p.recent}</b> recent papers`)}
+      ${col('Heating up', `Unsolved problems with the most papers in the last 3 full years (${new Date().getFullYear() - 3}–${new Date().getFullYear() - 1}).`, po.hot, pc.hot, (p) => `<b>${p.recent}</b> recent papers`)}
     </div>${moreGate(`One example from each list. Subscribers see all ${pc.funding + pc.quiet + pc.hot}, updated daily.`)}</section>`;
   }
   if (t.access !== 'full') return `<section class="panel">${head}${lockGate('Opportunities', 'Problems held back only by money, problems research has gone quiet on, and problems seeing a burst of new work.')}</section>`;
@@ -6429,7 +6430,7 @@ function oppPanel(t) {
   return `<section class="panel">${head}${answerBox(t.answers?.opportunities)}<div class="opp">
     ${col('Funding gaps', 'Unsolved problems whose main obstacle is money, not knowledge.', o.funding, (p) => `${STATUS_LABEL[p.status]} · <b>${p.sources}</b> sources`)}
     ${col('Gone quiet', 'Unsolved, and the newest research behind them is 5+ years old. Often overlooked.', o.quiet, (p) => `newest paper <b>${p.newest}</b>`)}
-    ${col('Heating up', 'Unsolved problems with the most papers in the last 3 years.', o.hot, (p) => `<b>${p.recent}</b> recent papers`)}
+    ${col('Heating up', `Unsolved problems with the most papers in the last 3 full years (${new Date().getFullYear() - 3}–${new Date().getFullYear() - 1}).`, o.hot, (p) => `<b>${p.recent}</b> recent papers`)}
   </div></section>`;
 }
 
@@ -7401,7 +7402,7 @@ function mapRoom(t0) {
   const c = t.crossovers;
   const web = crossPart(t, 0).replace(xSearchBox(), '');
   const keys = c.keystones.map((k) => `<article class="mr-key" data-x="${esc([k.title, ...k.handles, ...k.members.map((m) => m.title), ...k.links.map((l) => l.why)].join(' ').toLowerCase())}"><div class="mr-kh">${k.handles.map((h) => `<span class="hchip">@${esc(h)}</span>`).join('')}</div><b>${esc(k.title)}</b>
-      <p>${esc(k.links[0]?.why || '')}</p>${(() => { const ideas = k.members.flatMap((m) => (term?.fixes?.[`${m.slug}/${m.key}`]?.ideas || []).map((i) => ({ ...i, m }))).filter((i) => i.test_low).sort((a, b) => a.test_low - b.test_low); const i = ideas[0]; return i ? `<span class="mr-idea">Cheapest first test: <b class="mono">${usdShort(i.test_low)}</b> · <a href="#/g/${encodeURIComponent(i.m.slug)}/tree/${encodeURIComponent(i.m.key)}">fund it</a></span>` : ''; })()}<small>${k.goals} goals · ${k.members.length} problems${k.funding ? ` · ${usdShort(k.funding)} grants` : ''}</small></article>`).join('');
+      ${k.desc ? `<p>${esc(k.desc)}</p>` : ''}${(() => { const ideas = k.members.flatMap((m) => (term?.fixes?.[`${m.slug}/${m.key}`]?.ideas || []).map((i) => ({ ...i, m }))).filter((i) => i.test_low).sort((a, b) => a.test_low - b.test_low); const i = ideas[0]; return i ? `<span class="mr-idea">Cheapest first test: <b class="mono">${usdShort(i.test_low)}</b> · <a href="#/g/${encodeURIComponent(i.m.slug)}/tree/${encodeURIComponent(i.m.key)}">fund it</a></span>` : ''; })()}<small>${k.goals} goals · ${k.members.length} problems${k.funding ? ` · ${usdShort(k.funding)} grants` : ''}</small></article>`).join('');
   return `<div class="mr ypx">${hero}${xSearchBox()}<div class="mr-map">${web}</div>
     <div class="mr-low"><section class="mr-keys"><div class="fp-ch"><h3>Keystone problems</h3><span>solve once, move several goals · ${c.keystones.length}</span><span class="pstrip-a"><button class="btn sm" type="button" data-scroll=".mr-strip" data-dir="-1" aria-label="Back">‹</button><button class="btn sm" type="button" data-scroll=".mr-strip" data-dir="1" aria-label="More">›</button></span></div><div class="mr-strip capped">${keys}</div>${c.keystones.length > 3 ? `<p class="mr-more"><button class="btn sm" type="button" data-keymore data-n="${c.keystones.length}" aria-expanded="false">Show all ${c.keystones.length} keystones</button></p>` : ''}</section>
     <section class="mr-rips"><div class="fp-ch"><h3>Ripples</h3><span>last 30 days · ${c.ripples.length}</span></div><div class="rips mr-riplist">${rippleRows(c.ripples)}</div></section></div></div>`;
@@ -7895,6 +7896,7 @@ const YP_WIDGETS = {
   live: { name: 'Live', note: 'Live readings on your goals: Mars photos, CO2, quakes, reefs, landings and more' },
   overnight: { name: 'Since your last visit', note: 'What moved on your goals since you were last here' },
   streak: { name: 'Your streak', note: 'Days in a row you checked in, and your best run' },
+  heat: { name: 'Research heat', note: 'Papers per year on your goals’ problems, and where attention is rising' },
 };
 
 function ypSaveLocal() { try { localStorage.setItem('px.yp', JSON.stringify(YP.state)); } catch { /* storage blocked */ } }
@@ -7916,13 +7918,34 @@ function ypCacheDrop(keep = null) { try { for (const k of Object.keys(localStora
 // While nothing is saved yet: the shape of the stack card and the widgets, not a blank page.
 const ypSkel = () => `<div class="yp-skel" aria-busy="true" aria-label="Loading Your Parallax"><div class="yp-skc"><i></i><i></i><i></i><i></i></div><div class="yp-skg">${'<i></i>'.repeat(6)}</div></div>`;
 const ypIds = () => { const fl = localFollows.get(); return (goalsCache || []).filter((g) => fl.includes(g.slug) && g.status === 'ready').map((g) => g.id).join(','); };
+// Research heat (widget catalogue #11), with the goal page's own rules so the two views agree: the last 4 full years
+// against the 4 before; a problem's change is measured against its goal's (x1.25 heating up, x0.8 going quiet, at least
+// 6 papers across the 8 years); a goal's own word is its change of 15% or more. Full years only; the outlier guard
+// (fieldOutliers, the same >10x-median rule as field_holds) leaves held problems out.
+function ypHeat(rows, nodes) {
+  const Y1 = +ypToday().slice(0, 4) - 1, out = [];
+  for (const g of YP.goals) {
+    const leaves = nodes.filter((n) => n.goal_id === g.id && n.parent_key), yrs = {};
+    for (const r of rows) if (r.goal_id === g.id && r.year <= Y1) (yrs[r.node_key] ||= {})[r.year] = r.n;
+    if (!Object.keys(yrs).length) continue;
+    for (const k of fieldOutliers(g.slug, yrs, Y1 - 11, Y1)) delete yrs[k];
+    const sumY = (k, a, b) => { let t = 0; for (let y = a; y <= b; y++) t += yrs[k]?.[y] || 0; return t; };
+    const rec = (k) => sumY(k, Y1 - 3, Y1), early = (k) => sumY(k, Y1 - 7, Y1 - 4);
+    const R0 = leaves.reduce((a, l) => a + rec(l.key), 0) / Math.max(1, leaves.reduce((a, l) => a + early(l.key), 0)), growth = Math.round((R0 - 1) * 100);
+    const probs = leaves.filter((l) => yrs[l.key] && rec(l.key) + early(l.key) >= 6).map((l) => { const m = (rec(l.key) + 1) / (early(l.key) + 1) / Math.max(0.2, R0);
+      return { g, key: l.key, title: l.plain_title || l.title, n: yrs[l.key]?.[Y1] || 0, m, word: m >= 1.25 ? 'heating up' : m <= 0.8 ? 'going quiet' : 'steady' }; });
+    const years = Array.from({ length: 12 }, (_, i) => Y1 - 11 + i).map((y) => ({ y, n: leaves.reduce((a, l) => a + (yrs[l.key]?.[y] || 0), 0) }));
+    out.push({ g, Y1, growth, word: growth >= 15 ? 'heating up' : growth <= -15 ? 'going quiet' : 'steady', n: years[11].n, years, probs });
+  }
+  return out;
+}
 // Everything Your Parallax fetches, in two parallel rounds (owner, Dec 30: it was 8 rounds one after another, about
 // 5.7 s after the terminal call). None of it needs the terminal, so terminalView starts it alongside that call.
 function ypFetch(ids) {
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString(), month = since;
   const wk = new Date(Date.now() - 7 * 86_400_000).toISOString(), newsQ = `posts?select=${POST_COLS}&sources=cs.${encodeURIComponent('[{"type":"news"}]')}&created_at=gte.${encodeURIComponent(wk)}&order=created_at.desc&limit=8`;
   return (async () => {
-    const [posts, plus, promises, ideas, chals, saved, active, ideasAll, chalsAll, newsMine, newsAll, lv, costs, nodes, orgs, facts, co2] = await Promise.all([
+    const [posts, plus, promises, ideas, chals, saved, active, ideasAll, chalsAll, newsMine, newsAll, lv, costs, nodes, fyears, orgs, facts, co2] = await Promise.all([
     ids ? rest(`posts?select=${POST_COLS}&goal_id=in.(${ids})&kind=in.(advance,setback,bottleneck,solved,milestone,promise,announcement,forgotten)&created_at=gte.${encodeURIComponent(since)}&order=created_at.desc&limit=60`).catch(() => []) : [],
     callFn('plus').catch(() => null),
     ids ? rest(`promises?goal_id=in.(${ids})&select=id,goal_id,claim,status,made_year,due_year,checked_at&limit=2000`).catch(() => []) : [],
@@ -7937,7 +7960,9 @@ function ypFetch(ids) {
       ids ? rest(`${newsQ}&goal_id=in.(${ids})`).catch(() => []) : [], rest(newsQ).catch(() => []),
       ids ? rest(`goal_live?goal_id=in.(${ids})&select=goal_id,feed,data,observed_at`).catch(() => []) : [],
     ids ? rest(`node_costs?goal_id=in.(${ids})&sourced=is.true&next_high=gt.0&select=goal_id,node_key,next_step,next_low,next_high,next_time,sources`).catch(() => []) : [],
-    ids ? rest(`nodes?goal_id=in.(${ids})&select=goal_id,key,title,plain_title,status,blocker_kind,blocker,plain_blocker`).catch(() => []) : [],
+    ids ? rest(`nodes?goal_id=in.(${ids})&select=goal_id,key,parent_key,title,plain_title,status,blocker_kind,blocker,plain_blocker`).catch(() => []) : [],
+      // Research heat: papers per problem per year, full years only (2026 is not over), 12 years back.
+      ids ? rest(`node_field_years?goal_id=in.(${ids})&year=gte.${+ypToday().slice(0, 4) - 12}&year=lte.${+ypToday().slice(0, 4) - 1}&select=goal_id,node_key,year,n&limit=20000`).catch(() => []) : [],
     ids ? rest(`goal_orgs?goal_id=in.(${ids})&select=goal_id,name,city,state,website,donate_url,problems,position&order=position.asc`).catch(() => []) : [],
     ids ? rest(`budget_facts?goal_id=in.(${ids})&select=id,goal_id,fact,amount_usd,year,source_title,source_url&order=id.asc&limit=1000`).catch(() => []) : [],
     rest('goal_live?feed=eq.co2-mlo&select=data,observed_at&limit=1').catch(() => []),
@@ -7953,7 +7978,7 @@ function ypFetch(ids) {
       bid ? rest(`posts?select=${POST_COLS}&goal_id=in.(${bid})&kind=in.(advance,setback,bottleneck,solved,milestone,announcement)&order=created_at.desc&limit=30`).catch(() => []) : [],
       Promise.all(parts.map((part) => rest(`budget_facts?source_url=in.(${part})&select=goal_id,source_url&limit=1000`).catch(() => []))),
     ]);
-    return { ids, posts, plus, promises, ideas, chals, saved, act, ideasAll, chalsAll, newsMine, newsAll, lv, costs, nodes, orgs, facts, co2, sug: sug.map(({ g, n }) => ({ slug: g.slug, n })), bp, tags: tags.flat() };
+    return { ids, posts, plus, promises, ideas, chals, saved, act, ideasAll, chalsAll, newsMine, newsAll, lv, costs, nodes, fyears, orgs, facts, co2, sug: sug.map(({ g, n }) => ({ slug: g.slug, n })), bp, tags: tags.flat() };
   })();
 }
 // Applies a fetch (fresh, or the copy saved on this device) to Your Parallax.
@@ -7979,6 +8004,7 @@ function ypApply(D) {
   // some of them unrelated (Dec 29: a fusion neutron-source study on Spinal cord repair), until the tags are cleaned up.
   const seen = {}; for (const r of D.tags || []) (seen[r.source_url] = seen[r.source_url] || new Set()).add(r.goal_id);
   YP.nodes = nodes || []; YP.orgs = orgs || []; YP.costs = costs || []; // for the "…" deep dive too
+  YP.heat = ypHeat(D.fyears || [], nodes || []);
   YP.facts = (facts || []).filter((f) => seen[f.source_url]?.size === 1).filter((f, i, L) => L.findIndex((x) => x.amount_usd === f.amount_usd && x.source_url === f.source_url) === i); // and one fact per source and amount
   YP.co2 = co2?.[0] || null; // (Dec 30: this had slipped into the comment above, so CO2 today never showed)
   YP.live = (Array.isArray(lv) ? lv : []).sort((a, b) => YP.goals.findIndex((g) => g.id === a.goal_id) - YP.goals.findIndex((g) => g.id === b.goal_id)).filter((r, i, L) => r.data && L.findIndex((x) => x.feed === r.feed) === i);
@@ -8697,6 +8723,21 @@ function ypWidget(w, i) {
     } else {
       const newP = L ? P.filter((p) => Date.parse(p.created_at) > since).slice(0, 4) : [];
       inner = S ? `<div class="yp-wl">Since your last visit</div><div class="yp-wn">${n + v}<small>new on your goals</small></div><div class="yp-wm yp-wc">${esc(ypSince(YP.lastVisit))}</div>` : `<div class="yp-wl">Since your last visit</div><div class="yp-wn">${n + v}<small>new on your goals</small></div>${rows(newP.map(row))}<div class="yp-wm">${n} post${n === 1 ? '' : 's'} · ${v} promise${v === 1 ? '' : 's'} checked · ${esc(ypSince(YP.lastVisit))}</div>`;
+    }
+  } else if (w.id === 'heat') {
+    // Research heat (Manager, Dec 31): papers per year on your goals' problems, full years only, the goal page's rules.
+    const H = YP.heat || [];
+    if (!H.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Research heat</div><div class="yp-wm">No research counts for your goals yet.</div></div>`;
+    const top = H.slice().sort((a, b) => b.growth - a.growth)[0], Y1 = top.Y1, all = H.flatMap((h) => h.probs);
+    slug = top.g.slug;
+    const row = (p) => [p.title, `@${p.g.handle} · ${p.n.toLocaleString('en-US')} papers in ${Y1} · ×${p.m.toFixed(1)} vs goal · ${p.word}`, `#/g/${encodeURIComponent(p.g.slug)}/tree/${encodeURIComponent(p.key)}`];
+    const hot = all.slice().sort((a, b) => b.m - a.m).slice(0, 3), quiet = all.slice().sort((a, b) => a.m - b.m).filter((p) => !hot.includes(p)).slice(0, 2);
+    const gl = `@${esc(top.g.handle)} · ${top.word}, ${top.growth > 0 ? '+' : ''}${top.growth}% (${Y1 - 3}–${Y1} vs ${Y1 - 7}–${Y1 - 4})`;
+    if (S) inner = `<div class="yp-wl">Research heat</div><div class="yp-wn">${top.n.toLocaleString('en-US')}<small>problem matches in ${Y1}</small></div><div class="yp-wm yp-wc">@${esc(top.g.handle)} · ${top.growth > 0 ? '+' : ''}${top.growth}%, ${top.word}</div>`;
+    else {
+      const mx = Math.max(1, ...top.years.map((x) => x.n)), bw = 300 / top.years.length;
+      const chart = L ? `<div class="yp-hb"><svg viewBox="0 0 300 64" preserveAspectRatio="none" role="img" aria-label="Matches per year, summed over @${esc(top.g.handle)}'s problems, ${top.years[0].y} to ${Y1}">${top.years.map((x, k) => `<rect x="${(k * bw + 1).toFixed(1)}" y="${(64 - Math.max(2, (x.n / mx) * 62)).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${Math.max(2, (x.n / mx) * 62).toFixed(1)}" rx="2"${k >= 8 ? ' class="on"' : ''}/>`).join('')}</svg><div class="yp-wm"><span>${top.years[0].y}</span> · matches per year, summed over @${esc(top.g.handle)}'s problems · <span>${Y1}</span></div></div>` : '';
+      inner = `<div class="yp-wl">Research heat · ${Y1}</div>${L ? `<div class="yp-wm yp-wc">${gl}</div>${chart}` : ''}${rows(hot.map(row))}${L && quiet.length ? `<div class="yp-wm">Quietest</div>${rows(quiet.map(row))}` : ''}${L ? '<div class="yp-wm">Papers per year matching each problem’s search, from OpenAlex; full years only</div>' : ''}`;
     }
   } else if (w.id === 'streak') {
     // Gentle: no badges, no ranks; it shows from two days in a row and resets quietly. The line under it says something
