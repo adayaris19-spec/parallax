@@ -4067,6 +4067,28 @@ body.goalpage{--gc:hsl(var(--gh,230) 58% 38%);--gcs:hsl(var(--gh,230) 70% 50% / 
 .goalpage .wt-first>button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:baseline;width:100%;min-height:44px}
 .goalpage .wt-first>button:hover b{text-decoration:underline}
 .goalpage .wt-est{margin:4px 0 0;font-size:13px;color:var(--muted)}.goalpage .wt-est a{color:inherit;position:relative;display:inline-block;padding:13px 0;margin:-13px 0}
+/* Stack visual cards (Dec 31): drawn by ypVisRipple/Trend/Key/Prog; the look here, in the visitor page and goal
+   map's language. The goal's colour (--ph per goal, --gh for the card) marks only the thing the card is about:
+   the ripple's one link, the last year's bar, your goals' spokes, the solved line. */
+.yp-v .yv-s0{stop-color:#fff;stop-opacity:.95}.yp-v .yv-s1{stop-color:hsl(var(--gh,230) 40% 88%);stop-opacity:.9}
+.yp-c.dk .yp-v .yv-s0{stop-color:hsl(var(--gh,230) 30% 30%);stop-opacity:.9}.yp-c.dk .yp-v .yv-s1{stop-color:hsl(var(--gh,230) 35% 12%);stop-opacity:.95}
+.yp-v .yv-globe{stroke:hsl(var(--gh,230) 30% 60% / .35);stroke-width:1}
+.yp-v .yv-e{stroke:currentColor;stroke-opacity:.12;stroke-width:1}
+.yp-v .yv-d{fill:currentColor}
+.yp-v .yv-halo{fill:none;stroke:hsl(var(--ph) 75% 55% / .22);stroke-width:10;stroke-linecap:round}
+.yp-v .yv-hot{fill:none;stroke:hsl(var(--ph) 70% 48%);stroke-width:3.2;stroke-linecap:round}
+.yp-v .yv-pin{fill:hsl(var(--ph) 70% 50%);stroke:#fff;stroke-width:2.5}.yp-c.dk .yp-v .yv-pin{stroke:#12141C}
+.yp-v .yv-pin.far{fill:hsl(var(--ph) 45% 72%);stroke-width:2}
+.yp-v .yv-halo-t{paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}.yp-c.dk .yp-v .yv-halo-t{stroke:#12141C}
+.yp-v .yv-bar{fill:hsl(var(--gh,230) 55% 60% / .28)}.yp-c.dk .yp-v .yv-bar{fill:hsl(var(--gh,230) 55% 70% / .3)}
+.yp-v .yv-sp{stroke:hsl(var(--ph) 50% 55% / .4);stroke-width:1.5}
+.yp-v .yv-sp.mine{stroke:hsl(var(--ph) 65% 48%);stroke-width:3.2;stroke-linecap:round}
+.yp-v .yv-hubr{fill:hsl(var(--gh,230) 60% 50% / .14)}
+.yp-v .yv-hub{fill:#111214}.yp-c.dk .yp-v .yv-hub{fill:#fff}
+.yp-v .yv-hubn{fill:#fff;font-weight:700;font-size:14px}.yp-c.dk .yp-v .yv-hubn{fill:#111214}
+.yp-v .yv-sol{fill:none;stroke:var(--lit);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.yp-v .yv-blk{fill:none;stroke:var(--blocked,#C8474E);stroke-opacity:.75;stroke-width:2;stroke-dasharray:4 4}
+@media (prefers-reduced-motion:reduce){.yp-v .yv-halo{display:none}}
 /* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
@@ -8725,23 +8747,25 @@ function ypVisRipple(r, W, H) {
   // Zoom so the goals in the ripple sit well apart, but keep part of the sphere's edge in view.
   const sep = Math.max(...ends.map((x) => Math.acos(Math.min(1, dot(P[x], f))))), rad = Math.min(H * 0.95, Math.max(Math.min(W, H) * 0.42, (W * 0.16) / Math.max(0.08, Math.sin(sep)))), cx = W / 2, cy = H / 2;
   const pr = (v) => ({ x: cx + rad * dot(v, rx), y: cy - rad * dot(v, ry), z: dot(v, f) });
-  let s = `<defs><clipPath id="yprc"><rect width="${W}" height="${H}"/></clipPath></defs><g clip-path="url(#yprc)"><circle cx="${cx}" cy="${cy}" r="${rad.toFixed(1)}" class="ec" opacity=".35"/>`;
-  for (const e of web.edges) { if (!P[e.a] || !P[e.b]) continue; const a = pr(P[e.a]), b = pr(P[e.b]); if (a.z > 0 && b.z > 0) s += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="currentColor" stroke-opacity=".1"/>`; }
-  for (const v of Object.values(P)) { const q = pr(v); if (q.z > 0) s += `<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="2.4" fill="currentColor" opacity="${(0.15 + 0.3 * q.z).toFixed(2)}"/>`; }
+  // Ids are per drawing: two ripple cards on the page (or a light and a dark one) must not share a gradient or clip.
+  const uid = `yr${(ypVisRipple.n = (ypVisRipple.n || 0) + 1)}`;
+  let s = `<defs><clipPath id="${uid}c"><rect width="${W}" height="${H}"/></clipPath><radialGradient id="${uid}g" cx="38%" cy="32%" r="75%"><stop offset="0" class="yv-s0"/><stop offset="1" class="yv-s1"/></radialGradient></defs><g clip-path="url(#${uid}c)"><circle cx="${cx}" cy="${cy}" r="${rad.toFixed(1)}" class="yv-globe" fill="url(#${uid}g)"/>`;
+  for (const e of web.edges) { if (!P[e.a] || !P[e.b]) continue; const a = pr(P[e.a]), b = pr(P[e.b]); if (a.z > 0 && b.z > 0) s += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" class="yv-e"/>`; }
+  for (const v of Object.values(P)) { const q = pr(v); if (q.z > 0) s += `<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="2.4" class="yv-d" opacity="${(0.15 + 0.3 * q.z).toFixed(2)}"/>`; }
   const arc = (a, b) => { const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24, v = nrm(a.map((x, k) => x * (1 - t) + b[k] * t)).map((x) => x * (1 + 0.15 * Math.sin(Math.PI * t))); pts.push(`${(cx + rad * dot(v, rx)).toFixed(1)},${(cy - rad * dot(v, ry)).toFixed(1)}`); } return pts.join(' '); };
-  for (const x of ends.slice(1)) s += `<polyline points="${arc(P[ends[0]], P[x])}" fill="none" stroke="hsl(${hue(ends[0])} 70% 50%)" stroke-width="3" stroke-linecap="round" class="pop"/>`;
+  for (const x of ends.slice(1)) { const pts = arc(P[ends[0]], P[x]); s += `<polyline points="${pts}" class="yv-halo" style="--ph:${hue(ends[0])}"/><polyline points="${pts}" class="yv-hot pop" style="--ph:${hue(ends[0])}"/>`; }
   s += '</g>';
   const c0 = pr(P[ends[0]]);
   ends.forEach((x, i) => { const q = pr(P[x]), lh = (goalsCache || []).find((g) => g.slug === x)?.handle || x, left = i === 0 ? q.x <= cx : q.x < c0.x;
-    s += `<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${i ? 6.5 : 8}" fill="hsl(${hue(x)} 70% 50%)" stroke="#fff" stroke-width="2" class="pop"/><text x="${(q.x + (left ? -12 : 12)).toFixed(1)}" y="${(q.y + 4).toFixed(1)}" text-anchor="${left ? 'end' : 'start'}" class="lab">@${ypE(lh)}</text>`; });
+    s += `<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${i ? 6.5 : 8}" class="yv-pin pop" style="--ph:${hue(x)}"/><text x="${(q.x + (left ? -12 : 12)).toFixed(1)}" y="${(q.y + 4).toFixed(1)}" text-anchor="${left ? 'end' : 'start'}" class="lab yv-halo-t">@${ypE(lh)}</text>`; });
   return ypSvg(W, H, s);
 }
 // Research trend: one bar per full year, the last one lit.
 function ypVisTrend(ys, W, H) {
   const L = 16, R = W - 16, top = 24, bot = H - 22, mx = Math.max(...ys.map((y) => y.papers)), bw = (R - L) / ys.length;
-  let s = '';
+  let s = `<line x1="${L}" x2="${R}" y1="${bot}" y2="${bot}" class="ax"/>`;
   ys.forEach((y, i) => { const h = Math.max(2, ((bot - top) * y.papers) / mx), x = L + i * bw + bw * 0.14, last = i === ys.length - 1;
-    s += `<rect x="${x.toFixed(1)}" y="${(bot - h).toFixed(1)}" width="${(bw * 0.72).toFixed(1)}" height="${h.toFixed(1)}" rx="3" class="${last ? 'lit' : 'ec'} pop" style="--dl:${i * 30}ms" data-t="${y.year}: ${y.papers.toLocaleString('en-US')} papers"/>`;
+    s += `<rect x="${x.toFixed(1)}" y="${(bot - h).toFixed(1)}" width="${(bw * 0.72).toFixed(1)}" height="${h.toFixed(1)}" rx="3" class="${last ? 'lit' : 'yv-bar'} pop" style="--dl:${i * 30}ms" data-t="${y.year}: ${y.papers.toLocaleString('en-US')} papers"/>`;
     if (last || i % 3 === 0) s += `<text x="${(x + bw * 0.36).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="axl">${y.year}</text>`;
     if (last) s += `<text x="${(x + bw * 0.72).toFixed(1)}" y="${(bot - h - 7).toFixed(1)}" text-anchor="end" class="lab">${y.papers.toLocaleString('en-US')}</text>`; });
   return ypSvg(W, H, s);
@@ -8751,9 +8775,9 @@ function ypVisKey(k, yours, W, H) {
   const hs = k.handles || [], cx = W / 2, cy = H / 2, rx = W / 2 - 64, ry = H / 2 - 24, me = new Set(yours);
   let s = '';
   hs.forEach((h, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / hs.length, x = cx + rx * Math.cos(a), y = cy + ry * Math.sin(a), sl = (goalsCache || []).find((g) => g.handle === h)?.slug || h, m = me.has(h);
-    s += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="hsl(${hue(sl)} 60% 50%)" stroke-opacity="${m ? 0.9 : 0.35}" stroke-width="${m ? 3 : 1.5}" class="pop" style="--dl:${i * 40}ms"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${m ? 7 : 5}" fill="hsl(${hue(sl)} 70% ${m ? 50 : 68}%)" stroke="#fff" stroke-width="2"/>
-      <text x="${x.toFixed(1)}" y="${(y + (Math.sin(a) < -0.2 ? -11 : 19)).toFixed(1)}" text-anchor="middle" class="${m ? 'lab' : 'axl'}">@${ypE(h)}</text>`; });
-  s += `<circle cx="${cx}" cy="${cy}" r="16" class="lit"/><text x="${cx}" y="${cy + 5}" text-anchor="middle" class="lab" style="fill:#fff">${k.goals}</text>`;
+    s += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="yv-sp${m ? ' mine' : ''} pop" style="--ph:${hue(sl)};--dl:${i * 40}ms"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${m ? 7 : 5}" class="yv-pin${m ? ' mine' : ' far'}" style="--ph:${hue(sl)}"/>
+      <text x="${x.toFixed(1)}" y="${(y + (Math.sin(a) < -0.2 ? -11 : 19)).toFixed(1)}" text-anchor="middle" class="${m ? 'lab' : 'axl'} yv-halo-t">@${ypE(h)}</text>`; });
+  s += `<circle cx="${cx}" cy="${cy}" r="24" class="yv-hubr"/><circle cx="${cx}" cy="${cy}" r="17" class="yv-hub"/><text x="${cx}" y="${cy + 5}" text-anchor="middle" class="yv-hubn">${k.goals}</text>`;
   return ypSvg(W, H, s);
 }
 // Goal progress: solved (lit) and blocked (dashed) problems, day by day.
@@ -8761,7 +8785,7 @@ function ypVisProg(Hs, W, H) {
   if (Hs.length < 2) return '';
   const L = 16, R = W - 16, top = 18, bot = H - 22, mx = Math.max(1, ...Hs.map((x) => Math.max(x.solved, x.blocked))), X = (i) => L + ((R - L) * i) / (Hs.length - 1), Y = (v) => bot - ((bot - top) * v) / mx;
   const line = (k) => Hs.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(x[k]).toFixed(1)}`).join('');
-  return ypSvg(W, H, `<line x1="${L}" x2="${R}" y1="${bot}" y2="${bot}" class="ax"/><path d="${line('blocked')}" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="2" stroke-dasharray="4 4"/><path d="${line('solved')}" class="lit" style="fill:none;stroke:currentColor;stroke-width:3"/>
+  return ypSvg(W, H, `<line x1="${L}" x2="${R}" y1="${bot}" y2="${bot}" class="ax"/><path d="${line('blocked')}" class="yv-blk"/><path d="${line('solved')}" class="yv-sol"/>
     <text x="${L}" y="${H - 6}" class="axl">${ypE(ypDm(Hs[0].day))}</text><text x="${R}" y="${H - 6}" text-anchor="end" class="axl">${ypE(ypDm(Hs.at(-1).day))}</text><text x="${R}" y="${Y(Hs.at(-1).solved) - 7}" text-anchor="end" class="lab">${Hs.at(-1).solved} solved</text>`);
 }
 // A post without a photo: the share in its headline as 100 squares, or the years it names on one axis.
