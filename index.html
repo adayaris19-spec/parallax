@@ -5143,7 +5143,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   const lo = g.horizon_low, hi = g.horizon_high;
   const horizon = lo == null ? '' : lo === hi ? `~${lo}` : `${lo}–${hi}`;
   const base = `#/g/${encodeURIComponent(g.slug)}`;
-  const firstSentence = (t) => { const m = String(t || '').match(/^.*?[.!?](\s|$)/); return (m ? m[0] : String(t || '')).trim(); };
+  const firstSentence = firstSentenceOf;
 
   const totalRaised = Object.values(fundState.perNode).reduce((a, r) => a + r.raised_cents, 0);
   const teams = [...new Map(fundState.listings.map((x) => [x.teams.id, x.teams])).values()];
@@ -5932,7 +5932,7 @@ async function loadTaken() {
 }
 // Small helpers to make a challenge easy to scan: its task as steps, its bar as a checklist, and
 // what kind of thing each starting point is.
-const sentences = (t) => String(t || '').replace(/\s+/g, ' ').match(/[^.!?]+(?:[.!?](?!\d)|$)/g)?.map((s) => s.trim()).filter((s) => s.length > 3) || [];
+const sentences = (t) => splitSentences(t).filter((s) => s.length > 3);
 function barItems(t) {
   const s = String(t || '').replace(/\.$/, '');
   const parts = s.split(/;\s*|,\s*(?=with |and |plus |including )|\.\s+/i).map((x) => x.replace(/^(with|and|plus|including)\s+/i, '').trim()).filter((x) => x.length > 4);
@@ -8033,7 +8033,7 @@ function ypQuote(s) {
 function ypFresh(head, body) {
   const W = (s) => new Set((String(s).toLowerCase().match(/[a-z0-9][a-z0-9,.'’-]*[a-z0-9]/g) || []).filter((w) => w.length > 3 || /\d/.test(w)));
   const N = (s) => new Set((String(s).match(/\d[\d,.]*/g) || []).map((x) => x.replace(/[,.]+$/, ''))), hw = W(head), hn = N(head);
-  for (const s of String(body || '').match(/[^.!?]+(?:[.!?](?=\s|$)|$)/g) || []) {
+  for (const s of splitSentences(body)) {
     const t = s.trim(), w = [...W(t)], n = [...N(t)];
     if (!t || !w.length) continue;
     if (w.filter((x) => hw.has(x)).length / w.length >= 0.3) continue;
@@ -9804,7 +9804,23 @@ async function claimReviewView(id, s) {
 }
 
 // ------------------------------------------------------------ full-screen views
-const firstSentenceOf = (t) => { const m = String(t || '').match(/^.*?[.!?](\s|$)/); return (m ? m[0] : String(t || '')).trim(); };
+// One sentence splitter for the whole page (Manager, Dec 31: "PM2.5" became "PM2." and "5 (fine particles) …").
+// A sentence ends at . ! or ? (with any closing quote or bracket) followed by a space and a capital letter or an opening
+// quote; never inside a number ("3.5%", "PM2.5"), and never after a known abbreviation or an initial ("U.S.", "No. 5",
+// "e.g.", "Dr.", "J. Smith").
+const ABBR = /(?:^|[\s("“‘])(?:e\.g|i\.e|etc|vs|approx|ca|cf|al|Dr|Mr|Mrs|Ms|Prof|St|Mt|No|Nos|Fig|Figs|Eq|Ref|Vol|Ch|pp?|Inc|Ltd|Co|Corp|Jr|Sr|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|[A-Z](?:\.[A-Z])*)\.$/;
+function splitSentences(t) {
+  const s = String(t || '').replace(/\s+/g, ' ').trim(), out = [];
+  let start = 0;
+  for (const m of s.matchAll(/[.!?]+["”’)\]]*(?= ["“‘(]?[A-Z])/g)) {
+    const end = m.index + m[0].length, piece = s.slice(start, end);
+    if (m[0][0] === '.' && m[0].length === 1 && ABBR.test(s.slice(Math.max(start, m.index - 12), m.index + 1))) continue;
+    out.push(piece.trim()); start = end;
+  }
+  const rest = s.slice(start).trim(); if (rest) out.push(rest);
+  return out;
+}
+const firstSentenceOf = (t) => splitSentences(t)[0] || String(t || '').trim();
 
 // ------------------------------------------------------------ one post (#/p/<id>)
 // A link to a post opens it as its normal post card, opened up to show the details and papers.
