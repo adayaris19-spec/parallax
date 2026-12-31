@@ -3964,7 +3964,7 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 body.goalpage{--gc:hsl(var(--gh,230) 58% 38%);--gcs:hsl(var(--gh,230) 70% 50% / .08);--gcl:hsl(var(--gh,230) 55% 55%)}
 .goalpage .gtabs .tab[aria-selected=true]{border-bottom:2.5px solid var(--gcl)}
 /* section kickers: the goal's colour, small capitals */
-.goalpage .gbody :is(.gwhy>.kick,.rn>.kick,.gtake>.kick,.fx-h .kick,.gv-top>.gv-k,.gnews>.kick){color:var(--gc);font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+.goalpage .gbody :is(.gwhy>.kick,.rn>.kick,.gtake>.kick,.fx-h .kick,.gv-top>.gv-k,.gnews .gn-h>.kick){color:var(--gc);font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
 .goalpage .gbody > *{margin-top:0}
 .goalpage .gbody > .gs,.goalpage .gbody > .fx,.goalpage .gbody > .gv,.goalpage .gbody > .rn{margin-top:56px}
 .goalpage .gbody > .gwhy{margin-top:36px}
@@ -3993,6 +3993,71 @@ body.goalpage{--gc:hsl(var(--gh,230) 58% 38%);--gcs:hsl(var(--gh,230) 70% 50% / 
 .goalpage .way{background:none;border:0;border-radius:0;padding:4px 0 4px 16px;border-left:2px solid var(--line)}
 /* Latest: each post's headline a step up */
 .goalpage .lt-r b{font-size:16.5px!important}
+/* Goal page, Posts tab (Dec 31): a filter row with each kind's icon, the one to read, then a section per kind. */
+.goalpage .gpf{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:22px -16px 6px;padding:2px 16px}.goalpage .gpf::-webkit-scrollbar{display:none}
+.gpf-b{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);font:inherit;font-size:14px;font-weight:600;color:var(--ink2);cursor:pointer}
+.gpf-b small{font-size:12.5px;color:var(--muted);font-weight:500}
+.gpf-b[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}.gpf-b[aria-pressed=true] small{color:inherit;opacity:.7}
+.pk-i{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:8px;font-size:13px;font-weight:700;color:#fff;background:var(--pk,var(--faint))}
+:is(.gpf-b,.gpg,.gpc,.gp-top).k-advance,.k-advance .pk-i{--pk:var(--solved)} .k-solved{--pk:var(--solved)} .k-milestone{--pk:#4F57E8} .k-setback{--pk:var(--blocked)} .k-bottleneck{--pk:var(--progress)} .k-promise{--pk:#7A5AF8} .k-forgotten{--pk:#8A8F98} .k-announcement{--pk:#0E8FB0} .k-community{--pk:#B4549A}
+.gpf-b .pk-i{width:22px;height:22px;font-size:12px;border-radius:7px}
+.goalpage .gbody>.gp-top{margin-top:26px}
+.goalpage .gbody>.gpg{margin-top:48px}
+.goalpage .gbody>.prg{margin-top:44px}
+.gpg-h{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:22px;letter-spacing:-.01em}
+.gpg-h small{font-size:15px;color:var(--muted);font-weight:500}
+.gpg-l{display:grid;gap:14px}
+@media (min-width:760px){.gpg-l{grid-template-columns:1fr 1fr}}
+.gpc{position:relative;display:flex;flex-direction:column;border-radius:20px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.gpc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--pk,var(--faint));z-index:1}
+.gpc-img{position:relative}
+.goalpage .gpc-img .pc-img{display:block;width:100%;aspect-ratio:16/9;max-height:none;margin:0;border-radius:0;background:var(--sunk) var(--img) center var(--fy,40%)/cover no-repeat}
+.gpc-img .pic-credit{position:absolute;left:10px;right:10px;bottom:8px;font-size:12px;color:#fff;text-align:right;white-space:normal;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.gpc-img .pic-credit a{color:inherit}
+.gpc-b{display:flex;flex-direction:column;gap:8px;padding:16px 18px 16px 20px}
+.gpc-t{display:flex;align-items:center;gap:10px}
+.gpc-d{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--pk,var(--muted))}
+.gpc-k{display:inline-flex;align-items:center;gap:7px;margin-left:auto;font-size:13px;font-weight:600;color:var(--ink2)}
+.gpc h3{margin:0;font-size:18px;line-height:1.3;letter-spacing:-.01em}
+.gpc-p{margin:0;font-size:14.5px;line-height:1.5;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.gpc .pit-on{font-size:13.5px;color:var(--muted);text-decoration:none}.gpc .pit-on b{color:var(--ink)}
+.gpc .pit-src summary{font-size:13px;color:var(--muted);cursor:pointer;min-height:32px;display:flex;align-items:center}
+.gpc.big{box-shadow:inset 0 0 0 1px var(--line),0 18px 40px -28px rgba(14,16,34,.35)}
+.gpc.big h3{font-size:26px;letter-spacing:-.02em}
+.gpc.big .gpc-p{-webkit-line-clamp:5;font-size:16px}
+@media (min-width:900px){.gpc.big.pic{flex-direction:row}.gpc.big.pic .gpc-img{flex:0 0 46%;display:flex}.goalpage .gpc.big.pic .gpc-img .pc-img{flex:1;height:auto;aspect-ratio:auto;min-height:300px}}
+/* Goal page, Promises tab (Dec 31): verdict first. Each group under its verdict word in its colour. */
+.prg{--pv:var(--faint)}
+.prg.pr-pending{--pv:#4F57E8}.prg.pr-broken{--pv:var(--blocked)}.prg.pr-partly{--pv:var(--progress)}.prg.pr-kept{--pv:var(--solved)}.prg.pr-unclear{--pv:#8A8F98}
+.prg-h{display:flex;align-items:baseline;gap:12px;margin:0 0 14px}
+.prg-w{font-size:34px;line-height:1;font-weight:700;letter-spacing:-.03em;color:var(--pv)}
+.prg-n{font-size:16px;color:var(--muted)}
+.prs2{display:grid;gap:14px}.prs2>*,.gpg-l>*{min-width:0}.pr2 :is(.srcs,.qb,blockquote,a){overflow-wrap:anywhere}
+.pr2{position:relative;display:flex;flex-direction:column;gap:12px;padding:18px 20px;border-radius:20px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.pr2::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:4px;border-radius:0 4px 4px 0;background:var(--pv)}
+.pr2-tl{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
+.pr2-tr{flex:1;height:8px;border-radius:4px;background:color-mix(in srgb,var(--pv) 18%,transparent);overflow:hidden}
+.pr2-tr i{display:block;height:100%;border-radius:4px;background:var(--pv)}
+.pr2-c{margin:0;font-size:18px;line-height:1.35;letter-spacing:-.01em}
+.pr2 .qb,.pr2 blockquote{margin:0}
+.pr2-left{margin:0;font-size:14px;font-weight:600;color:var(--pv)}
+.pr2-v{padding-top:12px;border-top:1px solid var(--line)}
+.pr2-v b{display:block;font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--pv);margin-bottom:4px}
+.pr2-v p{margin:0;font-size:14.5px;line-height:1.5}
+.pr2-v .srcs{margin:8px 0 0;font-size:13px}.pr2-v .srcs li{white-space:normal;overflow:visible;text-overflow:clip}
+.pr2 .pr-on{font-size:13.5px;color:var(--muted);text-decoration:none}.pr2 .pr-on b{color:var(--ink)}
+/* Overview: the money as two bars on one scale, and the cheapest next step */
+.goalpage .wt2 .row .wt-bar{grid-column:1/-1;display:flex;height:10px;border-radius:5px;background:var(--sunk);overflow:hidden;margin:6px 0 2px}
+.goalpage .wt-bar i:first-child{background:var(--gcl)}.goalpage .wt-bar i+i{background:color-mix(in srgb,var(--gcl) 35%,transparent)}
+.goalpage .wt-first{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:baseline;width:100%;padding:16px 0;border-bottom:1px solid var(--line)}
+.goalpage .wt-first span{grid-column:1/-1;font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gc)}
+.goalpage .wt-first b{font-size:16px;line-height:1.4}.goalpage .wt-first em{font-style:normal;font-size:15px;font-weight:600;color:var(--gc)}
+.goalpage .wt-first:hover b{text-decoration:underline}
+/* Overview: Latest as the home feed's tiles */
+.goalpage .gbody>.gnews{max-width:none}
+.goalpage .gn-h{display:flex;align-items:center;gap:8px}.goalpage .gn-h .kick{margin:0}
+.goalpage .gn-st{margin-top:8px}
+.goalpage .gn-st :is(.kind,time,.pic-credit,.pic-credit a){font-size:12px}
 /* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
@@ -4737,6 +4802,27 @@ function postCard(p, g, compact = false, { recap = true, earlier = false } = {})
 
 // A post on a goal page: what happened, in plain words, right there (the Recap video is for the feed).
 const POST_SIGN = { advance: 'Step forward', solved: 'Solved', setback: 'Setback', bottleneck: 'Bottleneck', forgotten: 'Old idea', promise: 'Promise check', mapped: 'New', community: 'Member work', announcement: 'Announced', milestone: 'Milestone' };
+// Each kind of post has an icon and a colour, so a goal's posts read by kind (owner, Dec 31).
+const PK_ORDER = ['solved', 'milestone', 'advance', 'setback', 'bottleneck', 'promise', 'announcement', 'forgotten', 'community'];
+const PK_ICON = { solved: '✓', milestone: '◆', advance: '↗', setback: '↘', bottleneck: '■', promise: '⧗', announcement: '✦', forgotten: '↺', community: '●' };
+// A post on the goal's own Posts tab: the date first, the photo when it has one, no @goal (it's the goal's page).
+function goalPostCard(p, g, leaves = [], big = false) {
+  const leaf = p.node_key && leaves.find((l) => l.key === p.node_key), pm = postPic(p), text = p.plain_body || p.body || '';
+  const srcs = (p.sources || []).slice(0, 6).map((x) => { const u = safeUrl(x.url), meta = [srcWhen(x), x.venue, SRC_TYPE[x.source_type]].filter(Boolean).join(', '); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}${meta ? ` <span>(${esc(meta)})</span>` : ''}</li>`; }).join('');
+  const backed = p.independent_sources >= 2 ? ` · ✓ ${p.independent_sources} independent` : '';
+  return `<article class="gpc k-${esc(p.kind)}${big ? ' big' : ''}${pm ? ' pic' : ''}" id="post-${p.id}">
+    ${pm ? `<div class="gpc-img"><span class="pc-img" data-bg="${esc(pm.url)}" style="--fy:${Number.isFinite(+pm.focal_y) ? Math.round(+pm.focal_y) : 40}%" role="img" aria-label=""></span><div class="pic-credit">${picCredit(pm)}</div></div>` : ''}
+    <div class="gpc-b"><div class="gpc-t"><time class="gpc-d" datetime="${esc(p.created_at)}">${esc(postWhen(p))}</time>${big ? `<span class="gpc-k"><span class="pk-i" aria-hidden="true">${PK_ICON[p.kind] || '•'}</span>${esc(POST_SIGN[p.kind] || p.kind)}</span>` : ''}</div>
+      <h3>${esc(p.plain_headline || p.headline)}</h3>${text ? `<p class="gpc-p">${esc(text)}</p>` : ''}
+      ${leaf ? `<a class="pit-on" href="#/g/${encodeURIComponent(g.slug)}/tree/${encodeURIComponent(leaf.key)}">About: <b>${esc(leaf.plain_title || leaf.title)}</b> →</a>` : ''}
+      ${srcs ? `<details class="pit-src"><summary>${(p.sources || []).length} source${(p.sources || []).length === 1 ? '' : 's'}${backed}</summary><ul class="srcs">${srcs}</ul></details>` : ''}</div></article>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-gpk]'); if (!b) return;
+  const k = b.dataset.gpk;
+  b.parentElement.querySelectorAll('[data-gpk]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  document.querySelectorAll('[data-gpk-g]').forEach((x) => { x.hidden = !!k && x.dataset.gpkG !== k; });
+});
 function postItem(p, g, leaves = [], { open = true } = {}) {
   const leaf = p.node_key && leaves.find((l) => l.key === p.node_key);
   const srcs = (p.sources || []).slice(0, 6).map((x) => { const u = safeUrl(x.url), meta = [srcWhen(x), x.venue, SRC_TYPE[x.source_type]].filter(Boolean).join(', '); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}${meta ? ` <span>(${esc(meta)})</span>` : ''}</li>`; }).join('');
@@ -5344,59 +5430,64 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   const unknown = leaves.filter((l) => l.status !== 'solved' && (!costs[l.key]?.solve_high || costs[l.key].not_costed)).length; // not costed: no cited figure and a 10x range
   const share = nSrc / Math.max(1, cs.length), conf = share >= 2 / 3 ? 'Sourced' : share >= 0.4 ? 'Mixed' : 'Rough';
   const pl = (n, w) => `${n} problem${n === 1 ? '' : 's'}${w ? ` ${w}` : ''}`;
+  // The two totals on one scale (owner, Dec 31: "tell the story of the money"): solid to the low end, light to the high end.
+  const wtMax = Math.max(part('research_high'), part('deploy_high'), 1);
+  const wtBar = (lo, hi) => `<span class="wt-bar" aria-hidden="true"><i style="width:${(lo / wtMax * 100).toFixed(1)}%"></i><i style="width:${((hi - lo) / wtMax * 100).toFixed(1)}%"></i></span>`;
   const split = scoped ? `<div class="wt2">
-        ${part('research_high') ? `<div class="row"><span class="t">To crack it</span><b>${esc(usdRange(part('research_low'), part('research_high')))}</b><small>Research, pilots and first working versions, across ${pl(nOf('research_high'))}</small></div>` : ''}
-        ${part('deploy_high') ? `<div class="row"><span class="t">To roll it out worldwide</span><b>${esc(usdRange(part('deploy_low'), part('deploy_high')))}</b><small>Building it out at scale, across ${pl(nOf('deploy_high'))}</small></div>` : ''}
+        ${part('research_high') ? `<div class="row"><span class="t">To crack it</span><b>${esc(usdRange(part('research_low'), part('research_high')))}</b>${wtBar(part('research_low'), part('research_high'))}<small>Research, pilots and first working versions, across ${pl(nOf('research_high'))}</small></div>` : ''}
+        ${part('deploy_high') ? `<div class="row"><span class="t">To roll it out worldwide</span><b>${esc(usdRange(part('deploy_low'), part('deploy_high')))}</b>${wtBar(part('deploy_low'), part('deploy_high'))}<small>Building it out at scale, across ${pl(nOf('deploy_high'))}</small></div>` : ''}
+        ${cheap[0] ? `<button type="button" class="wt-first" data-pick="${esc(cheap[0].key)}"><span>The cheapest next step</span><b>${esc(String(costs[cheap[0].key].next_step).replace(/[.\s]+$/, ''))}</b><em class="mono">${esc(usdRange(costs[cheap[0].key].next_low, costs[cheap[0].key].next_high))}</em></button>` : ''}
         ${part('yearly_high') ? `<div class="row yr"><span class="t">Plus, every year</span><b>${esc(usdRange(part('yearly_low'), part('yearly_high')))}</b><small>Running costs once it works, across ${pl(nOf('yearly_high'))}. Not added to the totals above</small></div>` : ''}
         <div class="conf"><i>${conf}</i><span>${nSrc} of ${cs.length} figures build on a published budget or contract; ${cs.length - nSrc === 1 ? 'the other is' : `the other ${cs.length - nSrc} are`} Parallax's own judgement.${skip.size ? ` ${pl(skip.size)} counted inside others, not twice.` : ''}${unknown ? ` ${pl(unknown)} not costed.` : ''} <a href="#/how/cost">How we estimated this</a></span></div>
         <p class="next">The next step on ${priced.length === leaves.length ? 'every problem' : pl(priced.length)}: <b class="mono">${esc(usdRange(sumOf('next_low'), sumOf('next_high')))}</b></p></div>` : '';
   const take = priced.length >= 3 ? `<section class="gs gtake" id="take"><div class="kick">What it would take</div>
       ${split || `<div class="gt-n"><div><b class="mono">${esc(usdRange(sumOf('next_low'), sumOf('next_high')))}</b><span>funds the next step on ${priced.length === leaves.length ? 'every problem' : `${priced.length} of ${leaves.length} problems`}</span></div><div><b class="mono">${esc(usdRange(sumOf('solve_low'), sumOf('solve_high')))}</b><span>to solve them all${unknown ? ` (${pl(unknown)} not costed)` : ''}</span></div></div>`}
       <details class="gt-more"><summary>Where a little money goes far</summary>
-      <div class="take">${cheap.map((l) => { const c = costs[l.key]; return `<button type="button" class="take-row" data-pick="${esc(l.key)}"><span class="take-t"><b>${esc(c.next_step)}</b><small>${esc(l.title)}</small></span><span class="take-n mono">${esc(usdRange(c.next_low, c.next_high))}</span></button>`; }).join('')}</div>
+      <div class="take">${(split ? cheap.slice(1) : cheap).map((l) => { const c = costs[l.key]; return `<button type="button" class="take-row" data-pick="${esc(l.key)}"><span class="take-t"><b>${esc(c.next_step)}</b><small>${esc(l.title)}</small></span><span class="take-n mono">${esc(usdRange(c.next_low, c.next_high))}</span></button>`; }).join('')}</div>
       <p class="cap">Parallax estimates: ranges built on public budgets and contracts where we found them, and on our own judgement where we didn't. Each problem says which.</p></details></section>` : '';
 
   // What changed lately: the latest few moves, one line each (all of them are under Posts).
   const recent = posts.filter((p) => !['mapped', 'promise'].includes(p.kind)).slice(0, 3);
-  const news = recent.length ? `<section class="gs gnews"><div class="kick">Latest</div>
-    <div class="lt">${recent.map((p) => `<a class="lt-r" href="${base}/posts"><span class="sig ${esc(p.kind)}">${esc(POST_SIGN[p.kind] || p.kind)}</span><b>${esc(p.plain_headline || p.headline)}</b>${p.plain_body || p.body ? `<span class="lt-s">${esc(firstSentence(p.plain_body || p.body))}</span>` : ''}<time class="mono">${esc(postWhen(p))}</time></a>`).join('')}</div>
-    <a class="more" href="${base}/posts">All ${posts.length} posts →</a></section>` : '';
+  // Latest (owner, Dec 31: "looks bland"): the three newest as the home feed's tiles, in a row that slides.
+  const news = recent.length ? `<section class="gs gnews"><div class="gn-h"><div class="kick">Latest</div><span class="spacer"></span><button class="btn icon sbtn" type="button" data-slide="gn-${g.id}" data-dir="-1" aria-label="Previous">‹</button><button class="btn icon sbtn" type="button" data-slide="gn-${g.id}" data-dir="1" aria-label="Next">›</button></div>
+    <div class="gstack gn-st"><div class="slides" id="gn-${g.id}">${recent.map((p) => postCard(p, g, true, { recap: true })).join('')}<a class="gstack-end" href="${base}/posts"><b>All ${posts.length} posts</b><span>on @${esc(g.handle)} →</span></a></div></div></section>` : '';
   // Below the field: the rest, one tap away.
   const more = goalIdeas.length ? `<section class="gs glinks"><a class="glink" href="#/lab/${encodeURIComponent(g.slug)}"><b>${goalIdeas.length} big idea${goalIdeas.length === 1 ? '' : 's'} to judge</b><span>For labs and experts →</span></a></section>` : '';
 
   let body;
   if (tab === 'promises') {
 
-    // Each promise: the years, the claim, what happened (coloured by verdict); quote and sources on tap.
-    const nowY = new Date().getFullYear();
-    const card = (p) => {
-      const leaf = leaves.find((l) => l.key === p.node_key);
+    // Verdict first (owner, Dec 31: "everything blends together"): due soon, then broken, partly kept, kept and
+    // unclear, each under its verdict in its colour ("Coming due": a promise can be years out); inside, the years as a bar, the claim, the quote word for word.
+    const nowY2 = new Date(Date.now() + 3600e3).getUTCFullYear();
+    const card2 = (p) => {
+      const leaf = leaves.find((l) => l.key === p.node_key), pend = p.status === 'pending';
       const vs = (p.verdict_sources || []).slice(0, 3).map((s) => { const u = safeUrl(s.url); return `<li>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(s.title)}</a>` : esc(s.title)}${s.year ? ` <span>(${esc(s.year)})</span>` : ''}</li>`; }).join('');
-      const left = p.due_year - nowY, span = Math.max(1, p.due_year - p.made_year), gone = Math.min(1, Math.max(0, (nowY - p.made_year) / span));
-      return `<article class="pr pr-${esc(p.status)}" id="pr-${p.id}">
-        <div class="pr-top"><span class="pr-yrs mono">${esc(p.made_year)}<i>→</i>${esc(p.due_year)}</span><span class="pr-st">${esc(PSTATUS[p.status] || p.status)}</span></div>
-        <h3 class="pr-c">${esc(p.claim)}</h3>
-        ${promiseCountdown(p)}${p.status === 'pending' ? `<div class="pr-cd"><div class="pr-bar"><i style="width:${(gone * 100).toFixed(0)}%"></i></div><span>${left > 0 ? `${left} year${left === 1 ? '' : 's'} left` : 'Due this year'}</span></div>` : ''}
-        ${p.verdict ? `<div class="pr-v"><b>What happened</b><p>${esc(p.verdict)}</p>${(() => { const s0 = (p.verdict_sources || [])[0], u = s0 && safeUrl(s0.url); return s0 ? `<p class="pr-src">Source: ${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(s0.title)}</a>` : esc(s0.title)}${s0.year ? ` (${esc(s0.year)})` : ''}</p>` : ''; })()}</div>` :p.status === 'unclear' ? '<div class="pr-v"><p>Not enough checked evidence yet to say what happened.</p></div>' : ''}
-        <details class="pr-more"><summary>The original promise${vs ? ' and sources' : ''}</summary>${quoteBlock(p.quote, p.source, `Written in ${p.made_year}`)}${vs ? `<ul class="srcs">${vs}</ul>` : ''}</details>
+      const span = Math.max(1, p.due_year - p.made_year), fill = pend ? Math.min(100, Math.max(0, (nowY2 - p.made_year) / span * 100)) : 100, left = p.due_year - nowY2;
+      return `<article class="pr2 pr-${esc(p.status)}" id="pr-${p.id}">
+        <div class="pr2-tl" aria-label="Made in ${esc(p.made_year)}, due ${esc(p.due_year)}"><span class="mono">${esc(p.made_year)}</span><span class="pr2-tr"><i style="width:${fill.toFixed(0)}%"></i></span><span class="mono">${esc(p.due_year)}</span></div>
+        <h3 class="pr2-c">${esc(p.claim)}</h3>
+        ${p.quote ? quoteBlock(p.quote, p.source, `Written in ${p.made_year}`) : ''}
+        ${pend ? (promiseCountdown(p) || `<p class="pr2-left">${left > 0 ? `${left} year${left === 1 ? '' : 's'} left` : 'Due this year'}</p>`) : ''}
+        ${p.verdict ? `<div class="pr2-v"><b>What happened</b><p>${esc(p.verdict)}</p>${vs ? `<ul class="srcs">${vs}</ul>` : ''}</div>` : p.status === 'unclear' ? '<div class="pr2-v"><p>Not enough checked evidence yet to say what happened.</p></div>' : ''}
         ${leaf ? `<a class="pr-on" href="${base}/tree/${encodeURIComponent(leaf.key)}">About: <b>${esc(leaf.plain_title || leaf.title)}</b> →</a>` : ''}</article>`;
     };
-    const coming = promises.filter((p) => p.status === 'pending').sort((a, b) => a.due_year - b.due_year);
-    const done = promises.filter((p) => p.status !== 'pending').sort((a, b) => b.due_year - a.due_year);
-    const cnt = (st) => promises.filter((p) => p.status === st).length;
-    const board = `<div class="pr-board">${[['kept', 'Kept'], ['partly', 'Partly kept'], ['broken', 'Broken'], ['pending', 'Not due yet']].map(([k, label]) => `<div class="pr-sc pr-${k}"><b class="mono">${cnt(k)}</b><span>${label}</span></div>`).join('')}</div>`;
+    const GROUPS = [['pending', 'Coming due', (a, b) => a.due_year - b.due_year], ['broken', 'Broken'], ['partly', 'Partly kept'], ['kept', 'Kept'], ['unclear', 'Unclear']];
+    const groups = GROUPS.map(([st, word, sort]) => { const L = promises.filter((p) => p.status === st).sort(sort || ((a, b) => b.due_year - a.due_year)); return L.length ? `<section class="prg pr-${st}"><h2 class="prg-h"><span class="prg-w">${word}</span><span class="prg-n mono">${L.length}</span></h2><div class="prs2">${L.map(card2).join('')}</div></section>` : ''; }).join('');
     body = promises.length
-      ? `<p class="cap" style="margin-top:18px">What older research promised, by when, and what happened. Quoted word for word and checked once the deadline passes.</p>${board}${promiseTimeline([...done, ...coming])}` +
-        (done.length ? `<div class="prom-h">Checked</div><div class="prs">${done.map(card).join('')}</div>` : '') + (coming.length ? `<div class="prom-h">Coming due</div><div class="prs">${coming.map(card).join('')}</div>` : '')
+      ? `<p class="cap" style="margin-top:18px">What older research promised, by when, and what happened. Quoted word for word and checked once the deadline passes.</p>${groups}`
       : note('No promises found yet', 'Parallax searches older research on this goal for dated promises once a month.');
   } else if (tab === 'posts') {
+    // By kind (owner, Dec 31: "I don't know what I'm looking at"): the one to read first, then each kind under
+    // its own icon and colour, photos where a post has one, the date first; a filter row on top.
     const list = posts.filter((p) => p.kind !== 'mapped');
     const RANK = { solved: 5, advance: 4, setback: 3, bottleneck: 2, forgotten: 1 };
     const top = [...list].sort((a, b) => (RANK[b.kind] || 0) - (RANK[a.kind] || 0) || b.created_at.localeCompare(a.created_at))[0];
-    const kinds = [...new Set(list.map((p) => p.kind))];
-    body = list.length ? `${postStrip(list)}${top ? `<div class="prom-h">The one to read</div><div class="pit-top">${postItem(top, g, leaves)}</div>` : ''}
-      ${list.length > 1 ? `<div class="prom-h">More posts</div>${kinds.length > 1 ? `<div class="chips pfilter" role="group" aria-label="Show">${[['', 'All'], ...kinds.map((k) => [k, POST_SIGN[k] || k])].map(([k, label]) => `<button type="button" class="chip${k ? '' : ' on'}" data-pkind="${esc(k)}">${esc(label)}${k ? ` <small>${list.filter((p) => p.kind === k).length}</small>` : ''}</button>`).join('')}</div>` : ''}
-      <div class="pits pits-all">${list.filter((p) => p !== top).map((p) => postItem(p, g, leaves, { open: false })).join('')}</div>` : ''}` : note('No posts yet', 'New research on this goal will appear here.');
+    const kinds = PK_ORDER.filter((k) => list.some((p) => p.kind === k)).concat([...new Set(list.map((p) => p.kind))].filter((k) => !PK_ORDER.includes(k)));
+    const rest = list.filter((p) => p !== top);
+    const filter = kinds.length > 1 ? `<div class="gpf" role="group" aria-label="Show">${[['', 'All', list.length], ...kinds.map((k) => [k, POST_SIGN[k] || k, list.filter((p) => p.kind === k).length])].map(([k, label, n]) => `<button type="button" class="gpf-b k-${esc(k || 'all')}" data-gpk="${esc(k)}" aria-pressed="${!k}">${k ? `<span class="pk-i" aria-hidden="true">${PK_ICON[k] || '•'}</span>` : ''}${esc(label)} <small>${n}</small></button>`).join('')}</div>` : '';
+    const groups = kinds.map((k) => { const L = rest.filter((p) => p.kind === k); return L.length ? `<section class="gpg k-${esc(k)}" data-gpk-g="${esc(k)}"><h2 class="gpg-h"><span class="pk-i" aria-hidden="true">${PK_ICON[k] || '•'}</span>${esc(POST_SIGN[k] || k)} <small>${L.length}</small></h2><div class="gpg-l">${L.map((p) => goalPostCard(p, g, leaves)).join('')}</div></section>` : ''; }).join('');
+    body = list.length ? `${filter}${postStrip(list)}${top ? `<div class="gp-top" data-gpk-g="${esc(top.kind)}"><div class="prom-h">The one to read</div>${goalPostCard(top, g, leaves, true)}</div>` : ''}${groups}` : note('No posts yet', 'New research on this goal will appear here.');
   } else {
     // The problem map sits above Support (owner, Dec 31): what it would take, then where to give.
     body = why + now + take + field + give + news + more;
