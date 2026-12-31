@@ -4057,7 +4057,8 @@ body.goalpage{--gc:hsl(var(--gh,230) 58% 38%);--gcs:hsl(var(--gh,230) 70% 50% / 
 .goalpage .gbody>.gnews{max-width:none}
 .goalpage .gn-h{display:flex;align-items:center;gap:8px}.goalpage .gn-h .kick{margin:0}
 .goalpage .gn-st{margin-top:8px}
-.goalpage .gn-st :is(.kind,time,.pic-credit,.pic-credit a){font-size:12px}
+/* The feed tiles' kind, date and photo credit at the 12px floor (Manager, Dec 31: they were 10.5–11px), wherever a tile shows. */
+.post :is(.kind,time,.pic-credit,.pic-credit a){font-size:12px}
 /* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
@@ -4801,7 +4802,7 @@ function postCard(p, g, compact = false, { recap = true, earlier = false } = {})
 }
 
 // A post on a goal page: what happened, in plain words, right there (the Recap video is for the feed).
-const POST_SIGN = { advance: 'Step forward', solved: 'Solved', setback: 'Setback', bottleneck: 'Bottleneck', forgotten: 'Old idea', promise: 'Promise check', mapped: 'New', community: 'Member work', announcement: 'Announced', milestone: 'Milestone' };
+const POST_SIGN = { advance: 'Advance', solved: 'Solved', setback: 'Setback', bottleneck: 'Bottleneck', forgotten: 'Old idea', promise: 'Promise check', mapped: 'New', community: 'Member work', announcement: 'Announced', milestone: 'Milestone' };
 // Each kind of post has an icon and a colour, so a goal's posts read by kind (owner, Dec 31).
 const PK_ORDER = ['solved', 'milestone', 'advance', 'setback', 'bottleneck', 'promise', 'announcement', 'forgotten', 'community'];
 const PK_ICON = { solved: '✓', milestone: '◆', advance: '↗', setback: '↘', bottleneck: '■', promise: '⧗', announcement: '✦', forgotten: '↺', community: '●' };
