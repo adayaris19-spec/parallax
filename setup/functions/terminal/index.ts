@@ -141,7 +141,7 @@ async function build(full: boolean) {
   // Outlier guard (QA, Dec 29; the same rule and the same 12 years as the site's fieldOutliers): a problem with any year above 10x the
   // median of its goal's non-zero counts that year is left out (its numbers show as "—") until its count is
   // reviewed and listed in FIELD_REVIEWED. Loose library searches pulled in off-topic papers.
-  const held = fieldOutliers(fieldYears, new Map(goals.map((g: { id: number; slug: string }) => [g.id, g.slug])));
+  const held = fieldOutliers(fieldYears, new Map(goals.map((g: { id: number; slug: string }) => [g.id, g.slug])), Y1);
   const fy = new Map<string, { recent: number; prior: number; last: number }>();
   // The numbers themselves still use the last 6 years, as before.
   for (const r of fieldYears.filter((r: { goal_id: number; node_key: string; year: number }) => r.year >= Y1 - 5 && !held.has(`${r.goal_id}/${r.node_key}`))) {
@@ -683,7 +683,7 @@ async function build(full: boolean) {
 // Reviewed Dec 31: genuinely large fields (keep in step with index.html).
 // Dec 31, second batch (Teams): bci b2.4, space-solar-power b2.1, moon-base b2.5, top 2025 results read and on topic.
 const FIELD_REVIEWED = new Set<string>(["restore-coral-reefs:b6.3", "clean-water:b4.2", "clean-orbits:b1.1", "brain-computer-interfaces:b2.4", "space-solar-power:b2.1", "moon-base:b2.5"]);
-export function fieldOutliers(rows: { goal_id: number; node_key: string; year: number; n: number }[], slugOf: Map<number, string>) {
+export function fieldOutliers(rows: { goal_id: number; node_key: string; year: number; n: number }[], slugOf: Map<number, string>, lastYear: number) {
   const by = new Map<string, number[]>();
   for (const r of rows) if (r.n > 0) { const k = `${r.goal_id}/${r.year}`; (by.get(k) ?? by.set(k, []).get(k)!).push(r.n); }
   const med = new Map<string, number>();
@@ -692,10 +692,18 @@ export function fieldOutliers(rows: { goal_id: number; node_key: string; year: n
     ns.sort((a, b) => a - b);
     med.set(k, ns.length % 2 ? ns[(ns.length - 1) / 2] : (ns[ns.length / 2 - 1] + ns[ns.length / 2]) / 2);
   }
-  const held = new Set<string>();
+  // Rule B (Manager and QA, Dec 31), the same as the site: held only if 3+ of the years are over 10x, or the last
+  // full year is, or 2+ of the last 5 full years are.
+  const over = new Map<string, Set<number>>();
   for (const r of rows) {
     const m = med.get(`${r.goal_id}/${r.year}`);
-    if (m != null && r.n > 10 * m && !FIELD_REVIEWED.has(`${slugOf.get(r.goal_id)}:${r.node_key}`)) held.add(`${r.goal_id}/${r.node_key}`);
+    if (m != null && r.n > 10 * m) { const k = `${r.goal_id}/${r.node_key}`; (over.get(k) ?? over.set(k, new Set()).get(k)!).add(r.year); }
+  }
+  const held = new Set<string>();
+  for (const [k, ys] of over) {
+    const [gid, key] = [Number(k.split("/")[0]), k.slice(k.indexOf("/") + 1)];
+    const recent = [...ys].filter((y) => y >= lastYear - 4).length;   // over-years in the last 5 full years
+    if ((ys.size >= 3 || ys.has(lastYear) || recent >= 2) && !FIELD_REVIEWED.has(`${slugOf.get(gid)}:${key}`)) held.add(k);
   }
   return held;
 }
