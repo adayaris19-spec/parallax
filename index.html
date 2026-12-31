@@ -3837,65 +3837,75 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 @media (prefers-reduced-motion:reduce){.yp-skel :is(.yp-skc,.yp-skg i){animation:none}}
 #term.yp-stale .page-sub::before{content:"";display:inline-block;width:7px;height:7px;margin:0 7px 1px 0;border-radius:50%;background:currentColor;opacity:.55;vertical-align:middle;animation:ypsk 1.4s ease-in-out infinite alternate}
 @media (prefers-reduced-motion:reduce){#term.yp-stale .page-sub::before{animation:none}}
-/* Plus for visitors (Dec 30): a hero, four numbered sections from the member product with fixed examples, one CTA. */
+/* Your Parallax for visitors (Dec 31): a hero with the example goals, five numbered sections that are the member
+   product on fixed examples, one CTA. Scoped to .tm.pv, so nothing here reaches another page. */
 .tm.pv{max-width:1100px}
-.pv-hero{padding:28px 0 8px;max-width:660px}
-.pv-eye{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
-.pv-hero h1{margin:8px 0 10px;font-size:clamp(30px,6vw,44px);line-height:1.08;letter-spacing:-.02em}
-.pv-hero p{margin:0 0 18px;font-size:16px;line-height:1.5;color:var(--ink2)}
-.pv-buy{min-height:48px;padding:0 24px;font-size:16px;border-radius:14px}
-.pv-free{display:block;margin-top:10px;font-size:13px;color:var(--muted)}
-.pv-sec{margin-top:44px}
-.pv-h{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
-.pv-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--ink);color:var(--bg)}
-.pv-h h2{margin:2px 0 4px;font-size:22px;letter-spacing:-.01em}
-.pv-h p{margin:0;font-size:14.5px;line-height:1.45;color:var(--muted);max-width:560px}
-.pv-lockl{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:14px;font-weight:600;color:var(--ink)}
-.pv-live[hidden]{display:none}.pv-live{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:0 0 4px}.pv-live b{font-size:44px;line-height:1;font-variant-numeric:tabular-nums}.pv-live span{font-size:14.5px;color:var(--muted)}
-.pv-ex{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--ink);color:var(--bg)}
-.pv-ex.sm{margin:0 0 10px}
-/* 1 · one example card in front, two locked cards behind it */
-.pv-s1{display:grid;gap:18px}
-@media (min-width:900px){.pv-s1{grid-template-columns:minmax(0,420px) 1fr;align-items:start;gap:48px}.pv-side{padding-top:52px}}
-.pv-deck{position:relative;padding:34px 40px 26px 0;max-width:460px;width:100%}
-.pv-deck>.pv-ex{position:absolute;top:0;left:0;z-index:3}
-.pv-back{position:absolute;left:0;right:40px;top:34px;bottom:26px;border-radius:28px;background:var(--card);box-shadow:0 10px 24px rgba(20,24,60,.10),inset 0 0 0 1px var(--line)}
-.pv-back.b1{transform:translateX(18px) rotate(2.5deg);opacity:.9}.pv-back.b2{transform:translateX(36px) rotate(5deg);opacity:.7}
-.pv-back::after{content:"";position:absolute;left:24px;right:24px;top:46%;height:12px;border-radius:6px;background:rgba(127,127,127,.18);box-shadow:0 22px 0 rgba(127,127,127,.18),0 44px 0 rgba(127,127,127,.12)}
-.pv-front{position:relative;z-index:2;min-height:200px}
-.pv-front .yp-c{width:100%;max-width:none;margin:0}
-.pv-front :is(.yp-ph a,.yp-src){position:relative}.pv-front .yp-ph a::after{content:"";position:absolute;inset:-14px -2px}.pv-front .yp-src::after{content:"";position:absolute;inset:-6px 0}
-.pv-note{margin:2px 0 0;font-size:13px;color:var(--muted)}
-.pv-what{list-style:none;margin:18px 0 6px;padding:0;display:grid;gap:12px}
-.pv-what li{display:flex;align-items:flex-start;gap:12px;font-size:15.5px;line-height:1.4}
-.pv-what svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--accent)}
-.pv-webc span{max-width:150px;display:block}
-.pv-dd{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:0;border-radius:14px;background:rgba(127,127,127,.12);font-size:14.5px;font-weight:600}
-/* 2 · the widget grid: two example widgets; the rest are shapes with their labels */
-.pv-ws{margin:0}.pv-ws .yp-grid{margin-top:0}
-.pv-sh i{display:block;height:12px;width:70%;margin-top:12px;border-radius:6px;background:currentColor;opacity:.12}.pv-sh i:first-of-type{height:34px;width:45%;margin-top:14px}.pv-sh i:last-of-type{width:50%}
-/* 3 · the goal web as a silhouette, with the counts */
-.pv-web{position:relative;min-height:260px;border-radius:22px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
-.pv-sil{filter:blur(3px);opacity:.5;pointer-events:none}.pv-sil :is(text,.grow){display:none}
-.pv-webc{position:absolute;inset:auto 0 0 0;display:flex;gap:28px;padding:16px 18px;background:linear-gradient(180deg,transparent,var(--card) 40%)}
-.pv-webc b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}.pv-webc span{font-size:13px;color:var(--muted)}
-/* 4 · the timeline's shape: two example promises, then a locked row */
-.pv-tl{position:relative;display:grid;gap:10px;padding-left:18px}
-.pv-tl::before{content:"";position:absolute;left:5px;top:10px;bottom:10px;width:2px;border-radius:1px;background:var(--line)}
-.pv-ti{position:relative;display:flex;gap:4px 14px;padding:14px;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
-.pv-ti::before{content:"";position:absolute;left:-17px;top:20px;width:10px;height:10px;border-radius:50%;background:var(--ink)}
-.pv-td{flex:none;width:52px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
-.pv-ti>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.pv-tk{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
-.pv-ti b{font-size:14.5px;line-height:1.4;font-weight:600}.pv-ti small{font-size:12.5px;line-height:1.4;color:var(--muted)}
-.pv-ti small a{position:relative;color:inherit}.pv-ti small a::after{content:"";position:absolute;inset:-14px -4px}
-.pv-bl{filter:blur(3px);opacity:.5}.pv-bl::before{background:rgba(127,127,127,.4)}
-.pv-bl .pv-td{height:14px;border-radius:7px;background:rgba(127,127,127,.25)}
-.pv-bl i{display:block;height:11px;width:75%;margin:3px 0;border-radius:6px;background:rgba(127,127,127,.25)}.pv-bl i+i{width:45%}
-.pv-two{display:grid;gap:0 32px}
-@media (min-width:900px){.pv-two{grid-template-columns:1fr 1fr;align-items:start}}
-.pv-end{margin:52px 0 24px;padding:28px 22px;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);text-align:center}
-.pv-end h2{margin:0 0 14px;font-size:24px}
+.tm.pv .pv-hero{padding:28px 0 8px;max-width:660px}
+.tm.pv .pv-eye{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.tm.pv .pv-hero h1{margin:8px 0 10px;font-size:clamp(30px,6vw,44px);line-height:1.08;letter-spacing:-.02em}
+.tm.pv .pv-hero p{margin:0 0 18px;font-size:16px;line-height:1.5;color:var(--ink2)}
+.tm.pv .pv-buy{min-height:48px;padding:0 24px;font-size:16px;border-radius:14px}
+.tm.pv .pv-free{display:block;margin-top:10px;font-size:13px;color:var(--muted)}
+.tm.pv .pv-yours{margin:4px 0 22px;padding:16px;border-radius:20px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.tm.pv .pv-yours>b{display:block;font-size:17px;margin-bottom:12px}.tm.pv .pv-yours>small{display:block;margin-top:10px;font-size:13.5px;color:var(--muted)}
+.tm.pv .pv-pick{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 4px}.tm.pv .pv-pick::-webkit-scrollbar{display:none}
+.tm.pv .pv-g{all:unset;box-sizing:border-box;cursor:pointer;flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 4px;border-radius:999px;background:rgba(127,127,127,.1);font-size:14px;font-weight:600;color:var(--muted);transition:background .2s,color .2s}
+.tm.pv .pv-g img,.tm.pv .pv-g i{width:36px;height:36px;border-radius:50%;object-fit:cover;background:rgba(127,127,127,.25);filter:grayscale(1);opacity:.7;transition:filter .2s,opacity .2s}
+.tm.pv .pv-g[aria-pressed=true]{background:var(--ink);color:var(--bg)}.tm.pv .pv-g[aria-pressed=true] img{filter:none;opacity:1}
+.tm.pv .pv-g:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tm.pv .pv-sec{margin-top:44px}
+.tm.pv .pv-h{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.tm.pv .pv-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--ink);color:var(--bg)}
+.tm.pv .pv-h h2{margin:2px 0 4px;font-size:22px;letter-spacing:-.01em}
+.tm.pv .pv-h p{margin:0;font-size:14.5px;line-height:1.45;color:var(--muted);max-width:560px}
+.tm.pv .pv-mine{display:flex;align-items:baseline;gap:10px;margin:-2px 0 16px;font-size:14.5px;line-height:1.45;color:var(--ink)}
+.tm.pv .pv-mk{flex:none;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--accent);color:#fff}
+.tm.pv .pv-lockl{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:14px;font-weight:600;color:var(--ink)}
+.tm.pv .pv-live[hidden]{display:none}.tm.pv .pv-live{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:0 0 4px}.tm.pv .pv-live b{font-size:44px;line-height:1;font-variant-numeric:tabular-nums}.tm.pv .pv-live span{font-size:14.5px;color:var(--muted)}
+.tm.pv .pv-ex{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--ink);color:var(--bg)}
+.tm.pv .pv-ex.sm{margin:0 0 10px}
+.tm.pv .pv-note{margin:2px 0 0;font-size:13px;color:var(--muted)}
+/* 1 · the member's slide-right row: the example card in front, two locked cards peeking, the dots; the deep
+   dive's peek beside it on a wide screen, below it on a phone */
+.tm.pv .pv-s1{display:grid;gap:18px}
+@media (min-width:900px){.tm.pv .pv-s1{grid-template-columns:minmax(0,480px) 1fr;align-items:start;gap:44px}.tm.pv .pv-side{padding-top:38px}}
+.tm.pv .pv-stk{min-width:0;overflow:hidden;margin:0 -16px;padding:0 16px}
+.tm.pv .pv-rail{grid-auto-columns:86%}
+@media (min-width:900px){.tm.pv .pv-rail{grid-auto-columns:82%}}
+.tm.pv .pv-rail .yp-c :is(.yp-ph a,.yp-src){position:relative}.tm.pv .pv-rail .yp-ph a::after{content:"";position:absolute;inset:-14px -2px}
+.tm.pv .pv-lc{min-height:100%;filter:none}
+.tm.pv .pv-lc .yp-in{display:flex;flex-direction:column;gap:12px;height:100%;padding:22px;filter:blur(1.5px)}
+.tm.pv .pv-lc .yp-in>i{display:block;height:12px;width:70%;border-radius:6px;background:rgba(255,255,255,.16)}
+.tm.pv .pv-lc .yp-in>i:first-child{height:12px;width:38%}.tm.pv .pv-lc .yp-in>i:nth-child(2){height:30px;width:82%;margin-top:10px}.tm.pv .pv-lc .yp-in>i:nth-child(4){width:50%}
+.tm.pv .pv-lcl{display:flex;align-items:center;gap:8px;margin-top:auto;font-size:14px;font-weight:600;color:rgba(255,255,255,.8)}
+.tm.pv .pv-stk .yp-hint{margin:6px 0 4px;text-align:center}
+.tm.pv .pv-dd{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:0;border-radius:14px;background:rgba(127,127,127,.12);font-size:14.5px;font-weight:600}
+.tm.pv .pv-peek{margin:12px 0 4px;padding:16px 18px;border-radius:20px;background:#12141C;color:#fff;box-shadow:0 14px 34px -14px rgba(10,12,30,.5)}
+.tm.pv .pv-pk{display:inline-block;margin-bottom:8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.tm.pv .pv-peek .yp-dd{margin:0}.tm.pv .pv-peek .yp-dd h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.tm.pv .pv-peek .yp-dd p{margin:0;font-size:15px;line-height:1.5;color:#fff}
+.tm.pv .pv-pkl{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12);filter:blur(2.5px);opacity:.55}
+.tm.pv .pv-pkl p{margin:0 0 8px}.tm.pv .pv-pkl b{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.tm.pv .pv-pkl i{display:block;height:10px;width:80%;margin:5px 0;border-radius:5px;background:rgba(255,255,255,.35)}.tm.pv .pv-pkl i+i{width:55%}
+/* 2 · the widget grid as in v3: Live Large, Unlock and CO2 Medium, Number Small, then three locked shapes */
+.tm.pv .pv-ws{margin:0}.tm.pv .pv-ws .yp-ws{margin:0}.tm.pv .pv-ws .yp-grid{margin-top:0}
+.tm.pv .pv-sh i{display:block;height:12px;width:70%;margin-top:12px;border-radius:6px;background:currentColor;opacity:.12}.tm.pv .pv-sh i:first-of-type{height:34px;width:45%;margin-top:14px}.tm.pv .pv-sh i:last-of-type{width:50%}
+.tm.pv .pv-mw{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.tm.pv .pv-mw b{font-size:14px;margin-right:4px}
+.tm.pv .pv-mw span{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);font-size:13px}
+/* 3, 4 · the member's map room and calendar on the examples, without the parts that need an account */
+.tm.pv .pv-room{border-radius:24px;overflow:hidden}
+.tm.pv .pv-xroom .webwrap{grid-template-columns:minmax(0,620px);justify-content:center}
+.tm.pv .pv-xroom :is(.mr-keys .fp-ch .pstrip-a,[data-keymore],.xsearch,.xs,.xs-res,.webside){display:none!important}
+/* the example's own "Next up" would not be the real next date on these goals */
+.tm.pv .pv-calroom :is(.ypx-h>p,.bfilter){display:none}
+.tm.pv .pv-calroom :is(.tl-act,.wl-btn,[data-watch],[data-alert],.wbar,details.sec,details.ypx-more){display:none!important}
+/* 5 · just yours */
+.tm.pv .pv-x3{display:grid;gap:10px}@media (min-width:700px){.tm.pv .pv-x3{grid-template-columns:repeat(3,1fr)}}
+.tm.pv .pv-x3>div{display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.tm.pv .pv-x3 b{font-size:15.5px}.tm.pv .pv-x3 span{font-size:13.5px;line-height:1.45;color:var(--muted)}
+.tm.pv .pv-end{margin:52px 0 24px;padding:28px 22px;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);text-align:center}
+.tm.pv .pv-end h2{margin:0 0 14px;font-size:24px}
 /* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
@@ -3989,7 +3999,7 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
       <input id="q" type="search" placeholder="Search any goal: Mars, fusion, Alzheimer's…" aria-label="Search any goal" maxlength="160">
       <div class="suggest hide" id="suggest" role="listbox"></div>
     </form>
-    <a class="navlink x" href="#/plus">Plus</a>
+    <a class="navlink x" href="#/plus">Your Parallax</a>
     <button class="btn acct out" id="acct" type="button">Sign in</button>
   </div>
   <div class="menu hide" id="menu" role="menu"></div>
@@ -7126,82 +7136,143 @@ function teaserOverview(t, kstrip) {
     ${card('Goal index', t.goals_total || null, 'goals side by side', 'Solved, research growth, funding and time to go for every goal, updated daily.', 4)}
   </div>`;
 }
-// ---- Plus for visitors (owner, Dec 30): show the product, give away very little. A fixed example set, real and
-// sourced, each item labelled "Example" with its date, so it can't be read as a free daily feed. The only live
-// figures are counts. Widgets other than the two examples are shapes with labels: no data in the page.
-const PV_EX = {
-  post: {"id": 372, "goal_id": 9, "node_key": "b1.4", "kind": "advance", "headline": "Human neurons reveal a protein behind APOE2's protection against Alzheimer's", "body": "In matched human neurons, APOE4 cells formed oddly dense synapses, while protective APOE2 cells had more of the protein EIF4A1, also raised in APOE2 carriers' brains. Comparing risky and protective versions helps show which APOE4 effects really matter.", "plain_headline": "Human neurons reveal a protein behind APOE2's protection against Alzheimer's", "plain_body": "In matched human neurons, APOE4 cells formed oddly dense synapses, while protective APOE2 cells had more of the protein EIF4A1, also raised in APOE2 carriers' brains. Comparing risky and protective versions helps show which APOE4 effects really matter.", "media": {"v": 2, "url": "https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/pictures/end-alzheimers/574df20358e0.png", "alts": [{"url": "https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/pictures/end-alzheimers/77ca28021cce.jpg", "kind": "image", "shot": "micro", "tier": "subject", "score": 7, "width": 1280, "credit": "ZEISS Microscopy from Germany via Wikimedia Commons", "height": 814, "poster": "https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/pictures/end-alzheimers/77ca28021cce.jpg", "source": "commons", "focal_y": 40, "license": "CC BY 2.0", "source_url": "https://commons.wikimedia.org/wiki/File:Cultured_Rat_Hippocampal_Neuron_(24327909026).jpg"}], "kind": "image", "shot": "micro", "tier": "subject", "score": 7, "width": 1280, "credit": "ManuelSchottdorf via Wikimedia Commons", "height": 1100, "poster": "https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/pictures/end-alzheimers/574df20358e0.png", "source": "commons", "focal_y": 50, "license": "CC BY-SA 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:GFP_Neurons.png"}, "sources": [{"id": "W7253217964", "url": "https://doi.org/10.1038/s41467-026-80275-4", "year": 2026, "title": "EIF4A1-dependent translation mediates APOE2-driven synaptic regulation and attenuates Alzheimer’s disease–associated pathways in human neurons", "venue": "Nature Communications", "first_author": "Tyne L.M. McHugh"}], "independent_sources": 1, "expert_reviewed": false, "reviewer": null, "created_at": "2026-12-24T00:40:05.930201+00:00", "meta": null},
-  // budget_facts 15
-  number: { slug: 'moon-base', handle: 'MoonBase', amount: '$12.8M', fact: 'NASA awarded Masten $12.8M in the 2020 Tipping Point round.', src: 'https://www.nasa.gov/technology/2020-nasa-tipping-point-selections/', srcT: 'NASA' },
-  // goal_live co2-mlo, observed 28 Dec 2026
-  co2: { value: '431.96', on: '28 Dec 2026', src: 'https://gml.noaa.gov/ccgg/trends/', srcT: 'NOAA Global Monitoring Laboratory' },
-  // promises 17 and 5, pending
-  dates: [
-    { due: '2027', handle: 'GridStorage', made: 2017, claim: 'Wind and solar would supply 50–100% of Australia’s electricity within about ten years, requiring storage and more transmission to keep the grid stable.', src: 'https://doi.org/10.13140/rg.2.2.34287.89762', srcT: 'Off-River Pumped Hydro Energy Storage (PHES) Site Searching Methods and Results' },
-    { due: '2028', handle: 'Mars', made: 2018, claim: 'Elon Musk publicly aimed for SpaceX to fly a human crew to Mars by about 2028.', src: 'http://hdl.handle.net/11427/29855', srcT: 'Human settlement of Mars in the context of the Outer Space Treaty 1967' },
-  ],
-};
+// ---- Your Parallax for visitors (owner, Dec 31: v5 approved, with the carousel Stack and the v3 widget layout).
+// The member product itself, on one fixed example set taken on 30 Dec 2026: a real post, real widget readings, one
+// real keystone and one real ripple, each labelled "Example", so it can't be read as a free daily feed. The example
+// goals are @MoonBase, @Mars and @EndAlzheimers. The only live figures are the visitor preview's own counts.
+const PV_SNAP = {"post":{"id":463,"goal_id":2,"node_key":"b1.4","kind":"milestone","headline":"NASA moves Artemis III rocket stack to Pad 39B for tanking test","body":"The SLS core stage and solid rocket boosters rode crawler-transporter 2 for 4 miles from the Vehicle Assembly Building at Kennedy Space Center. They reached Launch Pad 39B at about 4 p.m. EST on Dec. 28.","plain_headline":"NASA moves Artemis III rocket stack to Pad 39B for tanking test","plain_body":"The SLS core stage and solid rocket boosters rode crawler-transporter 2 for 4 miles from the Vehicle Assembly Building at Kennedy Space Center. They reached Launch Pad 39B at about 4 p.m. EST on Dec. 28.","media":{"v":2,"url":"https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/pictures/moon-base/2f621ca9a4ab.jpg","alts":[{"url":"https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/pictures/moon-base/f52792f6f37e.jpg","kind":"image","shot":"place","tier":"subject","score":9,"width":1080,"credit":"NASA / MSFC","height":1920,"poster":"https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/pictures/moon-base/f52792f6f37e.jpg","source":"nasa","focal_y":55,"license":"NASA media (not copyrighted)","source_url":"https://images.nasa.gov/details/KSC-01172026-Artemis%20II_Rollout-27"},{"url":"https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/pictures/moon-base/c9c4943e84c5.jpg","kind":"image","shot":"object","tier":"subject","score":8,"width":960,"credit":"NASA","height":1920,"poster":"https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/pictures/moon-base/c9c4943e84c5.jpg","source":"nasa","focal_y":50,"license":"NASA media (not copyrighted)","source_url":"https://images.nasa.gov/details/SLS-4201_KSC%20SLS%20Roll%20Out%20Beauty%20Shot%20Photo_1"}],"kind":"image","shot":"object","tier":"subject","score":10,"width":1920,"credit":"NASA","height":1280,"poster":"https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/pictures/moon-base/2f621ca9a4ab.jpg","source":"nasa","focal_y":50,"license":"NASA media (not copyrighted)","source_url":"https://images.nasa.gov/details/SLS-4201_KSC%20SLS%20Roll%20Out%20Beauty%20Shot%20Photo_8%20NOT%20CROPPED"},"sources":[{"id":"N80","url":"https://www.nasa.gov/blogs/missions/2026/12/28/artemis-iii-sls-short-stack-arrives-at-pad-for-tanking-test","date":"2026-12-28","type":"news","year":2026,"title":"Artemis III SLS Short Stack Arrives at Pad for Tanking Test","venue":"NASA","source_type":"agency","first_author":"NASA"}],"independent_sources":1,"expert_reviewed":false,"reviewer":null,"created_at":"2026-12-29T07:40:08.15105+00:00","meta":{"found_at":"2026-12-29T07:40:06.255Z","event_date":"2026-12-28","source_types":["agency"]}},"live":[{"goal_id":1,"feed":"mars-raw","data":{"kind":"photo","items":[{"sol":2083,"url":"https://mars.nasa.gov/mars2020/multimedia/raw-images/NLG_2083_0851868860_739ECM_N0940424SCAM00083_00_1LLJ","image":"https://mars.nasa.gov/mars2020-raw-images/pub/ods/surface/sol/02083/ids/edr/browse/ncam/NLG_2083_0851868860_739ECM_N0940424SCAM00083_00_1LLJ01_800.jpg","taken":"2026-12-30T02:40:19.460","camera":"Navcam","credit":"NASA/JPL-Caltech"},{"sol":2083,"url":"https://mars.nasa.gov/mars2020/multimedia/raw-images/NLF_2083_0851868738_987ECM_N0940424NCAM14083_01_195J","image":"https://mars.nasa.gov/mars2020-raw-images/pub/ods/surface/sol/02083/ids/edr/browse/ncam/NLF_2083_0851868738_987ECM_N0940424NCAM14083_01_195J01_800.jpg","taken":"2026-12-30T02:38:17.707","camera":"Navcam","credit":"NASA/JPL-Caltech"},{"sol":2083,"url":"https://mars.nasa.gov/mars2020/multimedia/raw-images/NLF_2083_0851868738_987ECM_N0940424NCAM14083_04_195J","image":"https://mars.nasa.gov/mars2020-raw-images/pub/ods/surface/sol/02083/ids/edr/browse/ncam/NLF_2083_0851868738_987ECM_N0940424NCAM14083_04_195J01_800.jpg","taken":"2026-12-30T02:38:17.707","camera":"Navcam","credit":"NASA/JPL-Caltech"},{"sol":2083,"url":"https://mars.nasa.gov/mars2020/multimedia/raw-images/NLF_2083_0851868652_597ECM_N0940424NCAM14083_04_195J","image":"https://mars.nasa.gov/mars2020-raw-images/pub/ods/surface/sol/02083/ids/edr/browse/ncam/NLF_2083_0851868652_597ECM_N0940424NCAM14083_04_195J01_800.jpg","taken":"2026-12-30T02:36:51.496","camera":"Navcam","credit":"NASA/JPL-Caltech"}],"credit":"NASA/JPL-Caltech","source":"NASA Mars 2020 raw images","headline":"Perseverance on Mars, sol 2083","source_url":"https://mars.nasa.gov/mars2020/multimedia/raw-images/"},"observed_at":"2026-12-30T02:40:19.46+00:00"}],"unlock":[{"goal_id":1,"node_key":"b5.3","next_step":"Fund concept study of a relay off the Sun-Earth line for conjunction","next_low":5000000,"next_high":20000000,"sources":[{"url":"https://www.space.com/space-exploration/missions/blue-origin-wins-usd700-million-contract-to-build-nasas-next-mars-orbiter","title":"Blue Origin wins $700 million contract to build NASA's next Mars orbiter"}]},{"goal_id":9,"node_key":"b2.2","next_step":"Pool existing long-term studies to build and test personal dementia risk models","next_low":5000000,"next_high":20000000,"sources":[{"url":"https://www.ucsf.edu/news/2022/11/424126/147m-grant-will-address-imbalances-alzheimers-study","title":"$147M Grant Will Address Imbalances in Alzheimer’s Study"}]},{"goal_id":9,"node_key":"b2.3","next_step":"Set blood-test cutoffs for each ancestral group and Down syndrome","next_low":10000000,"next_high":40000000,"sources":[{"url":"https://www.ucsf.edu/news/2022/11/424126/147m-grant-will-address-imbalances-alzheimers-study","title":"$147M Grant Will Address Imbalances in Alzheimer’s Study"}]},{"goal_id":9,"node_key":"b5.4","next_step":"Complete DIAN-TU primary prevention trial of lecanemab in carriers before amyloid builds","next_low":50000000,"next_high":150000000,"sources":[{"url":"https://www.alzforum.org/news/conference-coverage/nih-director-announces-100m-prevention-trial-genentech-antibody","title":"NIH Director Announces $100M Prevention Trial of Genentech Antibody"}]},{"goal_id":9,"node_key":"b3.1","next_step":"Phase 2 biomarker trials adding a second mechanism to an anti-amyloid antibody","next_low":30000000,"next_high":150000000,"sources":[{"url":"https://alz-journals.onlinelibrary.wiley.com/doi/10.1016/j.trci.2018.04.008","title":"The price of progress: Funding and financing Alzheimer's disease drug development - Cummings - 2018 - Alzheimer's & Dementia: Translational Research & Clinical Interventions - Wiley Online Library"}]},{"goal_id":1,"node_key":"b2.2","next_step":"Fly a 0.38 g rodent centrifuge on the ISS for months","next_low":50000000,"next_high":200000000,"sources":[{"url":"https://spacenews.com/nasa-halts-work-space-station-centrifuge-research-hardware/","title":"NASA Halts Work on Space Station Centrifuge Research Hardware - SpaceNews"}]},{"goal_id":2,"node_key":"b5.4","next_step":"Prove lunar suit and dust protection survive hundreds of outings; develop counterpressure suits.","next_low":50000000,"next_high":300000000,"sources":[{"url":"https://oig.nasa.gov/docs/IG-21-025.pdf","title":"IG 21 025"}]},{"goal_id":1,"node_key":"b4.2","next_step":"Radar orbiter mapping depth and purity of underground ice","next_low":155000000,"next_high":500000000,"sources":[{"url":"https://www.thespacereview.com/article/4209/1","title":"The Space Review: Ingenuity, InSight, and Ice Mapper"}]},{"goal_id":2,"node_key":"b1.1","next_step":"Fly first heavy cargo landers in 2026; fund lunar navigation first phase","next_low":200000000,"next_high":600000000,"sources":[{"url":"https://mynews13.com/fl/orlando/news/2023/05/20/blue-origin-led--national-team--awarded--3-4-billion-contract-to-take-astronauts-to-the-moon-s-surface","title":"Blue Origin wins $3.4 billion NASA contract for crewed Moon landing"}]},{"goal_id":2,"node_key":"b4.1","next_step":"Land a drilling rover or lander in a permanently shadowed polar crater","next_low":150000000,"next_high":700000000,"sources":[{"url":"https://skyandtelescope.org/astronomy-news/nasa-cancels-lunar-rover-mission/","title":"NASA Looks to Industry to Continue VIPER Lunar Rover Mission - Sky & Telescope"}]},{"goal_id":2,"node_key":"b3.2","next_step":"Award up to two industry contracts to build a flight reactor","next_low":350000000,"next_high":1500000000,"sources":[{"url":"https://npr.org/2025/08/08/nx-s1-5493500/nasa-nuclear-reactor-on-the-moon-explainer","title":"NASA plans to put a nuclear reactor on the moon. Here's what that means"}]},{"goal_id":1,"node_key":"b1.2","next_step":"Catch the Starship upper stage and fly it again","next_low":2000000000,"next_high":15000000000,"sources":[{"url":"https://finance.yahoo.com/sectors/technology/articles/spacex-spent-more-15-billion-210232976.html","title":"SpaceX Has Spent More Than $15 Billion on Starship Rocket"}]}],"co2":{"data":{"kind":"number","unit":"ppm","value":431.96,"credit":"NOAA Global Monitoring Laboratory","detail":"428.49 ppm a year earlier","source":"NOAA GML, Mauna Loa daily CO2","monthly":[["1958-05",317.51],["1958-08",314.93],["1958-11",313.33],["1959-02",316.49],["1959-05",318.29],["1959-08",314.8],["1959-11",314.81],["1960-02",316.98],["1960-05",320.03],["1960-08",315.9],["1960-11",315],["1961-02",317.7],["1961-05",320.58],["1961-08",316.79],["1961-11",316.1],["1962-02",318.55],["1962-05",321.02],["1962-08",317.4],["1962-11",316.69],["1963-02",319.07],["1963-05",322.24],["1963-08",317.77],["1963-11",317.07],["1964-02",320.04],["1964-05",322.25],["1964-08",318.69],["1964-11",317.68],["1965-02",320.44],["1965-05",322.17],["1965-08",318.87],["1965-11",318.87],["1966-02",321.6],["1966-05",324.08],["1966-08",320.36],["1966-11",319.78],["1967-02",322.5],["1967-05",325],["1967-08",320.92],["1967-11",320.73],["1968-02",323.15],["1968-05",325.57],["1968-08",322.11],["1968-11",321.32],["1969-02",324.41],["1969-05",327.38],["1969-08",323.66],["1969-11",322.85],["1970-02",325.99],["1970-05",328.08],["1970-08",324.68],["1970-11",324.01],["1971-02",326.69],["1971-05",328.93],["1971-08",325.43],["1971-11",324.8],["1972-02",327.63],["1972-05",330.07],["1972-08",326.32],["1972-11",326.5],["1973-02",329.57],["1973-05",332.48],["1973-08",329.31],["1973-11",328.17],["1974-02",330.71],["1974-05",333.19],["1974-08",329.15],["1974-11",328.31],["1975-02",331.46],["1975-05",333.95],["1975-08",329.95],["1975-11",329.38],["1976-02",332.74],["1976-05",334.72],["1976-08",330.68],["1976-11",330.16],["1977-02",333.17],["1977-05",336.93],["1977-08",332.56],["1977-11",332.46],["1978-02",335.26],["1978-05",338.02],["1978-08",334.42],["1978-11",333.76],["1979-02",336.69],["1979-05",339.24],["1979-08",335.72],["1979-11",335.32],["1980-02",338.34],["1980-05",341.45],["1980-08",337.67],["1980-11",337.3],["1981-02",340.55],["1981-05",343.04],["1981-08",338.48],["1981-11",338.58],["1982-02",341.76],["1982-05",344.77],["1982-08",340.24],["1982-11",339.44],["1983-02",342.78],["1983-05",346.14],["1983-08",342.51],["1983-11",341.79],["1984-02",344.92],["1984-05",347.78],["1984-08",343.74],["1984-11",343.31],["1985-02",346.41],["1985-05",349.28],["1985-08",345.26],["1985-11",344.73],["1986-02",347.48],["1986-05",350.52],["1986-08",346.17],["1986-11",346.22],["1987-02",348.92],["1987-05",352.15],["1987-08",348.2],["1987-11",348.08],["1988-02",351.7],["1988-05",354.35],["1988-08",350.49],["1988-11",350.42],["1989-02",353.43],["1989-05",355.95],["1989-08",351.84],["1989-11",351.55],["1990-02",355.1],["1990-05",357.38],["1990-08",353.06],["1990-11",353.14],["1991-02",355.82],["1991-05",359.23],["1991-08",353.97],["1991-11",353.89],["1992-02",357.21],["1992-05",359.71],["1992-08",354.99],["1992-11",354.42],["1993-02",357.42],["1993-05",360.3],["1993-08",355.76],["1993-11",355.53],["1994-02",359.04],["1994-05",361.78],["1994-08",357.59],["1994-11",357.65],["1995-02",361],["1995-05",363.83],["1995-08",359.33],["1995-11",359.61],["1996-02",363.36],["1996-05",365.25],["1996-08",361.55],["1996-11",361.04],["1997-02",364.21],["1997-05",366.77],["1997-08",362.4],["1997-11",362.65],["1998-02",366.1],["1998-05",369.56],["1998-08",366.1],["1998-11",365.67],["1999-02",369.28],["1999-05",371.12],["1999-08",367.06],["1999-11",366.88],["2000-02",369.71],["2000-05",371.75],["2000-08",368.27],["2000-11",368.53],["2001-02",371.69],["2001-05",374.03],["2001-08",369.78],["2001-11",369.94],["2002-02",373.37],["2002-05",375.93],["2002-08",372.03],["2002-11",372.43],["2003-02",375.82],["2003-05",378.78],["2003-08",374.57],["2003-11",374.84],["2004-02",378.05],["2004-05",380.8],["2004-08",376.17],["2004-11",376.33],["2005-02",379.91],["2005-05",382.64],["2005-08",378.93],["2005-11",378.54],["2006-02",382.4],["2006-05",385.22],["2006-08",380.6],["2006-11",380.35],["2007-02",384.12],["2007-05",386.78],["2007-08",382.24],["2007-11",382.7],["2008-02",386.06],["2008-05",388.78],["2008-08",384.32],["2008-11",384.41],["2009-02",387.7],["2009-05",390.36],["2009-08",386.29],["2009-11",386.23],["2010-02",390.41],["2010-05",393.21],["2010-08",388.54],["2010-11",388.87],["2011-02",392.05],["2011-05",394.41],["2011-08",390.33],["2011-11",390.48],["2012-02",394.04],["2012-05",396.93],["2012-08",392.59],["2012-11",393.2],["2013-02",397.03],["2013-05",400.02],["2013-08",395.39],["2013-11",395.36],["2014-02",398.27],["2014-05",401.96],["2014-08",397.18],["2014-11",397.4],["2015-02",400.55],["2015-05",404.15],["2015-08",399.11],["2015-11",400.27],["2016-02",404.25],["2016-05",407.9],["2016-08",402.45],["2016-11",403.72],["2017-02",406.66],["2017-05",409.89],["2017-08",405.32],["2017-11",405.31],["2018-02",408.52],["2018-05",411.44],["2018-08",407.16],["2018-11",408.21],["2019-02",411.96],["2019-05",414.86],["2019-08",410.17],["2019-11",410.47],["2020-02",414.32],["2020-05",417.28],["2020-08",412.75],["2020-11",413.1],["2021-02",416.72],["2021-05",419.09],["2021-08",414.42],["2021-11",414.97],["2022-02",419.24],["2022-05",420.97],["2022-08",417.15],["2022-11",417.47],["2023-02",420.31],["2023-05",424],["2023-08",419.68],["2023-11",420.46],["2024-02",424.55],["2024-05",426.9],["2024-08",422.99],["2024-11",423.85],["2025-02",427.09],["2025-05",430.51],["2025-08",425.48],["2025-11",426.46],["2026-02",429.35],["2026-05",432.34],["2026-08",427.55],["2026-11",429.18]],"headline":"CO2 in the air at Mauna Loa, daily mean","source_url":"https://gml.noaa.gov/ccgg/trends/"},"observed_at":"2026-12-28T12:00:00+00:00"},"fact":{"id":15,"goal_id":2,"fact":"NASA awarded Masten $12.8M in the 2020 Tipping Point round.","amount_usd":12800000,"year":2020,"source_title":"2020 NASA Tipping Point Selections - NASA","source_url":"https://www.nasa.gov/technology/2020-nasa-tipping-point-selections/"},"keystone":{"title":"Cut launch costs enough to send cargo every window","desc":"A settlement needs steady supplies, which today's price per kilogram makes unaffordable.","hub":{"slug":"mars","key":"b1.2","goal":"Mars"},"goals":6,"handles":["MoonBase","ReusableRockets","Mars","PlanetaryDefense","SpaceSolar","CleanOrbits"],"members":[{"goal":"MoonBase","slug":"moon-base","key":"b1.1","title":"Land heavy cargo close to the base site","status":"in_progress"},{"goal":"ReusableRockets","slug":"reusable-rockets","key":"b1.1","title":"Heat shield that survives many orbital reentries","status":"in_progress"},{"goal":"MoonBase","slug":"moon-base","key":"b1.3","title":"Refuel spacecraft in space or on the Moon","status":"in_progress"},{"goal":"ReusableRockets","slug":"reusable-rockets","key":"b3.3","title":"Restart engines reliably in flight for landing","status":"solved"},{"goal":"Mars","slug":"mars","key":"b1.3","title":"Refuel spacecraft in orbit with super-cold fuel","status":"in_progress"},{"goal":"PlanetaryDefense","slug":"planetary-defense","key":"b4.1","title":"Keep deflection spacecraft designs ready for rapid launch","status":"in_progress"},{"goal":"MoonBase","slug":"moon-base","key":"b6.1","title":"Cut the cost per kilogram landed on the Moon","status":"in_progress"},{"goal":"ReusableRockets","slug":"reusable-rockets","key":"b1.2","title":"Steer a large stage to a precise landing","status":"in_progress"},{"goal":"ReusableRockets","slug":"reusable-rockets","key":"b3.1","title":"Turbopumps and chambers that last dozens of firings","status":"in_progress"},{"goal":"Mars","slug":"mars","key":"b1.2","title":"Cut launch costs enough to send cargo every window","status":"in_progress"},{"goal":"Mars","slug":"mars","key":"b5.3","title":"Fast Earth–Mars links, even when the Sun blocks signals","status":"in_progress"},{"goal":"PlanetaryDefense","slug":"planetary-defense","key":"b2.3","title":"Send fast scout spacecraft to threats on short notice","status":"open"},{"goal":"MoonBase","slug":"moon-base","key":"b1.4","title":"Bring crews home fast in an emergency","status":"in_progress"},{"goal":"Mars","slug":"mars","key":"b1.1","title":"Land 20+ tonne payloads safely on Mars","status":"in_progress"},{"goal":"ReusableRockets","slug":"reusable-rockets","key":"b1.3","title":"Save landing fuel without losing much cargo","status":"in_progress"},{"goal":"ReusableRockets","slug":"reusable-rockets","key":"b4.1","title":"Inspect returned rockets quickly and automatically","status":"in_progress"},{"goal":"ReusableRockets","slug":"reusable-rockets","key":"b5.2","title":"Find enough launch demand for frequent flights","status":"in_progress"},{"goal":"ReusableRockets","slug":"reusable-rockets","key":"b2.2","title":"Legs or catch systems that take repeated hard loads","status":"in_progress"},{"goal":"SpaceSolar","slug":"space-solar-power","key":"b4.1","title":"Make launches cheap enough per kilogram","status":"in_progress"},{"goal":"Mars","slug":"mars","key":"b1.4","title":"Launch a crewed rocket off Mars","status":"open"},{"goal":"CleanOrbits","slug":"clean-orbits","key":"b4.4","title":"Design satellites that fully burn up on reentry","status":"in_progress"},{"goal":"CleanOrbits","slug":"clean-orbits","key":"b2.3","title":"Deorbit captured debris to burn up or hit ocean","status":"in_progress"},{"goal":"ReusableRockets","slug":"reusable-rockets","key":"b6.2","title":"Measure climate and ozone effects of frequent launches","status":"in_progress"}],"links":[{"a":{"goal":"MoonBase","slug":"moon-base","key":"b1.1","title":"Land heavy cargo close to the base site","status":"in_progress"},"b":{"goal":"ReusableRockets","slug":"reusable-rockets","key":"b1.1","title":"Heat shield that survives many orbital reentries","status":"in_progress"},"why":"Heat shields that survive repeated reentry also protect heavy cargo landers, so the same thermal protection serves both.","papers":8,"source":"papers"},{"a":{"goal":"MoonBase","slug":"moon-base","key":"b1.3","title":"Refuel spacecraft in space or on the Moon","status":"in_progress"},"b":{"goal":"ReusableRockets","slug":"reusable-rockets","key":"b3.3","title":"Restart engines reliably in flight for landing","status":"solved"},"why":"Reliable in-flight engine restarts with cryogenic propellants carry over to engines used in orbital refueling and lunar operations.","papers":17,"source":"papers"},{"a":{"goal":"MoonBase","slug":"moon-base","key":"b1.3","title":"Refuel spacecraft in space or on the Moon","status":"in_progress"},"b":{"goal":"PlanetaryDefense","slug":"planetary-defense","key":"b4.1","title":"Keep deflection spacecraft designs ready for rapid launch","status":"in_progress"},"why":"In-space refueling would let deflection or scout spacecraft sit ready and travel farther and faster when a threat appears.","papers":16,"source":"papers"}],"unsolved":22,"funding":0,"papers_last":0,"moves30":0},"ripple":{"kind":"advance","at":"2026-12-24T00:00:07.697228+00:00","post":369,"headline":"Lander-sized laser printer turns fake Moon soil into solid blocks","from":{"goal":"MoonBase","slug":"moon-base","key":"b4.4","title":"Build structures from local regolith","status":"in_progress"},"affects":[{"goal":"Mars","slug":"mars","key":"b4.5","title":"Make spare parts from Martian materials","status":"open","why":"Turning local dust and rock into printed or built parts uses the same in-situ manufacturing techniques."},{"goal":"Mars","slug":"mars","key":"b3.2","title":"Build radiation shielding from Martian soil","status":"in_progress","why":"Packing local soil into radiation-blocking walls uses the same regolith construction methods on either world."}]},"nKeys":42,"nMine":13};
+const PV_PICKS = ['moon-base', 'mars', 'end-alzheimers'];
+// Dated events ahead on the three example goals, counted from the catalysts list on 30 Dec 2026 (Plus): 17 launches
+// (@MoonBase), 11 trial readouts (@EndAlzheimers), 1 promise (@Mars).
+const PV_CAL_N = { n: 29, asOf: '30 Dec 2026' };
+const PV_CAL = [
+  { id: 'tr:NCT07392723', kind: 'trial', date: '2027-04', goal: 'EndAlzheimers', slug: 'end-alzheimers', key: 'b3.3', title: 'ALA-enriched Nutrition for Prevention of Cognitive Decline in APOE4 Older Adults', detail: 'Phase 2 · Michal Schnaider Beeri, Ph.D.', url: 'https://clinicaltrials.gov/study/NCT07392723' },
+  { id: 'dt:ll2:8034d81b', kind: 'launch', date: '2027-06', goal: 'MoonBase', slug: 'moon-base', key: '', title: 'SLS Block 1 | Artemis III', detail: 'National Aeronautics and Space Administration · no earlier than June 2027 · Launch Library 2', url: 'https://ll.thespacedevs.com/2.3.0/launches/8034d81b-af96-460c-a7b7-5c8e7f1a1d86/' },
+  { id: 'pr:5', kind: 'promise', date: '2028', goal: 'Mars', slug: 'mars', key: '', title: 'Elon Musk publicly aimed for SpaceX to fly a human crew to Mars by about 2028.', detail: 'Promised in 2018', url: null },
+];
 // The last 24 hours' count, kept for the page's redraws (a resize redraws it) so it doesn't blink out.
 let pvToday = null;
 const pvTodayHtml = (n) => `<b>${n}</b><span>new card${n === 1 ? '' : 's'} on Parallax in the last 24 hours</span>`;
-const PV_SHELLS = [['Live · @Mars', 's'], ['Promise record', 's'], ['New idea', 's'], ['Back the problem', 's']];
+// The member rooms read the followed goals; the examples read the three example goals instead, for that call only.
+function pvAs(fn) { const get = localFollows.get; localFollows.get = () => PV_PICKS; try { return fn(); } finally { localFollows.get = get; } }
+const pvFakeT = (t, extra) => ({ ...t, access: 'full', fixes: {}, ...extra });
+// The widgets: the member's own, on the snapshot. Live at Large is the Mars photo feed alone, so it shows 4 photos.
+function pvWidgets() {
+  YP.goals = PV_PICKS.map((s) => (goalsCache || []).find((g) => g.slug === s)).filter(Boolean);
+  Object.assign(YP, { live: PV_SNAP.live, unlock: PV_SNAP.unlock, co2: PV_SNAP.co2, facts: [PV_SNAP.fact], edit: false, open: false });
+  YP.state = { widgets: [{ id: 'live', size: 'l' }, { id: 'unlock', size: 'm' }, { id: 'co2', size: 'm' }, { id: 'number', size: 's' }], stack: { done: {}, kept: [], scope: {}, wv: 9 } };
+  const shell = (l) => `<div class="yp-w pv-sh" data-ws="s" aria-hidden="true"><div class="yp-wl">${esc(l)}</div><i></i><i></i><i></i></div>`;
+  return `<section class="yp-ws"><div class="yp-grid">${YP.state.widgets.map(ypWidget).filter(Boolean).map(ypWt).join('')}${['Make your call', 'Back the problem', 'Since your last visit'].map(shell).join('')}</div></section>`;
+}
+const PV_SHOWN = ['live', 'unlock', 'co2', 'number', 'call', 'back', 'overnight'];
+const pvMoreW = () => { const r = Object.entries(YP_WIDGETS).filter(([k]) => !PV_SHOWN.includes(k)).map(([, w]) => w.name);
+  return `<div class="pv-mw"><b>+ ${r.length} more</b>${r.map((n) => `<span>${esc(n)}</span>`).join('')}</div>`; };
+const PV_PICK = ['moon-base', 'mars', 'end-alzheimers', 'clean-water', 'clean-air', 'fusion', 'cancer-blood-test', 'coral-reefs', 'restore-sight', 'useful-quantum-computing', 'end-malaria'];
+function pvPicker() {
+  return PV_PICK.map((s) => (goalsCache || []).find((g) => g.slug === s && g.status === 'ready')).filter(Boolean).map((g) => { const pic = g.pics?.[0] && safeUrl(smallPic(g.pics[0], 'a'));
+    return `<button type="button" class="pv-g" aria-pressed="${PV_PICKS.includes(g.slug)}" data-pvg>${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : '<i></i>'}<span>@${esc(g.handle)}</span></button>`; }).join('');
+}
+document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-pvg]'); if (b) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); });
+// Crossovers: the member's map room on the example keystone and ripple, with the real totals. The example has
+// no shared-problem rows, so the web's line panel is left out.
+function pvCross(t) {
+  const web = t.preview?.crossovers?.web, T = t.crossover_totals || {}; if (!web) return '';
+  let h = pvAs(() => mapRoom(pvFakeT(t, { crossovers: { web, links: {}, keystones: [PV_SNAP.keystone], ripples: [PV_SNAP.ripple] } })));
+  h = h.replace(/\d+ ripples? in the last 30 days/, `${T.ripples} ripples in the last 30 days`).replace(/keystone problem touch/, 'keystone problems touch').replace(/(solve once, move several goals · )\d+/, `$1${PV_SNAP.nKeys}`).replace(/(last 30 days · )\d+/, `$1${T.ripples}`);
+  h = h.replace(/\s*·\s*tap a line( to see what two goals share)?/gi, '');
+  return h.replace(/Your goals · \d+/, `Your goals · ${PV_SNAP.nMine}`).replace(/All goals · \d+/, `All goals · ${PV_SNAP.nKeys}`).replace(/(<div class="ypx-n"><b>)\d+/, `$1${PV_SNAP.nMine}`);
+}
+function pvCal(t) {
+  const ft = pvFakeT(t, { catalysts: PV_CAL, catalysts_resolved: [], answers: null }), cal = termSel.cal; termSel.cal = 'mine';
+  try { return pvCalFix(pvAs(() => timeline(ft)), t); } finally { termSel.cal = cal; }
+}
+// The example holds 3 dates; the counts are the real ones (the hero's "Your goals" count as of PV_CAL_N.asOf).
+const pvCalFix = (h, t) => h.replace(/All goals · \d+/, `All goals · ${t.catalysts_total}`).replace(/Your goals · \d+/, `Your goals · ${PV_CAL_N.n}`)
+  .replace(/(<div class="ypx-n"><b>)\d+(<\/b><span>)dates? ahead on your goals/, `$1${PV_CAL_N.n}$2dated events ahead on your goals, as of ${PV_CAL_N.asOf}`);
+// Two more cards in the row, locked: the shapes of a card, no content.
+const pvLockCard = () => `<article class="yp-c dk pv-lc" aria-hidden="true"><div class="yp-in"><i></i><i></i><i></i><i></i><span class="pv-lcl"><span class="tz-lock"></span>In Your Parallax</span></div></article>`;
 function plusVisitor(t) {
-  const tot = t.crossover_totals || {}, cta = `<button class="btn primary pv-buy" type="button" data-sub>Get Plus · ${esc(t.price)}</button>`;
+  const tot = t.crossover_totals || {}, cta = `<button class="btn primary pv-buy" type="button" data-sub>Get Your Parallax · ${esc(t.price)}</button>`;
   const lock = (txt) => `<p class="pv-lockl"><span class="tz-lock" aria-hidden="true"></span>${txt}</p>`;
-  const exl = (txt, cls = '') => `<span class="pv-ex${cls}">${txt}</span>`;
-  const shell = ([l, sz]) => `<div class="yp-w pv-sh" data-ws="${sz}" aria-hidden="true"><div class="yp-wl">${esc(l)}</div><i></i><i></i><i></i></div>`;
-  const N = PV_EX.number, C = PV_EX.co2, web = t.preview?.crossovers?.web;
-  // The two examples are Medium, so each shows its source (Small widgets hide source chips).
-  const widgets = [
-    `<div class="yp-w" data-ws="m" style="--gh:${hue(N.slug)}"><div class="yp-wl">Number of the day</div><div class="yp-wn">${esc(N.amount)}</div><div class="yp-wm">@${esc(N.handle)} · ${esc(N.fact)} ${ypSrc(N.src, N.srcT)}</div></div>`,
-    `<div class="yp-w" data-ws="m" style="--gh:${hue('carbon-removal')}"><div class="yp-wl">CO2 today · Mauna Loa</div><div class="yp-wn">${esc(C.value)}<small>ppm, daily mean, ${esc(C.on)}</small></div><div class="yp-wm">${ypSrc(C.src, C.srcT)}</div></div>`,
-    ...PV_SHELLS.map(shell)];
+  const exl = (txt, cls = '') => `<span class="pv-ex${cls}">${txt}</span>`, mine = (txt) => `<p class="pv-mine"><span class="pv-mk">Yours</span>${txt}</p>`;
+  let widgets = '', cross = '', cal = '';
+  try { widgets = pvWidgets(); } catch (e) { console.error(e); }
+  try { cross = pvCross(t); } catch (e) { console.error(e); }
+  try { cal = pvCal(t); } catch (e) { console.error(e); }
   return `<section class="pv-hero">
-    <span class="pv-eye">Parallax Plus</span>
+    <span class="pv-eye">Your Parallax</span>
     <h1>Stay informed on the future you care about</h1>
     <p>Every morning, what moved on the goals you follow: the breakthroughs, the setbacks, and the promises that came due. Each one sourced. A few minutes, then you’re caught up.</p>
+    <div class="pv-yours"><b>Built around the goals you pick.</b>
+      <div class="pv-pick" role="group" aria-label="Example goals">${pvPicker()}</div>
+      <small>Pick your goals. Everything below follows them.</small></div>
     ${cta}<small class="pv-free">${t.year_price ? `Or ${esc(t.year_price.replace('/year', ' a year'))}. ` : ''}The feed stays free for everyone.</small>
   </section>
   <section class="pv-sec">
     <div class="pv-h"><span class="pv-n">1</span><div><h2>Your morning stack</h2><p>One card for each thing that moved, with the paper behind it. Clear it, keep it, or open the full story.</p></div></div>
+    ${mine('Only the goals you follow. Cleared when you’re caught up, with “Beyond your goals” if you want more.')}
     <div class="pv-s1">
-      <div><div class="pv-deck">${exl('Example · from Dec 2026')}<div class="pv-back b2"></div><div class="pv-back b1"></div><div class="pv-front" data-pvcard></div></div><p class="pv-note">Examples below are real Parallax posts, each sourced.</p></div>
-      <div class="pv-side"><p class="pv-live" data-pvtoday${pvToday ? `>${pvTodayHtml(pvToday)}` : ' hidden>'}</p><ul class="pv-what"><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>A short stack each morning on the goals you follow</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Got it to clear a card, Keep to save it</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>A sourced deep dive on every card</span></li></ul>${lock('Your stack, and every card’s deep dive, with Plus')}</div>
+      <div class="pv-stk">${exl('Example', ' sm')}<div class="yp-rail pv-rail" data-yprow><div class="pv-slot" data-pvcard></div>${pvLockCard()}${pvLockCard()}</div><div class="yp-dots" data-ypdots></div>
+        <p class="yp-hint">Slide for the next card.</p><p class="pv-note">The example is a real Parallax post, sourced.</p></div>
+      <div class="pv-side"><p class="pv-live" data-pvtoday${pvToday ? `>${pvTodayHtml(pvToday)}` : ' hidden>'}</p>
+        <div class="pv-peek" data-pvpeek></div>
+        ${lock('Your stack, and every card’s full deep dive, in Your Parallax')}</div>
     </div>
   </section>
   <section class="pv-sec">
     <div class="pv-h"><span class="pv-n">2</span><div><h2>Your home screen</h2><p>Today’s photos from Mars. The CO2 reading from Mauna Loa. The number that mattered today. Pick from ${Object.keys(YP_WIDGETS).length} widgets and make them yours.</p></div></div>
-    ${exl('Example widgets · from Dec 2026', ' sm')}<section class="yp-ws pv-ws"><div class="yp-grid">${widgets.join('')}</div></section>
-    ${lock('Live on your goals, with Plus')}
+    ${mine('You choose the widgets, their size, colour and order. Hold and drag to arrange.')}${exl('Example', ' sm')}<div class="pv-ws">${widgets}</div>
+    ${pvMoreW()}
+    ${lock('Live on your goals, in Your Parallax')}
   </section>
-  <div class="pv-two">
-  <section class="pv-sec">
-    <div class="pv-h"><span class="pv-n">3</span><div><h2>Crossovers</h2><p>${tot.keystones ? `${tot.keystones} keystone problems hold up more than one goal. ` : ''}Solve one, and several goals move at once. Plus shows which ones, ranked.</p></div></div>
-    <div class="pv-web">${web ? `<div class="pv-sil" aria-hidden="true">${webSvg(web)}</div>` : ''}<div class="pv-webc">${tot.links ? `<div><b>${tot.links}</b><span>links between problems on different goals</span></div>` : ''}${tot.keystones ? `<div><b>${tot.keystones}</b><span>keystone problems</span></div>` : ''}</div></div>
-    ${lock('Which problems, ranked, with Plus')}
-  </section>
-  <section class="pv-sec">
+  ${cross ? `<section class="pv-sec">
+    <div class="pv-h"><span class="pv-n">3</span><div><h2>Crossovers</h2><p>${tot.keystones ? `${tot.keystones} keystone problems hold up more than one goal. ` : ''}Solve one, and several goals move at once. Your Parallax shows which ones, ranked.</p></div></div>
+    ${mine('Toggle to only your goals, and see which of your goals share a problem: @Mars and @MoonBase share 19.')}
+    ${exl('Example', ' sm')}<div class="pv-room pv-xroom" data-pvroom="cross">${cross}</div>
+    ${lock(`${Math.max(0, (tot.keystones || 0) - 1)} more keystones, ranked, and every ripple, in Your Parallax`)}
+  </section>` : ''}
+  ${cal ? `<section class="pv-sec">
     <div class="pv-h"><span class="pv-n">4</span><div><h2>Calendar</h2><p>Who promised what, and when it’s due. Trial results, launches and deadlines on one timeline, checked when they arrive.</p></div></div>
-    ${exl('Examples · promises from the papers', ' sm')}<div class="pv-tl">${PV_EX.dates.map((d) => `<div class="pv-ti"><span class="pv-td">${esc(d.due)}</span><div><span class="pv-tk">Promise due · @${esc(d.handle)}</span><b>“${esc(d.claim)}”</b><small>Made in ${d.made} · <a href="${esc(d.src)}" target="_blank" rel="noopener">${esc(d.srcT)}</a></small></div></div>`).join('')}
-      <div class="pv-ti pv-bl" aria-hidden="true"><span class="pv-td"></span><div><i></i><i></i></div></div></div>
-    ${lock(t.catalysts_total ? `${t.catalysts_total} dates ahead in all, with Plus` : 'Every date, with Plus')}
+    ${mine('Only what’s due on your goals.')}${exl('Example', ' sm')}<div class="pv-room pv-calroom" data-pvroom="cal">${cal}</div>
+    ${lock(t.catalysts_total ? `${t.catalysts_total} dates ahead in all, in Your Parallax` : 'Every date, in Your Parallax')}
+  </section>` : ''}
+  <section class="pv-sec">
+    <div class="pv-h"><span class="pv-n">${cross && cal ? 5 : 3}</span><div><h2>Just yours</h2><p>Small things that know it’s you.</p></div></div>
+    <div class="pv-x3">
+      <div><b>Since your last visit</b><span>What moved on your goals since you were last here.</span></div>
+      <div><b>Your streak</b><span>Days in a row you checked in, and your best run.</span></div>
+      <div><b>Make your call</b><span>Answer a dated question on your goals, see what everyone called, then see how it resolved.</span></div>
+    </div>
   </section>
-  </div>
-  <section class="pv-end"><h2>Wake up knowing what moved.</h2>${cta}</section>`;
+  <section class="pv-end"><h2>Your Parallax, every morning.</h2>${cta}</section>`;
 }
-// The example card is the member card, drawn once the goals are known, and static: no Got it or Keep, and its
-// "…" is the lock. Its date shows as a date, not an age, since the example doesn't change.
+// The example card is the member card, static: no Got it or Keep, and its "…" is the lock. Beside it, the deep
+// dive's first section open and the rest blurred. Its date shows as a date, since the example doesn't change.
 async function plusVisitorWire(box) {
   box.querySelectorAll('[data-sub]').forEach((b) => { b.onclick = () => subscribe(b); });
-  const slot = box.querySelector('[data-pvcard]'), live = box.querySelector('[data-pvtoday]');
-  const all = await goals().catch(() => []), p = PV_EX.post, g = all.find((x) => x.id === p.goal_id);
+  const all = await goals().catch(() => []), p = PV_SNAP.post, g = all.find((x) => x.id === p.goal_id);
+  const slot = box.querySelector('[data-pvcard]'), peek = box.querySelector('[data-pvpeek]');
   if (slot && g) {
-    slot.innerHTML = ypCard({ id: `ex:${p.id}`, kind: 'post', day: p.created_at.slice(0, 10), g, p }, 0);
-    slot.querySelectorAll('[data-ypgot]').forEach((b) => { b.parentElement.outerHTML = '<p class="pv-dd"><span class="tz-lock" aria-hidden="true"></span>Deep dive with Plus</p>'; });
-    slot.querySelectorAll('.yp-when').forEach((e) => { e.textContent = ypDm(p.created_at); });
-    slot.querySelectorAll('.yp-more,[data-ypmore]').forEach((e) => e.remove());
-  }
-  // The one live figure in the stack: cards made in the last 24 hours, on live goals only.
+    slot.outerHTML = ypCard({ id: `ex:${p.id}`, kind: 'post', day: p.created_at.slice(0, 10), g, p }, 0);
+    const card = box.querySelector(`[data-ypi="ex:${p.id}"]`), more = card?.querySelector('.yp-more');
+    const secs = more ? [...more.querySelectorAll('section.yp-dd')] : [];
+    if (peek && secs[0]) peek.innerHTML = `<span class="pv-pk">Deep dive</span>${secs[0].outerHTML}<div class="pv-pkl" aria-hidden="true">${secs.slice(1).map((s) => `<p><b>${esc(s.querySelector('h4')?.textContent || '')}</b><i></i><i></i></p>`).join('')}</div>`;
+    card?.querySelectorAll('[data-ypgot]').forEach((b) => { b.parentElement.outerHTML = '<p class="pv-dd"><span class="tz-lock" aria-hidden="true"></span>Deep dive in Your Parallax</p>'; });
+    card?.querySelectorAll('.yp-when').forEach((e) => { e.textContent = ypDm(p.meta?.event_date || p.created_at); });
+    card?.querySelectorAll('.yp-more,[data-ypmore]').forEach((e) => e.remove());
+  } else slot?.remove();
+  const stk = box.querySelector('.pv-stk'); if (stk) ypRowWire(stk);
+  const ws = box.querySelector('.pv-ws'); if (ws) { YP.box = ws; ypWire(ws); }
+  if (typeof ypWFit === 'function') ypWFit();
+  // The rooms' Your goals / All goals switches redraw that room only, on the examples.
+  box.querySelectorAll('[data-pvroom]').forEach((room) => room.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ypscope]'); if (!b) return; e.stopPropagation();
+    const [k, v] = b.dataset.ypscope.split(':');
+    if (k === 'cal') { const was = termSel.cal; termSel.cal = v === 'mine' ? 'mine' : ''; room.innerHTML = pvCalFix(pvAs(() => timeline(pvFakeT(term, { catalysts: PV_CAL, catalysts_resolved: [], answers: null }))), term); termSel.cal = was; }
+    else { const was = termSel.xmine; termSel.xmine = v; room.innerHTML = pvCross(term); termSel.xmine = was; try { initWebSim(); initGlobe(); } catch (err) { console.error(err); } }
+  }));
+  try { initWebSim(); initGlobe(); } catch (e) { console.error(e); }
+  // The one live figure: cards made in the last 24 hours, on live goals only.
   const since = new Date(Date.now() - 86_400_000).toISOString();
   const n = await rest(`posts?select=id,goals!inner(status)&goals.status=eq.ready&kind=in.(advance,setback,bottleneck,solved,milestone,promise,announcement,forgotten)&created_at=gte.${encodeURIComponent(since)}`).then((r) => r.length, () => null);
   if (n) pvToday = n;
@@ -7347,7 +7418,7 @@ function mapRoom(t0) {
   const c = t.crossovers;
   const web = crossPart(t, 0).replace(xSearchBox(), '');
   const keys = c.keystones.map((k) => `<article class="mr-key" data-x="${esc([k.title, ...k.handles, ...k.members.map((m) => m.title), ...k.links.map((l) => l.why)].join(' ').toLowerCase())}"><div class="mr-kh">${k.handles.map((h) => `<span class="hchip">@${esc(h)}</span>`).join('')}</div><b>${esc(k.title)}</b>
-      <p>${esc(k.links[0]?.why || '')}</p>${(() => { const ideas = k.members.flatMap((m) => (term?.fixes?.[`${m.slug}/${m.key}`]?.ideas || []).map((i) => ({ ...i, m }))).filter((i) => i.test_low).sort((a, b) => a.test_low - b.test_low); const i = ideas[0]; return i ? `<span class="mr-idea">Cheapest first test: <b class="mono">${usdShort(i.test_low)}</b> · <a href="#/g/${encodeURIComponent(i.m.slug)}/tree/${encodeURIComponent(i.m.key)}">fund it</a></span>` : ''; })()}<small>${k.goals} goals · ${k.members.length} problems${k.funding ? ` · ${usdShort(k.funding)} grants` : ''}</small></article>`).join('');
+      <p>${esc(k.desc || k.links[0]?.why || '')}</p>${(() => { const ideas = k.members.flatMap((m) => (term?.fixes?.[`${m.slug}/${m.key}`]?.ideas || []).map((i) => ({ ...i, m }))).filter((i) => i.test_low).sort((a, b) => a.test_low - b.test_low); const i = ideas[0]; return i ? `<span class="mr-idea">Cheapest first test: <b class="mono">${usdShort(i.test_low)}</b> · <a href="#/g/${encodeURIComponent(i.m.slug)}/tree/${encodeURIComponent(i.m.key)}">fund it</a></span>` : ''; })()}<small>${k.goals} goals · ${k.members.length} problems${k.funding ? ` · ${usdShort(k.funding)} grants` : ''}</small></article>`).join('');
   return `<div class="mr ypx">${hero}${xSearchBox()}<div class="mr-map">${web}</div>
     <div class="mr-low"><section class="mr-keys"><div class="fp-ch"><h3>Keystone problems</h3><span>solve once, move several goals · ${c.keystones.length}</span><span class="pstrip-a"><button class="btn sm" type="button" data-scroll=".mr-strip" data-dir="-1" aria-label="Back">‹</button><button class="btn sm" type="button" data-scroll=".mr-strip" data-dir="1" aria-label="More">›</button></span></div><div class="mr-strip capped">${keys}</div>${c.keystones.length > 3 ? `<p class="mr-more"><button class="btn sm" type="button" data-keymore data-n="${c.keystones.length}" aria-expanded="false">Show all ${c.keystones.length} keystones</button></p>` : ''}</section>
     <section class="mr-rips"><div class="fp-ch"><h3>Ripples</h3><span>last 30 days · ${c.ripples.length}</span></div><div class="rips mr-riplist">${rippleRows(c.ripples)}</div></section></div></div>`;
@@ -7747,7 +7818,7 @@ function renderTerminal(box, tab = 'overview') {
   const t = term, k = t.kpis, full = t.access === 'full';
   if (full) markTermSeen();
   // Naming (Manager, Dec 29): the product is Parallax Plus; a member's own space is Your Parallax.
-  ypName(full); document.title = full ? 'Your Parallax' : 'Parallax Plus';
+  ypName(full); document.title = 'Your Parallax';
   tab = TAB_ALIAS[tab] || tab; // old links
   if (!TTABS.some(([id]) => id === tab)) tab = 'feed';
   termTab = tab;
@@ -8810,8 +8881,8 @@ function ypWire(slot) {
   // A horizontal swipe scrolls the row; there is no fling-away gesture.
 }
 
-// The nav reads "Plus" for visitors and "Your Parallax" for members.
-function ypName(member) { const a = document.querySelector('.navlink.x'); if (a) { a.textContent = member ? 'Your Parallax' : 'Plus'; a.classList.toggle('member', !!member); } }
+// The nav reads "Your Parallax" for everyone (owner, Dec 31: the product's name); members' link is marked.
+function ypName(member) { const a = document.querySelector('.navlink.x'); if (a) { a.textContent = 'Your Parallax'; a.classList.toggle('member', !!member); } }
 authReady.then(async () => { if (!me || !sb) return; const { data } = await sb.from('subscriptions').select('status').eq('user_id', me.id).maybeSingle().then((r) => r, () => ({ data: null })); ypName(['active', 'trialing', 'comp'].includes(data?.status)); });
 let termAt = 0, termWho = null;
 // The header's time (QA, Dec 30): when this page checked, and the shared report's own age when it is older, since the
