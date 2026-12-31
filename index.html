@@ -2900,6 +2900,8 @@ body.bfx-on{overflow:hidden}
 .sx-ct .sx-num{font-size:84px}.sx-ct .lab{font:600 19px/1.25 var(--f);margin-top:10px;max-width:320px}
 /* narration panel */
 .sx-pnl{position:absolute;left:0;right:0;bottom:0;height:318px;z-index:20;background:linear-gradient(transparent,var(--bg) 46px)}
+/* the end pointer (Dec 31): under the last beat, which sits higher to make room */
+.sx-fol{display:block;margin-top:8px;font-size:13px;line-height:1.35;font-weight:600;color:inherit;text-decoration:underline;text-underline-offset:3px;opacity:.85}.sx-tx.fl{top:30px}
 .sx-tx{position:absolute;left:24px;right:24px;top:56px;opacity:0;transform:translateY(16px);transition:opacity .6s var(--e),transform .9s var(--e);pointer-events:none}
 .sx-tx.on{opacity:1;transform:none;pointer-events:auto}.sx-tx.out{opacity:0;transform:translateY(-12px)}
 .sx-dt{font:600 12.5px/1 var(--f);color:var(--c,var(--red));font-feature-settings:'tnum';margin-bottom:10px;display:flex;gap:8px;align-items:center}.sx-dt i{width:6px;height:6px;border-radius:50%;background:currentColor}
@@ -10385,7 +10387,7 @@ function sxPlay(S, root, o = {}) {
     <button class="sx-tap" id="sxtap" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 6h2.2L8 3.3v9.4L4.7 10H2.5z"/><path d="M10.6 5.6a3.3 3.3 0 0 1 0 4.8"/></svg>Sound on</button>
     ${o.review ? '' : '<a class="sx-btn sx-x" href="#/" id="sxx" aria-label="Close">✕</a>'}
     ${T.length ? `<div class="sx-trk off" id="sxtrk" style="grid-template-columns:repeat(${T.length},1fr)">${T.map((t) => `<div style="--c:${sxCol(t.color)}"><i></i>${esc(t.label)}</div>`).join('')}</div>` : ''}
-    <div class="sx-pnl">${beats.map((b, i) => `<div class="sx-tx" data-b="${i}" style="--c:${sxCol(b.color)}"><div class="sx-dt"><i></i>${esc(b.date)}${b.kicker ? ` · ${esc(b.kicker)}` : ''}</div><div class="sx-h">${sxHead(b.headline)}</div><div class="sx-p">${sxLine(b.line)}</div>${srcBtn(b)}</div>`).join('')}
+    <div class="sx-pnl">${beats.map((b, i) => `<div class="sx-tx${i === beats.length - 1 && g?.handle ? ' fl' : ''}" data-b="${i}" style="--c:${sxCol(b.color)}"><div class="sx-dt"><i></i>${esc(b.date)}${b.kicker ? ` · ${esc(b.kicker)}` : ''}</div><div class="sx-h">${sxHead(b.headline)}</div><div class="sx-p">${sxLine(b.line)}</div>${i === beats.length - 1 && g?.handle ? `<a class="sx-fol" href="#/you" data-fol="${esc(g.slug)}">Follow @${esc(g.handle)} in Your Parallax to see each new post on it the day it’s published.</a>` : ''}${srcBtn(b)}</div>`).join('')}
       <div class="sx-tx" data-b="${beats.length}" style="top:${((S.watch || []).length > 3 ? -44 : 6) - (LOOK2 && !(S.watch || []).length && beats.filter((x) => x.card === 'stat' && x.card_value).length >= 2 ? 78 : 0)}px"><div class="sx-wh"><i></i>What to watch next</div><div class="sx-h" style="font-size:23px">${esc(S.title)}</div>${(() => { if (!LOOK2) return ''; const k = beats.filter((x) => x.card === 'stat' && x.card_value).slice(0, 3); return k.length >= 2 && !(S.watch || []).length ? `<div class="sx-rc" style="--n:${k.length}">${k.map((x) => `<div><b>${esc(x.card_value)}</b><span>${esc(x.card_title || x.card_label)}</span></div>`).join('')}</div>` : ''; })()}<div class="sx-watch">${(S.watch || []).map((w) => `<div style="--c:${sxCol(w.color)}"><i></i><span><b>${esc(w.bold)}</b> ${esc(w.text)}</span></div>`).join('')}</div>
       <div class="sx-acts">${followBtn(g.slug)}<button class="btn" type="button" data-s="all">${srcs.length} source${srcs.length === 1 ? '' : 's'}</button></div></div></div>
     <div class="sx-hint" id="sxhint">Tap for sound · tap to skip · hold to pause</div>${/debug=sound/.test(location.hash + location.search) ? '<div class="sx-dbg" id="sxdbg">sound · not tapped yet</div>' : ''}
@@ -10593,6 +10595,8 @@ function sxPlay(S, root, o = {}) {
 
   // ---- input ----
   root.addEventListener('click', (e) => {
+    // the end pointer (Dec 31): it follows the goal, then opens Your Parallax
+    const fol = e.target.closest('.sx-fol'); if (fol) { if (!follows.has(fol.dataset.fol)) follows.toggle(fol.dataset.fol).catch(() => {}); return; }
     let di = e.target.closest('[data-i]');
     // in the problem map, a tap anywhere in the grid opens the nearest problem: the dots sit closer than a fingertip
     const pm = e.target.closest('.sx-pm'); if (pm) { let best = Infinity; pm.querySelectorAll('i[data-i]').forEach((x) => { const r = x.getBoundingClientRect(), d = Math.hypot(r.x + r.width / 2 - e.clientX, r.y + r.height / 2 - e.clientY); if (d < best) { best = d; di = x; } }); }
