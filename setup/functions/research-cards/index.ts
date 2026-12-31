@@ -235,6 +235,7 @@ const SYSTEM = `You write the one-line summary of ONE new paper for a Parallax r
 Input: the goal, the problem on its map the paper is linked to, and the paper (title, journal, date, type, full abstract).
 Output: study_type, and line: ONE plain sentence of about 15 words (never more than 20) saying what the paper did and found, from the abstract only. Plain text only: no quotes, brackets or braces.
 Verb by study type: experiment, trial or observation = "finds", "reports" or "measured"; model, simulation or calculation = "models", "estimates", "simulates" or "predicts"; theory, proof or derivation (no data, no simulation) = "proves", "derives" or "shows"; design or proposal = "proposes" or "presents"; review = "reviews", "surveys", "summarises" or "finds"; meta-analysis = "pooled N studies"; perspective or opinion = "argues".
+A theory result that rests on an assumption keeps the assumption's strength words as the abstract gives them (subexponentially, exponentially, polynomially, worst-case, average-case): "assuming learning with errors is subexponentially hard for quantum computers", not "assuming quantum-hard learning with errors".
 The paper must be about this goal. If it is about another place or goal (for example Mars when the goal is the Moon), set usable to false.
 Write exactly one sentence, ending with one full stop.
 Start with "A study", "A modelling study", "A theory paper", "A review", "A meta-analysis", "A design paper", "A trial" or "An opinion piece", as fits, and give a concrete finding (what was measured, found or proposed), not a topic. Don't repeat the type in the verb ("A modelling study estimates", not "A modelling study models").
@@ -290,6 +291,16 @@ function analysedN(abstract: string) {
 const PLACE: Record<string, RegExp> = { mars: /\b(mars|martian)\b/i, "moon-base": /\b(moon|lunar|cislunar|selenian)\b/i };
 // The line opens with what kind of paper it is (Manager, Dec 29: "Review of afforestation cases … finds justice
 // trade-offs" got through as a headline).
+// Strength words of a hardness assumption, next to "hard" in the abstract ("subexponentially hard", "worst-case hardness").
+const STRENGTH = /\b(sub-?exponential(?:ly)?|exponential(?:ly)?|(?:quasi-?)?polynomial(?:ly)?|worst-case|average-case)\b(?=[\s-]+(?:\w+[\s-]+)?hard)|\bhard(?:ness)?\b(?:\s+\w+){0,3}?\s+(?:in\s+the\s+)?(worst[- ]case|average[- ]case)\b/gi;
+const strengthOf = (a: string) => [...new Set([...a.matchAll(STRENGTH)].map((m) => (m[1] ?? m[2]).toLowerCase().replace(/[- ]/g, "").replace(/ly$/, "")))];
+const strengthLost = (a: string, l: string) => {
+  const need = strengthOf(a);
+  if (!need.length) return false;
+  const line = l.toLowerCase().replace(/(sub|quasi|worst|average)[- ](?=\w)/g, "$1");
+  // Whole words, so "subexponentially" doesn't count as "exponentially".
+  return !/\bextremely\b/.test(line) && !need.some((w) => new RegExp(`\\b${w}(?:ly)?\\b`).test(line));
+};
 const OPENER = /^(?:A|An)\s+(?:new\s+|small\s+|large\s+|\d[\d,]*-\w+\s+)?(?:[\w-]+\s+){0,3}?(?:study|review|meta-analysis|trial|design paper|opinion piece|perspective|survey|analysis|modell?ing study|simulation study|theory paper|experiment|preprint)\b/i;
 // Health goals: a card must say who or what was studied (QA, Dec 29).
 const HEALTH = new Set(["cancer-blood-test", "end-alzheimers", "end-malaria", "end-superbugs", "end-tuberculosis", "restore-sight", "slow-aging", "spinal-cord-repair", "stop-pandemics", "brain-computer-interfaces"]);
@@ -383,6 +394,9 @@ async function cardFor(g: Goal, used: Set<string>) {
       // theory passed the verb and opener checks).
       [o.study_type === "theory" && (!/^A theory paper\b/i.test(l) || !/\b(prove[sd]?|proven|proving|proofs?|theorems?|lemmas?|deriv\w*|analytical(?:ly)?)\b/i.test(a)), 'not a proof or derivation: use "A theory paper proves/derives …" only when the abstract proves or derives a result; otherwise set the study_type that fits'],
       [l.split(/\s+/).length > 22, "too long (keep it to about 15 words)"],
+      // A theory line keeps the strength of the assumption it rests on (QA, Dec 31: "assuming quantum-hard learning with
+      // errors" dropped "subexponentially hard", a stronger assumption than the line said).
+      [o.study_type === "theory" && strengthLost(a, l), `keep the assumption's strength as the abstract gives it (${strengthOf(a).join(", ")}), or "extremely hard"`],
       [/\b(first|never|no one has)\b/i.test(l) && !/\bauthors?\b/i.test(l), "first/never not attributed to the authors"],
       [HEALTH.has(g.slug) && !["review", "meta-analysis", "opinion"].includes(o.study_type) && !SETTING.test(l), /\bin vitro\b/i.test(a) ? 'a health paper must say who or what was studied: describe only a finding the abstract says was in vitro, with "in lab tests"; if the main result is in an unnamed animal or setting, set usable to false' : "a health paper must say who or what was studied (patients, workers, mice, patient samples, or in lab tests); if the abstract doesn't say, set usable to false"],
       [/\bin vitro\b/i.test(a) && !/\bin vivo\b|\b(mice|patients|rats|animals?)\b/i.test(a) && !/\b(in vitro|in lab|lab tests?|cells?)\b/i.test(l), 'the abstract names in vitro work: put "in lab tests" (or "in cells") on a finding it says was in vitro, never on a result in animals or people; if that is not possible, set usable to false'],
