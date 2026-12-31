@@ -15,7 +15,7 @@ create table if not exists research_cards (
   paper_ids text[] not null,                -- every paper on the card (one paper, one card, ever)
   node_keys text[] not null default '{}',   -- the problems it touches
   abstract text not null,                   -- the abstract the line was written from (for audit)
-  "check" text not null,                    -- the claim check result: ok | fixed
+  "check" text not null,                    -- the claim check result: ok | fixed | ok after rewrite (the writer rewrote a fixed line; the rewrite checked ok)
   model text,
   created_at timestamptz not null default now(),
   primary key (goal_id, day)
