@@ -30,23 +30,41 @@ async function userId(req: Request): Promise<string | null> {
 const TRIAL_RULE = "Resolves after the trial's primary completion month, from ClinicalTrials.gov. Results posted with a p-value under 0.05 for the main outcome: yes. All at or above 0.05, or stopped early (unless it stopped because it worked): no. Withdrawn before it started: void.";
 const promiseRule = (y: number) => `Resolves after ${y} from Parallax's promise check, which cites its sources: kept is yes; partly kept or broken is no; unclear stays open.`;
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  if (req.method !== "POST") return json({ error: "POST only" }, 405);
-  try {
-    const uid = await userId(req);
-    const sub = uid ? (await db(`subscriptions?user_id=eq.${uid}&select=status,plan`))[0] : null;
-    const full = !!sub && PAID.includes(sub.status); // Plus or Pro
-    const Y = new Date().getUTCFullYear();
-    const [briefs, goals, evidence, promises, counts, results, mine] = await Promise.all([
+// What is the same for everyone, kept in this instance for a minute (Dec 30: each call ran about 5 rounds one after
+// another, 2 s on every open of Your Parallax). Vote counts and a person's own calls are always read fresh.
+let SHARED: { at: number; p: Promise<unknown[]> } | null = null;
+const shared = (Y: number) => {
+  if (!SHARED || Date.now() - SHARED.at > 60_000) {
+    const p = Promise.all([
       db("briefs?select=week,content&order=id.desc&limit=1"),
       db("goals?status=eq.ready&select=id,slug,handle,name"),
       db("node_evidence?source=eq.trials&select=goal_id,node_key,extra"),
       db(`promises?status=eq.pending&due_year=gte.${Y}&due_year=lte.${Y + 2}&select=id,goal_id,node_key,claim,made_year,due_year,source&order=due_year.asc&limit=200`),
-      db("prediction_counts?select=key,yes,no"),
       db("prediction_results?select=key,outcome,note,resolved_at,source_url"),
-      uid ? db(`predictions?user_id=eq.${uid}&select=key,choice`) : Promise.resolve([]),
+      db("crossovers?source=neq.rejected&select=goal_a,key_a,goal_b,key_b,why&limit=5000").catch(() => []),
+      db(`posts?created_at=gte.${new Date(Date.now() - 14 * 86_400_000).toISOString()}&kind=in.(advance,setback,solved)&select=id,goal_id,node_key,kind,headline,plain_headline&order=created_at.desc&limit=200`).catch(() => []),
     ]);
+    SHARED = { at: Date.now(), p };
+    p.catch(() => { SHARED = null; }); // a failed read isn't kept
+  }
+  return SHARED.p;
+};
+// Questions already saved by this instance: prediction_questions is written only for new ones, after the reply.
+const SAVED = new Set<string>();
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ error: "POST only" }, 405);
+  try {
+    const Y = new Date().getUTCFullYear();
+    // Round 1, all at once: who is asking (then their subscription and calls), the shared data, the vote counts.
+    const who = userId(req).then(async (uid) => uid ? { uid, rows: await Promise.all([db(`subscriptions?user_id=eq.${uid}&select=status,plan`), db(`predictions?user_id=eq.${uid}&select=key,choice`)]) } : { uid: null, rows: [[], []] });
+    // deno-lint-ignore no-explicit-any
+    const [w, sh, counts] = await Promise.all([who, shared(Y), db("prediction_counts?select=key,yes,no")]) as [any, any[], any[]];
+    const uid: string | null = w.uid, sub = w.rows[0][0] ?? null, mine = w.rows[1];
+    // deno-lint-ignore no-explicit-any
+    const [briefs, goals, evidence, promises, results, cross, recentPosts] = sh as any[][];
+    const full = !!sub && PAID.includes(sub.status); // Plus or Pro
     const goalOf = new Map(goals.map((g) => [g.id, g]));
     // What's coming: Phase 2/3 readouts in the next 18 months, then promises coming due.
     // deno-lint-ignore no-explicit-any
@@ -65,16 +83,28 @@ Deno.serve(async (req) => {
     }
     coming.sort((a, b) => a.date.localeCompare(b.date));
     // Remember every question shown, so it can be resolved after it leaves "Coming up" (resolve function).
-    if (coming.length) await fetch(`${SB}/rest/v1/prediction_questions?on_conflict=key`, {
-      method: "POST", headers: { apikey: SRK, Authorization: `Bearer ${SRK}`, "Content-Type": "application/json", Prefer: "resolution=ignore-duplicates,return=minimal" },
-      body: JSON.stringify(coming.map((c) => ({ key: c.key, kind: c.kind, title: c.title, question: c.question, url: c.url, source_url: c.source_url, resolution_rule: c.resolution_rule, due: c.date, goal_id: goals.find((g) => g.slug === c.slug)?.id ?? null, node_key: c.node }))),
-    }).catch(() => {});
+    // Only questions this instance hasn't saved yet, and after the reply (it used to hold every call up).
+    const fresh = coming.filter((c) => !SAVED.has(c.key));
+    if (fresh.length) {
+      const save = fetch(`${SB}/rest/v1/prediction_questions?on_conflict=key`, {
+        method: "POST", headers: { apikey: SRK, Authorization: `Bearer ${SRK}`, "Content-Type": "application/json", Prefer: "resolution=ignore-duplicates,return=minimal" },
+        body: JSON.stringify(fresh.map((c) => ({ key: c.key, kind: c.kind, title: c.title, question: c.question, url: c.url, source_url: c.source_url, resolution_rule: c.resolution_rule, due: c.date, goal_id: goals.find((g) => g.slug === c.slug)?.id ?? null, node_key: c.node }))),
+      }).then((r) => { if (r.ok) for (const c of fresh) SAVED.add(c.key); }).catch(() => {});
+      // deno-lint-ignore no-explicit-any
+      if (typeof (globalThis as any).EdgeRuntime !== "undefined") (globalThis as any).EdgeRuntime.waitUntil(save); else await save;
+    }
     // Settled questions: the person's own calls, and anything settled in the last 60 days.
     const comingKeys = new Set(coming.map((c) => c.key));
     const myKeys = new Set(mine.map((m: { key: string }) => m.key));
     const recent = Date.now() - 60 * 86_400_000;
     const wanted = [...new Set([...results.filter((r) => myKeys.has(r.key) || new Date(r.resolved_at).getTime() > recent).map((r) => r.key), ...[...myKeys].filter((k) => !comingKeys.has(k))])];
-    const qs = wanted.length ? await db(`prediction_questions?key=in.(${wanted.map((k) => `"${k}"`).join(",")})&select=key,kind,title,question,url,source_url,resolution_rule,due,goal_id,status_note`) : [];
+    const judgedKeys = results.filter((r) => r.outcome !== "void").map((r) => r.key);
+    const needAll = !!uid && judgedKeys.length > 0 && mine.some((m: { key: string }) => judgedKeys.includes(m.key));
+    // Round 2, together: the questions to show as settled or waiting, and everyone's calls on judged questions.
+    const [qs, all] = await Promise.all([
+      wanted.length ? db(`prediction_questions?key=in.(${wanted.map((k) => `"${k}"`).join(",")})&select=key,kind,title,question,url,source_url,resolution_rule,due,goal_id,status_note`) : Promise.resolve([]),
+      needAll ? db(`predictions?key=in.(${judgedKeys.map((k) => `"${k}"`).join(",")})&select=user_id,key,choice&limit=100000`) : Promise.resolve([]),
+    ]);
     const card = (q: { key: string; kind: string; title: string; question: string; url: string | null; source_url: string | null; resolution_rule: string | null; due: string; goal_id: number; status_note: string | null }) => {
       const g = goalOf.get(q.goal_id);
       return g ? { key: q.key, kind: q.kind, date: q.due, goal: g.handle, slug: g.slug, title: q.title, question: q.question, url: q.url, source_url: q.source_url, resolution_rule: q.resolution_rule, status_note: q.status_note } : null;
@@ -83,9 +113,7 @@ Deno.serve(async (req) => {
       .sort((a, b) => String(results.find((r) => r.key === b!.key)?.resolved_at).localeCompare(String(results.find((r) => r.key === a!.key)?.resolved_at)));
     // How you compare: your share of right calls against everyone with at least one settled call.
     let standing = null;
-    const judgedKeys = results.filter((r) => r.outcome !== "void").map((r) => r.key);
-    if (uid && judgedKeys.length && mine.some((m: { key: string }) => judgedKeys.includes(m.key))) {
-      const all = await db(`predictions?key=in.(${judgedKeys.map((k) => `"${k}"`).join(",")})&select=user_id,key,choice&limit=100000`);
+    if (needAll) {
       const score = new Map<string, { right: number; n: number }>();
       for (const c of all) { const r = results.find((x) => x.key === c.key); const s = score.get(c.user_id) ?? { right: 0, n: 0 }; s.n++; if (r?.outcome === c.choice) s.right++; score.set(c.user_id, s); }
       const me = score.get(uid);
@@ -101,11 +129,7 @@ Deno.serve(async (req) => {
     // Ripple of the week: the newest move on a problem shared with another goal (crossovers).
     let ripple = null;
     try {
-      const [cross, recent] = await Promise.all([
-        db("crossovers?source=neq.rejected&select=goal_a,key_a,goal_b,key_b,why&limit=5000"),
-        db(`posts?created_at=gte.${new Date(Date.now() - 14 * 86_400_000).toISOString()}&kind=in.(advance,setback,solved)&select=id,goal_id,node_key,kind,headline,plain_headline&order=created_at.desc&limit=200`),
-      ]);
-      for (const p of recent) {
+      for (const p of recentPosts) {
         const c = cross.find((x: { goal_a: number; key_a: string; goal_b: number; key_b: string }) => (x.goal_a === p.goal_id && x.key_a === p.node_key) || (x.goal_b === p.goal_id && x.key_b === p.node_key));
         if (!c) continue;
         const other = goalOf.get(c.goal_a === p.goal_id ? c.goal_b : c.goal_a), from = goalOf.get(p.goal_id);

@@ -2965,12 +2965,19 @@ body.sxon{overflow:hidden}
 .pc .post-f{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.post.pc:not(.compact) .pc-a{margin-top:12px}.pc details.more>summary{font-size:12.5px;white-space:nowrap}
 .gstack-more{display:none}
 @media (min-width:761px){
-  .gstack .slides{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;overflow:visible;margin:0;padding:0 0 4px;-webkit-mask-image:none;mask-image:none}
-  .gstack .slides .post{flex:none}.gstack .slides .post:nth-child(n+4){display:none}
-  .gstack .sbtn{display:none}
-  .gstack-more{display:inline-block;margin-top:8px;font-size:13.5px;font-weight:600;color:var(--accent);text-decoration:none}
+  /* A scroller on every screen (owner, Dec 31): about 3 tiles in view and the next one peeking, snapping per tile. */
+  .gstack .slides{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 24px) / 3.25);gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;margin:0;padding:0 0 4px}
+  .gstack .slides>*{scroll-snap-align:start}
+  .gstack .slides .post{flex:none}
 }
 .gstack{margin:16px 0 4px}.gstack-h{margin-bottom:10px}
+/* The row's last tile: all of the goal's posts (Dec 31). */
+.gstack-end{display:flex;flex-direction:column;justify-content:center;gap:4px;flex:0 0 min(60%,240px);min-height:120px;padding:16px 18px;border-radius:16px;border:1px dashed var(--line2,var(--line));color:var(--accent);text-decoration:none;scroll-snap-align:start}
+.gstack-end b{font-size:15px;font-weight:600}.gstack-end span{font-size:13.5px;color:var(--muted)}
+@media (min-width:761px){.gstack .slides .gstack-end{border:0;border-left:1px solid var(--line);border-radius:0}}
+/* A tile without a picture uses its height for words (owner, Dec 31: a big blank under the text). */
+.pc:not(.pc-pic) h3{-webkit-line-clamp:5}.pc:not(.pc-pic) .pc-l{-webkit-line-clamp:6}
+.pc-k time{white-space:nowrap}.pc .big .lbl{display:block;margin-top:6px;font:600 13px/1.3 var(--f,inherit);letter-spacing:0;color:var(--muted)}.pc h3{overflow-wrap:anywhere}.pc-old .pc-k time{color:var(--muted)}
 /* Story circles: the ring stretched into an oval under the picture (the "grey blob"); keep it a circle. */
 .story.st .ring{display:grid;place-items:center;width:60px;height:60px;box-sizing:border-box;line-height:0;flex:none}
 .story.st .ring .av{margin:0}
@@ -2992,7 +2999,7 @@ body.sxon{overflow:hidden}
   .gstack .slides{gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
   .gstack .slides .post.compact.pc{background:none;border:0;border-left:1px solid var(--line);border-radius:0;padding:16px 18px 10px}
   .gstack .slides .post.compact.pc:first-child{border-left:0;padding-left:0}
-  .gstack .slides .post.compact.pc:nth-child(3){padding-right:0}
+  .gstack .slides .post.compact.pc:nth-child(3){padding-right:18px}
   .gstack .slides .post.compact.pc .post-f{border-top:0;padding-top:4px}
   .pc-img{max-height:130px}
 }
@@ -3286,6 +3293,7 @@ body.sxon{overflow:hidden}
 .yp-v[data-yv] .yp-vs{flex:1;min-height:0;overflow:hidden}
 .yp-v[data-yv] .yp-vs svg{display:block;width:100%;height:100%;max-height:none}
 .yp-v[data-yv] .yp-ro{position:absolute;left:12px;right:12px;bottom:2px;min-height:0;padding:7px 10px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .15s;white-space:normal}
+.yp-v[data-yv].yp-vro .yp-ro{position:static;flex:none;opacity:1;pointer-events:auto;height:calc(2.7em + 14px);padding:7px 10px 0;border-bottom:7px solid transparent;box-sizing:border-box;margin:4px 12px 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;color:var(--t1)}.yp-v[data-yv].yp-vro.has .yp-ro{color:var(--t2);box-shadow:inset 3px 0 0 var(--lit)}.yp-v .pc.sel,.yp-v .lit.sel{stroke:var(--t2);stroke-width:2.5}
 .yp-v[data-yv].has .yp-ro{opacity:1}.lt .yp-v[data-yv] .yp-ro{background:#F1F2F6}.dk .yp-v[data-yv] .yp-ro{background:#22252F}
 .yp-foot{margin-top:8px;display:flex}.yp-foot .yp-src{margin-top:0}
 /* Each card is as tall as it needs, up to 536px; a photo post is 536px and its photo takes the space. */
@@ -3796,6 +3804,100 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi{min-height:0;overflow:hidden}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi:nth-child(n+5){display:none}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpim{height:40%;min-height:56px}
+/* Medium post and Live tiles keep their photo (Design, Dec 30): it fills the tile behind a dark gradient and the
+   headline sits on it in up to 3 whole lines, so the tile fits the 168/184px cell and the fit has nothing to drop.
+   The kind is a chip on the photo. A lone tile takes the row. */
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gp{flex:1;min-height:0;align-items:stretch;padding-bottom:0}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gp:has(>.yp-gpi:only-child){grid-auto-columns:100%}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi{position:relative;min-height:0;overflow:hidden;gap:4px;padding:10px 12px}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi small{display:none}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi small:has(.yp-src){display:block;flex:none;margin:0;font-size:12px;opacity:1}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi.ph small:has(.yp-src){color:rgba(255,255,255,.85)}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi.ph .yp-src{color:#fff;background:rgba(10,11,16,.6);box-shadow:none}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi b{font-size:14px;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;flex-shrink:0}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi.ph{justify-content:flex-end;isolation:isolate;padding:10px 12px;box-shadow:none}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi.ph .yp-gpim{position:absolute;inset:0;z-index:-2;height:auto;margin:0;border-radius:inherit;background-size:cover;background-position:center}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi.ph::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,11,16,0) 20%,rgba(10,11,16,.55) 52%,rgba(10,11,16,.9) 100%)}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi.ph b{color:#fff}
+.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi.ph .kind{position:absolute;top:8px;left:8px;max-width:calc(100% - 16px);white-space:nowrap;padding:3px 8px;border-radius:999px;background:rgba(10,11,16,.72);color:#fff;letter-spacing:.04em}
+@media (min-width:700px){.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gp{grid-auto-columns:64%}.yp-grid>:is([data-ws=m],[data-size=m]) .yp-gpi b{-webkit-line-clamp:4}}
+/* Small Live is a photo widget (Design, Dec 30): its first photo or map covers the cell behind a dark gradient,
+   with the label on top and the context line at the bottom, in white. */
+.yp-grid>:is([data-ws=s],[data-size=s]):has(>.yp-gpim){isolation:isolate;justify-content:space-between;--wink:#fff;--wt1:rgba(255,255,255,.82);color:#fff}
+.yp-grid>:is([data-ws=s],[data-size=s]):has(>.yp-gpim)>.yp-gpim{position:absolute;inset:0;z-index:-2;display:block;height:auto;margin:0;border-radius:inherit;background-size:cover;background-position:center}
+.yp-grid>:is([data-ws=s],[data-size=s]):has(>.yp-gpim)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(180deg,rgba(10,11,16,.6) 0,rgba(10,11,16,.12) 34%,rgba(10,11,16,.2) 52%,rgba(10,11,16,.88) 100%)}
+.yp-grid>:is([data-ws=s],[data-size=s]):has(>.yp-gpim) :is(.yp-wl,.yp-wm,.yp-wn){color:#fff!important}
+.yp-w .yp-wc .yp-wcr{display:block;margin-top:2px;font-size:12px;line-height:1.3;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Loading shape of Your Parallax while nothing is saved on this device (Dec 30): the stack card and the widgets. */
+.yp-skel{margin-top:12px}.yp-skc{position:relative;height:min(60vh,520px);border-radius:28px;background:rgba(127,127,127,.1);padding:24px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.yp-skc i{display:block;height:14px;border-radius:7px;background:rgba(127,127,127,.16)}.yp-skc i:first-child{width:40%}.yp-skc i:nth-child(2){height:56px;width:30%}.yp-skc i:nth-child(3){width:85%}.yp-skc i:nth-child(4){width:70%}
+.yp-skg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:28px}.yp-skg i{display:block;height:168px;border-radius:24px;background:rgba(127,127,127,.1)}
+@media (min-width:700px){.yp-skg{grid-template-columns:repeat(4,minmax(0,1fr))}.yp-skg i{height:184px}}
+.yp-skel :is(.yp-skc,.yp-skg i){animation:ypsk 1.4s ease-in-out infinite alternate}@keyframes ypsk{from{opacity:.55}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.yp-skel :is(.yp-skc,.yp-skg i){animation:none}}
+#term.yp-stale .page-sub::before{content:"";display:inline-block;width:7px;height:7px;margin:0 7px 1px 0;border-radius:50%;background:currentColor;opacity:.55;vertical-align:middle;animation:ypsk 1.4s ease-in-out infinite alternate}
+@media (prefers-reduced-motion:reduce){#term.yp-stale .page-sub::before{animation:none}}
+/* Plus for visitors (Dec 30): a hero, four numbered sections from the member product with fixed examples, one CTA. */
+.tm.pv{max-width:1100px}
+.pv-hero{padding:28px 0 8px;max-width:660px}
+.pv-eye{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.pv-hero h1{margin:8px 0 10px;font-size:clamp(30px,6vw,44px);line-height:1.08;letter-spacing:-.02em}
+.pv-hero p{margin:0 0 18px;font-size:16px;line-height:1.5;color:var(--ink2)}
+.pv-buy{min-height:48px;padding:0 24px;font-size:16px;border-radius:14px}
+.pv-free{display:block;margin-top:10px;font-size:13px;color:var(--muted)}
+.pv-sec{margin-top:44px}
+.pv-h{display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+.pv-n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--ink);color:var(--bg)}
+.pv-h h2{margin:2px 0 4px;font-size:22px;letter-spacing:-.01em}
+.pv-h p{margin:0;font-size:14.5px;line-height:1.45;color:var(--muted);max-width:560px}
+.pv-lockl{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:14px;font-weight:600;color:var(--ink)}
+.pv-live[hidden]{display:none}.pv-live{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:0 0 4px}.pv-live b{font-size:44px;line-height:1;font-variant-numeric:tabular-nums}.pv-live span{font-size:14.5px;color:var(--muted)}
+.pv-ex{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--ink);color:var(--bg)}
+.pv-ex.sm{margin:0 0 10px}
+/* 1 · one example card in front, two locked cards behind it */
+.pv-s1{display:grid;gap:18px}
+@media (min-width:900px){.pv-s1{grid-template-columns:minmax(0,420px) 1fr;align-items:start;gap:48px}.pv-side{padding-top:52px}}
+.pv-deck{position:relative;padding:34px 40px 26px 0;max-width:460px;width:100%}
+.pv-deck>.pv-ex{position:absolute;top:0;left:0;z-index:3}
+.pv-back{position:absolute;left:0;right:40px;top:34px;bottom:26px;border-radius:28px;background:var(--card);box-shadow:0 10px 24px rgba(20,24,60,.10),inset 0 0 0 1px var(--line)}
+.pv-back.b1{transform:translateX(18px) rotate(2.5deg);opacity:.9}.pv-back.b2{transform:translateX(36px) rotate(5deg);opacity:.7}
+.pv-back::after{content:"";position:absolute;left:24px;right:24px;top:46%;height:12px;border-radius:6px;background:rgba(127,127,127,.18);box-shadow:0 22px 0 rgba(127,127,127,.18),0 44px 0 rgba(127,127,127,.12)}
+.pv-front{position:relative;z-index:2;min-height:200px}
+.pv-front .yp-c{width:100%;max-width:none;margin:0}
+.pv-front :is(.yp-ph a,.yp-src){position:relative}.pv-front .yp-ph a::after{content:"";position:absolute;inset:-14px -2px}.pv-front .yp-src::after{content:"";position:absolute;inset:-6px 0}
+.pv-note{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.pv-what{list-style:none;margin:18px 0 6px;padding:0;display:grid;gap:12px}
+.pv-what li{display:flex;align-items:flex-start;gap:12px;font-size:15.5px;line-height:1.4}
+.pv-what svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--accent)}
+.pv-webc span{max-width:150px;display:block}
+.pv-dd{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:0;border-radius:14px;background:rgba(127,127,127,.12);font-size:14.5px;font-weight:600}
+/* 2 · the widget grid: two example widgets; the rest are shapes with their labels */
+.pv-ws{margin:0}.pv-ws .yp-grid{margin-top:0}
+.pv-sh i{display:block;height:12px;width:70%;margin-top:12px;border-radius:6px;background:currentColor;opacity:.12}.pv-sh i:first-of-type{height:34px;width:45%;margin-top:14px}.pv-sh i:last-of-type{width:50%}
+/* 3 · the goal web as a silhouette, with the counts */
+.pv-web{position:relative;min-height:260px;border-radius:22px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.pv-sil{filter:blur(3px);opacity:.5;pointer-events:none}.pv-sil :is(text,.grow){display:none}
+.pv-webc{position:absolute;inset:auto 0 0 0;display:flex;gap:28px;padding:16px 18px;background:linear-gradient(180deg,transparent,var(--card) 40%)}
+.pv-webc b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}.pv-webc span{font-size:13px;color:var(--muted)}
+/* 4 · the timeline's shape: two example promises, then a locked row */
+.pv-tl{position:relative;display:grid;gap:10px;padding-left:18px}
+.pv-tl::before{content:"";position:absolute;left:5px;top:10px;bottom:10px;width:2px;border-radius:1px;background:var(--line)}
+.pv-ti{position:relative;display:flex;gap:4px 14px;padding:14px;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+.pv-ti::before{content:"";position:absolute;left:-17px;top:20px;width:10px;height:10px;border-radius:50%;background:var(--ink)}
+.pv-td{flex:none;width:52px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.pv-ti>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.pv-tk{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.pv-ti b{font-size:14.5px;line-height:1.4;font-weight:600}.pv-ti small{font-size:12.5px;line-height:1.4;color:var(--muted)}
+.pv-ti small a{position:relative;color:inherit}.pv-ti small a::after{content:"";position:absolute;inset:-14px -4px}
+.pv-bl{filter:blur(3px);opacity:.5}.pv-bl::before{background:rgba(127,127,127,.4)}
+.pv-bl .pv-td{height:14px;border-radius:7px;background:rgba(127,127,127,.25)}
+.pv-bl i{display:block;height:11px;width:75%;margin:3px 0;border-radius:6px;background:rgba(127,127,127,.25)}.pv-bl i+i{width:45%}
+.pv-two{display:grid;gap:0 32px}
+@media (min-width:900px){.pv-two{grid-template-columns:1fr 1fr;align-items:start}}
+.pv-end{margin:52px 0 24px;padding:28px 22px;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);text-align:center}
+.pv-end h2{margin:0 0 14px;font-size:24px}
+/* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
+/* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
 /* Edit mode keeps every widget its size: the colour and size controls open when you tap a widget (it takes
    focus), inside the widget on a scrim, so they need no room in the cell and cover no neighbour. */
@@ -4384,8 +4486,8 @@ if (sb) {
       const prev = me ? me.id : null;
       await setSession(session);
       if (first) { first = false; resolveAuth(); }
-      if (event === 'SIGNED_IN' && session && prev !== session.user.id) afterSignIn();
-      if (event === 'SIGNED_OUT') { localFollows.set([]); toast('Signed out'); entryRoute = true; route(); }
+      if (event === 'SIGNED_IN' && session && prev !== session.user.id) { ypCacheDrop(session.user.id); afterSignIn(); }
+      if (event === 'SIGNED_OUT') { ypCacheDrop(); localFollows.set([]); toast('Signed out'); entryRoute = true; route(); }
     }, 0);
   });
 }
@@ -4461,7 +4563,7 @@ async function paperDatesFor(posts) {
   for (let k = 0; k < ids.length; k += 80) for (const r of await rest(`papers?id=in.(${ids.slice(k, k + 80).join(',')})&select=id,published_on,date_precision`).catch(() => [])) PAPERD[r.id] = r;
   for (const id of ids) if (!(id in PAPERD)) PAPERD[id] = null;
 }
-function postCard(p, g, compact = false, { recap = true } = {}) {
+function postCard(p, g, compact = false, { recap = true, earlier = false } = {}) {
   const srcs = (p.sources || []).slice(0, 4).map((x) => {
     const url = safeUrl(x.url);
     const meta = [srcWhen(x), x.venue, SRC_TYPE[x.source_type]].filter(Boolean).join(', ');
@@ -4509,9 +4611,10 @@ function postCard(p, g, compact = false, { recap = true } = {}) {
   if (compact) {
     // Inside a goal's row (Dec 28): headline first, one line on what it means, kind and date as small
     // type. A picture only when it's a real photo; no decorative gradient cover.
-    const line = firstSentenceOf(p.plain_body || p.body || '');
-    return `<article class="post compact pc${pic ? ' pc-pic' : ''}">
-    <a class="pc-a" href="${target}">${pic ? `<span class="pc-img" style="${coverStyle}" role="img" aria-label=""></span>` : ''}<span class="pc-k">${kindLabel}<time datetime="${esc(p.created_at)}">${esc(postWhen(p))}</time></span>${big}<h3>${esc(p.plain_headline || p.headline)}</h3>${line && line !== (p.plain_headline || p.headline) ? `<p class="pc-l">${esc(line)}</p>` : ''}</a>${credit}${alsoLine}
+    // Without a picture the tile has room for more of the body (owner, Dec 31), clamped to whole lines by CSS.
+    const line = pic ? firstSentenceOf(p.plain_body || p.body || '') : String(p.plain_body || p.body || '').trim();
+    return `<article class="post compact pc${pic ? ' pc-pic' : ''}${earlier ? ' pc-old' : ''}">
+    <a class="pc-a" href="${target}">${pic ? `<span class="pc-img" style="${coverStyle.replace(/;--img:url\('[^']*'\)/, '')}" data-bg="${esc(pic)}" role="img" aria-label=""></span>` : ''}<span class="pc-k">${kindLabel}<time datetime="${esc(p.created_at)}">${earlier ? `Earlier · ${esc(ypDm(ypDay(p.created_at)))}${ypDay(p.created_at).slice(0, 4) !== ypToday().slice(0, 4) ? ` ${ypDay(p.created_at).slice(0, 4)}` : ''}` : esc(postWhen(p))}</time></span>${big}<h3>${esc(p.plain_headline || p.headline)}</h3>${line && line !== (p.plain_headline || p.headline) ? `<p class="pc-l">${esc(line)}</p>` : ''}</a>${credit}${alsoLine}
     <div class="post-f">${more || '<span></span>'}<span class="spacer"></span>${shareBtn}</div>
   </article>`;
   }
@@ -4613,17 +4716,23 @@ async function ideaOfTheDay(list) {
   </a>`;
 }
 
-// One row per goal: its newest posts side by side, swiped sideways.
-function goalRow(g, posts) {
-  if (posts.length === 1) return postCard(posts[0], g);
-  const id = `row-${g.id}-${Math.random().toString(36).slice(2, 7)}`;
+// Row pictures load as their tile nears the screen (rows hold up to 10 tiles).
+const pcLazy = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { const t = e.target; t.style.setProperty('--img', `url('${String(t.dataset.bg).replace(/'/g, '%27')}')`); t.removeAttribute('data-bg'); pcLazy.unobserve(t); } }, { rootMargin: '200px 400px' }) : null;
+new MutationObserver(() => { for (const t of document.querySelectorAll('.pc-img[data-bg]')) { if (pcLazy) { if (!t._lz) { t._lz = 1; pcLazy.observe(t); } } else { t.style.setProperty('--img', `url('${String(t.dataset.bg).replace(/'/g, '%27')}')`); t.removeAttribute('data-bg'); } } }).observe(document.documentElement, { childList: true, subtree: true });
+// One row per goal: its new posts side by side, scrolled sideways on every screen (owner, Dec 31: on iPad the row
+// was a fixed 3 columns that hid the rest). Up to 10 tiles; when it has fewer new posts than a row shows (3), its most
+// recent older ones fill in, each marked "Earlier"; the last tile opens all of the goal's posts.
+const ROW_MAX = 10, ROW_MIN = 3;
+function goalRow(g, posts, older = []) {
+  const fill = older.slice(0, Math.max(0, ROW_MIN - posts.length)), tiles = [...posts.slice(0, ROW_MAX), ...fill];
+  if (tiles.length === 1) return postCard(tiles[0], g);
+  const id = `row-${g.id}-${Math.random().toString(36).slice(2, 7)}`, n = posts.length;
   return `<section class="gstack" aria-label="@${esc(g.handle)}">
-    <div class="gstack-h">${avatar(g)}<div class="who"><a class="h" href="#/g/${encodeURIComponent(g.slug)}">@${esc(g.handle)}</a><span class="n"><b class="gs-num">${posts.length}</b> new · ${esc(g.name)}</span></div>
+    <div class="gstack-h">${avatar(g)}<div class="who"><a class="h" href="#/g/${encodeURIComponent(g.slug)}">@${esc(g.handle)}</a><span class="n"><b class="gs-num">${n}</b> new · ${esc(g.name)}</span></div>
       <span class="spacer"></span>
       <button class="btn icon sbtn" type="button" data-slide="${id}" data-dir="-1" aria-label="Previous">‹</button><button class="btn icon sbtn" type="button" data-slide="${id}" data-dir="1" aria-label="Next">›</button>
       ${followBtn(g.slug)}</div>
-    <div class="slides" id="${id}">${posts.map((p, i) => postCard(p, g, true, { recap: i === 0 })).join('')}</div>
-    ${posts.length > 3 ? `<a class="gstack-more" href="#/g/${encodeURIComponent(g.slug)}/posts">All ${posts.length} new posts on @${esc(g.handle)} →</a>` : ''}
+    <div class="slides" id="${id}">${tiles.map((p, i) => postCard(p, g, true, { recap: i === 0, earlier: i >= n })).join('')}<a class="gstack-end" href="#/g/${encodeURIComponent(g.slug)}/posts"><b>${n > 1 ? `All ${n} new posts` : 'All posts'}</b><span>on @${esc(g.handle)} →</span></a></div>
   </section>`;
 }
 
@@ -4769,6 +4878,7 @@ async function feedView(tab) {
     order = list.filter((g) => g.status === 'ready' && (!ids || ids.has(g.id)))
       .sort((a, b) => (score.get(b.id) || 0) - (score.get(a.id) || 0) || String(b.pulsed_at || b.mapped_at || '').localeCompare(String(a.pulsed_at || a.mapped_at || '')));
   }
+  const shownP = new Set(); // posts on screen in this feed, so a fill-in isn't repeated further down
   const loadPopular = async () => {
     const batch = order.slice(at, at + 5); at += batch.length;
     if (!batch.length) return { html: '', parts: [], more: false };
@@ -4779,15 +4889,21 @@ async function feedView(tab) {
   const load = popular ? loadPopular : async () => {
     const pre = head ? await head : null; head = null;
     const page = pre ?? await rest(`posts?select=${POST_COLS}${filter}${before ? `&created_at=lt.${encodeURIComponent(before)}` : ''}&order=created_at.desc&limit=${PAGE}`);
-    // Group the page by goal, in order of each goal's newest post.
+    // Group the page by goal, in order of each goal's newest post. A post already shown (as an older fill-in above) is
+    // not shown again.
     const groups = new Map();
     for (const p of page) {
+      if (shownP.has(p.id)) continue;
       const g = goalById(list, p.goal_id);
       if (!g) continue;
       if (!groups.has(g.id)) groups.set(g.id, { g, posts: [] });
       groups.get(g.id).posts.push(p);
     }
-    const parts = [...groups.values()].map(({ g, posts }) => goalRow(g, posts)), html = parts.join('');
+    // A row with fewer new posts than it shows gets the goal's most recent older ones (owner, Dec 31: an empty column).
+    const oldest = page.length ? page[page.length - 1].created_at : null, short = [...groups.values()].filter((x) => x.posts.length > 0 && x.posts.length < ROW_MIN);
+    const fills = oldest ? await Promise.all(short.map(({ g, posts }) => rest(`posts?select=${POST_COLS}&goal_id=eq.${g.id}&kind=neq.mapped&created_at=lt.${encodeURIComponent(oldest)}&order=created_at.desc&limit=${ROW_MIN - posts.length + 2}`).catch(() => []))) : [];
+    short.forEach((x, k) => { x.older = (fills[k] || []).filter((p) => !shownP.has(p.id)); });
+    const parts = [...groups.values()].map(({ g, posts, older }) => { const row = goalRow(g, posts, older || []); for (const p of [...posts, ...(older || []).slice(0, Math.max(0, ROW_MIN - posts.length))]) shownP.add(p.id); return row; }), html = parts.join('');
     before = page.length ? page[page.length - 1].created_at : before;
     return { html, parts, more: page.length === PAGE };
   };
@@ -5027,7 +5143,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   const lo = g.horizon_low, hi = g.horizon_high;
   const horizon = lo == null ? '' : lo === hi ? `~${lo}` : `${lo}–${hi}`;
   const base = `#/g/${encodeURIComponent(g.slug)}`;
-  const firstSentence = (t) => { const m = String(t || '').match(/^.*?[.!?](\s|$)/); return (m ? m[0] : String(t || '')).trim(); };
+  const firstSentence = firstSentenceOf;
 
   const totalRaised = Object.values(fundState.perNode).reduce((a, r) => a + r.raised_cents, 0);
   const teams = [...new Map(fundState.listings.map((x) => [x.teams.id, x.teams])).values()];
@@ -5816,7 +5932,7 @@ async function loadTaken() {
 }
 // Small helpers to make a challenge easy to scan: its task as steps, its bar as a checklist, and
 // what kind of thing each starting point is.
-const sentences = (t) => String(t || '').replace(/\s+/g, ' ').match(/[^.!?]+(?:[.!?](?!\d)|$)/g)?.map((s) => s.trim()).filter((s) => s.length > 3) || [];
+const sentences = (t) => splitSentences(t).filter((s) => s.length > 3);
 function barItems(t) {
   const s = String(t || '').replace(/\.$/, '');
   const parts = s.split(/;\s*|,\s*(?=with |and |plus |including )|\.\s+/i).map((x) => x.replace(/^(with|and|plus|including)\s+/i, '').trim()).filter((x) => x.length > 4);
@@ -7010,6 +7126,88 @@ function teaserOverview(t, kstrip) {
     ${card('Goal index', t.goals_total || null, 'goals side by side', 'Solved, research growth, funding and time to go for every goal, updated daily.', 4)}
   </div>`;
 }
+// ---- Plus for visitors (owner, Dec 30): show the product, give away very little. A fixed example set, real and
+// sourced, each item labelled "Example" with its date, so it can't be read as a free daily feed. The only live
+// figures are counts. Widgets other than the two examples are shapes with labels: no data in the page.
+const PV_EX = {
+  post: {"id": 372, "goal_id": 9, "node_key": "b1.4", "kind": "advance", "headline": "Human neurons reveal a protein behind APOE2's protection against Alzheimer's", "body": "In matched human neurons, APOE4 cells formed oddly dense synapses, while protective APOE2 cells had more of the protein EIF4A1, also raised in APOE2 carriers' brains. Comparing risky and protective versions helps show which APOE4 effects really matter.", "plain_headline": "Human neurons reveal a protein behind APOE2's protection against Alzheimer's", "plain_body": "In matched human neurons, APOE4 cells formed oddly dense synapses, while protective APOE2 cells had more of the protein EIF4A1, also raised in APOE2 carriers' brains. Comparing risky and protective versions helps show which APOE4 effects really matter.", "media": {"v": 2, "url": "https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/pictures/end-alzheimers/574df20358e0.png", "alts": [{"url": "https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/pictures/end-alzheimers/77ca28021cce.jpg", "kind": "image", "shot": "micro", "tier": "subject", "score": 7, "width": 1280, "credit": "ZEISS Microscopy from Germany via Wikimedia Commons", "height": 814, "poster": "https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/pictures/end-alzheimers/77ca28021cce.jpg", "source": "commons", "focal_y": 40, "license": "CC BY 2.0", "source_url": "https://commons.wikimedia.org/wiki/File:Cultured_Rat_Hippocampal_Neuron_(24327909026).jpg"}], "kind": "image", "shot": "micro", "tier": "subject", "score": 7, "width": 1280, "credit": "ManuelSchottdorf via Wikimedia Commons", "height": 1100, "poster": "https://pub-e82a364f182748dabb3f95b2209b8fa0.r2.dev/pictures/end-alzheimers/574df20358e0.png", "source": "commons", "focal_y": 50, "license": "CC BY-SA 4.0", "source_url": "https://commons.wikimedia.org/wiki/File:GFP_Neurons.png"}, "sources": [{"id": "W7253217964", "url": "https://doi.org/10.1038/s41467-026-80275-4", "year": 2026, "title": "EIF4A1-dependent translation mediates APOE2-driven synaptic regulation and attenuates Alzheimer’s disease–associated pathways in human neurons", "venue": "Nature Communications", "first_author": "Tyne L.M. McHugh"}], "independent_sources": 1, "expert_reviewed": false, "reviewer": null, "created_at": "2026-12-24T00:40:05.930201+00:00", "meta": null},
+  // budget_facts 15
+  number: { slug: 'moon-base', handle: 'MoonBase', amount: '$12.8M', fact: 'NASA awarded Masten $12.8M in the 2020 Tipping Point round.', src: 'https://www.nasa.gov/technology/2020-nasa-tipping-point-selections/', srcT: 'NASA' },
+  // goal_live co2-mlo, observed 28 Dec 2026
+  co2: { value: '431.96', on: '28 Dec 2026', src: 'https://gml.noaa.gov/ccgg/trends/', srcT: 'NOAA Global Monitoring Laboratory' },
+  // promises 17 and 5, pending
+  dates: [
+    { due: '2027', handle: 'GridStorage', made: 2017, claim: 'Wind and solar would supply 50–100% of Australia’s electricity within about ten years, requiring storage and more transmission to keep the grid stable.', src: 'https://doi.org/10.13140/rg.2.2.34287.89762', srcT: 'Off-River Pumped Hydro Energy Storage (PHES) Site Searching Methods and Results' },
+    { due: '2028', handle: 'Mars', made: 2018, claim: 'Elon Musk publicly aimed for SpaceX to fly a human crew to Mars by about 2028.', src: 'http://hdl.handle.net/11427/29855', srcT: 'Human settlement of Mars in the context of the Outer Space Treaty 1967' },
+  ],
+};
+// The last 24 hours' count, kept for the page's redraws (a resize redraws it) so it doesn't blink out.
+let pvToday = null;
+const pvTodayHtml = (n) => `<b>${n}</b><span>new card${n === 1 ? '' : 's'} on Parallax in the last 24 hours</span>`;
+const PV_SHELLS = [['Live · @Mars', 's'], ['Promise record', 's'], ['New idea', 's'], ['Back the problem', 's']];
+function plusVisitor(t) {
+  const tot = t.crossover_totals || {}, cta = `<button class="btn primary pv-buy" type="button" data-sub>Get Plus · ${esc(t.price)}</button>`;
+  const lock = (txt) => `<p class="pv-lockl"><span class="tz-lock" aria-hidden="true"></span>${txt}</p>`;
+  const exl = (txt, cls = '') => `<span class="pv-ex${cls}">${txt}</span>`;
+  const shell = ([l, sz]) => `<div class="yp-w pv-sh" data-ws="${sz}" aria-hidden="true"><div class="yp-wl">${esc(l)}</div><i></i><i></i><i></i></div>`;
+  const N = PV_EX.number, C = PV_EX.co2, web = t.preview?.crossovers?.web;
+  // The two examples are Medium, so each shows its source (Small widgets hide source chips).
+  const widgets = [
+    `<div class="yp-w" data-ws="m" style="--gh:${hue(N.slug)}"><div class="yp-wl">Number of the day</div><div class="yp-wn">${esc(N.amount)}</div><div class="yp-wm">@${esc(N.handle)} · ${esc(N.fact)} ${ypSrc(N.src, N.srcT)}</div></div>`,
+    `<div class="yp-w" data-ws="m" style="--gh:${hue('carbon-removal')}"><div class="yp-wl">CO2 today · Mauna Loa</div><div class="yp-wn">${esc(C.value)}<small>ppm, daily mean, ${esc(C.on)}</small></div><div class="yp-wm">${ypSrc(C.src, C.srcT)}</div></div>`,
+    ...PV_SHELLS.map(shell)];
+  return `<section class="pv-hero">
+    <span class="pv-eye">Parallax Plus</span>
+    <h1>Stay informed on the future you care about</h1>
+    <p>Every morning, what moved on the goals you follow: the breakthroughs, the setbacks, and the promises that came due. Each one sourced. A few minutes, then you’re caught up.</p>
+    ${cta}<small class="pv-free">${t.year_price ? `Or ${esc(t.year_price.replace('/year', ' a year'))}. ` : ''}The feed stays free for everyone.</small>
+  </section>
+  <section class="pv-sec">
+    <div class="pv-h"><span class="pv-n">1</span><div><h2>Your morning stack</h2><p>One card for each thing that moved, with the paper behind it. Clear it, keep it, or open the full story.</p></div></div>
+    <div class="pv-s1">
+      <div><div class="pv-deck">${exl('Example · from Dec 2026')}<div class="pv-back b2"></div><div class="pv-back b1"></div><div class="pv-front" data-pvcard></div></div><p class="pv-note">Examples below are real Parallax posts, each sourced.</p></div>
+      <div class="pv-side"><p class="pv-live" data-pvtoday${pvToday ? `>${pvTodayHtml(pvToday)}` : ' hidden>'}</p><ul class="pv-what"><li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>A short stack each morning on the goals you follow</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Got it to clear a card, Keep to save it</span></li><li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>A sourced deep dive on every card</span></li></ul>${lock('Your stack, and every card’s deep dive, with Plus')}</div>
+    </div>
+  </section>
+  <section class="pv-sec">
+    <div class="pv-h"><span class="pv-n">2</span><div><h2>Your home screen</h2><p>Today’s photos from Mars. The CO2 reading from Mauna Loa. The number that mattered today. Pick from ${Object.keys(YP_WIDGETS).length} widgets and make them yours.</p></div></div>
+    ${exl('Example widgets · from Dec 2026', ' sm')}<section class="yp-ws pv-ws"><div class="yp-grid">${widgets.join('')}</div></section>
+    ${lock('Live on your goals, with Plus')}
+  </section>
+  <div class="pv-two">
+  <section class="pv-sec">
+    <div class="pv-h"><span class="pv-n">3</span><div><h2>Crossovers</h2><p>${tot.keystones ? `${tot.keystones} keystone problems hold up more than one goal. ` : ''}Solve one, and several goals move at once. Plus shows which ones, ranked.</p></div></div>
+    <div class="pv-web">${web ? `<div class="pv-sil" aria-hidden="true">${webSvg(web)}</div>` : ''}<div class="pv-webc">${tot.links ? `<div><b>${tot.links}</b><span>links between problems on different goals</span></div>` : ''}${tot.keystones ? `<div><b>${tot.keystones}</b><span>keystone problems</span></div>` : ''}</div></div>
+    ${lock('Which problems, ranked, with Plus')}
+  </section>
+  <section class="pv-sec">
+    <div class="pv-h"><span class="pv-n">4</span><div><h2>Calendar</h2><p>Who promised what, and when it’s due. Trial results, launches and deadlines on one timeline, checked when they arrive.</p></div></div>
+    ${exl('Examples · promises from the papers', ' sm')}<div class="pv-tl">${PV_EX.dates.map((d) => `<div class="pv-ti"><span class="pv-td">${esc(d.due)}</span><div><span class="pv-tk">Promise due · @${esc(d.handle)}</span><b>“${esc(d.claim)}”</b><small>Made in ${d.made} · <a href="${esc(d.src)}" target="_blank" rel="noopener">${esc(d.srcT)}</a></small></div></div>`).join('')}
+      <div class="pv-ti pv-bl" aria-hidden="true"><span class="pv-td"></span><div><i></i><i></i></div></div></div>
+    ${lock(t.catalysts_total ? `${t.catalysts_total} dates ahead in all, with Plus` : 'Every date, with Plus')}
+  </section>
+  </div>
+  <section class="pv-end"><h2>Wake up knowing what moved.</h2>${cta}</section>`;
+}
+// The example card is the member card, drawn once the goals are known, and static: no Got it or Keep, and its
+// "…" is the lock. Its date shows as a date, not an age, since the example doesn't change.
+async function plusVisitorWire(box) {
+  box.querySelectorAll('[data-sub]').forEach((b) => { b.onclick = () => subscribe(b); });
+  const slot = box.querySelector('[data-pvcard]'), live = box.querySelector('[data-pvtoday]');
+  const all = await goals().catch(() => []), p = PV_EX.post, g = all.find((x) => x.id === p.goal_id);
+  if (slot && g) {
+    slot.innerHTML = ypCard({ id: `ex:${p.id}`, kind: 'post', day: p.created_at.slice(0, 10), g, p }, 0);
+    slot.querySelectorAll('[data-ypgot]').forEach((b) => { b.parentElement.outerHTML = '<p class="pv-dd"><span class="tz-lock" aria-hidden="true"></span>Deep dive with Plus</p>'; });
+    slot.querySelectorAll('.yp-when').forEach((e) => { e.textContent = ypDm(p.created_at); });
+    slot.querySelectorAll('.yp-more,[data-ypmore]').forEach((e) => e.remove());
+  }
+  // The one live figure in the stack: cards made in the last 24 hours, on live goals only.
+  const since = new Date(Date.now() - 86_400_000).toISOString();
+  const n = await rest(`posts?select=id,goals!inner(status)&goals.status=eq.ready&kind=in.(advance,setback,bottleneck,solved,milestone,promise,announcement,forgotten)&created_at=gte.${encodeURIComponent(since)}`).then((r) => r.length, () => null);
+  if (n) pvToday = n;
+  const el = box.querySelector('[data-pvtoday]'); if (el && n) { el.innerHTML = pvTodayHtml(n); el.hidden = false; }
+}
+
 // ---- Text | Visual (Dec 28). The figures as small charts, drawn from the same numbers as the text.
 function dotGrid(n, total) {
   if (!total) return '';
@@ -7530,6 +7728,7 @@ async function wireWatch(box) {
     wlState.loaded = true;
     if (data) { wlState.goals = data.goals; wlState.rules = { ...wlState.rules, ...(data.rules || {}) }; renderTerminal(box, 'calendar'); return; }
   }
+  if (!$('#wlSave')) return; // the tab was left while the watchlist loaded
   $('#wlSave').onclick = async () => {
     const goals = [...box.querySelectorAll('input[name=wg]:checked')].map((x) => x.value);
     const rules = Object.fromEntries(WRULES.map(([k]) => [k, !!box.querySelector(`input[name=wr][value=${k}]`)?.checked]));
@@ -7554,7 +7753,7 @@ function renderTerminal(box, tab = 'overview') {
   termTab = tab;
   const thisYear = new Date().getFullYear();
   const head = `<div class="term-h"><div><h1 class="page-h">${full ? 'Your Parallax' : 'Parallax Plus'}</h1>
-      <p class="page-sub">Stay informed on the future you care about. Updated ${esc(whenAgo(t.generated_at) === 'now' ? 'just now' : whenAgo(t.generated_at))}.</p></div>
+      <p class="page-sub">Stay informed on the future you care about. ${esc(ypWhen(t))}.</p></div>
       <div class="act">${full ? `<span class="pill">${t.status === 'comp' ? 'Complimentary' : 'Subscribed'}</span>${['comp', 'none'].includes(t.status) ? '' : '<button class="btn" type="button" id="tBill">Manage billing</button>'}` : `<button class="btn primary" type="button" data-sub>${proCta('Subscribe')}</button>`}</div></div>
     <nav class="tabs ttabs" role="tablist" aria-label="Terminal sections">${TTABS.map(([id, label]) => `<a class="tab" role="tab" href="#/plus/${id}" aria-selected="${id === tab}">${label}</a>`).join('')}</nav>`;
   const kstrip = `<section class="kstrip">
@@ -7580,6 +7779,7 @@ function renderTerminal(box, tab = 'overview') {
       <div style="text-align:center"><div class="price">${esc(t.price.replace('/month', ''))}<small> / month</small></div><p style="color:var(--muted);font-size:13px;margin:4px 0 14px">${trialNote()} The feed stays free for everyone.</p><button class="btn primary" style="width:100%;height:44px" type="button" data-sub>${t.trial_days ? `Start your free ${t.trial_days} days` : 'Subscribe monthly'}</button>${t.year_price ? `<button class="btn" style="width:100%;height:44px;margin-top:8px" type="button" data-sub="year">${esc(t.year_price.replace('/year', ''))} a year · two months free</button>` : ''}</div></div></section>`;
   const i = TTABS.findIndex(([id]) => id === tab);
   const next = tab !== 'feed' && TTABS[i + 1] ? `<p class="nexttab"><a class="btn" href="#/plus/${TTABS[i + 1][0]}">Next: ${TTABS[i + 1][1]} →</a></p>` : '';
+  if (!full) { box.innerHTML = `<div class="tm pv">${plusVisitor(t)}</div>`; plusVisitorWire(box).catch((e) => console.error(e)); return; }
   box.innerHTML = `<div class="tm">${head}<div class="tpane">${(() => { try { return panes[tab](); } catch (e) { console.error(e); return `<section class="panel"><div class="pad" style="color:var(--muted)">This section could not load. Please try again in a moment.</div></section>`; } })()}</div>${offer}${next}</div>`;
   // Centre the active tab inside the strip only (scrollIntoView would also scroll the page on phones).
   const on = box.querySelector('.ttabs [aria-selected=true]'), strip = on?.parentElement;
@@ -7640,7 +7840,7 @@ const YP_WIDGETS = {
   quakes: { name: 'Quakes near you', note: 'The last day’s earthquakes around you. Your location stays on this device' },
   live: { name: 'Live', note: 'Live readings on your goals: Mars photos, CO2, quakes, reefs, landings and more' },
   overnight: { name: 'Since your last visit', note: 'What moved on your goals since you were last here' },
-  streak: { name: 'Your streak', note: 'Days in a row you checked in. Private' },
+  streak: { name: 'Your streak', note: 'Days in a row you checked in, and your best run' },
 };
 
 function ypSaveLocal() { try { localStorage.setItem('px.yp', JSON.stringify(YP.state)); } catch { /* storage blocked */ } }
@@ -7651,16 +7851,24 @@ function ypSave() {
   ypSaveT = setTimeout(() => { if (me && sb) sb.from('plus_state').upsert({ user_id: me.id, widgets: YP.state.widgets || [], stack: YP.state.stack, updated_at: new Date().toISOString() }).then(() => {}, () => {}); }, 600);
 }
 
-async function ypLoad(t) {
-  const all = await goals().catch(() => []);
-  const fl = localFollows.get();
-  YP.goals = all.filter((g) => fl.includes(g.slug) && g.status === 'ready');
-  const ids = YP.goals.map((g) => g.id).join(',');
-  // 30 days back: the stack fills a quiet day with real, dated items from the last month (owner, Dec 29: a member
-  // following only @Fusion saw an empty stack; its last post was 28 days old).
-  const since = new Date(Date.now() - 30 * 86_400_000).toISOString(), month = new Date(Date.now() - 30 * 86_400_000).toISOString();
-  try { const s = JSON.parse(localStorage.getItem('px.yp') || 'null'); if (s) YP.state = { widgets: s.widgets || null, stack: { done: s.stack?.done || {}, kept: s.stack?.kept || [], scope: s.stack?.scope || YP.state.stack.scope || {}, wv: s.stack?.wv || 0 } }; } catch { /* storage blocked */ }
-  const [posts, plus, promises, ideas, chals, saved, active, ideasAll, chalsAll] = await Promise.all([
+// The last Your Parallax per member, kept on this device so the page shows at once (owner, Dec 30): the slim report
+// (px.term.<uid>) and what Your Parallax fetched (px.ypc.<uid>), each with its time. Only the signed-in member's own,
+// and dropped on sign-out or when another account signs in.
+const YPC = { t: (u) => `px.term.${u}`, d: (u) => `px.ypc.${u}` };
+const ypSlim = (t) => { const o = {}; for (const [k, v] of Object.entries(t || {})) if (!['problems', 'pipeline', 'crossovers', 'fixes', 'history', 'race', 'fields', 'opportunities', 'tape'].includes(k)) o[k] = v; if (t?.money) o.money = { awards: t.money.awards || [] }; return { ...o, slim: true }; };
+function ypCacheSave(D, t) { if (!me || !t || t.error || t.access !== 'full') return; try { localStorage.setItem(YPC.t(me.id), JSON.stringify({ at: Date.now(), t: ypSlim(t) })); localStorage.setItem(YPC.d(me.id), JSON.stringify({ at: Date.now(), D })); } catch { /* full or blocked: the page just loads as before */ } }
+function ypCacheGet() { if (!me) return null; try { const a = JSON.parse(localStorage.getItem(YPC.t(me.id)) || 'null'), b = JSON.parse(localStorage.getItem(YPC.d(me.id)) || 'null'); return a?.t && b?.D ? { t: a.t, D: b.D, at: Math.min(a.at, b.at) } : null; } catch { return null; } }
+function ypCacheDrop(keep = null) { try { for (const k of Object.keys(localStorage)) if (/^px\.(term|ypc)\./.test(k) && (!keep || !k.endsWith(`.${keep}`))) localStorage.removeItem(k); } catch { /* nothing kept */ } }
+// While nothing is saved yet: the shape of the stack card and the widgets, not a blank page.
+const ypSkel = () => `<div class="yp-skel" aria-busy="true" aria-label="Loading Your Parallax"><div class="yp-skc"><i></i><i></i><i></i><i></i></div><div class="yp-skg">${'<i></i>'.repeat(6)}</div></div>`;
+const ypIds = () => { const fl = localFollows.get(); return (goalsCache || []).filter((g) => fl.includes(g.slug) && g.status === 'ready').map((g) => g.id).join(','); };
+// Everything Your Parallax fetches, in two parallel rounds (owner, Dec 30: it was 8 rounds one after another, about
+// 5.7 s after the terminal call). None of it needs the terminal, so terminalView starts it alongside that call.
+function ypFetch(ids) {
+  const since = new Date(Date.now() - 30 * 86_400_000).toISOString(), month = since;
+  const wk = new Date(Date.now() - 7 * 86_400_000).toISOString(), newsQ = `posts?select=${POST_COLS}&sources=cs.${encodeURIComponent('[{"type":"news"}]')}&created_at=gte.${encodeURIComponent(wk)}&order=created_at.desc&limit=8`;
+  return (async () => {
+    const [posts, plus, promises, ideas, chals, saved, active, ideasAll, chalsAll, newsMine, newsAll, lv, costs, nodes, orgs, facts, co2] = await Promise.all([
     ids ? rest(`posts?select=${POST_COLS}&goal_id=in.(${ids})&kind=in.(advance,setback,bottleneck,solved,milestone,promise,announcement,forgotten)&created_at=gte.${encodeURIComponent(since)}&order=created_at.desc&limit=60`).catch(() => []) : [],
     callFn('plus').catch(() => null),
     ids ? rest(`promises?goal_id=in.(${ids})&select=id,goal_id,claim,status,made_year,due_year,checked_at&limit=2000`).catch(() => []) : [],
@@ -7671,51 +7879,56 @@ async function ypLoad(t) {
     rest(`posts?select=goal_id&kind=neq.mapped&created_at=gte.${encodeURIComponent(month)}&limit=3000`).catch(() => []),
     rest('ideas?status=eq.open&select=id,goal_id,node_key,title,pitch,created_at&order=created_at.desc&limit=1').catch(() => []),
     rest('challenges?status=eq.open&select=id,goal_id,node_key,title,task,size,created_at&order=created_at.desc&limit=1').catch(() => []),
-  ]);
-  if (saved) YP.state = { widgets: Array.isArray(saved.widgets) && saved.widgets.length ? saved.widgets : YP.state.widgets, stack: { done: { ...(YP.state.stack.done || {}), ...(saved.stack?.done || {}) }, kept: [...new Set([...(saved.stack?.kept || []), ...(YP.state.stack.kept || [])])], scope: { ...(saved.stack?.scope || {}), ...(YP.state.stack.scope || {}) }, wv: Math.max(saved.stack?.wv || 0, YP.state.stack.wv || 0) } };
-  // Forget "done" marks older than 4 days: those cards have left the stack anyway.
-  const cut = ypShift(ypToday(), -32); // longer than the 30-day fill-back, so a cleared card doesn't come back
-  for (const [k, d] of Object.entries(YP.state.stack.done)) if (d < cut) delete YP.state.stack.done[k];
-  YP.posts = posts || [];
-  await paperDatesFor(YP.posts); // the real first date of each cited paper, for the source chips
-  YP.plus = plus && !plus.error ? plus : null;
-  YP.extra = { promises: promises || [], promiseRows: promises || [], ideas: ideas || [], chals: chals || [], ideasAll: ideasAll || [], chalsAll: chalsAll || [] };
-  YP.active = {}; for (const r of active || []) YP.active[r.goal_id] = (YP.active[r.goal_id] || 0) + 1;
-  // "Beyond your goals" (owner, Dec 30): after Clear., the newest post of the 3 most active goals you don't follow,
-  // each labelled. Never mixed into the stack; not counted in cards left or the day strip.
-  { const sug = ypSuggest(), bid = sug.map((x) => x.g.id).join(',');
-    const bp = bid ? await rest(`posts?select=${POST_COLS}&goal_id=in.(${bid})&kind=in.(advance,setback,bottleneck,solved,milestone,announcement)&order=created_at.desc&limit=30`).catch(() => []) : [];
-    YP.beyond = sug.map(({ g, n }) => ({ g, n, p: (bp || []).find((p) => p.goal_id === g.id) })).filter((x) => x.p); }
-  // News (owner, Dec 29): posts sourced from a news feed in the last 7 days, your goals first.
-  const wk = new Date(Date.now() - 7 * 86_400_000).toISOString(), newsQ = `posts?select=${POST_COLS}&sources=cs.${encodeURIComponent('[{"type":"news"}]')}&created_at=gte.${encodeURIComponent(wk)}&order=created_at.desc&limit=8`;
-  const [newsMine, newsAll] = await Promise.all([ids ? rest(`${newsQ}&goal_id=in.(${ids})`).catch(() => []) : [], rest(newsQ).catch(() => [])]);
-  YP.news = newsMine.length ? { rows: newsMine, all: false } : { rows: newsAll, all: true };
-  // Live (X3b): one reading per followed goal from a free public feed, saved hourly by the `live` function. Goals that
-  // share a feed (Mars, Life beyond Earth) show it once. No row, no tile.
-  const lv = ids ? await rest(`goal_live?goal_id=in.(${ids})&select=goal_id,feed,data,observed_at`).catch(() => []) : [];
-  // X4 (Dec 29): sourced next-step costs, blocked problems and their organisations, spending facts, and the CO2 record.
-  const [costs, nodes, orgs, facts, co2] = await Promise.all([
+
+      ids ? rest(`${newsQ}&goal_id=in.(${ids})`).catch(() => []) : [], rest(newsQ).catch(() => []),
+      ids ? rest(`goal_live?goal_id=in.(${ids})&select=goal_id,feed,data,observed_at`).catch(() => []) : [],
     ids ? rest(`node_costs?goal_id=in.(${ids})&sourced=is.true&next_high=gt.0&select=goal_id,node_key,next_step,next_low,next_high,next_time,sources`).catch(() => []) : [],
     ids ? rest(`nodes?goal_id=in.(${ids})&select=goal_id,key,title,plain_title,status,blocker_kind,blocker,plain_blocker`).catch(() => []) : [],
     ids ? rest(`goal_orgs?goal_id=in.(${ids})&select=goal_id,name,city,state,website,donate_url,problems,position&order=position.asc`).catch(() => []) : [],
     ids ? rest(`budget_facts?goal_id=in.(${ids})&select=id,goal_id,fact,amount_usd,year,source_title,source_url&order=id.asc&limit=1000`).catch(() => []) : [],
     rest('goal_live?feed=eq.co2-mlo&select=data,observed_at&limit=1').catch(() => []),
-  ]);
+
+    ]);
+    // Round 2: what depends on round 1. Active goals for "Beyond your goals"; the facts whose source is tagged to one goal.
+    const act = {}; for (const r of active || []) act[r.goal_id] = (act[r.goal_id] || 0) + 1;
+    const prevA = YP.active; YP.active = act; const sug = ypSuggest(); YP.active = prevA;
+    const bid = sug.map((x) => x.g.id).join(','), urls = [...new Set((facts || []).map((f) => f.source_url).filter(Boolean))], parts = [];
+    for (let k = 0; k < urls.length; k += 40) parts.push(urls.slice(k, k + 40).map((u) => `"${encodeURIComponent(u.replace(/"/g, ''))}"`).join(','));
+    const [, bp, tags] = await Promise.all([
+      paperDatesFor(posts || []), // the real first date of each cited paper, for the source chips
+      bid ? rest(`posts?select=${POST_COLS}&goal_id=in.(${bid})&kind=in.(advance,setback,bottleneck,solved,milestone,announcement)&order=created_at.desc&limit=30`).catch(() => []) : [],
+      Promise.all(parts.map((part) => rest(`budget_facts?source_url=in.(${part})&select=goal_id,source_url&limit=1000`).catch(() => []))),
+    ]);
+    return { ids, posts, plus, promises, ideas, chals, saved, act, ideasAll, chalsAll, newsMine, newsAll, lv, costs, nodes, orgs, facts, co2, sug: sug.map(({ g, n }) => ({ slug: g.slug, n })), bp, tags: tags.flat() };
+  })();
+}
+// Applies a fetch (fresh, or the copy saved on this device) to Your Parallax.
+function ypApply(D) {
+  const { posts, plus, promises, ideas, chals, saved, ideasAll, chalsAll, newsMine, newsAll, lv, costs, nodes, orgs, facts, co2 } = D;
+  if (saved) YP.state = { widgets: Array.isArray(saved.widgets) && saved.widgets.length ? saved.widgets : YP.state.widgets, stack: { done: { ...(YP.state.stack.done || {}), ...(saved.stack?.done || {}) }, kept: [...new Set([...(saved.stack?.kept || []), ...(YP.state.stack.kept || [])])], scope: { ...(saved.stack?.scope || {}), ...(YP.state.stack.scope || {}) }, wv: Math.max(saved.stack?.wv || 0, YP.state.stack.wv || 0) } };
+  // Forget "done" marks older than 4 days: those cards have left the stack anyway.
+  const cut = ypShift(ypToday(), -32); // longer than the 30-day fill-back, so a cleared card doesn't come back
+  for (const [k, d] of Object.entries(YP.state.stack.done)) if (d < cut) delete YP.state.stack.done[k];
+  YP.posts = posts || [];
+  YP.plus = plus && !plus.error ? plus : null;
+  YP.extra = { promises: promises || [], promiseRows: promises || [], ideas: ideas || [], chals: chals || [], ideasAll: ideasAll || [], chalsAll: chalsAll || [] };
+  YP.active = { ...(D.act || {}) };
+  // "Beyond your goals" (owner, Dec 30): after Clear., the newest post of the 3 most active goals you don't follow,
+  // each labelled. Never mixed into the stack; not counted in cards left or the day strip.
+  YP.beyond = (D.sug || []).map(({ slug, n }) => ({ g: (goalsCache || []).find((g) => g.slug === slug), n })).filter((x) => x.g).map(({ g, n }) => ({ g, n, p: (D.bp || []).find((p) => p.goal_id === g.id) })).filter((x) => x.p);
+  // News (owner, Dec 29): posts sourced from a news feed in the last 7 days, your goals first.
+  YP.news = (newsMine || []).length ? { rows: newsMine, all: false } : { rows: newsAll || [], all: true };
   const nodeOf = (gid, key) => (nodes || []).find((n) => n.goal_id === gid && n.key === key);
   YP.unlock = (costs || []).map((c) => ({ ...c, n: nodeOf(c.goal_id, c.node_key) })).filter((c) => c.n && c.n.status !== 'solved').sort((a, b) => a.next_high - b.next_high);
   YP.back = (nodes || []).filter((n) => n.status === 'blocked').map((n) => ({ n, orgs: (orgs || []).filter((o) => o.goal_id === n.goal_id && (o.problems || []).includes(n.key)) })).filter((x) => x.orgs.length);
   // Number of the day uses only facts whose source is tagged to that one goal: many sources are tagged to several goals,
   // some of them unrelated (Dec 29: a fusion neutron-source study on Spinal cord repair), until the tags are cleaned up.
-  const urls = [...new Set((facts || []).map((f) => f.source_url).filter(Boolean))], seen = {};
-  for (let k = 0; k < urls.length; k += 40) {
-    const part = urls.slice(k, k + 40).map((u) => `"${encodeURIComponent(u.replace(/"/g, ''))}"`).join(',');
-    for (const r of await rest(`budget_facts?source_url=in.(${part})&select=goal_id,source_url&limit=1000`).catch(() => [])) (seen[r.source_url] = seen[r.source_url] || new Set()).add(r.goal_id);
-  }
+  const seen = {}; for (const r of D.tags || []) (seen[r.source_url] = seen[r.source_url] || new Set()).add(r.goal_id);
   YP.nodes = nodes || []; YP.orgs = orgs || []; YP.costs = costs || []; // for the "…" deep dive too
   YP.facts = (facts || []).filter((f) => seen[f.source_url]?.size === 1).filter((f, i, L) => L.findIndex((x) => x.amount_usd === f.amount_usd && x.source_url === f.source_url) === i); // and one fact per source and amount
   YP.co2 = co2?.[0] || null; // (Dec 30: this had slipped into the comment above, so CO2 today never showed)
   YP.live = (Array.isArray(lv) ? lv : []).sort((a, b) => YP.goals.findIndex((g) => g.id === a.goal_id) - YP.goals.findIndex((g) => g.id === b.goal_id)).filter((r, i, L) => r.data && L.findIndex((x) => x.feed === r.feed) === i);
-  // Since your last visit, and a gentle private streak (days in a row); both kept on this device only.
+  // Since your last visit, and a gentle streak (days in a row); both kept on this device only.
   try {
     // The visit mark moves on only when the last one is over 30 minutes old, and this tab keeps its "since" (QA, Dec 29:
     // it reset on every load).
@@ -7724,7 +7937,8 @@ async function ypLoad(t) {
     if (!prev || Date.now() - Date.parse(prev) > 30 * 60_000) localStorage.setItem('px.ypVisit', new Date().toISOString());
     const st = JSON.parse(localStorage.getItem('px.ypStreak') || '{}'), td = ypToday();
     YP.streak = st.day === td ? st.n : st.day === ypShift(td, -1) ? (st.n || 0) + 1 : 1;
-    localStorage.setItem('px.ypStreak', JSON.stringify({ day: td, n: YP.streak }));
+    YP.streakBest = Math.max(YP.streak, st.best || 0, st.n || 0); // the longest run on this device (older saves had none: their last run counts)
+    localStorage.setItem('px.ypStreak', JSON.stringify({ day: td, n: YP.streak, best: YP.streakBest }));
   } catch { YP.lastVisit = null; YP.streak = 0; }
   // The best 6 by default; an older saved layout gets the new widgets once (owner, Dec 29: "where are the widgets?").
   const g0 = YP.goals[0] ? [{ id: 'posts', goal: YP.goals[0].slug }] : [];
@@ -7734,6 +7948,21 @@ async function ypLoad(t) {
   if ((YP.state.stack.wv || 0) < 4) { if (!YP.state.widgets.some((w) => w.id === 'live')) YP.state.widgets.splice(YP.state.widgets[0]?.id === 'posts' ? 1 : 0, 0, { id: 'live' }); YP.state.stack.wv = 4; }
   if ((YP.state.stack.wv || 0) < 5) { const have = new Set(YP.state.widgets.map((w) => w.id)); YP.state.widgets.push(...['unlock', 'back', 'number'].filter((x) => !have.has(x)).map((id) => ({ id }))); YP.state.stack.wv = 5; }
   if (wv0 < 5) ypSave(); // keep the one-time step one-time: a widget the member removes later stays removed
+}
+// Your goals and your saved layout, before any data.
+function ypPrep(all) {
+  const fl = localFollows.get();
+  YP.goals = (all || []).filter((g) => fl.includes(g.slug) && g.status === 'ready');
+  const ids = YP.goals.map((g) => g.id).join(',');
+  try { const s = JSON.parse(localStorage.getItem('px.yp') || 'null'); if (s) YP.state = { widgets: s.widgets || null, stack: { done: s.stack?.done || {}, kept: s.stack?.kept || [], scope: s.stack?.scope || YP.state.stack.scope || {}, wv: s.stack?.wv || 0 } }; } catch { /* storage blocked */ }
+  return ids;
+}
+async function ypLoad(t) {
+  const ids = ypPrep(await goals().catch(() => []));
+  // A fetch terminalView started alongside the terminal call, if it is for these goals.
+  const pre = YP.pre && YP.pre.ids === ids ? YP.pre.p : null; YP.pre = null;
+  const D = await (pre || ypFetch(ids));
+  ypApply(D); ypCacheSave(D, t);
   YP.t = t;
 }
 
@@ -7804,7 +8033,7 @@ function ypQuote(s) {
 function ypFresh(head, body) {
   const W = (s) => new Set((String(s).toLowerCase().match(/[a-z0-9][a-z0-9,.'’-]*[a-z0-9]/g) || []).filter((w) => w.length > 3 || /\d/.test(w)));
   const N = (s) => new Set((String(s).match(/\d[\d,.]*/g) || []).map((x) => x.replace(/[,.]+$/, ''))), hw = W(head), hn = N(head);
-  for (const s of String(body || '').match(/[^.!?]+(?:[.!?](?=\s|$)|$)/g) || []) {
+  for (const s of splitSentences(body)) {
     const t = s.trim(), w = [...W(t)], n = [...N(t)];
     if (!t || !w.length) continue;
     if (w.filter((x) => hw.has(x)).length / w.length >= 0.3) continue;
@@ -7889,7 +8118,9 @@ const ypSheetKind = (it) => (it.kind === 'post' ? KIND[it.p.kind] || it.p.kind :
 function ypCard(it, i) {
   const dark = i % 2 === 1, g = it.g;
   let body = '', more = '', cls = '', vis = null;
-  const V = (fn, aria, nat) => { YPV[it.id] = fn; vis = true; return `<div class="yp-v" data-yv="${esc(it.id)}" style="flex-basis:${Math.round(nat)}px"><div class="yp-vs" role="img" aria-label="${esc(aria)}"></div><div class="yp-ro" aria-live="polite"></div></div>`; };
+  // ro: a readout that keeps its own space under the visual instead of floating over it (owner, Dec 30: on the research
+  // card it covered the month grid's last row), with its first text.
+  const V = (fn, aria, nat, ro) => { YPV[it.id] = fn; vis = true; return `<div class="yp-v${ro ? ' yp-vro' : ''}" data-yv="${esc(it.id)}" style="flex-basis:${Math.round(nat)}px"><div class="yp-vs" role="img" aria-label="${esc(aria)}"></div><div class="yp-ro" aria-live="polite">${ro ? esc(ro) : ''}</div></div>`; };
   if (it.kind === 'post') {
     const p = it.p, pm = postPic(p), s0 = (p.sources || [])[0], fresh = ypFresh(p.headline, p.body), pv = pm ? null : ypPostVis(p);
     const pre = s0 && (YP_PREPRINT.test(`${s0.venue || ''} ${s0.url || ''}`) || s0.source_type === 'preprint' || p.meta?.source_types === 'preprint');
@@ -7907,7 +8138,7 @@ function ypCard(it, i) {
     const br = (c.branch || []).length ? `<div class="yp-br"><div class="yp-brh">This branch · new papers this month</div>${c.branch.map((b) => { const lit = (c.node_keys || []).includes(b.node_key);
       return `<details class="yp-bi${lit ? ' lit' : ''}" style="--gh:${hue(g.slug)}"><summary><span>${esc(b.node_title)}${lit ? ' <em>this card</em>' : ''}</span><i><b style="width:${Math.round(((b.papers_this_month || 0) / mx) * 100)}%"></b></i><strong>${b.papers_this_month || 0}</strong></summary>${(b.papers || []).length ? b.papers.slice(0, lit ? 8 : 3).map((x) => `<a href="${esc(safeUrl(x.url) || '#')}" target="_blank" rel="noopener">${esc(x.title)}<small>${ypPub(x)}</small></a>`).join('') : '<p>No new papers on this problem this month.</p>'}</details>`; }).join('')}</div>` : '';
     body = `${ypKick('New research', g)}${main ? `<div class="yp-hero"><b>${main.papers_this_month || 0}</b><span>${main.papers_this_month === 1 ? 'paper' : 'papers'}</span></div><div class="yp-cap">this month on: ${esc(main.node_title)}</div>` : ''}
-      <p class="yp-line">${esc(c.line)}</p>${c.paper?.preprint ? '<p class="yp-fn"><em class="yp-pp">Preprint, not yet peer reviewed</em></p>' : ''}${V((w, h) => ypVisResearch(c, ypToday(), w, h), 'This month so far: days with a new paper on this problem; the day of this card’s paper is lit', ypCalRows(c) * 44 + 34)}`;
+      <p class="yp-line">${esc(c.line)}</p>${c.paper?.preprint ? '<p class="yp-fn"><em class="yp-pp">Preprint, not yet peer reviewed</em></p>' : ''}${V((w, h) => ypVisResearch(c, ypToday(), w, h, true), 'This month so far: days with a new paper on this problem; the day of this card’s paper is lit', ypCalRows(c) * 44 + 34 + 52, (c.branch || []).some((b) => (b.papers || []).length > 1) ? `Lit: this card’s ${/^review$/i.test(c.study_type || '') ? 'review' : 'paper'}. Orange: other papers this month. Tap one to see it.` : `Lit: the day of this card’s ${/^review$/i.test(c.study_type || '') ? 'review' : 'paper'}.`)}`;
     more = `<div class="yp-due">Published ${esc(ypDm(c.paper?.published_on || c.day))} · ${esc(c.study_type || '')}</div>
       <div class="yp-pa"><a href="${esc(safeUrl(c.paper?.url) || '#')}" target="_blank" rel="noopener">${esc(c.paper?.title || '')}</a><small>${ypPub(c.paper || {})}</small></div>${br}
       <p class="yp-fn">Written once for everyone from the abstract.</p>
@@ -7956,7 +8187,9 @@ const ypKept = (kept) => (kept.length ? `<div class="yp-kept">${kept.map((x) => 
 function ypStack() {
   const items = ypItems(), today = ypToday(), done = YP.state.stack.done, days = [today, ypShift(today, -1), ypShift(today, -2)];
   const left = (d) => items.filter((x) => x.day === d && !done[x.id]);
-  if (!YP.day) YP.day = days.slice().reverse().find((d) => left(d).length) || today;
+  // The stack opens on Today, cleared or not (owner, Dec 30: it opened on the oldest day with cards left, Monday, with
+  // Today unread). A tapped day holds until the next open; a day that has rolled off the strip goes back to Today.
+  if (!YP.day || !days.includes(YP.day)) YP.day = today;
   const queue = left(YP.day), all = items.filter((x) => x.day === YP.day), cleared = Object.values(done).filter((d) => d === YP.day).length;
   const lbl = ['Today', 'Yesterday', new Date(`${days[2]}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })];
   const strip = `<div class="yp-days" role="tablist">${days.map((d, i) => { const n = left(d).length; return `<button type="button" role="tab" data-ypday="${d}" aria-selected="${d === YP.day}"><b>${lbl[i]}</b><small>${n ? `${n} ${d === today && items.some((x) => x.day === d && x.from) ? 'to read' : 'new'}` : items.some((x) => x.day === d) || Object.values(done).includes(d) ? 'caught up' : 'quiet'}</small>${n ? '<i></i>' : ''}</button>`; }).join('')}</div>`;
@@ -8055,20 +8288,24 @@ function ypVisPost(pv, W, H) {
 }
 
 // Research: the month calendar, cells sized to the space.
-function ypVisResearch(c, today = new Date().toISOString().slice(0, 10), W = 300, H = 190) {
+// ro: the card has a readout box under the grid, which also carries the key (owner, Dec 30), so the grid gets that
+// space, and each day with a paper has a full-cell tap area.
+function ypVisResearch(c, today = new Date().toISOString().slice(0, 10), W = 300, H = 190, ro = false) {
   const b = (c.branch || []).find((x) => (c.node_keys || []).includes(x.node_key)) || {}, by = {};
   const ym = String(c.paper?.published_on || c.day).slice(0, 7);
   for (const p of b.papers || []) if (p.date_precision !== 'month' && String(p.published_on).slice(0, 7) === ym) (by[+String(p.published_on).slice(8, 10)] ||= []).push(p);
   const [Y, M] = ym.split('-').map(Number), days = new Date(Date.UTC(Y, M, 0)).getUTCDate(), off = (new Date(Date.UTC(Y, M - 1, 1)).getUTCDay() + 6) % 7;
   const td = today.slice(0, 7) === ym ? +today.slice(8, 10) : days, main = +String(c.paper?.published_on || '').slice(8, 10), rows = Math.ceil((days + off) / 7);
-  const keyH = 26, cw = Math.min(52, (W - 32) / 7), ch = Math.max(24, Math.min(cw * 0.9, (H - keyH - 6) / rows)), gx = (W - 7 * cw) / 2, gy = Math.max(2, (H - keyH - rows * ch) / 2);
+  const keyH = ro ? 0 : 26, cw = Math.min(52, (W - 32) / 7), ch = ro ? Math.min(cw * 0.9, (H - 6) / rows) : Math.max(24, Math.min(cw * 0.9, (H - keyH - 6) / rows)), gx = (W - 7 * cw) / 2, gy = Math.max(2, (H - keyH - rows * ch) / 2);
   const at = (d) => { const k = d + off - 1; return [gx + (k % 7) * cw, gy + Math.floor(k / 7) * ch]; };
   let g = ypGlowW('rc', W, H, 3.2), lit = '';
-  for (let d = 1; d <= days; d++) { const [x, y] = at(d), ps = by[d], hi = d === main, fut = d > td, t = ps ? ps.map((p) => `${ypDmS(p.published_on)} · ${p.venue || ''}: ${p.title}`).join(' / ') : '';
+  for (let d = 1; d <= days; d++) { const [x, y] = at(d), ps = by[d], hi = d === main, fut = d > td, t = ps ? `${hi ? 'This card’s paper' : 'Also this month'} · ${ps.map((p) => `${ypDmS(p.published_on)} · ${p.venue || ''}: ${p.title}`).join(' / ')}` : '';
     const r = `<rect x="${x + 3}" y="${y + 3}" width="${cw - 6}" height="${ch - 6}" rx="7" class="${hi ? 'lit' : ps ? 'pc' : fut ? 'fc' : 'ec'} pop" style="--dl:${Math.min(d, td) * 14}ms"${ps ? ` data-t="${ypE(t)}"` : ''}/>`;
     if (hi) lit = r; else g += r;
     if (d === td) { g += `<rect x="${x + 1.5}" y="${y + 1.5}" width="${cw - 3}" height="${ch - 3}" rx="8.5" class="to"/>`; if (!hi) g += `<text x="${x + cw / 2}" y="${y + ch / 2 + 4.5}" text-anchor="middle" class="tn">${d}</text>`; } }
   if (lit) { const [x, y] = at(main); g += ypUnder(lit, 'rc') + `<text x="${x + cw / 2}" y="${y + ch / 2 + 4.5}" text-anchor="middle" class="hn pop" style="--dl:${main * 14}ms">${main}</text>`; }
+  if (ro) { for (let d = 1; d <= days; d++) if (by[d]) { const [x, y] = at(d), t = `${d === main ? (/^review$/i.test(c.study_type || '') ? 'This card’s review' : 'This card’s paper') : 'Also this month'} · ${by[d].map((p) => `${ypDmS(p.published_on)} · ${p.venue || ''}: ${p.title}`).join(' / ')}`;
+    g += `<rect x="${x}" y="${y}" width="${cw}" height="${ch}" rx="8" class="hit" data-t="${ypE(t)}"/>`; } return ypSvg(W, H, g); }
   const ky = gy + rows * ch + 18, kx = gx + 3;
   g += `<rect x="${kx}" y="${ky - 10}" width="11" height="11" rx="3" class="lit"/><text x="${kx + 17}" y="${ky}" class="axl">${/^review$/i.test(c.study_type || '') ? 'this review' : 'this paper'}</text>`;
   g += `<rect x="${kx + 108}" y="${ky - 10}" width="11" height="11" rx="3" class="pc"/><text x="${kx + 125}" y="${ky}" class="axl">other papers</text>`;
@@ -8226,25 +8463,52 @@ function ypFlip(grid, change) {
 }
 // Each widget fits its fixed cell (Design, Dec 30): when it doesn't, whole parts are left out, least needed first:
 // a second meta line, repeated rows from the end, source chips, the meta line, the bar. Text is never cut mid-line.
-const YP_WFIT = ['.yp-wm ~ .yp-wm', '.yp-co2 > .yp-wm', '.yp-ur', '.yp-wr', '.yp-wp', '.yp-lvi', '.yp-wm .yp-src', '.yp-bkt', '.yp-wm', '.yp-rng', '.yp-wbar', '.yp-wt ~ .yp-wt'];
+// The context line under a Small hero (.yp-wc: what it is and whose, owner Dec 30) is never left out; it is clamped instead.
+const YP_WFIT = ['.yp-wm ~ .yp-wm:not(.yp-wc)', '.yp-co2 > .yp-wm', '.yp-ur', '.yp-wr', '.yp-wp', '.yp-lvi', '.yp-wm .yp-src', '.yp-bkt', '.yp-wm:not(.yp-wc)', '.yp-rng', '.yp-wbar', '.yp-wt ~ .yp-wt'];
 const YP_TFIT = ['small', '.kind', '.yp-gpim', '.yp-src'];
 function ypWFit(root = document) {
-  // In-flow content only (the Edit-mode popover sits outside the cell on purpose).
-  const over = (box) => { const r = box.getBoundingClientRect(), pb = parseFloat(getComputedStyle(box).paddingBottom) || 0;
-    return [...box.children].some((c) => !c.matches('.yp-wed,.yp-wsw,.yp-wsz,.yp-fx') && getComputedStyle(c).position !== 'absolute' && c.getClientRects().length && c.getBoundingClientRect().bottom > r.bottom - pb + 1); };
+  // In-flow content only (the Edit-mode popover sits outside the cell on purpose). A tile is also cut off by its widget
+  // (Dec 30: Medium post tiles are taller than the cell), so its limit is whichever bottom comes first.
+  const lim = (box) => { const r = box.getBoundingClientRect(), pb = parseFloat(getComputedStyle(box).paddingBottom) || 0, w = box.matches('.yp-gpi') && box.closest('.yp-w');
+    if (!w) return r.bottom - pb; let b = r.bottom - pb;
+    // Every box between the tile and its widget that clips (the row's scroller does, in Edit too), and the widget.
+    for (let a = box.parentElement; a && a !== w; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.overflowY !== 'visible') b = Math.min(b, a.getBoundingClientRect().bottom - (parseFloat(cs.borderBottomWidth) || 0)); }
+    const wr = w.getBoundingClientRect(), wpb = parseFloat(getComputedStyle(w).paddingBottom) || 0; return Math.min(b, wr.bottom - wpb); };
+  const over = (box) => { const b = lim(box);
+    return [...box.children].some((c) => !c.matches('.yp-wed,.yp-wctl,.yp-wsw,.yp-wsz,.yp-fx') && getComputedStyle(c).position !== 'absolute' && c.getClientRects().length && c.getBoundingClientRect().bottom > b + 1); };
   const fit = (box, list) => { for (let n = 0; n < 40 && over(box); n++) { let done = false;
     for (const sel of list) { const e = [...box.querySelectorAll(sel)].filter((x) => !x.closest('.yp-fx')).pop(); if (e) { e.classList.add('yp-fx'); done = true; break; } }
     if (!done) break; } };
+  // Last resort: the text that still crosses the bottom is cut to the whole lines that fit, never a half line
+  // (owner, Dec 30: "in solid oxide" showed half a line). A line that can't fit at all is left out.
+  const clamp = (box, sel) => { for (const e of [...box.querySelectorAll(sel)].filter((x) => x.getClientRects().length && !x.closest('.yp-fx')).reverse()) {
+    if (!over(box)) return; const fs = parseFloat(getComputedStyle(e).fontSize), lh0 = parseFloat(getComputedStyle(e).lineHeight) || fs * 1.25, room = lim(box) - e.getBoundingClientRect().top;
+    // Only text that itself crosses the limit is clamped: a k as large as its own line count changes nothing and, with a
+    // line-height under the font size, would clip descenders (QA, Dec 30: CO2's one-line "ppm, latest daily mean").
+    if (e.getBoundingClientRect().bottom <= lim(box) + 1 || Math.floor((room + 1) / lh0) >= Math.round(e.getBoundingClientRect().height / lh0)) continue;
+    // A clamped line is at least 1.2 times the font size tall, so descenders are never clipped.
+    if (lh0 < fs * 1.2) { e.style.lineHeight = '1.2'; e.classList.add('yp-lh'); } const lh = parseFloat(getComputedStyle(e).lineHeight) || lh0;
+    // The box is also capped at exactly k lines: a line-clamped box can be a few px taller than its lines, which showed
+    // the top of the next line (QA, Dec 30).
+    let k = Math.floor((room + 1) / lh); for (; k >= 1; k--) { e.classList.add('yp-clamp'); e.style.setProperty('--lc', k); e.style.maxHeight = `${k * lh}px`; if (!over(box) || e.getBoundingClientRect().bottom <= lim(box) + 1) break; }
+    if (k < 1) { e.classList.remove('yp-clamp'); e.style.removeProperty('--lc'); e.style.removeProperty('max-height'); e.style.removeProperty('line-height'); e.classList.remove('yp-lh'); e.classList.add('yp-fx'); } } };
+  // Measured unrotated: Edit mode's wiggle tilts each widget, and a tilted box measures a few px taller (QA, Dec 30).
+  const grids = [...root.querySelectorAll('.yp-grid')]; grids.forEach((g) => g.classList.add('yp-fitting'));
   for (const w of root.querySelectorAll('.yp-grid > .yp-w')) {
     w.querySelectorAll('.yp-fx').forEach((e) => e.classList.remove('yp-fx'));
-    // Tiles inside a Large widget first (each a small box of its own), then the widget.
-    for (const t of w.querySelectorAll('.yp-gpi')) if (t.getClientRects().length) fit(t, YP_TFIT);
-    fit(w, YP_WFIT);
+    w.querySelectorAll('.yp-clamp,.yp-lh').forEach((e) => { e.classList.remove('yp-clamp', 'yp-lh'); e.style.removeProperty('--lc'); e.style.removeProperty('max-height'); e.style.removeProperty('line-height'); });
+    // Tiles first (each a small box of its own), then the widget.
+    for (const t of w.querySelectorAll('.yp-gpi')) if (t.getClientRects().length) { fit(t, YP_TFIT); clamp(t, 'b'); }
+    // A hero wider than its cell ("$14.55M" in a Small) is set smaller until it fits, never cut.
+    for (const n of w.querySelectorAll('.yp-wn')) { n.style.removeProperty('font-size'); let f = parseFloat(getComputedStyle(n).fontSize);
+      for (let k = 0; k < 12 && n.scrollWidth > n.clientWidth + 1 && f > 22; k++) { f *= 0.92; n.style.fontSize = `${f.toFixed(1)}px`; } }
+    fit(w, YP_WFIT); clamp(w, '.yp-wt, .yp-wc, .yp-wn small');
   }
+  grids.forEach((g) => g.classList.remove('yp-fitting'));
 }
 let ypWFitT = 0; const ypWFitSoon = () => { clearTimeout(ypWFitT); ypWFitT = setTimeout(() => ypWFit(), 60); };
 new MutationObserver((ms) => { if (ms.some((m) => m.target.closest?.('.yp-grid') || [...m.addedNodes].some((n) => n.querySelector?.('.yp-grid')))) ypWFitSoon(); }).observe(document.documentElement, { childList: true, subtree: true });
-addEventListener('resize', ypWFitSoon);
+addEventListener('resize', ypWFitSoon); document.fonts?.ready.then(ypWFitSoon); // web fonts change line heights
 // Slider fill (Design, Dec 29): each widget slider shows how far along it is.
 const ypRngP = (r) => r.style.setProperty('--p', `${((r.value - r.min) / ((r.max - r.min) || 1)) * 100}%`);
 document.addEventListener('input', (e) => { if (e.target.matches?.('.yp-rng')) ypRngP(e.target); }, true);
@@ -8265,37 +8529,37 @@ function ypWidget(w, i) {
   let inner = '', slug = YP.goals[0]?.slug || 'parallax', dark = false;
   if (w.id === 'next') {
     const own = (t.catalysts || []).find((x) => mine.has(x.slug)), c = own || (t.catalysts || [])[0];
-    if (!c) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Next due</div><div class="yp-wm">No dates ahead yet.</div></div>` : '';
+    if (!c) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Next due</div><div class="yp-wm">No dates ahead yet.</div></div>`;
     slug = c.slug;
     const dd = (x) => (x.day ? ypDm(x.day) : monthLabel(x.date));
     if (L) { const C = (t.catalysts || []).filter((x) => (own ? mine.has(x.slug) : true)).slice(0, 3);
       inner = `<div class="yp-wl">Next due${own ? '' : allL}</div><div class="yp-wn">${esc(dd(c))}</div>${rows(C.map((x) => [x.title, `${dd(x)} · @${x.goal}`, '#/plus/calendar']))}<div class="yp-wm"><a href="#/plus/calendar">Calendar</a></div>`; }
-    else inner = `<div class="yp-wl">Next due${own ? '' : allL}</div><div class="yp-wn">${esc(dd(c))}</div>${S ? `<div class="yp-wm">@${esc(c.goal)}</div>` : `<div class="yp-wt">${esc(c.title)}</div><div class="yp-wm">@${esc(c.goal)} · <a href="#/plus/calendar">Calendar</a></div>`}`;
+    else inner = `<div class="yp-wl">Next due${own ? '' : allL}</div><div class="yp-wn">${esc(dd(c))}</div>${S ? `<div class="yp-wm yp-wc">@${esc(c.goal)} · ${esc(c.title)}</div>` : `<div class="yp-wt">${esc(c.title)}</div><div class="yp-wm">@${esc(c.goal)} · <a href="#/plus/calendar">Calendar</a></div>`}`;
   } else if (w.id === 'promise') {
     const P = YP.extra.promises, n = (s) => P.filter((p) => p.status === s).length, judged = P.filter((p) => p.status !== 'pending').length;
-    if (!judged) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Promise record</div><div class="yp-wm">No promises on your goals have been judged yet.</div></div>` : '';
+    if (!judged) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Promise record</div><div class="yp-wm">No promises on your goals have been judged yet.</div></div>`;
     const latest = L ? P.filter((p) => p.status !== 'pending' && p.checked_at).sort((a, b) => String(b.checked_at).localeCompare(String(a.checked_at))).slice(0, 3) : [];
-    if (S) inner = `<div class="yp-wl">Promise record</div><div class="yp-wn">${n('kept')}<small>kept of ${judged} judged</small></div>`;
+    if (S) inner = `<div class="yp-wl">Promise record</div><div class="yp-wn">${n('kept')}<small>kept of ${judged} judged</small></div><div class="yp-wm yp-wc">Promises on your goals, checked against sources</div>`;
     else inner = `<div class="yp-wl">Promise record</div><div class="yp-wn">${n('kept')}<small>kept of ${judged} judged</small></div>${rows(latest.map((p) => [`“${String(p.claim).slice(0, 90)}${String(p.claim).length > 90 ? '…' : ''}”`, `${PSTATUS[p.status] || p.status} · checked ${ypDm(String(p.checked_at).slice(0, 10))}`, (() => { const g = gOf(p.goal_id); return g ? `#/g/${g.slug}/promises` : ''; })()]))}<div class="yp-wbar">${['kept', 'partly', 'broken', 'unclear'].map((s) => `<i class="${s}" style="flex:${n(s) || 0}"></i>`).join('')}</div><div class="yp-wm">${n('partly')} partly · ${n('broken')} broken · ${n('unclear')} unclear · ${n('pending')} not due yet</div>`;
   } else if (w.id === 'money') {
     const by = (L) => L.slice().sort((x, y) => String(y.first_seen).localeCompare(String(x.first_seen)))[0], own = by((t.money?.awards || []).filter((x) => mine.has(x.slug))), a = own || by(t.money?.awards || []);
-    if (!a) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Money moving</div><div class="yp-wm">No public grants in the data yet.</div></div>` : '';
+    if (!a) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Money moving</div><div class="yp-wm">No public grants in the data yet.</div></div>`;
     slug = a.slug;
     const A = (t.money?.awards || []).filter((x) => (own ? mine.has(x.slug) : true)).sort((x, y) => String(y.first_seen).localeCompare(String(x.first_seen))).slice(0, 3);
-    inner = S ? `<div class="yp-wl">Money moving${own ? '' : allL}</div><div class="yp-wn">${esc(usdShort(a.amount))}</div>`
+    inner = S ? `<div class="yp-wl">Money moving${own ? '' : allL}</div><div class="yp-wn">${esc(usdShort(a.amount))}</div><div class="yp-wm yp-wc">@${esc(a.goal)} · to ${esc(a.recipient)}</div>`
       : L ? `<div class="yp-wl">Money moving${own ? '' : allL}</div><div class="yp-wn">${esc(usdShort(a.amount))}</div>${rows(A.map((x) => [`${usdShort(x.amount)} · ${x.recipient}`, `@${x.goal}${x.agency ? ` · ${x.agency}` : ''}`, safeUrl(x.url) ? x.url : '']))}<div class="yp-wm">USAspending</div>`
       : `<div class="yp-wl">Money moving${own ? '' : allL}</div><div class="yp-wn">${esc(usdShort(a.amount))}</div><div class="yp-wt">${esc(a.recipient)}</div><div class="yp-wm">@${esc(a.goal)} · ${ypSrc(a.url, 'USAspending')}</div>`;
   } else if (w.id === 'idea' || w.id === 'challenge') {
     const own = (w.id === 'idea' ? YP.extra.ideas : YP.extra.chals)[0], x = own || (w.id === 'idea' ? YP.extra.ideasAll : YP.extra.chalsAll)[0], g = x && gOf(x.goal_id);
-    if (!x) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">${w.id === 'idea' ? 'New idea' : 'Challenge'}</div><div class="yp-wm">None open yet.</div></div>` : '';
+    if (!x) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">${w.id === 'idea' ? 'New idea' : 'Challenge'}</div><div class="yp-wm">None open yet.</div></div>`;
     slug = g?.slug || slug;
     const X = (own ? (w.id === 'idea' ? YP.extra.ideas : YP.extra.chals) : (w.id === 'idea' ? YP.extra.ideasAll : YP.extra.chalsAll)).slice(0, 3), lbl = `<div class="yp-wl">${w.id === 'idea' ? 'New idea' : 'Challenge for you'}${own ? '' : allL}</div>`, path = w.id === 'idea' ? 'idea' : 'c';
-    inner = S ? `${lbl}<a class="yp-wt" href="#/${path}/${x.id}">${esc(x.title)}</a>`
+    inner = S ? `${lbl}<a class="yp-wt" href="#/${path}/${x.id}">${esc(x.title)}</a><div class="yp-wm yp-wc">@${esc(g?.handle || '')}</div>`
       : L && X.length > 1 ? `${lbl}${rows(X.map((y) => [y.title, `@${gOf(y.goal_id)?.handle || ''}${w.id === 'idea' ? ` · ${ago(y.created_at)}` : y.size ? ` · ${y.size}` : ''}`, `#/${path}/${y.id}`]))}`
       : `${lbl}<a class="yp-wt" href="#/${path}/${x.id}">${esc(x.title)}</a><div class="yp-wm">@${esc(g?.handle || '')}${w.id === 'idea' ? ` · ${esc(ago(x.created_at))}` : x.size ? ` · ${esc(x.size)}` : ''}</div>`;
   } else if (w.id === 'posts') {
     const g = gS(w.goal), ps = YP.wposts?.[w.goal];
-    if (ps && !ps.length && !YP.edit) return '';
+    if (ps && !ps.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">@${esc(g?.handle || w.goal)} · posts</div><div class="yp-wm">No posts on this goal yet.</div></div>`;
     slug = w.goal;
     // A square you swipe through (DATA.md §11): the goal's 10 newest posts, photo first where there is one.
     inner = `<div class="yp-wl">@${esc(g?.handle || w.goal)} · ${ps ? ps.length : ''} newest posts</div>${ps ? `<div class="yp-gp${L ? ' yp-gp4' : ''}">${(L ? ps.slice(0, 4) : ps).map((p) => { const pm = postPic(p), s0 = (p.sources || [])[0];
@@ -8303,38 +8567,43 @@ function ypWidget(w, i) {
   } else if (w.id === 'call') {
     // Make your call: an open question with a stored source and rule; the crowd split once 5 or more have called.
     const q = (YP.plus?.coming || []).find((x) => mine.has(x.slug) && safeUrl(x.source_url) && x.resolution_rule);
-    if (!q) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Make your call</div><div class="yp-wm">No open questions on your goals yet.</div></div>` : '';
+    if (!q) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Make your call</div><div class="yp-wm">No open questions on your goals yet.</div></div>`;
     slug = q.slug;
     const pick = YP.calls?.[q.key], c = (YP.plus?.counts || []).find((x) => x.key === q.key) || { yes: 0, no: 0 }, tot = c.yes + c.no;
     inner = `<div class="yp-wl">Make your call</div><div class="yp-wt">${esc(q.question)}</div><div class="yp-wm">${esc(String(q.title).slice(0, 90))} · @${esc(q.goal)}</div>
       ${pick ? `<div class="yp-wm"><b>Your call: ${pick === 'yes' ? 'Yes' : 'No'}</b> · ${tot >= 5 ? `${Math.round((c.yes / tot) * 100)}% yes · ${tot} calls` : 'Be among the first to call it'}</div>` : `<div class="yp-wyn">${['yes', 'no'].map((k) => `<button type="button" data-ypcall="${esc(q.key)}:${k}">${k === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div><div class="yp-wm">${tot >= 5 ? `${tot} calls so far` : 'Be among the first to call it'}</div>`}${L ? `<div class="yp-wm"><b>How it resolves:</b> ${esc(q.resolution_rule)}</div><div class="yp-wm">${ypSrc(q.source_url, 'Source')}</div>` : ''}`;
   } else if (w.id === 'news') {
     const N = YP.news?.rows || [];
-    if (!N.length) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">News</div><div class="yp-wm">No news posts this week.</div></div>` : '';
+    if (!N.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">News</div><div class="yp-wm">No news posts this week.</div></div>`;
     slug = (gOf(N[0].goal_id) || {}).slug || slug;
     inner = `<div class="yp-wl">News${YP.news.all ? allL : ''}</div>${N.slice(0, L ? 4 : 2).map((p) => { const s0 = (p.sources || []).find((x) => x.type === 'news') || {}, pm = postPic(p), g = gOf(p.goal_id);
       return `<a class="yp-wp${pm ? ' pic' : ''}" href="#/p/${p.id}">${pm ? `<span class="yp-wpi" style="background-image:url('${esc(pm.url).replace(/'/g, '%27')}')"></span>` : ''}<span><small>${esc([s0.venue, postWhen(p)].filter(Boolean).join(' · '))}</small><b>${esc(p.headline)}</b><small>@${esc(g?.handle || '')}</small></span></a>`; }).join('')}`;
   } else if (w.id === 'live') {
     // Every tile names its source and links to it; the reading's own time comes from the source (observed_at).
     const L = YP.live || [];
-    if (!L.length) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Live</div><div class="yp-wm">None of your goals has a live feed yet.</div></div>` : '';
+    if (!L.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Live</div><div class="yp-wm">None of your goals has a live feed yet.</div></div>`;
     slug = (gOf(L[0].goal_id) || {}).slug || slug;
     const r0 = L[0].data, n0 = r0.value != null ? r0 : null;
-    if (S) inner = `<div class="yp-wl">Live · @${esc(gOf(L[0].goal_id)?.handle || '')}</div>${n0 ? `<div class="yp-wn">${esc(String(n0.value))}<small>${esc(n0.unit || '')}</small></div>` : ''}<div class="yp-wm">${esc(r0.headline)}</div>`;
-    else inner = `<div class="yp-wl">Live · ${L.length} feed${L.length === 1 ? '' : 's'} on your goals</div><div class="yp-gp${sz === 'l' ? ' yp-gp4' : ''}">${(sz === 'l' ? L.slice(0, 4) : L).map((r) => { const d = r.data, g = gOf(r.goal_id), pic = d.kind === 'photo' ? d.items?.[0]?.image : d.kind === 'map' ? d.image : '', a0 = r.observed_at ? ago(r.observed_at) : '', at = /^\d+[mhd]$/.test(a0) ? `${a0} ago` : a0;
+    // Small shows the first photo too (Design, Dec 30), for Design's full-bleed cover behind the label and line.
+    const pic0 = r0.kind === 'photo' ? r0.items?.[0]?.image : r0.kind === 'map' ? r0.image : '';
+    if (S) inner = `<div class="yp-wl">Live · @${esc(gOf(L[0].goal_id)?.handle || '')}</div>${pic0 ? `<span class="yp-gpim" style="background-image:url('${esc(pic0).replace(/'/g, '%27')}')"></span>` : ''}${n0 ? `<div class="yp-wn">${esc(String(n0.value))}<small>${esc(n0.unit || '')}</small></div>` : ''}<div class="yp-wm yp-wc">${esc(r0.headline)}${pic0 && (r0.credit || r0.source) ? `<span class="yp-wcr">${esc(r0.credit || r0.source)}</span>` : ''}</div>`; // a photo carries its credit at Small too, where source chips are hidden
+    else inner = `<div class="yp-wl">Live · ${L.length} feed${L.length === 1 ? '' : 's'} on your goals</div><div class="yp-gp${sz === 'l' ? ` yp-gp4${L.length === 1 ? ' yp-gp1' : ''}` : ''}">${(sz === 'l' ? L.slice(0, 4) : L).map((r) => { const d = r.data, g = gOf(r.goal_id), pic = d.kind === 'photo' ? d.items?.[0]?.image : d.kind === 'map' ? d.image : '', a0 = r.observed_at ? ago(r.observed_at) : '', at = /^\d+[mhd]$/.test(a0) ? `${a0} ago` : a0;
       const body = d.kind === 'number' ? `<span class="yp-lvn">${esc(String(d.value))}<small>${esc(d.unit || '')}</small></span><b>${esc(d.headline)}</b>${d.detail ? `<small>${esc(d.detail)}</small>` : ''}`
         : d.kind === 'list' ? `<b>${esc(d.headline)}</b>${d.value != null ? `<span class="yp-lvn">${esc(String(d.value))}<small>${esc(d.unit || '')}</small></span>` : ''}${(d.items || []).slice(0, d.value != null ? 2 : 3).map((x) => (safeUrl(x.url) ? `<a class="yp-lvi" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : '')).join('')}`
         : `<b>${esc(d.headline)}</b><small>${esc(d.kind === 'photo' ? d.items?.[0]?.camera || '' : d.detail || '')}</small>`;
-      return `<div class="yp-gpi yp-lv${pic ? ' ph' : ''}" style="--gh:${hue(g?.slug || slug)}">${pic ? `<a class="yp-gpim" href="${esc(safeUrl(d.items?.[0]?.url) ? d.items[0].url : d.source_url)}" target="_blank" rel="noopener" aria-label="${esc(d.headline)}" style="background-image:url('${esc(pic).replace(/'/g, '%27')}')"></a>` : ''}<span class="kind">@${esc(g?.handle || '')}${at ? ` · ${esc(at)}` : ''}</span>${body}<small>${ypSrc(d.source_url, d.credit || d.source || 'Source')}</small></div>`; }).join('')}</div>`;
+      return `<div class="yp-gpi yp-lv${pic ? ' ph' : ''}" style="--gh:${hue(g?.slug || slug)}">${pic ? (sz === 'l' && L.length === 1 && d.kind === 'photo' && (d.items || []).filter((x) => x.image).length > 1
+        // One feed at Large (owner, Dec 30: half the cell was empty): up to 4 of the photo feed's images, each to its own page.
+        ? `<div class="yp-gpims">${d.items.filter((x) => x.image).slice(0, 4).map((x) => `<a class="yp-gpim" href="${esc(safeUrl(x.url) ? x.url : d.source_url)}" target="_blank" rel="noopener" aria-label="${esc([d.headline, x.camera].filter(Boolean).join(', '))}" style="background-image:url('${esc(x.image).replace(/'/g, '%27')}')"></a>`).join('')}</div>`
+        : `<a class="yp-gpim" href="${esc(safeUrl(d.items?.[0]?.url) ? d.items[0].url : d.source_url)}" target="_blank" rel="noopener" aria-label="${esc(d.headline)}" style="background-image:url('${esc(pic).replace(/'/g, '%27')}')"></a>`) : ''}<span class="kind">@${esc(g?.handle || '')}${at ? ` · ${esc(at)}` : ''}</span>${body}<small>${ypSrc(d.source_url, d.credit || d.source || 'Source')}</small></div>`; }).join('')}</div>`;
   } else if (w.id === 'unlock') {
     // Cheapest first, counted at the top of each sourced range, so "covers" never overstates.
-    if (!YP.unlock?.length) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">What would $X unlock</div><div class="yp-wm">No sourced costs on your goals yet.</div></div>` : '';
+    if (!YP.unlock?.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">What would $X unlock</div><div class="yp-wm">No sourced costs on your goals yet.</div></div>`;
     slug = (gOf(YP.unlock[0].goal_id) || {}).slug || slug;
     inner = `<div class="yp-wl">What would $X unlock</div><div class="yp-unl" data-ypunl data-sz="${sz}">${ypUnlock(YP.unlockAt ?? 40, sz)}</div>
       ${S ? '' : `<input type="range" class="yp-rng" min="0" max="100" value="${YP.unlockAt ?? 40}" data-ypunlock aria-label="Amount of money">`}`;
   } else if (w.id === 'back') {
     const B = YP.back || [];
-    if (!B.length) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Back the problem</div><div class="yp-wm">No blocked problem on your goals has a listed organisation.</div></div>` : '';
+    if (!B.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Back the problem</div><div class="yp-wm">No blocked problem on your goals has a listed organisation.</div></div>`;
     const x = B[(YP.backI || 0) % B.length], g = gOf(x.n.goal_id); slug = g?.slug || slug;
     inner = `<div class="yp-wl">Back the problem${B.length > 1 ? ` · ${((YP.backI || 0) % B.length) + 1} of ${B.length}` : ''}</div>
       <div class="yp-bk"><div class="yp-bkf"><span class="yp-bkt">Blocked${x.n.blocker_kind ? ` · ${esc(x.n.blocker_kind)}` : ''}</span><a class="yp-wt" href="#/g/${encodeURIComponent(g?.slug || '')}/tree/${encodeURIComponent(x.n.key)}">${esc(x.n.plain_title || x.n.title)}</a><div class="yp-wm">@${esc(g?.handle || '')} · ${x.orgs.length} organisation${x.orgs.length === 1 ? '' : 's'} on it</div></div>
@@ -8343,12 +8612,20 @@ function ypWidget(w, i) {
   } else if (w.id === 'number') {
     // One fact a day: the day number picks it, so it changes daily and is the same for everyone that day.
     const L = YP.facts;
-    if (!L.length) return '';
+    if (!L.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Number of the day</div><div class="yp-wm">No sourced numbers on your goals yet.</div></div>`;
     const f = L[Math.floor(Date.parse(`${ypToday()}T12:00:00Z`) / 86_400_000) % L.length], g = gOf(f.goal_id); slug = g?.slug || slug;
-    inner = `<div class="yp-wl">Number of the day</div>${f.amount_usd ? `<div class="yp-wn">${esc(usdShort(f.amount_usd))}</div>` : ''}${S && f.amount_usd ? '' : `<div class="yp-wt">${esc(f.fact)}</div>`}${sz !== 'l' ? '' : `<div class="yp-wm">${[`@${esc(g?.handle || '')}`, f.year ? String(f.year) : '', ypSrc(f.source_url, (() => { try { return new URL(f.source_url).hostname.replace(/^www\./, ''); } catch { return 'Source'; } })())].filter(Boolean).join(' · ')}</div>`}`;
+    // The hero is the amount as the fact writes it (Dec 30: "$15M" stood over "$14.55M"); else the rounded amount.
+    // The hero is an amount as the fact writes it (Dec 30: "$15M" stood over "$14.55M"; a "€123M" fact showed a "$133M"
+    // conversion no source gives): the $ amount within 10% of the stored one, else the fact's own amount in another
+    // currency when it gives no $ amount; with no amount in the fact, the rounded stored one; otherwise no hero.
+    const amts = [...String(f.fact).matchAll(/([$€£¥])\s?(\d[\d,]*(?:\.\d+)?)\s?([KMBT]\b|[kmb]n?\b|(?:thousand|million|billion|trillion)\b)?/g)], val = (m) => Number(m[2].replace(/,/g, '')) * ({ K: 1e3, M: 1e6, B: 1e9, T: 1e12, k: 1e3, m: 1e6, mn: 1e6, b: 1e9, bn: 1e9, thousand: 1e3, million: 1e6, billion: 1e9, trillion: 1e12 }[m[3] || ''] || 1);
+    // The closest $ amount, not the first (QA: "spent $14M of a $15M award").
+    const near = amts.filter((m) => m[1] === '$').sort((a, b) => Math.abs(val(a) - f.amount_usd) - Math.abs(val(b) - f.amount_usd))[0];
+    const asIn = ((near && Math.abs(val(near) - f.amount_usd) <= f.amount_usd * 0.1 ? near : null) || (!amts.some((m) => m[1] === '$') ? amts[0] : null))?.[0].trim();
+    inner = `<div class="yp-wl">Number of the day</div>${f.amount_usd && (asIn || !amts.length) ? `<div class="yp-wn">${esc(asIn ? asIn.replace(/\s+/g, ' ') : usdShort(f.amount_usd))}</div>` : ''}${S ? `<div class="yp-wm yp-wc">@${esc(g?.handle || '')} · ${esc(f.fact)}</div>` : `<div class="yp-wt">${esc(f.fact)}</div>`}${sz !== 'l' ? '' : `<div class="yp-wm">${[`@${esc(g?.handle || '')}`, f.year ? String(f.year) : '', ypSrc(f.source_url, (() => { try { return new URL(f.source_url).hostname.replace(/^www\./, ''); } catch { return 'Source'; } })())].filter(Boolean).join(' · ')}</div>`}`;
   } else if (w.id === 'co2') {
     const M = YP.co2?.data?.monthly;
-    if (!M?.length) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">CO2 today</div><div class="yp-wm">The NOAA record is loading in the next hourly update.</div></div>` : '';
+    if (!M?.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">CO2 today</div><div class="yp-wm">The NOAA record is loading in the next hourly update.</div></div>`;
     slug = 'carbon-removal';
     inner = `<div class="yp-wl">CO2 today · Mauna Loa</div><div class="yp-wn">${esc(String(YP.co2.data.value))}<small>ppm, latest daily mean</small></div>${S ? '' : `<div class="yp-co2" data-ypco2>${ypCo2(M.length - 1)}</div>`}
       ${L ? `<input type="range" class="yp-rng" min="0" max="${M.length - 1}" value="${M.length - 1}" data-ypco2r aria-label="Month">` : ''}<div class="yp-wm">${ypSrc(YP.co2.data.source_url, 'NOAA Global Monitoring Laboratory')}</div>`;
@@ -8356,15 +8633,24 @@ function ypWidget(w, i) {
     slug = 'earthquake-early-warning';
     inner = `<div class="yp-wl">Quakes near you</div><div data-ypqk data-sz="${sz}">${ypQuakes(sz)}</div>`;
   } else if (w.id === 'overnight') {
-    if (!YP.lastVisit) return '';
-    const since = Date.parse(YP.lastVisit), n = YP.posts.filter((p) => Date.parse(p.created_at) > since).length, v = (t.catalysts_resolved || []).filter((x) => mine.has(x.slug) && Date.parse(x.checked_at) > since).length;
-    if (!(n + v)) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Since your last visit</div><div class="yp-wm">Nothing new on your goals ${esc(ypSince(YP.lastVisit))}.</div></div>` : '';
-    const newP = L ? YP.posts.filter((p) => Date.parse(p.created_at) > since).slice(0, 4) : [];
-    inner = S ? `<div class="yp-wl">Since your last visit</div><div class="yp-wn">${n + v}<small>new on your goals</small></div>` : `<div class="yp-wl">Since your last visit</div><div class="yp-wn">${n + v}<small>new on your goals</small></div>${rows(newP.map((p) => [p.headline, `${KIND[p.kind] || p.kind} · @${gOf(p.goal_id)?.handle || ''}`, `#/p/${p.id}`]))}<div class="yp-wm">${n} post${n === 1 ? '' : 's'} · ${v} promise${v === 1 ? '' : 's'} checked · ${esc(ypSince(YP.lastVisit))}</div>`;
+    // Never hidden (owner, Dec 30): with nothing new it says since when, and shows the newest on your goals.
+    const since = YP.lastVisit ? Date.parse(YP.lastVisit) : 0, P = YP.posts.slice().sort((x, y) => String(y.created_at).localeCompare(String(x.created_at))), n = since ? P.filter((p) => Date.parse(p.created_at) > since).length : 0, v = since ? (t.catalysts_resolved || []).filter((x) => mine.has(x.slug) && Date.parse(x.checked_at) > since).length : 0;
+    const row = (p) => [p.headline, `${KIND[p.kind] || p.kind} · @${gOf(p.goal_id)?.handle || ''} · ${ago(p.created_at)}`, `#/p/${p.id}`];
+    if (!(n + v)) {
+      const d = since ? new Date(since) : null, today = d && ypDay(d.toISOString()) === ypToday(), at = d ? (today ? d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Etc/GMT-1' }) : ypDm(ypDay(d.toISOString()))) : '', p0 = P[0], g0 = p0 && gOf(p0.goal_id);
+      inner = `<div class="yp-wl">Since your last visit</div><div class="yp-wt">${since ? `Nothing new since ${esc(at)}` : 'Your first visit'}</div>${p0 ? (!L ? `<div class="yp-wm yp-wc">Latest · @${esc(g0?.handle || '')}${S ? '' : ` · ${esc(ago(p0.created_at))}`}: <a href="#/p/${p0.id}">${esc(p0.headline)}</a></div>`
+        : `<div class="yp-wm yp-wc">Latest on your goals</div>${rows(P.slice(0, 4).map(row))}`) : '<div class="yp-wm yp-wc">No posts on your goals yet.</div>'}`;
+    } else {
+      const newP = L ? P.filter((p) => Date.parse(p.created_at) > since).slice(0, 4) : [];
+      inner = S ? `<div class="yp-wl">Since your last visit</div><div class="yp-wn">${n + v}<small>new on your goals</small></div><div class="yp-wm yp-wc">${esc(ypSince(YP.lastVisit))}</div>` : `<div class="yp-wl">Since your last visit</div><div class="yp-wn">${n + v}<small>new on your goals</small></div>${rows(newP.map(row))}<div class="yp-wm">${n} post${n === 1 ? '' : 's'} · ${v} promise${v === 1 ? '' : 's'} checked · ${esc(ypSince(YP.lastVisit))}</div>`;
+    }
   } else if (w.id === 'streak') {
-    // Gentle and private: no badges, no ranks; it shows from two days in a row and resets quietly.
-    if (!YP.streak || YP.streak < 2) return YP.edit ? `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Your streak</div><div class="yp-wm">Shows from two days in a row. Only you see it.</div></div>` : '';
-    inner = `<div class="yp-wl">Your streak</div><div class="yp-wn">${YP.streak}<small>days in a row</small></div><div class="yp-wm">Only you see this.</div>`;
+    // Gentle: no badges, no ranks; it shows from two days in a row and resets quietly. The line under it says something
+    // true and useful (owner, Dec 30: "Only you see this." said nothing): your best run when it is longer, else what
+    // tomorrow makes it.
+    const best = YP.streakBest || 0, next = YP.streak ? `Come back tomorrow for ${YP.streak + 1}.` : ''; // 0: this device can't keep it (storage blocked), so no promise about tomorrow (QA)
+    if (!YP.streak || YP.streak < 2) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Your streak</div><div class="yp-wm">${['Shows from two days in a row.', next, best >= 2 ? `Best: ${best} days.` : ''].filter(Boolean).join(' ')}</div></div>`;
+    inner = `<div class="yp-wl">Your streak</div><div class="yp-wn">${YP.streak}<small>days in a row</small></div><div class="yp-wm">${best > YP.streak ? `Best: ${best} days. ` : ''}${next}</div>`;
   }
   return `<div class="yp-w${YP_WIDE.includes(w.id) ? ' wide' : ''}${dark ? ' dk' : ''}" data-ypw="${i}" style="--gh:${hue(slug)}">${ed}${inner}</div>`;
 }
@@ -8374,7 +8660,7 @@ function ypUnlock(pos, sz = 'l') {
   let sum = 0; const cov = []; for (const c of L) { if (sum + c.next_high > x) break; sum += c.next_high; cov.push(c); }
   const nx = L[cov.length], gOf = (id) => (goalsCache || []).find((g) => g.id === id), row = (c) => { const s0 = (c.sources || [])[0], g = gOf(c.goal_id);
     return `<div class="yp-ur"><b>${esc(String(c.next_step).replace(/[.\s]+$/, ''))}</b><small>${[esc(usdRange(c.next_low, c.next_high)), `@${esc(g?.handle || '')}`, ypSrc(s0?.url, 'Source')].filter(Boolean).join(' · ')}</small></div>`; };
-  if (sz === 's') return `<div class="yp-wn">${esc(usdShort(x))}</div><div class="yp-wm">covers ${cov.length} of ${L.length} next steps</div>`;
+  if (sz === 's') return `<div class="yp-wn">${esc(usdShort(x))}</div><div class="yp-wm yp-wc">covers ${cov.length} of ${L.length} sourced next steps on your goals</div>`;
   if (sz === 'm') return `<div class="yp-wn">${esc(usdShort(x))}</div><div class="yp-wm">${cov.length ? `covers <b>${cov.length} of ${L.length}</b> sourced next step${L.length === 1 ? '' : 's'}, cheapest first` : `The cheapest needs up to ${esc(usdShort(L[0].next_high))}`}</div>${cov.slice(-1).map(row).join('')}`;
   return `<div class="yp-wn">${esc(usdShort(x))}</div><div class="yp-wm">${cov.length ? `covers <b>${cov.length} of ${L.length}</b> sourced next step${L.length === 1 ? '' : 's'} on your goals, cheapest first, at the top of each range` : `The cheapest sourced next step on your goals needs up to ${esc(usdShort(L[0].next_high))}`}</div>
     ${cov.slice(-2).reverse().map(row).join('')}${nx ? `<div class="yp-wm">Next in line: ${esc(String(nx.next_step).replace(/[.\s]+$/, ''))}, up to ${esc(usdShort(nx.next_high))}</div>` : '<div class="yp-wm">That covers every sourced next step on your goals.</div>'}`;
@@ -8419,13 +8705,13 @@ function ypGrid() {
 }
 
 function yourFeed(t) {
-  if (!YP.t) return '<div class="yp-load"><span class="spin" style="display:inline-block"></span></div>';
+  if (!YP.t) return ypSkel();
   if (!YP.goals.length) return `<section class="yp-none"><h2>Pick the goals you care about</h2><p>Your Parallax follows the goals you follow: a stack each day of what moved on them, then widgets you choose.</p><div class="yp-pick">${(goalsCache || []).filter((g) => g.status === 'ready').map((g) => `<button type="button" data-ypfollow="${esc(g.slug)}" style="--gh:${hue(g.slug)}"><i></i>${esc(g.name)}</button>`).join('')}</div></section>`;
   return ypStack() + ypGrid();
 }
 
 async function ypMount(box, t) {
-  YP.box = box;
+  YP.box = box; YP.day = null; // every open starts on Today (a quiet refresh redraws without this, so it never jumps days)
   const slot = box.querySelector('[data-yp]');
   if (!slot) return;
   if (!YP.t || YP.t !== t) { await ypLoad(t); YP.calls = Object.fromEntries((YP.plus?.mine || []).map((m) => [m.key, m.choice])); }
@@ -8528,11 +8814,57 @@ function ypWire(slot) {
 function ypName(member) { const a = document.querySelector('.navlink.x'); if (a) { a.textContent = member ? 'Your Parallax' : 'Plus'; a.classList.toggle('member', !!member); } }
 authReady.then(async () => { if (!me || !sb) return; const { data } = await sb.from('subscriptions').select('status').eq('user_id', me.id).maybeSingle().then((r) => r, () => ({ data: null })); ypName(['active', 'trialing', 'comp'].includes(data?.status)); });
 let termAt = 0, termWho = null;
+// The header's time (QA, Dec 30): when this page checked, and the shared report's own age when it is older, since the
+// report is served from cache and rebuilt for the next visitor. Never "updated just now" over an older report.
+const ypWhen = (t) => { const w = (iso) => (whenAgo(iso) === 'now' ? 'just now' : whenAgo(iso));
+  if (!t?._got) return `Updated ${w(t?.generated_at)}`;
+  const gap = Date.parse(t._got) - Date.parse(t.generated_at || t._got);
+  return `Checked ${w(t._got)}${gap > 15 * 60_000 ? ` · report from ${w(t.generated_at)}` : ''}`; };
+// Your Parallax opens from the copy saved on this device, then refreshes quietly (owner, Dec 30: it sat on a spinner
+// until the terminal call and a chain of fetches had finished). Its own fetches start alongside the terminal call.
+async function ypOpen(box) {
+  const ids = ypIds(), who = me.id;
+  // The page can be opened twice while it loads (the route runs again once sign-in settles): one set of fetches serves both.
+  if (!YP.pre || YP.pre.ids !== ids) YP.pre = { ids, p: ypFetch(ids) };
+  if (!YP.slimP || YP.slimP.who !== who || Date.now() - YP.slimP.at > 15_000) YP.slimP = { who, at: Date.now(), p: callFn('terminal', { slim: true }).catch((e) => ({ error: e.message })) };
+  const slimP = YP.slimP.p;
+  // What's on screen already (this tab) or saved on this device draws at once.
+  const mem = term?.access === 'full' && termWho === who && YP.t === term, c = mem ? null : ypCacheGet();
+  if (mem || c) {
+    if (c) { term = c.t; termWho = who; termAt = 0; ypPrep(goalsCache); ypApply(c.D); YP.t = term; YP.calls = Object.fromEntries((YP.plus?.mine || []).map((m) => [m.key, m.choice])); YP.fp = ypFp(); } // a saved copy: any other tab, or the next open, fetches
+    renderTerminal(box, 'feed');
+    if (c || term.slim && !termAt) { box.classList.add('yp-stale'); const sub = box.querySelector('.page-sub'), at = YP.cAt = c ? c.at : Date.now(); if (sub) sub.textContent = `Saved on this device ${whenAgo(new Date(at).toISOString()) === 'now' ? 'just now' : whenAgo(new Date(at).toISOString())} · refreshing`; }
+  } else box.innerHTML = `<div class="term-h"><div><h1 class="page-h">Your Parallax</h1><p class="page-sub">Loading</p></div></div>${ypSkel()}`;
+  const f = freshTerm(await slimP);
+  if (!box.isConnected || me?.id !== who) return;
+  if (f.error) { if (!c) box.innerHTML = note('Your Parallax could not load', esc(f.error), '<p><button class="btn" type="button" onclick="terminalView()">Try again</button></p>'); else { box.classList.remove('yp-stale'); const sub = box.querySelector('.page-sub'); if (sub) sub.textContent = 'Showing the copy saved on this device; it could not refresh right now.'; } return; }
+  if (f.access !== 'full') { ypCacheDrop(); term = f; termAt = Date.now(); renderTerminal(box, 'feed'); return; } // not a member (any more): the saved member copy goes, and the offer page shows
+  // "Updated" is when this page fetched (owner, Dec 30: it said "53m ago", the shared report's age, right after a refresh).
+  f._got = new Date().toISOString(); term = f; termAt = Date.now(); termWho = who;
+  if (!c && !mem) { renderTerminal(box, 'feed'); } // ypMount loads, using the fetch already under way
+  else { if (!YP.fp) YP.fp = ypFp(); await ypLoad(f); YP.calls = Object.fromEntries((YP.plus?.mine || []).map((m) => [m.key, m.choice])); ypSwap(box, 0, YP.fp !== ypFp()); }
+  // The full report in the background, so the other tabs open at once as before.
+  callFn('terminal').then((x) => { if (me?.id === who && x && !x.error && x.access === 'full' && term === f) { term = freshTerm(x); term._got = new Date().toISOString(); termAt = Date.now(); } }).catch(() => {});
+}
+// The fresh data goes in only when it changes something, and never under a finger: not mid-drag, in Edit, with a
+// card's sheet open, or with focus inside; it waits for a quiet moment (up to a minute).
+// What the page shows, in short: the same fingerprint means nothing to redraw.
+const ypFp = () => JSON.stringify([YP.posts.map((p) => p.id), (YP.t?.research_cards || []).map((c) => `${c.goal_id}:${c.day}:${c.line}`), (YP.t?.catalysts || []).map((c) => c.id), (YP.t?.catalysts_resolved || []).map((c) => c.id), (YP.t?.money?.awards || []).map((a) => a.url), (YP.live || []).map((r) => r.observed_at), (YP.news?.rows || []).map((p) => p.id), YP.facts.length, YP.unlock.length, YP.back.length, YP.beyond.length, YP.co2?.observed_at, Object.keys(YP.plus?.counts || {}).length]);
+function ypSwap(box, n = 0, changed = true) {
+  if (!box.isConnected) return;
+  const busy = YP.edit || ypDrag?.st || box.querySelector('.yp-more:not([hidden])') || (box.contains(document.activeElement) && document.activeElement !== box);
+  if (changed && busy) { if (n < 20) setTimeout(() => ypSwap(box, n + 1, changed), 3000); else { box.classList.remove('yp-stale'); const sub = box.querySelector('.page-sub'); if (sub && YP.cAt) sub.textContent = `Saved on this device ${whenAgo(new Date(YP.cAt).toISOString()) === 'now' ? 'just now' : whenAgo(new Date(YP.cAt).toISOString())}`; } return; } // still busy after a minute: no redraw under a finger; the next one shows the fresh data (QA)
+  const y = scrollY; box.classList.remove('yp-stale'); window.__ypFresh = true;
+  const sub = box.querySelector('.page-sub'); if (sub) sub.textContent = `Stay informed on the future you care about. ${ypWhen(term)}.`;
+  if (changed) { ypRender(); scrollTo(0, y); }
+}
 async function terminalView(tab = 'overview') {
   const welcome = tab === 'welcome';
   await goals().catch(() => []); // the watchlist and the goal web use the goal list
   // Switching tabs reuses the data loaded in the last 5 minutes, so it is instant.
-  if (!welcome && term && !term.error && Date.now() - termAt < 300_000 && termWho === (me ? me.id : null)) {
+  // Your feed is the only tab a slim report (no problems, crossovers or pipeline) can draw.
+  const feedTab = !welcome && (tab === 'feed' || !TTABS.some(([id]) => id === tab));
+  if (!welcome && term && !term.error && (!term.slim || feedTab) && Date.now() - termAt < 300_000 && termWho === (me ? me.id : null)) {
     view.innerHTML = '<div id="term"></div>';
     renderTerminal($('#term'), tab);
     return;
@@ -8541,6 +8873,7 @@ async function terminalView(tab = 'overview') {
   const box = $('#term');
   await authReady;
   if (!box.isConnected) return;
+  if (feedTab && me) { ypOpen(box); return; }
   // Right after checkout, Stripe's confirmation can take a few seconds to arrive.
   for (let i = 0; i < (welcome ? 10 : 1); i++) {
     if (welcome && i) {
@@ -9471,7 +9804,25 @@ async function claimReviewView(id, s) {
 }
 
 // ------------------------------------------------------------ full-screen views
-const firstSentenceOf = (t) => { const m = String(t || '').match(/^.*?[.!?](\s|$)/); return (m ? m[0] : String(t || '')).trim(); };
+// One sentence splitter for the whole page (Manager, Dec 31: "PM2.5" became "PM2." and "5 (fine particles) …").
+// A sentence ends at . ! or ? (with any closing quote or bracket) followed by a space and a capital letter or an opening
+// quote; never inside a number ("3.5%", "PM2.5"), and never after a known abbreviation or an initial ("U.S.", "No. 5",
+// "e.g.", "Dr.", "J. Smith").
+const ABBR = /(?:^|[\s("“‘])(?:e\.g|i\.e|etc|vs|approx|ca|cf|al|Dr|Mr|Mrs|Ms|Prof|St|Mt|No|Nos|Fig|Figs|Eq|Ref|Vol|Ch|pp?|Inc|Ltd|Co|Corp|Jr|Sr|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|[A-Z](?:\.[A-Z])*)\.$/;
+function splitSentences(t) {
+  const s = String(t || '').replace(/\s+/g, ' ').trim(), out = [];
+  let start = 0;
+  for (const m of s.matchAll(/[.!?]+["”’)\]]*(?= ["“‘(]?[A-Z])/g)) {
+    const end = m.index + m[0].length, piece = s.slice(start, end);
+    // A lone capital right after a number is a unit ("160 K.", "1 G."), not an initial: that full stop ends the sentence (QA).
+    const w = s.slice(Math.max(start, m.index - 12), m.index + 1);
+    if (m[0][0] === '.' && m[0].length === 1 && ABBR.test(w) && !/\d\s?[A-Z]\.$/.test(w)) continue;
+    out.push(piece.trim()); start = end;
+  }
+  const rest = s.slice(start).trim(); if (rest) out.push(rest);
+  return out;
+}
+const firstSentenceOf = (t) => splitSentences(t)[0] || String(t || '').trim();
 
 // ------------------------------------------------------------ one post (#/p/<id>)
 // A link to a post opens it as its normal post card, opened up to show the details and papers.
