@@ -691,6 +691,52 @@ body.goalpage main{max-width:1120px}
 .fx-legend span{display:inline-flex;align-items:center;gap:6px}
 .ring-l{width:12px;height:12px;border-radius:50%;border:2px dashed var(--blocked);display:inline-block}
 .fx-list{margin-top:10px}
+/* Problem map v2 (Dec 31): soft area zones with tallies, a ringed selection, legend filters, row-to-map highlight. */
+.fx-z rect{fill:hsl(var(--gh,220) 60% 50% / .07);stroke:hsl(var(--gh,220) 40% 50% / .14);stroke-width:1}
+.fx-lab b{display:block;font-weight:500}
+.fx-lab small{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:1px}
+.fx-n .sring{fill:none;stroke:var(--open);stroke-width:2.5}
+.fx-n.st-solved .sring{stroke:var(--solved)} .fx-n.st-in_progress .sring{stroke:var(--progress)} .fx-n.st-blocked .sring{stroke:var(--blocked)}
+.fx-n.sel .dotc{stroke:var(--card);stroke-width:2}
+.fx-map[data-st] .fx-n .dotc,.fx-map[data-st] .fx-n .bring{opacity:.12}
+.fx-map[data-st=solved] .fx-n.st-solved .dotc,.fx-map[data-st=in_progress] .fx-n.st-in_progress .dotc,.fx-map[data-st=blocked] .fx-n.st-blocked .dotc,.fx-map[data-st=open] .fx-n.st-open .dotc,
+.fx-map[data-st=solved] .fx-n.st-solved .bring,.fx-map[data-st=in_progress] .fx-n.st-in_progress .bring,.fx-map[data-st=blocked] .fx-n.st-blocked .bring,.fx-map[data-st=open] .fx-n.st-open .bring{opacity:1}
+.fx-map.hl .fx-e.on path{stroke-opacity:.18}
+.fx-map.hl .fx-e.on path.hl{stroke-opacity:.95}
+.fx-n.hl .dotc{stroke:var(--ink);stroke-width:3;opacity:1}
+.fx-legend{gap:8px}
+.fx-lg{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink2);font:inherit;font-size:12.5px;cursor:pointer}
+.fx-lg small{font-size:12px;color:var(--muted)}
+.fx-lg[aria-pressed=true]{border-color:hsl(var(--gh,220) 60% 50%);background:hsl(var(--gh,220) 70% 50% / .10);color:var(--ink)}
+.fx-lg:disabled{opacity:.45;cursor:default}
+.fx-lgk{display:inline-flex;align-items:center;gap:6px;padding:0 4px}
+.fx-sel .fs-top{gap:8px}
+.fs-st{display:inline-flex;align-items:center;gap:6px}
+.fs-area{font-size:12px;color:var(--muted);margin-left:auto}
+.fx-sel h3{margin:10px 0 6px}
+.fx-sel .fs-s{font-size:15px}
+.fs-blk{margin-top:12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--blocked) 8%,transparent)}
+.fs-blk .kick{display:block;margin-bottom:3px}
+.fx-sel .fs-blk p{font-size:14px}
+.fs-stats{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px;margin-top:14px}
+.fs-sc{min-width:0}
+.fs-sc small{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}
+.fs-sc b{display:block;font-size:14px;font-weight:600}
+.fs-sc b.up{color:var(--solved)} .fs-sc b.down{color:var(--progress)}
+.fs-spark{display:flex;align-items:flex-end;gap:2px;height:18px;margin-top:5px}
+.fs-spark i{flex:1;background:var(--line2);border-radius:1px}
+.fs-spark i.on{background:var(--ink)}
+.fx-sel .fs-ax2{font-size:12px!important;color:var(--muted);margin-top:8px}
+.fs-next{margin-top:14px!important}
+.fs-next .kick{display:block;margin-bottom:3px}
+.fs-next b{color:var(--ink);font-weight:600}
+.fs-post{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;margin-top:12px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:inherit;text-decoration:none;min-height:44px}
+.fs-post b{font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs-post time{font-size:12px;color:var(--muted)}
+.fs-post:hover b{text-decoration:underline}
+.fs-links{margin-top:12px}
+.fs-links button{min-height:44px}
+.gbody .fx-h .kick,.gbody .rn .kick:first-child{color:hsl(var(--gh,220) 55% 45%)}
 
 .mv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;margin-top:20px}
 .mv-h{font-size:13.5px;font-weight:600;margin-bottom:4px}
@@ -5108,7 +5154,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
 
   const leaves = nodes.filter((n) => n.parent_key);
   const branches = nodes.filter((n) => !n.parent_key);
-  goalCtx = { g, leaves, branches, helpers, tab, costs, ideas: goalIdeas, asked: askedIdeas, giving, evidence, challenges: opened.challenges || [] };
+  goalCtx = { g, leaves, branches, helpers, tab, costs, ideas: goalIdeas, asked: askedIdeas, giving, evidence, posts, challenges: opened.challenges || [] };
   rememberChallenges(goalCtx.challenges, g);
   if (me) await loadTaken().catch(() => {});
   // Count one visit per goal per browser session; AI spend follows what people look at.
@@ -5189,7 +5235,9 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
 
   // 2. The problem field: every problem, sized by recent research, linked by shared papers.
   // The legend sits right under the map (and under the list in list view), not below the taller panel.
-  const legend = '<div class="fx-legend"><span><i class="dot st-solved"></i>Solved</span><span><i class="dot st-in_progress"></i>Moving</span><span><i class="dot st-blocked"></i>Blocked</span><span><i class="dot st-open"></i>Barely started</span><span><i class="ring-l"></i>Biggest bottleneck</span></div>';
+  // Legend chips filter the map by status (owner, Dec 31); the bottleneck ring is a key, not a filter.
+  const stN = (st) => leaves.filter((l) => (l.status || 'open') === st).length;
+  const legend = `<div class="fx-legend" role="group" aria-label="Show only">${[['solved', 'Solved'], ['in_progress', 'Moving'], ['blocked', 'Blocked'], ['open', 'Barely started']].map(([k, t]) => `<button type="button" class="fx-lg" data-fxst="${k}" aria-pressed="false"${stN(k) ? '' : ' disabled'}><i class="dot st-${k}"></i>${t} <small>${stN(k)}</small></button>`).join('')}<span class="fx-lgk"><i class="ring-l"></i>Biggest bottleneck</span></div>`;
   const field = `<section class="fx" id="field"><div class="fx-h"><div><div class="kick">The problem field</div>
       <h2 class="big">${leaves.length} problems. ${hot.length ? `${hot.length} heating up` : 'None heating up'}${cold.length ? `, ${cold.length} going quiet` : ''}${blocked ? `, ${blocked} blocked` : ''}.</h2>
       <p class="cap">Bigger dot = more research in the last 4 years. Lines = problems that share papers. Tap a dot.</p></div>
@@ -5278,11 +5326,12 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
       ${list.length > 1 ? `<div class="prom-h">More posts</div>${kinds.length > 1 ? `<div class="chips pfilter" role="group" aria-label="Show">${[['', 'All'], ...kinds.map((k) => [k, POST_SIGN[k] || k])].map(([k, label]) => `<button type="button" class="chip${k ? '' : ' on'}" data-pkind="${esc(k)}">${esc(label)}${k ? ` <small>${list.filter((p) => p.kind === k).length}</small>` : ''}</button>`).join('')}</div>` : ''}
       <div class="pits pits-all">${list.filter((p) => p !== top).map((p) => postItem(p, g, leaves, { open: false })).join('')}</div>` : ''}` : note('No posts yet', 'New research on this goal will appear here.');
   } else {
-    body = why + now + take + give + field + news + more;
+    // The problem map sits above Support (owner, Dec 31): what it would take, then where to give.
+    body = why + now + take + field + give + news + more;
   }
 
   document.body.classList.add('goalpage');
-  view.innerHTML = hero + tabs + `<div class="gbody${tab === 'overview' ? '' : ' narrow'}">${tab === 'overview' ? nextPromise(g, promises) : ''}${body}${isHealthGoal(g, evidence) ? medNote('gp') : ''}</div>`;
+  view.innerHTML = hero + tabs + `<div class="gbody${tab === 'overview' ? '' : ' narrow'}" style="--gh:${hue(g.slug)}">${tab === 'overview' ? nextPromise(g, promises) : ''}${body}${isHealthGoal(g, evidence) ? medNote('gp') : ''}</div>`;
   refreshFollowers();
   if (tab === 'overview') { drawField(focusKey); fieldW = $('#fxMap')?.clientWidth || 0; if (scrollField) $('#field')?.scrollIntoView(); }
   if (focusKey) openLeaf(focusKey, false);
@@ -5313,7 +5362,8 @@ function drawField(selKey) {
       const a = -Math.PI / 2 + (j * 2 * Math.PI) / kids.length;
       pos[l.key] = kids.length === 1 ? [cx, cy] : [cx + Math.cos(a) * rad, cy + Math.sin(a) * rad * 0.82];
     });
-    b._lab = [cx, ch * r + ch - 40, cw - 16];
+    b._lab = [cx, ch * r + ch - 10, cw - 16]; // bottom edge: the label grows upward when the name wraps
+    b._zone = [cw * c + 5, ch * r + 5, cw - 10, ch - 10];
   });
   const sel = selKey || goalCtx.fieldSel || g.bottleneck_key || leaves[0]?.key;
   goalCtx.fieldSel = sel;
@@ -5325,18 +5375,22 @@ function drawField(selKey) {
   const curve = (e) => { const [x1, y1] = pos[e.a], [x2, y2] = pos[e.b]; const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - Math.abs(x2 - x1) * 0.12; return `M${x1.toFixed(1)},${y1.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`; };
   const scale = W < 560 ? 0.8 : 1;
   box.style.height = `${H}px`;
+  // Each area is a soft zone with its name and a tally of what's moving and blocked in it.
+  const tally = (b) => { const kids = leaves.filter((l) => l.parent_key === b.key), n = (st) => kids.filter((l) => (l.status || 'open') === st).length;
+    return [[n('solved'), 'solved'], [n('in_progress'), 'moving'], [n('blocked'), 'blocked']].filter(([k]) => k).map(([k, w]) => `${k} ${w}`).join(' · ') || `${kids.length} barely started`; };
   box.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Map of ${leaves.length} problems">
+    <g class="fx-z">${branches.map((b) => b._zone ? `<rect x="${b._zone[0]}" y="${b._zone[1]}" width="${b._zone[2]}" height="${b._zone[3]}" rx="18"/>` : '').join('')}</g>
     <g class="fx-e">${top.filter((e) => !(e.a === sel || e.b === sel)).map((e) => `<path d="${curve(e)}"/>`).join('')}</g>
-    <g class="fx-e on">${mine.map((e) => `<path d="${curve(e)}" style="stroke-width:${(1 + 4 * e.n / maxN).toFixed(1)}"/>`).join('')}</g>
+    <g class="fx-e on">${mine.map((e) => `<path d="${curve(e)}" data-fxe="${esc(e.a === sel ? e.b : e.a)}" style="stroke-width:${(1 + 4 * e.n / maxN).toFixed(1)}"/>`).join('')}</g>
     ${leaves.filter((l) => pos[l.key]).map((l) => {
-      const [x, y] = pos[l.key], d = (12 + 26 * Math.sqrt(F.recentOf(l.key) / maxR)) * scale, on = l.key === sel;
+      const [x, y] = pos[l.key], on = l.key === sel, d = (12 + 26 * Math.sqrt(F.recentOf(l.key) / maxR)) * scale * (on ? 1.3 : 1);
       const dim = sel && !on && !near.has(l.key);
       return `<g class="fx-n st-${esc(l.status || 'open')}${on ? ' sel' : ''}${dim ? ' dim' : ''}${l.key === g.bottleneck_key ? ' bn' : ''}" data-pick="${esc(l.key)}" tabindex="0" role="button" aria-label="${esc(l.title)}, ${esc(leafStatusLabel(l.status))}">
         <circle class="hit" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(d / 2 + 4, 15)}"/>
         ${l.key === g.bottleneck_key ? `<circle class="bring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(d / 2 + 5).toFixed(1)}"/>` : ''}
-        <circle class="dotc" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(d / 2).toFixed(1)}"/></g>`;
+        ${on ? `<circle class="sring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(d / 2 + 6).toFixed(1)}"/>` : ''}<circle class="dotc" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(d / 2).toFixed(1)}"/></g>`;
     }).join('')}</svg>
-    ${branches.map((b) => `<div class="fx-lab" style="left:${(b._lab[0] - b._lab[2] / 2).toFixed(0)}px;top:${b._lab[1].toFixed(0)}px;width:${b._lab[2].toFixed(0)}px">${esc(b.title)}</div>`).join('')}`;
+    ${branches.map((b) => `<div class="fx-lab" style="left:${(b._lab[0] - b._lab[2] / 2).toFixed(0)}px;top:${b._lab[1].toFixed(0)}px;width:${b._lab[2].toFixed(0)}px;transform:translateY(-100%)"><b>${esc(b.title)}</b><small>${esc(tally(b))}</small></div>`).join('')}`;
   fieldPanel(sel);
 }
 
@@ -5355,20 +5409,39 @@ function fieldPanel(key) {
   const listing = fundState.listings.find((x) => x.node_key === key);
   const raised = fundState.perNode[key]?.raised_cents || 0;
   const text = l.status === 'solved' ? l.blocker || l.why : l.blocker ? firstSentenceOf(l.blocker) : l.why;
-  box.innerHTML = `<div class="fs-top">${b ? `<span class="kick">${esc(b.title)}</span>` : ''}<span class="chip2"><i class="dot st-${esc(l.status || 'open')}"></i>${esc(leafStatusLabel(l.status))}</span>${l.key === g.bottleneck_key ? '<span class="chip2 red">Biggest bottleneck</span>' : ''}</div>
-    <h3>${esc(l.title)}</h3>
-    ${text ? `<p>${esc(text)}</p>` : ''}
-    <div class="fs-res"><div class="fs-rh"><span class="kick">Research per year</span>${total >= 6 ? `<b class="mono ${word === 'Heating up' ? 'up' : word === 'Going quiet' ? 'down' : ''}">${word} · ×${m.toFixed(1)}</b>` : ''}</div>
-      <div class="fs-cols" aria-hidden="true">${vals.map((v, i) => `<i style="height:${Math.max(3, v / vmax * 100).toFixed(0)}%"${i >= 8 ? ' class="on"' : ''}></i>`).join('')}</div>
-      <div class="fs-ax mono"><span>${years[0]}</span><span>${isHeld ? '— · this count is being checked' : F.real && total ? `${(F.yrs[l.key]?.[F.Y1] || 0).toLocaleString()} papers published in ${F.Y1}` : total ? `${total.toLocaleString()} papers in the library` : F.any ? 'No papers found for this problem yet' : 'Building the research library…'}</span><span>${years[years.length - 1]}</span></div></div>
-    ${(() => { const c = goalCtx.costs?.[l.key]; return c ? `<div class="fs-cost"><span class="kick">What it would take</span><p><b>Next step:</b> ${esc(c.next_step)}</p><div class="fs-cn"><span><small>Next step</small><b class="mono">${esc(usdRange(c.next_low, c.next_high))}</b></span>${l.status !== 'solved' && c.not_costed ? '<span><small>To solve it</small><b>Not costed</b></span>' : l.status !== 'solved' && (c.solve_low || c.solve_high) ? `<span><small>To solve it</small><b class="mono">${esc(usdRange(c.solve_low, c.solve_high))}</b></span>` : ''}<span><small>Confidence</small><b>${esc((c.confidence || 'low').replace(/^./, (x) => x.toUpperCase()))}</b></span></div></div>` : l.status === 'solved' ? '' : `<div class="fs-cost"><span class="kick">What it would take</span><p class="muted">Parallax is researching the cost of the next step and of solving it. Estimates appear here within a few hours.</p></div>`; })()}
+  // Top to bottom (owner, Dec 31): status, title and one sentence; what's blocking it; a stat row; the next step;
+  // the latest post on this problem; what it shares research with; then the two actions.
+  const c = goalCtx.costs?.[l.key], sentence = l.plain_why || l.why, block = l.status !== 'solved' ? (l.plain_blocker || l.blocker) : '';
+  const bk = l.status !== 'solved' && l.blocker_kind && l.blocker_kind !== 'none' && BLOCK[l.blocker_kind] ? BLOCK[l.blocker_kind] : '';
+  const lp = (goalCtx.posts || []).filter((p) => p.node_key === l.key && !['mapped', 'promise'].includes(p.kind)).sort((x, y) => String(y.created_at).localeCompare(String(x.created_at)))[0];
+  const spark = `<span class="fs-spark" aria-hidden="true">${vals.map((v, i) => `<i style="height:${Math.max(8, v / vmax * 100).toFixed(0)}%"${i >= 8 ? ' class="on"' : ''}></i>`).join('')}</span>`;
+  const trend = total >= 6 ? `<b class="${word === 'Heating up' ? 'up' : word === 'Going quiet' ? 'down' : ''}">${word} ×${m.toFixed(1)}</b>` : `<b>${total ? `${total.toLocaleString()} papers` : 'No papers yet'}</b>`;
+  const conf = c ? (c.confidence || 'low').replace(/^./, (x) => x.toUpperCase()) : '';
+  box.innerHTML = `<div class="fs-top"><span class="chip2 fs-st st-${esc(l.status || 'open')}"><i class="dot st-${esc(l.status || 'open')}"></i>${esc(leafStatusLabel(l.status))}</span>${l.key === g.bottleneck_key ? '<span class="chip2 red">Biggest bottleneck</span>' : ''}${b ? `<span class="fs-area">${esc(b.title)}</span>` : ''}</div>
+    <h3>${esc(l.plain_title || l.title)}</h3>
+    ${sentence ? `<p class="fs-s">${esc(firstSentenceOf(sentence))}</p>` : ''}
+    ${block ? `<div class="fs-blk"><span class="kick">What’s blocking it${bk ? ` · ${esc(bk)}` : ''}</span><p>${esc(firstSentenceOf(block))}</p></div>` : ''}
+    <div class="fs-stats"><div class="fs-sc"><small>Research trend</small>${trend}${spark}</div>${c?.next_high ? `<div class="fs-sc"><small>Next step cost</small><b class="mono">${esc(usdRange(c.next_low, c.next_high))}</b></div>` : ''}${c ? `<div class="fs-sc"><small>Confidence</small><b>${esc(conf)}</b></div>` : ''}</div>
+    <p class="fs-ax2 mono">${isHeld ? 'This count is being checked' : F.real && total ? `${(F.yrs[l.key]?.[F.Y1] || 0).toLocaleString()} papers published in ${F.Y1}` : total ? `${total.toLocaleString()} papers in the library` : F.any ? 'No papers found for this problem yet' : 'Building the research library…'}</p>
+    ${c?.next_step ? `<p class="fs-next"><span class="kick">Next step</span><b>${esc(c.next_step)}</b></p>` : l.status === 'solved' ? '' : '<p class="fs-next muted">Parallax is researching the cost of the next step. Estimates appear here within a few hours.</p>'}
+    ${lp ? `<a class="fs-post" href="#/g/${encodeURIComponent(g.slug)}/posts"><span class="sig ${esc(lp.kind)}">${esc(POST_SIGN[lp.kind] || lp.kind)}</span><b>${esc(lp.plain_headline || lp.headline)}</b><time class="mono">${esc(ypDm(lp.created_at))}</time></a>` : ''}
+    ${linked.length ? `<div class="fs-links"><span class="kick">Shares research with</span>${linked.map((x) => `<button type="button" data-pick="${esc(x.k)}" data-fxhl="${esc(x.k)}"><span>${esc(x.l.plain_title || x.l.title)}</span><b class="mono">${x.n} papers</b></button>`).join('')}</div>` : ''}
     ${evidenceBrief(goalCtx.evidence?.[l.key])}
-    ${linked.length ? `<div class="fs-links"><span class="kick">Shares research with</span>${linked.map((x) => `<button type="button" data-pick="${esc(x.k)}"><span>${esc(x.l.title)}</span><b class="mono">${x.n} papers</b></button>`).join('')}</div>` : ''}
     ${fundingPanel(g, l, { compact: true })}
-    <div class="fs-act"><button class="btn" type="button" data-leaf="${esc(l.key)}">Open the research</button></div>`;
+    <div class="fs-act"><button class="btn primary" type="button" data-leaf="${esc(l.key)}">Open the research</button>${listing ? '' : '<a class="btn" href="#give" data-fxgive>Back this goal</a>'}</div>`;
 }
 
 document.addEventListener('click', (e) => {
+  // Legend chips show only one status on the map; tap again to show all.
+  const lg = e.target.closest('.fx-lg[data-fxst]');
+  if (lg) {
+    const map = $('#fxMap'), on = lg.getAttribute('aria-pressed') !== 'true';
+    lg.parentElement.querySelectorAll('.fx-lg').forEach((x) => x.setAttribute('aria-pressed', String(on && x === lg)));
+    if (map) { if (on) map.dataset.st = lg.dataset.fxst; else delete map.dataset.st; }
+    return;
+  }
+  const gv = e.target.closest('[data-fxgive]');
+  if (gv) { e.preventDefault(); $('#give')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   const p = e.target.closest('[data-pick]');
   if (p && goalCtx?.field) {
     e.preventDefault();
@@ -5391,6 +5464,13 @@ document.addEventListener('keydown', (e) => {
   const p = e.target.closest?.('.fx-n[data-pick]');
   if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); drawField(p.dataset.pick); }
 });
+// Hovering or focusing a "Shares research with" row lights up that problem and its line on the map.
+const fxHl = (k) => { const map = $('#fxMap'); if (!map) return;
+  map.classList.toggle('hl', !!k);
+  map.querySelectorAll('.fx-n.hl,.fx-e path.hl').forEach((x) => x.classList.remove('hl'));
+  if (k) map.querySelectorAll(`.fx-n[data-pick="${CSS.escape(k)}"],.fx-e path[data-fxe="${CSS.escape(k)}"]`).forEach((x) => x.classList.add('hl')); };
+['mouseover', 'focusin'].forEach((t) => document.addEventListener(t, (e) => { const r = e.target.closest?.('[data-fxhl]'); if (r) fxHl(r.dataset.fxhl); }));
+['mouseout', 'focusout'].forEach((t) => document.addEventListener(t, (e) => { const r = e.target.closest?.('[data-fxhl]'); if (r && !r.contains(e.relatedTarget)) fxHl(''); }));
 let fieldW = 0;
 window.addEventListener('resize', () => { const box = $('#fxMap'); if (box && box.clientWidth !== fieldW) { fieldW = box.clientWidth; drawField(); } });
 
