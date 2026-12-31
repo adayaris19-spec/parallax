@@ -46,3 +46,17 @@ All visitor routes (`#/plus/feed`, `/crossovers`, `/calendar`) show this one pag
 - **Widgets**: the real widgets on a data snapshot. Live at Large (Mars photos), What would $X unlock (the slider works), CO2 (scrub the record), Number of the day. Then 3 locked shapes.
 - **Crossovers**: the web of the top keystone's 6 goals, readable, with the real link counts between them. Then the example keystone ("Cut launch costs enough to send cargo every window", 6 goals) and an example ripple (post 369, @MoonBase into @Mars). Both are recomputed from the public crossovers and nodes tables with the terminal's rules, which also give 42 keystones and 189 links.
 - **Calendar**: 3 items. The promise (id 17) is real. The trial readout and the launch are **[TEST FIXTURE]** until Plus sends real rows (not readable with the anon key).
+
+## v4 mockup (Dec 31): personalisation as the spine
+
+- `v4-mock-390.png`, `v4-mock-1024.png`; source in `v4-prototype.js` / `v4-prototype.css`.
+- **Hero**: "Your Parallax: built around the goals you pick." with a goal picker. 3 goals are on: @Mars, @MoonBase and @CancerBloodTest. Tapping a goal only toggles its highlight; nothing is saved.
+- **"Yours" lines**: each section has one, and each states a feature that exists today.
+- **Examples**: all on the picked goals.
+  - Stack card: post 472, @CancerBloodTest.
+  - Widgets: Live on @Mars; Number of the day on @MoonBase.
+  - Crossovers: @Mars and @MoonBase share 19 problems.
+  - Calendar: the Artemis III launch (@MoonBase, no earlier than June 2027), then the trial, then promise 5 (@Mars, 2028).
+- **Calendar trial**: a [TEST FIXTURE] until Plus finds a trial readout on these goals.
+- **"Just yours"**: Since your last visit, Your streak, and Make your call.
+- **End heading**: "Your Parallax, every morning."
