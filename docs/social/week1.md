@@ -1,3 +1,5 @@
+> **Superseded (Dec 31, 2026).** This first draft was parked when the owner asked for research first (`research.md`, `ideas.md`), and its images were removed from the branch. The current work is in `mocks.md`.
+
 # Parallax on Instagram and X: week 1 pack (draft for QA, then the owner)
 
 Seven posts for **Mon Jan 4 to Sun Jan 10, 2027**. Every fact below comes from a row in our database, and that row is named under each post so QA can check it. Times are UTC+1. Nothing here has been posted; the owner posts by hand.

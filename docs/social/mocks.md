@@ -4,7 +4,7 @@ Finished-looking mocks of the three strongest ideas from `ideas.md`, in the site
 
 Every slide image is a real 1080×1350 post (feed, PNG) or 1080×1920 frame (Reel, JPG), ready to upload once QA and the owner approve.
 
-**Updated Dec 31 with QA's fact-check** (passed on by the Manager): promise #8 is now broken, the promise record is recounted to 19, and the record no longer includes #33 or #7. The Reel was cleared as it is. Photo-based images are now JPG, which brings the folder from 14 MB to under 4 MB.
+**Updated Dec 31 with QA's fact-check** (passed on by the Manager): promise #8 is now broken, the promise record is recounted from the live database to 20 (#7 is now unclear and out; #33 now has sources and stays in). The Reel was cleared as it is. Photo-based images are now JPG, which brings the folder from 14 MB to under 4 MB.
 
 | Idea | Instagram mock | X mock | Post assets |
 |---|---|---|---|
@@ -100,19 +100,19 @@ All four photos are real Artemis III rollout photos from NASA's image library (i
 
 ---
 
-## 3. The promise record: "We checked 19 promises after their deadline passed. 2 were kept."
+## 3. The promise record: "We checked 20 promises after their deadline passed. 2 were kept."
 
 **Slides**
-1. Hook plus a stacked bar: 2 kept · 10 partly kept · 7 broken. Footnote: what was counted (deadline passed, checkable against sources, as of Dec 31, 2026); 13 more were too unclear to call, and one awaiting sources is left out.
+1. Hook plus a stacked bar: 2 kept · 10 partly kept · 8 broken. Footnote: what was counted (deadline passed, checkable against sources, as of Dec 31, 2026); 13 more were too unclear to call and aren't counted.
 2. "The 2 that were kept":
    - NASA's DART hit the asteroid moon Dimorphos on 26 Sep 2022 (#167; verdict: NASA Science, "Didymos & Dimorphos"; PNAS 2023).
    - China ended blinding trachoma in 2015, a year early (#36).
-3. "The 7 that were broken", each with its deadline year and promise #: #176, #8, #178, #2, #179, #10, #9. Then "45 more are still open. Make your call on them."
+3. "The 8 that were broken", each with its deadline year and promise #: #176, #8, #178, #2, #179, #10, #9, #33 (the WHO's 2020 target that no TB-affected household would face catastrophic costs). Then "45 more are still open. Make your call on them."
 
 **Instagram caption**
-> We checked 19 promises after their deadline passed. 2 were kept.
+> We checked 20 promises after their deadline passed. 2 were kept.
 >
-> 10 were partly kept and 7 were broken. The two that held: NASA's DART spacecraft hitting an asteroid moon in 2022, on schedule, and China ending blinding trachoma a year early.
+> 10 were partly kept and 8 were broken. The two that held: NASA's DART spacecraft hitting an asteroid moon in 2022, on schedule, and China ending blinding trachoma a year early.
 >
 > These are the promises Parallax tracks whose deadline has passed and that could be checked against sources. 13 more were too unclear to call. Every verdict cites its sources: link in bio.
 >
@@ -120,12 +120,14 @@ All four photos are real Artemis III rollout photos from NASA's image library (i
 >
 > #ScienceNews #SpaceExploration #GlobalHealth #Progress
 
-**X:** "We checked 19 promises after their deadline passed. 2 were kept. 10 partly. 7 broken. The 2 kept: NASA's DART asteroid hit, and China ending blinding trachoma a year early." The link goes in a reply.
+**X:** "We checked 20 promises after their deadline passed. 2 were kept. 10 partly. 8 broken. The 2 kept: NASA's DART asteroid hit, and China ending blinding trachoma a year early." The link goes in a reply.
 
-**Sources:** `promises` joined to `goals` where `goals.status = 'ready'`. Database counts on Dec 31, 2026: kept 2, partly 10, broken 8, unclear 13, pending 45. The post counts 19: it leaves out #33 (WHO TB costs), which is still marked `broken` but has no `verdict_sources`.
+**Sources:** `promises` joined to `goals` where `goals.status = 'ready'`. Live counts on Dec 31, 2026, matching QA's: kept 2, partly 10, broken 8 (20 checked), unclear 13, pending 45.
 
 **QA notes (applied)**
-- #7 is now `unclear`, so it's out. #33 is out until its sources are added. If it gets sourced, the post becomes 20 checked and 8 broken.
+- #7 is now `unclear` and isn't counted.
+- #33 now has `verdict_sources` (García Baena et al. 2021, "The Global and Individual Economics of Tuberculosis"; Portnoy et al. 2023, "Costs incurred by people receiving tuberculosis treatment in low-income and middle-income countries") and stays broken.
+- #8 is broken, with NASA sources (the 2013 Technology Demonstration Unit plans and 2016 test results).
 - The DART slide cites NASA Science's "Didymos & Dimorphos" page.
 - "On schedule" for DART: the promise said launch in 2021 and impact in late 2022; the verdict says November 2021 and 26 Sep 2022.
 - **On the posting day:** re-run the count and re-render if it has changed. The counts move as promises are checked.
