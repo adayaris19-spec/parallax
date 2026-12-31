@@ -3218,6 +3218,7 @@ body.sxon{overflow:hidden}
 .yp-vd{align-self:flex-start;margin-top:12px;padding:4px 10px;border-radius:9px;font-size:13px;font-weight:700;background:var(--soft)}
 .yp-vd.kept{color:#0E7A4D}.yp-vd.broken{color:#C9364A}.yp-vd.partly{color:#8F5B06}.dk .yp-vd.kept{color:#3DDC97}.dk .yp-vd.broken{color:#FF7A8A}.dk .yp-vd.partly{color:#F5B84B}
 .yp-big b{display:block;margin-top:12px;font-size:64px;line-height:.9;font-weight:300;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.yp-w .yp-wrows .yp-wr :is(b,small),.yp-w1{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yp-ov2{display:grid;grid-template-columns:minmax(92px,32%) minmax(0,1fr);gap:12px;align-items:start}.yp-ov2 .yp-ovr{margin-top:0}.yp-ovr .yp-wr{min-height:44px;padding:2px 0}.yp-ovr .yp-wr:first-child{border-top:0}.yp-ovr .yp-wr b{font-size:13.5px;line-height:1.25}.yp-ovr .yp-wr small{font-size:12px;opacity:.75}.yp-w1s{display:flex;flex-direction:column;justify-content:center;min-height:44px;margin-top:4px;color:inherit;text-decoration:none}.yp-w1s :is(b,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yp-w1s b{font-size:13px}.yp-w1s small{font-size:12px;opacity:.75}.yp-wrm{width:100%;border:0;border-top:1px solid var(--wline,rgba(127,127,127,.2));background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}.yp-wmore{align-self:flex-start;margin-top:8px;min-height:44px;padding:0 12px;border:0;border-radius:11px;background:var(--wsoft,var(--soft));color:inherit;font:600 13px/1 inherit;cursor:pointer}
 .yp-src{align-self:flex-start;margin-top:12px;font-size:13px;color:var(--t2);padding:6px 11px;border-radius:12px;background:var(--soft);text-decoration:none}
 .yp-pa{margin-top:10px;display:grid;gap:3px}.yp-pa a{font-size:14px;line-height:1.35;color:inherit;text-decoration:underline;text-decoration-color:rgba(127,127,127,.4);text-underline-offset:3px}.yp-pa small{font-size:13px;color:var(--t1)}
 .yp-pp{font-style:normal;font-weight:650;color:#8F5B06}.dk .yp-pp{color:#F5B84B}
@@ -8871,6 +8872,8 @@ function ypWFit(root = document) {
     for (const n of w.querySelectorAll('.yp-wn')) { n.style.removeProperty('font-size'); let f = parseFloat(getComputedStyle(n).fontSize);
       for (let k = 0; k < 12 && n.scrollWidth > n.clientWidth + 1 && f > 22; k++) { f *= 0.92; n.style.fontSize = `${f.toFixed(1)}px`; } }
     fit(w, YP_WFIT); clamp(w, '.yp-wt, .yp-wc, .yp-wn small');
+    // "+N more" counts what the fit left showing, so a row it hid is counted in the N, not lost.
+    for (const m of w.querySelectorAll('[data-ypnew][data-total] span')) { const vis = [...w.querySelectorAll('[data-ovi]')].filter((e) => !e.closest('.yp-fx')).length; m.textContent = String(Math.max(1, +m.closest('[data-total]').dataset.total - vis)); }
   }
   grids.forEach((g) => g.classList.remove('yp-fitting'));
 }
@@ -8980,7 +8983,9 @@ function ypWidget(w, i) {
       <div class="yp-wyn">${L ? '' : '<button type="button" data-ypflip>Who’s on it</button>'}${B.length > 1 ? '<button type="button" data-ypbnext>Next</button>' : ''}</div>`;
   } else if (w.id === 'number') {
     // One fact a day: the day number picks it, so it changes daily and is the same for everyone that day.
-    const L = YP.facts;
+    // Recent figures first (owner, Dec 31: a FY2022 request read as current): facts from the last 3 years when your goals
+    // have any, else dated ones, else the rest; the year is shown at every size.
+    const Y = +ypToday().slice(0, 4), A = YP.facts, rec = A.filter((f) => f.year >= Y - 3), dated = A.filter((f) => f.year), L = rec.length ? rec : dated.length ? dated : A;
     if (!L.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Number of the day</div><div class="yp-wm">No sourced numbers on your goals yet.</div></div>`;
     const f = L[Math.floor(Date.parse(`${ypToday()}T12:00:00Z`) / 86_400_000) % L.length], g = gOf(f.goal_id); slug = g?.slug || slug;
     // The hero is the amount as the fact writes it (Dec 30: "$15M" stood over "$14.55M"); else the rounded amount.
@@ -8991,7 +8996,7 @@ function ypWidget(w, i) {
     // The closest $ amount, not the first (QA: "spent $14M of a $15M award").
     const near = amts.filter((m) => m[1] === '$').sort((a, b) => Math.abs(val(a) - f.amount_usd) - Math.abs(val(b) - f.amount_usd))[0];
     const asIn = ((near && Math.abs(val(near) - f.amount_usd) <= f.amount_usd * 0.1 ? near : null) || (!amts.some((m) => m[1] === '$') ? amts[0] : null))?.[0].trim();
-    inner = `<div class="yp-wl">Number of the day</div>${f.amount_usd && (asIn || !amts.length) ? `<div class="yp-wn">${esc(asIn ? asIn.replace(/\s+/g, ' ') : usdShort(f.amount_usd))}</div>` : ''}${S ? `<div class="yp-wm yp-wc">@${esc(g?.handle || '')} · ${esc(f.fact)}</div>` : `<div class="yp-wt">${esc(f.fact)}</div>`}${sz !== 'l' ? '' : `<div class="yp-wm">${[`@${esc(g?.handle || '')}`, f.year ? String(f.year) : '', ypSrc(f.source_url, (() => { try { return new URL(f.source_url).hostname.replace(/^www\./, ''); } catch { return 'Source'; } })())].filter(Boolean).join(' · ')}</div>`}`;
+    inner = `<div class="yp-wl">Number of the day</div>${f.amount_usd && (asIn || !amts.length) ? `<div class="yp-wn">${esc(asIn ? asIn.replace(/\s+/g, ' ') : usdShort(f.amount_usd))}</div>` : ''}${S ? `<div class="yp-wm yp-wc">@${esc(g?.handle || '')}${f.year ? ` · ${f.year}` : ''} · ${esc(f.fact)}</div>` : `<div class="yp-wt">${esc(f.fact)}</div>`}${sz === 'm' ? `<div class="yp-wm">@${esc(g?.handle || '')} · ${f.year ? `Figure from ${f.year}` : 'Year not recorded'}</div>` : ''}${sz !== 'l' ? '' : `<div class="yp-wm">${[`@${esc(g?.handle || '')}`, f.year ? String(f.year) : '', ypSrc(f.source_url, (() => { try { return new URL(f.source_url).hostname.replace(/^www\./, ''); } catch { return 'Source'; } })())].filter(Boolean).join(' · ')}</div>`}`;
   } else if (w.id === 'co2') {
     const M = YP.co2?.data?.monthly;
     if (!M?.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">CO2 today</div><div class="yp-wm">The NOAA record is loading in the next hourly update.</div></div>`;
@@ -9003,15 +9008,27 @@ function ypWidget(w, i) {
     inner = `<div class="yp-wl">Quakes near you</div><div data-ypqk data-sz="${sz}">${ypQuakes(sz)}</div>`;
   } else if (w.id === 'overnight') {
     // Never hidden (owner, Dec 30): with nothing new it says since when, and shows the newest on your goals.
-    const since = YP.lastVisit ? Date.parse(YP.lastVisit) : 0, P = YP.posts.slice().sort((x, y) => String(y.created_at).localeCompare(String(x.created_at))), n = since ? P.filter((p) => Date.parse(p.created_at) > since).length : 0, v = since ? (t.catalysts_resolved || []).filter((x) => mine.has(x.slug) && Date.parse(x.checked_at) > since).length : 0;
+    const since = YP.lastVisit ? Date.parse(YP.lastVisit) : 0, P = YP.posts.slice().sort((x, y) => String(y.created_at).localeCompare(String(x.created_at))), checkedP = new Set((t.catalysts_resolved || []).map((x) => x.id)), fresh = since ? P.filter((p) => Date.parse(p.created_at) > since && !(p.kind === 'promise' && checkedP.has(`pr:${p.meta?.promise_id}`))) : [], n = fresh.length, v = since ? (t.catalysts_resolved || []).filter((x) => mine.has(x.slug) && Date.parse(x.checked_at) > since).length : 0;
     const row = (p) => [p.headline, `${KIND[p.kind] || p.kind} · @${gOf(p.goal_id)?.handle || ''} · ${ago(p.created_at)}`, `#/p/${p.id}`];
     if (!(n + v)) {
       const d = since ? new Date(since) : null, today = d && ypDay(d.toISOString()) === ypToday(), at = d ? (today ? d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Etc/GMT-1' }) : ypDm(ypDay(d.toISOString()))) : '', p0 = P[0], g0 = p0 && gOf(p0.goal_id);
       inner = `<div class="yp-wl">Since your last visit</div><div class="yp-wt">${since ? `Nothing new since ${esc(at)}` : 'Your first visit'}</div>${p0 ? (!L ? `<div class="yp-wm yp-wc">Latest · @${esc(g0?.handle || '')}${S ? '' : ` · ${esc(ago(p0.created_at))}`}: <a href="#/p/${p0.id}">${esc(p0.headline)}</a></div>`
         : `<div class="yp-wm yp-wc">Latest on your goals</div>${rows(P.slice(0, 4).map(row))}`) : '<div class="yp-wm yp-wc">No posts on your goals yet.</div>'}`;
     } else {
-      const newP = L ? P.filter((p) => Date.parse(p.created_at) > since).slice(0, 4) : [];
-      inner = S ? `<div class="yp-wl">Since your last visit</div><div class="yp-wn">${n + v}<small>new on your goals</small></div><div class="yp-wm yp-wc">${esc(ypSince(YP.lastVisit))}</div>` : `<div class="yp-wl">Since your last visit</div><div class="yp-wn">${n + v}<small>new on your goals</small></div>${rows(newP.map(row))}<div class="yp-wm">${n} post${n === 1 ? '' : 's'} · ${v} promise${v === 1 ? '' : 's'} checked · ${esc(ypSince(YP.lastVisit))}</div>`;
+      // What's new, not just how many (owner, Dec 31: "it won't tell me what the updates are"): the posts and promise
+      // checks since your last visit, newest first, each to its post; the rest are in your stack ("+N more").
+      const vs = (t.catalysts_resolved || []).filter((x) => mine.has(x.slug) && Date.parse(x.checked_at) > since).map((x) => {
+        const g = gS(x.slug), post = YP.posts.find((p) => p.kind === 'promise' && `pr:${p.meta?.promise_id}` === x.id);
+        return { at: x.checked_at, r: [x.verdict || x.title, `Promise ${x.status || 'checked'} · @${g?.handle || ''} · ${ago(x.checked_at)}`, post ? `#/p/${post.id}` : `#/g/${encodeURIComponent(x.slug)}`] };
+      });
+      const all = [...fresh.map((p) => ({ at: p.created_at, r: row(p) })), ...vs].sort((x, y) => String(y.at).localeCompare(String(x.at)));
+      // Medium is wide and short: the number on the left, up to 3 rows on the right, the last one "+N more" when there are more.
+      const k = S ? 1 : L ? (all.length > 4 ? 3 : 4) : (all.length > 3 ? 2 : 3), shown = all.slice(0, k), more = all.length - shown.length;
+      const moreB = more ? `<button type="button" class="yp-wmore" data-ypnew data-total="${all.length}">+<span>${more}</span> more in your stack</button>` : '';
+      const head = `<div class="yp-wl">Since your last visit</div><div class="yp-wn">${n + v}<small>new on your goals</small></div>`;
+      inner = S ? `${head}${shown.length ? `<a class="yp-wr yp-w1s" href="${esc(shown[0].r[2])}"><small>Newest · ${esc(shown[0].r[1].split(' · ')[1] || '')}</small><b>${esc(shown[0].r[0])}</b></a>` : ''}`
+        : !L ? `<div class="yp-ov2"><div>${head}</div><div class="yp-wrows yp-ovr">${shown.map((x) => `<a class="yp-wr" data-ovi href="${esc(x.r[2])}"><b>${esc(x.r[0])}</b><small>${esc(x.r[1])}</small></a>`).join('')}${more ? `<button type="button" class="yp-wr yp-wrm" data-ypnew data-total="${all.length}"><b>+<span>${more}</span> more in your stack</b></button>` : ''}</div></div>`
+        : `${head}${rows(shown.map((x) => x.r)).replace(/<a class="yp-wr"/g, '<a class="yp-wr" data-ovi')}${moreB}<div class="yp-wm">${n} post${n === 1 ? '' : 's'} · ${v} promise${v === 1 ? '' : 's'} checked · ${esc(ypSince(YP.lastVisit))}</div>`;
     }
   } else if (w.id === 'heat') {
     // Research heat (Manager, Dec 31): papers per year on your goals' problems, full years only, the goal page's rules.
@@ -9077,6 +9094,8 @@ function ypQuakes(sz = 'l') {
     <input type="range" class="yp-rng" min="100" max="1000" step="50" value="${R}" data-ypqr aria-label="Radius in km">${big ? `<div class="yp-wrows">${big}</div>` : ''}`;
 }
 // "in the last 2 days", "in the last 3 hours"; a week or more: "since 20 Dec".
+// "+N more" on Since your last visit: today's stack, scrolled into view.
+document.addEventListener('click', (e) => { if (!e.target.closest?.('[data-ypnew]')) return; const d = document.querySelector(`[data-ypday="${ypToday()}"]`); if (d && d.getAttribute('aria-selected') !== 'true') d.click(); requestAnimationFrame(() => document.querySelector('.yp-s3')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); });
 function ypSince(iso) {
   const m = Math.max(1, Math.floor((Date.now() - Date.parse(iso)) / 60_000)), pl = (n, w) => `in the last ${n === 1 ? '' : `${n} `}${w}${n === 1 ? '' : 's'}`;
   return m < 60 ? pl(m, 'minute') : m < 1440 ? pl(Math.floor(m / 60), 'hour') : m < 10080 ? pl(Math.floor(m / 1440), 'day') : `since ${new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Etc/GMT-1' })}`;
