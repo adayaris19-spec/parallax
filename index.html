@@ -1701,11 +1701,11 @@ details.ip-more .ip-sec{margin-top:18px}details.ip-more .ip-evgrid{margin-top:14
 .nexttab{text-align:right;margin:6px 0 0}
 @media (max-width:900px){.jumps{grid-template-columns:1fr 1fr}}
 @media (max-width:520px){.jumps{grid-template-columns:1fr}.ttabs{top:53px}}
-/* Your Parallax: the tab bar scrolls away with the page, so the stack's header and day tabs never pass under two
+/* Your Parallax's feed, the page with the stack (QA: not the other Plus tabs, which keep the pinned tab bar): the tab bar scrolls away with the page, so the stack's header and day tabs never pass under two
    pinned bars (owner, Dec 31: their labels were cut while scrolling). The site header stays pinned. */
-body.wide .ttabs{position:static;backdrop-filter:none;-webkit-backdrop-filter:none}
+body.wide:has(.yp-s3) .ttabs{position:static;backdrop-filter:none;-webkit-backdrop-filter:none}
 /* and the pinned site header is solid there, so cards passing under it don't show through cut in half. */
-body.wide .top{background:var(--bg)}
+body.wide:has(.yp-s3) .top{background:var(--bg)}
 body.wide main{max-width:1120px}
 .tm{padding-bottom:20px}
 .tm .lbl{font-family:var(--m);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
