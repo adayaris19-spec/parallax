@@ -72,7 +72,7 @@ async function build(full: boolean) {
   const since90 = new Date(Date.now() - 90 * DAY).toISOString();
   const [goals, nodes, posts, promises, followers, contributions, history, intel, briefs] = await Promise.all([
     db("goals?status=eq.ready&select=id,slug,handle,name,papers_count,progress,horizon_low,horizon_high,bottleneck_key,mapped_at,pulsed_at&order=name.asc&limit=2000"),
-    db("nodes?select=goal_id,key,parent_key,title,plain_title,status,blocker_kind,blocker,plain_blocker,independent_sources,updated_at,evidence&limit=50000"),
+    db("nodes?select=goal_id,key,parent_key,title,plain_title,why,plain_why,status,blocker_kind,blocker,plain_blocker,independent_sources,updated_at,evidence&limit=50000"),
     db(`posts?created_at=gte.${since90}&select=id,goal_id,node_key,kind,headline,plain_headline,independent_sources,created_at&order=created_at.desc&limit=50000`),
     db("promises?select=goal_id,status&limit=50000"),
     db("goal_followers?select=goal_id,followers"),
@@ -491,12 +491,14 @@ async function build(full: boolean) {
   // deno-lint-ignore no-explicit-any
   const keystones: any[] = [...groups.values()].map((ks) => {
     // deno-lint-ignore no-explicit-any
-    const members: any[] = ks.map((k) => { const [gid, ...rest] = k.split("/"); const key = rest.join("/"); const r = nref(Number(gid), key); return r ? { ...r, ...problemMetrics(Number(gid), key), moves30: movesOn(k), links: partners.get(k)?.length ?? 0 } : null; }).filter(Boolean);
+    const members: any[] = ks.map((k) => { const [gid, ...rest] = k.split("/"); const key = rest.join("/"); const r = nref(Number(gid), key); return r ? { ...r, gid: Number(gid), ...problemMetrics(Number(gid), key), moves30: movesOn(k), links: partners.get(k)?.length ?? 0 } : null; }).filter(Boolean);
     if (members.length < 2) return null;
     const hub = [...members].sort((a, b) => b.links - a.links)[0];
     const links = cross.filter((c) => ks.includes(`${c.goal_a}/${c.key_a}`)).map((c) => ({ a: nref(c.goal_a, c.key_a), b: nref(c.goal_b, c.key_b), why: c.why, papers: c.shared_papers, source: c.source })).filter((l) => l.a && l.b);
     const goalsIn = [...new Set(members.map((m) => m.slug))];
-    return { title: hub.title, hub: { slug: hub.slug, key: hub.key, goal: hub.goal }, goals: goalsIn.length, handles: [...new Set(members.map((m) => m.goal))], members, links,
+    // The keystone's own description is its hub problem's (Manager, Dec 31: the page showed one linked pair's "why").
+    const hn = nodeInfo.get(`${hub.gid}/${hub.key}`) as { plain_why?: string; why?: string } | undefined;
+    return { title: hub.title, desc: hn?.plain_why || hn?.why || null, hub: { slug: hub.slug, key: hub.key, goal: hub.goal }, goals: goalsIn.length, handles: [...new Set(members.map((m) => m.goal))], members, links,
       unsolved: members.filter((m) => m.status !== "solved").length, funding: members.reduce((t, m) => t + (m.funding || 0), 0), papers_last: members.reduce((t, m) => t + (m.papers_last || 0), 0), moves30: members.reduce((t, m) => t + m.moves30, 0) };
   }).filter(Boolean).sort((a: any, b: any) => b.goals - a.goals || b.moves30 - a.moves30 || b.members.length - a.members.length || b.papers_last - a.papers_last);
   // Ripples: the last 30 days of moves (and new $1M+ grants) on a linked problem.
