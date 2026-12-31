@@ -9402,7 +9402,8 @@ document.addEventListener('click', (e) => { const t = e.target.closest('[data-to
 
 // ------------------------------------------------------------ research counts: outlier guard
 // Problems whose count was checked by hand and is right, as "<goal slug>:<node key>" (empty until reviewed).
-const FIELD_REVIEWED = new Set([]);
+// Reviewed Dec 31 (Manager, from Teams' check): genuinely large fields, on-topic results after anchoring.
+const FIELD_REVIEWED = new Set(['restore-coral-reefs:b6.3', 'clean-water:b4.2', 'clean-orbits:b1.1']);
 // The problems to hold back: any year from a to b above 10x the median of that year's non-zero counts
 // across the goal's problems. yrs = {node_key: {year: n}}.
 function fieldOutliers(slug, yrs, a, b) {
