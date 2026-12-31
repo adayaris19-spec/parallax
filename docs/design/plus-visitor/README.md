@@ -63,3 +63,12 @@ All visitor routes (`#/plus/feed`, `/crossovers`, `/calendar`) show this one pag
     - Promise 5 (@Mars, due 2028, pending).
 - **"Just yours"**: Since your last visit, Your streak ("Days in a row you checked in, and your best run."), and Make your call.
 - **End heading**: "Your Parallax, every morning."
+
+## v5 mockup (Dec 31): the real member components
+
+- `v5-mock-390.png`, `v5-mock-1024.png`. Source: `v5-prototype.js`, `v5-prototype.css` and `v5-data.js`. `v5-data.js` builds the example Crossovers data from the public tables.
+- **Stack**: post 463 (Artemis III on the pad, NASA photo). The hero picks are @MoonBase, @Mars and @EndAlzheimers.
+- **Widgets**: the real widgets, plus "+ 9 more", which names the rest of the YP_WIDGETS catalogue.
+- **Crossovers**: the real member room (`mapRoom`): the Your goals / All goals toggle, the globe web with #286 labels, the shared-problem panel, one keystone and one ripple. It is fed a fixed example dataset built from the public tables with the terminal's rules. Counts are real: 13 keystones on these goals, 42 in all, 39 ripples.
+- **Calendar**: the real member Timeline (`timeline`), with its toggle and the Timeline / List view, on 3 example items. The member-only actions are hidden.
+- **Labels**: just "Example".
