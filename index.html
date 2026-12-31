@@ -2996,12 +2996,19 @@ body.sxon{overflow:hidden}
 .pc .post-f{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}.post.pc:not(.compact) .pc-a{margin-top:12px}.pc details.more>summary{font-size:12.5px;white-space:nowrap}
 .gstack-more{display:none}
 @media (min-width:761px){
-  .gstack .slides{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;overflow:visible;margin:0;padding:0 0 4px;-webkit-mask-image:none;mask-image:none}
-  .gstack .slides .post{flex:none}.gstack .slides .post:nth-child(n+4){display:none}
-  .gstack .sbtn{display:none}
-  .gstack-more{display:inline-block;margin-top:8px;font-size:13.5px;font-weight:600;color:var(--accent);text-decoration:none}
+  /* A scroller on every screen (owner, Dec 31): about 3 tiles in view and the next one peeking, snapping per tile. */
+  .gstack .slides{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 24px) / 3.25);gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;margin:0;padding:0 0 4px}
+  .gstack .slides>*{scroll-snap-align:start}
+  .gstack .slides .post{flex:none}
 }
 .gstack{margin:16px 0 4px}.gstack-h{margin-bottom:10px}
+/* The row's last tile: all of the goal's posts (Dec 31). */
+.gstack-end{display:flex;flex-direction:column;justify-content:center;gap:4px;flex:0 0 min(60%,240px);min-height:120px;padding:16px 18px;border-radius:16px;border:1px dashed var(--line2,var(--line));color:var(--accent);text-decoration:none;scroll-snap-align:start}
+.gstack-end b{font-size:15px;font-weight:600}.gstack-end span{font-size:13.5px;color:var(--muted)}
+@media (min-width:761px){.gstack .slides .gstack-end{border:0;border-left:1px solid var(--line);border-radius:0}}
+/* A tile without a picture uses its height for words (owner, Dec 31: a big blank under the text). */
+.pc:not(.pc-pic) h3{-webkit-line-clamp:5}.pc:not(.pc-pic) .pc-l{-webkit-line-clamp:6}
+.pc-k time{white-space:nowrap}.pc .big .lbl{display:block;margin-top:6px;font:600 13px/1.3 var(--f,inherit);letter-spacing:0;color:var(--muted)}.pc h3{overflow-wrap:anywhere}.pc-old .pc-k time{color:var(--muted)}
 /* Story circles: the ring stretched into an oval under the picture (the "grey blob"); keep it a circle. */
 .story.st .ring{display:grid;place-items:center;width:60px;height:60px;box-sizing:border-box;line-height:0;flex:none}
 .story.st .ring .av{margin:0}
@@ -3023,7 +3030,7 @@ body.sxon{overflow:hidden}
   .gstack .slides{gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
   .gstack .slides .post.compact.pc{background:none;border:0;border-left:1px solid var(--line);border-radius:0;padding:16px 18px 10px}
   .gstack .slides .post.compact.pc:first-child{border-left:0;padding-left:0}
-  .gstack .slides .post.compact.pc:nth-child(3){padding-right:0}
+  .gstack .slides .post.compact.pc:nth-child(3){padding-right:18px}
   .gstack .slides .post.compact.pc .post-f{border-top:0;padding-top:4px}
   .pc-img{max-height:130px}
 }
@@ -4587,7 +4594,7 @@ async function paperDatesFor(posts) {
   for (let k = 0; k < ids.length; k += 80) for (const r of await rest(`papers?id=in.(${ids.slice(k, k + 80).join(',')})&select=id,published_on,date_precision`).catch(() => [])) PAPERD[r.id] = r;
   for (const id of ids) if (!(id in PAPERD)) PAPERD[id] = null;
 }
-function postCard(p, g, compact = false, { recap = true } = {}) {
+function postCard(p, g, compact = false, { recap = true, earlier = false } = {}) {
   const srcs = (p.sources || []).slice(0, 4).map((x) => {
     const url = safeUrl(x.url);
     const meta = [srcWhen(x), x.venue, SRC_TYPE[x.source_type]].filter(Boolean).join(', ');
@@ -4635,9 +4642,10 @@ function postCard(p, g, compact = false, { recap = true } = {}) {
   if (compact) {
     // Inside a goal's row (Dec 28): headline first, one line on what it means, kind and date as small
     // type. A picture only when it's a real photo; no decorative gradient cover.
-    const line = firstSentenceOf(p.plain_body || p.body || '');
-    return `<article class="post compact pc${pic ? ' pc-pic' : ''}">
-    <a class="pc-a" href="${target}">${pic ? `<span class="pc-img" style="${coverStyle}" role="img" aria-label=""></span>` : ''}<span class="pc-k">${kindLabel}<time datetime="${esc(p.created_at)}">${esc(postWhen(p))}</time></span>${big}<h3>${esc(p.plain_headline || p.headline)}</h3>${line && line !== (p.plain_headline || p.headline) ? `<p class="pc-l">${esc(line)}</p>` : ''}</a>${credit}${alsoLine}
+    // Without a picture the tile has room for more of the body (owner, Dec 31), clamped to whole lines by CSS.
+    const line = pic ? firstSentenceOf(p.plain_body || p.body || '') : String(p.plain_body || p.body || '').trim();
+    return `<article class="post compact pc${pic ? ' pc-pic' : ''}${earlier ? ' pc-old' : ''}">
+    <a class="pc-a" href="${target}">${pic ? `<span class="pc-img" style="${coverStyle.replace(/;--img:url\('[^']*'\)/, '')}" data-bg="${esc(pic)}" role="img" aria-label=""></span>` : ''}<span class="pc-k">${kindLabel}<time datetime="${esc(p.created_at)}">${earlier ? `Earlier · ${esc(ypDm(ypDay(p.created_at)))}${ypDay(p.created_at).slice(0, 4) !== ypToday().slice(0, 4) ? ` ${ypDay(p.created_at).slice(0, 4)}` : ''}` : esc(postWhen(p))}</time></span>${big}<h3>${esc(p.plain_headline || p.headline)}</h3>${line && line !== (p.plain_headline || p.headline) ? `<p class="pc-l">${esc(line)}</p>` : ''}</a>${credit}${alsoLine}
     <div class="post-f">${more || '<span></span>'}<span class="spacer"></span>${shareBtn}</div>
   </article>`;
   }
@@ -4739,17 +4747,23 @@ async function ideaOfTheDay(list) {
   </a>`;
 }
 
-// One row per goal: its newest posts side by side, swiped sideways.
-function goalRow(g, posts) {
-  if (posts.length === 1) return postCard(posts[0], g);
-  const id = `row-${g.id}-${Math.random().toString(36).slice(2, 7)}`;
+// Row pictures load as their tile nears the screen (rows hold up to 10 tiles).
+const pcLazy = 'IntersectionObserver' in window ? new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { const t = e.target; t.style.setProperty('--img', `url('${String(t.dataset.bg).replace(/'/g, '%27')}')`); t.removeAttribute('data-bg'); pcLazy.unobserve(t); } }, { rootMargin: '200px 400px' }) : null;
+new MutationObserver(() => { for (const t of document.querySelectorAll('.pc-img[data-bg]')) { if (pcLazy) { if (!t._lz) { t._lz = 1; pcLazy.observe(t); } } else { t.style.setProperty('--img', `url('${String(t.dataset.bg).replace(/'/g, '%27')}')`); t.removeAttribute('data-bg'); } } }).observe(document.documentElement, { childList: true, subtree: true });
+// One row per goal: its new posts side by side, scrolled sideways on every screen (owner, Dec 31: on iPad the row
+// was a fixed 3 columns that hid the rest). Up to 10 tiles; when it has fewer new posts than a row shows (3), its most
+// recent older ones fill in, each marked "Earlier"; the last tile opens all of the goal's posts.
+const ROW_MAX = 10, ROW_MIN = 3;
+function goalRow(g, posts, older = []) {
+  const fill = older.slice(0, Math.max(0, ROW_MIN - posts.length)), tiles = [...posts.slice(0, ROW_MAX), ...fill];
+  if (tiles.length === 1) return postCard(tiles[0], g);
+  const id = `row-${g.id}-${Math.random().toString(36).slice(2, 7)}`, n = posts.length;
   return `<section class="gstack" aria-label="@${esc(g.handle)}">
-    <div class="gstack-h">${avatar(g)}<div class="who"><a class="h" href="#/g/${encodeURIComponent(g.slug)}">@${esc(g.handle)}</a><span class="n"><b class="gs-num">${posts.length}</b> new · ${esc(g.name)}</span></div>
+    <div class="gstack-h">${avatar(g)}<div class="who"><a class="h" href="#/g/${encodeURIComponent(g.slug)}">@${esc(g.handle)}</a><span class="n"><b class="gs-num">${n}</b> new · ${esc(g.name)}</span></div>
       <span class="spacer"></span>
       <button class="btn icon sbtn" type="button" data-slide="${id}" data-dir="-1" aria-label="Previous">‹</button><button class="btn icon sbtn" type="button" data-slide="${id}" data-dir="1" aria-label="Next">›</button>
       ${followBtn(g.slug)}</div>
-    <div class="slides" id="${id}">${posts.map((p, i) => postCard(p, g, true, { recap: i === 0 })).join('')}</div>
-    ${posts.length > 3 ? `<a class="gstack-more" href="#/g/${encodeURIComponent(g.slug)}/posts">All ${posts.length} new posts on @${esc(g.handle)} →</a>` : ''}
+    <div class="slides" id="${id}">${tiles.map((p, i) => postCard(p, g, true, { recap: i === 0, earlier: i >= n })).join('')}<a class="gstack-end" href="#/g/${encodeURIComponent(g.slug)}/posts"><b>${n > 1 ? `All ${n} new posts` : 'All posts'}</b><span>on @${esc(g.handle)} →</span></a></div>
   </section>`;
 }
 
@@ -4895,6 +4909,7 @@ async function feedView(tab) {
     order = list.filter((g) => g.status === 'ready' && (!ids || ids.has(g.id)))
       .sort((a, b) => (score.get(b.id) || 0) - (score.get(a.id) || 0) || String(b.pulsed_at || b.mapped_at || '').localeCompare(String(a.pulsed_at || a.mapped_at || '')));
   }
+  const shownP = new Set(); // posts on screen in this feed, so a fill-in isn't repeated further down
   const loadPopular = async () => {
     const batch = order.slice(at, at + 5); at += batch.length;
     if (!batch.length) return { html: '', parts: [], more: false };
@@ -4905,15 +4920,21 @@ async function feedView(tab) {
   const load = popular ? loadPopular : async () => {
     const pre = head ? await head : null; head = null;
     const page = pre ?? await rest(`posts?select=${POST_COLS}${filter}${before ? `&created_at=lt.${encodeURIComponent(before)}` : ''}&order=created_at.desc&limit=${PAGE}`);
-    // Group the page by goal, in order of each goal's newest post.
+    // Group the page by goal, in order of each goal's newest post. A post already shown (as an older fill-in above) is
+    // not shown again.
     const groups = new Map();
     for (const p of page) {
+      if (shownP.has(p.id)) continue;
       const g = goalById(list, p.goal_id);
       if (!g) continue;
       if (!groups.has(g.id)) groups.set(g.id, { g, posts: [] });
       groups.get(g.id).posts.push(p);
     }
-    const parts = [...groups.values()].map(({ g, posts }) => goalRow(g, posts)), html = parts.join('');
+    // A row with fewer new posts than it shows gets the goal's most recent older ones (owner, Dec 31: an empty column).
+    const oldest = page.length ? page[page.length - 1].created_at : null, short = [...groups.values()].filter((x) => x.posts.length > 0 && x.posts.length < ROW_MIN);
+    const fills = oldest ? await Promise.all(short.map(({ g, posts }) => rest(`posts?select=${POST_COLS}&goal_id=eq.${g.id}&kind=neq.mapped&created_at=lt.${encodeURIComponent(oldest)}&order=created_at.desc&limit=${ROW_MIN - posts.length + 2}`).catch(() => []))) : [];
+    short.forEach((x, k) => { x.older = (fills[k] || []).filter((p) => !shownP.has(p.id)); });
+    const parts = [...groups.values()].map(({ g, posts, older }) => { const row = goalRow(g, posts, older || []); for (const p of [...posts, ...(older || []).slice(0, Math.max(0, ROW_MIN - posts.length))]) shownP.add(p.id); return row; }), html = parts.join('');
     before = page.length ? page[page.length - 1].created_at : before;
     return { html, parts, more: page.length === PAGE };
   };
@@ -5153,7 +5174,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   const lo = g.horizon_low, hi = g.horizon_high;
   const horizon = lo == null ? '' : lo === hi ? `~${lo}` : `${lo}–${hi}`;
   const base = `#/g/${encodeURIComponent(g.slug)}`;
-  const firstSentence = (t) => { const m = String(t || '').match(/^.*?[.!?](\s|$)/); return (m ? m[0] : String(t || '')).trim(); };
+  const firstSentence = firstSentenceOf;
 
   const totalRaised = Object.values(fundState.perNode).reduce((a, r) => a + r.raised_cents, 0);
   const teams = [...new Map(fundState.listings.map((x) => [x.teams.id, x.teams])).values()];
@@ -5965,7 +5986,7 @@ async function loadTaken() {
 }
 // Small helpers to make a challenge easy to scan: its task as steps, its bar as a checklist, and
 // what kind of thing each starting point is.
-const sentences = (t) => String(t || '').replace(/\s+/g, ' ').match(/[^.!?]+(?:[.!?](?!\d)|$)/g)?.map((s) => s.trim()).filter((s) => s.length > 3) || [];
+const sentences = (t) => splitSentences(t).filter((s) => s.length > 3);
 function barItems(t) {
   const s = String(t || '').replace(/\.$/, '');
   const parts = s.split(/;\s*|,\s*(?=with |and |plus |including )|\.\s+/i).map((x) => x.replace(/^(with|and|plus|including)\s+/i, '').trim()).filter((x) => x.length > 4);
@@ -8066,7 +8087,7 @@ function ypQuote(s) {
 function ypFresh(head, body) {
   const W = (s) => new Set((String(s).toLowerCase().match(/[a-z0-9][a-z0-9,.'’-]*[a-z0-9]/g) || []).filter((w) => w.length > 3 || /\d/.test(w)));
   const N = (s) => new Set((String(s).match(/\d[\d,.]*/g) || []).map((x) => x.replace(/[,.]+$/, ''))), hw = W(head), hn = N(head);
-  for (const s of String(body || '').match(/[^.!?]+(?:[.!?](?=\s|$)|$)/g) || []) {
+  for (const s of splitSentences(body)) {
     const t = s.trim(), w = [...W(t)], n = [...N(t)];
     if (!t || !w.length) continue;
     if (w.filter((x) => hw.has(x)).length / w.length >= 0.3) continue;
@@ -8681,8 +8702,8 @@ function ypWidget(w, i) {
     // Gentle: no badges, no ranks; it shows from two days in a row and resets quietly. The line under it says something
     // true and useful (owner, Dec 30: "Only you see this." said nothing): your best run when it is longer, else what
     // tomorrow makes it.
-    const best = YP.streakBest || 0, next = `Come back tomorrow for ${(YP.streak || 0) + 1}.`;
-    if (!YP.streak || YP.streak < 2) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Your streak</div><div class="yp-wm">Shows from two days in a row. ${next}${best >= 2 ? ` Best: ${best} days.` : ''}</div></div>`;
+    const best = YP.streakBest || 0, next = YP.streak ? `Come back tomorrow for ${YP.streak + 1}.` : ''; // 0: this device can't keep it (storage blocked), so no promise about tomorrow (QA)
+    if (!YP.streak || YP.streak < 2) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Your streak</div><div class="yp-wm">${['Shows from two days in a row.', next, best >= 2 ? `Best: ${best} days.` : ''].filter(Boolean).join(' ')}</div></div>`;
     inner = `<div class="yp-wl">Your streak</div><div class="yp-wn">${YP.streak}<small>days in a row</small></div><div class="yp-wm">${best > YP.streak ? `Best: ${best} days. ` : ''}${next}</div>`;
   }
   return `<div class="yp-w${YP_WIDE.includes(w.id) ? ' wide' : ''}${dark ? ' dk' : ''}" data-ypw="${i}" style="--gh:${hue(slug)}">${ed}${inner}</div>`;
@@ -9435,7 +9456,8 @@ document.addEventListener('click', (e) => { const t = e.target.closest('[data-to
 
 // ------------------------------------------------------------ research counts: outlier guard
 // Problems whose count was checked by hand and is right, as "<goal slug>:<node key>" (empty until reviewed).
-const FIELD_REVIEWED = new Set([]);
+// Reviewed Dec 31 (Manager, from Teams' check): genuinely large fields, on-topic results after anchoring.
+const FIELD_REVIEWED = new Set(['restore-coral-reefs:b6.3', 'clean-water:b4.2', 'clean-orbits:b1.1']);
 // The problems to hold back: any year from a to b above 10x the median of that year's non-zero counts
 // across the goal's problems. yrs = {node_key: {year: n}}.
 function fieldOutliers(slug, yrs, a, b) {
@@ -9837,7 +9859,25 @@ async function claimReviewView(id, s) {
 }
 
 // ------------------------------------------------------------ full-screen views
-const firstSentenceOf = (t) => { const m = String(t || '').match(/^.*?[.!?](\s|$)/); return (m ? m[0] : String(t || '')).trim(); };
+// One sentence splitter for the whole page (Manager, Dec 31: "PM2.5" became "PM2." and "5 (fine particles) …").
+// A sentence ends at . ! or ? (with any closing quote or bracket) followed by a space and a capital letter or an opening
+// quote; never inside a number ("3.5%", "PM2.5"), and never after a known abbreviation or an initial ("U.S.", "No. 5",
+// "e.g.", "Dr.", "J. Smith").
+const ABBR = /(?:^|[\s("“‘])(?:e\.g|i\.e|etc|vs|approx|ca|cf|al|Dr|Mr|Mrs|Ms|Prof|St|Mt|No|Nos|Fig|Figs|Eq|Ref|Vol|Ch|pp?|Inc|Ltd|Co|Corp|Jr|Sr|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec|[A-Z](?:\.[A-Z])*)\.$/;
+function splitSentences(t) {
+  const s = String(t || '').replace(/\s+/g, ' ').trim(), out = [];
+  let start = 0;
+  for (const m of s.matchAll(/[.!?]+["”’)\]]*(?= ["“‘(]?[A-Z])/g)) {
+    const end = m.index + m[0].length, piece = s.slice(start, end);
+    // A lone capital right after a number is a unit ("160 K.", "1 G."), not an initial: that full stop ends the sentence (QA).
+    const w = s.slice(Math.max(start, m.index - 12), m.index + 1);
+    if (m[0][0] === '.' && m[0].length === 1 && ABBR.test(w) && !/\d\s?[A-Z]\.$/.test(w)) continue;
+    out.push(piece.trim()); start = end;
+  }
+  const rest = s.slice(start).trim(); if (rest) out.push(rest);
+  return out;
+}
+const firstSentenceOf = (t) => splitSentences(t)[0] || String(t || '').trim();
 
 // ------------------------------------------------------------ one post (#/p/<id>)
 // A link to a post opens it as its normal post card, opened up to show the details and papers.
