@@ -3870,14 +3870,14 @@ svg.gsim .ge.own{stroke-opacity:.22}svg.gsim .ge.cross{stroke-opacity:.55}
 .tm.pv .pv-s1{display:grid;gap:18px}
 @media (min-width:900px){.tm.pv .pv-s1{grid-template-columns:minmax(0,480px) 1fr;align-items:start;gap:44px}.tm.pv .pv-side{padding-top:38px}}
 .tm.pv .pv-stk{min-width:0;overflow:hidden;margin:0 -16px;padding:0 16px}
-.tm.pv .pv-rail{grid-auto-columns:86%}
-@media (min-width:900px){.tm.pv .pv-rail{grid-auto-columns:82%}}
+.tm.pv .pv-rail{grid-auto-columns:calc(100% - 52px)}
 .tm.pv .pv-rail .yp-c :is(.yp-ph a,.yp-src){position:relative}.tm.pv .pv-rail .yp-ph a::after{content:"";position:absolute;inset:-14px -2px}
-.tm.pv .pv-lc{min-height:100%;filter:none}
-.tm.pv .pv-lc .yp-in{display:flex;flex-direction:column;gap:12px;height:100%;padding:22px;filter:blur(1.5px)}
-.tm.pv .pv-lc .yp-in>i{display:block;height:12px;width:70%;border-radius:6px;background:rgba(255,255,255,.16)}
-.tm.pv .pv-lc .yp-in>i:first-child{height:12px;width:38%}.tm.pv .pv-lc .yp-in>i:nth-child(2){height:30px;width:82%;margin-top:10px}.tm.pv .pv-lc .yp-in>i:nth-child(4){width:50%}
-.tm.pv .pv-lcl{display:flex;align-items:center;gap:8px;margin-top:auto;font-size:14px;font-weight:600;color:rgba(255,255,255,.8)}
+/* the next cards peek about 40px: a light photo card, blurred, no content */
+.tm.pv .pv-lc{min-height:100%;overflow:hidden}
+.tm.pv .pv-lcp{display:block;height:200px;flex:none;background:linear-gradient(160deg,hsl(var(--gh) 45% 72%),hsl(calc(var(--gh) + 30) 35% 58%));filter:blur(6px);transform:scale(1.1)}
+.tm.pv .pv-lc .yp-in{display:flex;flex-direction:column;gap:12px;padding:20px;filter:blur(2px)}
+.tm.pv .pv-lc .yp-in>i{display:block;height:12px;width:70%;border-radius:6px;background:rgba(127,127,127,.18)}
+.tm.pv .pv-lc .yp-in>i:first-child{width:38%}.tm.pv .pv-lc .yp-in>i:nth-child(2){height:26px;width:82%}.tm.pv .pv-lc .yp-in>i:nth-child(4){width:50%}
 .tm.pv .pv-stk .yp-hint{margin:6px 0 4px;text-align:center}
 .tm.pv .pv-dd{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:0;border-radius:14px;background:rgba(127,127,127,.12);font-size:14.5px;font-weight:600}
 .tm.pv .pv-peek{margin:12px 0 4px;padding:16px 18px;border-radius:20px;background:#12141C;color:#fff;box-shadow:0 14px 34px -14px rgba(10,12,30,.5)}
@@ -7190,7 +7190,7 @@ function pvCal(t) {
 const pvCalFix = (h, t) => h.replace(/All goals · \d+/, `All goals · ${t.catalysts_total}`).replace(/Your goals · \d+/, `Your goals · ${PV_CAL_N.n}`)
   .replace(/(<div class="ypx-n"><b>)\d+(<\/b><span>)dates? ahead on your goals/, `$1${PV_CAL_N.n}$2dated events ahead on your goals, as of ${PV_CAL_N.asOf}`);
 // Two more cards in the row, locked: the shapes of a card, no content.
-const pvLockCard = () => `<article class="yp-c dk pv-lc" aria-hidden="true"><div class="yp-in"><i></i><i></i><i></i><i></i><span class="pv-lcl"><span class="tz-lock"></span>In Your Parallax</span></div></article>`;
+const pvLockCard = (slug) => `<article class="yp-c lt pv-lc" aria-hidden="true" style="--gh:${hue(slug)}"><span class="pv-lcp"></span><div class="yp-in"><i></i><i></i><i></i><i></i></div></article>`;
 function plusVisitor(t) {
   const tot = t.crossover_totals || {}, cta = `<button class="btn primary pv-buy" type="button" data-sub>Get Your Parallax · ${esc(t.price)}</button>`;
   const lock = (txt) => `<p class="pv-lockl"><span class="tz-lock" aria-hidden="true"></span>${txt}</p>`;
@@ -7212,7 +7212,7 @@ function plusVisitor(t) {
     <div class="pv-h"><span class="pv-n">1</span><div><h2>Your morning stack</h2><p>One card for each thing that moved, with the paper behind it. Clear it, keep it, or open the full story.</p></div></div>
     ${mine('Only the goals you follow. Cleared when you’re caught up, with “Beyond your goals” if you want more.')}
     <div class="pv-s1">
-      <div class="pv-stk">${exl('Example', ' sm')}<div class="yp-rail pv-rail" data-yprow><div class="pv-slot" data-pvcard></div>${pvLockCard()}${pvLockCard()}</div><div class="yp-dots" data-ypdots></div>
+      <div class="pv-stk">${exl('Example', ' sm')}<div class="yp-rail pv-rail" data-yprow><div class="pv-slot" data-pvcard></div>${pvLockCard('mars')}${pvLockCard('end-alzheimers')}</div><div class="yp-dots" data-ypdots></div>
         <p class="yp-hint">Slide for the next card.</p><p class="pv-note">The example is a real Parallax post, sourced.</p></div>
       <div class="pv-side"><p class="pv-live" data-pvtoday${pvToday ? `>${pvTodayHtml(pvToday)}` : ' hidden>'}</p>
         <div class="pv-peek" data-pvpeek></div>
