@@ -4108,6 +4108,11 @@ body.goalpage{--gc:hsl(var(--gh,230) 58% 38%);--gcs:hsl(var(--gh,230) 70% 50% / 
 .yp-v .yv-sol{fill:none;stroke:var(--lit);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
 .yp-v .yv-blk{fill:none;stroke:var(--blocked,#C8474E);stroke-opacity:.75;stroke-width:2;stroke-dasharray:4 4}
 @media (prefers-reduced-motion:reduce){.yp-v .yv-halo{display:none}}
+/* Feed tiles in a row (owner, Dec 31: at iPad widths the date ran into the next tile, and "Read more" touched the
+   share button). The date wraps under the kind when the tile is narrow; the footer label shrinks, the button keeps its room. */
+.pc .pc-k{flex-wrap:wrap;row-gap:4px;min-width:0}.pc .pc-k .kind{flex:none}.pc .pc-k time{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.pc .post-f{gap:10px;min-width:0}.pc .post-f>.more{min-width:0}
+.pc .post-f>[data-share]{flex:none}
 /* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
@@ -4848,15 +4853,17 @@ function postCard(p, g, compact = false, { recap = true, earlier = false } = {})
   // Shared problems: which other goals this also moves (one link per goal).
   const also = p.node_key && p.kind !== 'mapped' ? [...new Map((crossIdx.get(`${p.goal_id}/${p.node_key}`) || []).map((x) => [x.gid, x])).values()] : [];
   const alsoLine = also.length ? `<div class="xalso"><span aria-hidden="true">↳</span> Also moves ${also.map((x) => { const og = (goalsCache || []).find((q) => q.id === x.gid); return og ? `<a href="#/g/${encodeURIComponent(og.slug)}/tree/${encodeURIComponent(x.key)}" title="${esc(x.why || '')}">@${esc(og.handle)}</a>` : ''; }).filter(Boolean).join(', ')}</div>` : '';
-  const more = detail ? `<details class="more"><summary>Read more${p.kind === 'community' ? ' · their work' : nPapers ? ` · ${nPapers} ${nPapers === 1 ? 'paper' : 'papers'}` : ''}</summary>${detail}</details>` : '';
+  const more = detail ? `<details class="more"><summary><span class="mo-t">Read more${p.kind === 'community' ? ' · their work' : nPapers ? ` · ${nPapers} ${nPapers === 1 ? 'paper' : 'papers'}` : ''}</span></summary>${detail}</details>` : '';
   if (compact) {
     // Inside a goal's row (Dec 28): headline first, one line on what it means, kind and date as small
     // type. A picture only when it's a real photo; no decorative gradient cover.
     // Without a picture the tile has room for more of the body (owner, Dec 31), clamped to whole lines by CSS.
     const line = pic ? firstSentenceOf(p.plain_body || p.body || '') : String(p.plain_body || p.body || '').trim();
+    // A tile is narrow (owner, Dec 31: "Read more · 1 paper" ran into the share button): "Read more" alone; the papers are listed inside.
+    const moreT = more.replace(/<span class="mo-t">[^<]*<\/span>/, '<span class="mo-t">Read more</span>');
     return `<article class="post compact pc${pic ? ' pc-pic' : ''}${earlier ? ' pc-old' : ''}">
     <a class="pc-a" href="${target}">${pic ? `<span class="pc-img" style="${coverStyle.replace(/;--img:url\('[^']*'\)/, '')}" data-bg="${esc(pic)}" role="img" aria-label=""></span>` : ''}<span class="pc-k">${kindLabel}<time datetime="${esc(p.created_at)}">${earlier ? `Earlier · ${esc(ypDm(ypDay(p.created_at)))}${ypDay(p.created_at).slice(0, 4) !== ypToday().slice(0, 4) ? ` ${ypDay(p.created_at).slice(0, 4)}` : ''}` : esc(postWhen(p))}</time></span>${big}<h3>${esc(p.plain_headline || p.headline)}</h3>${line && line !== (p.plain_headline || p.headline) ? `<p class="pc-l">${esc(line)}</p>` : ''}</a>${credit}${alsoLine}
-    <div class="post-f">${more || '<span></span>'}<span class="spacer"></span>${shareBtn}</div>
+    <div class="post-f">${moreT || '<span></span>'}<span class="spacer"></span>${shareBtn}</div>
   </article>`;
   }
   if (false) {
