@@ -4065,7 +4065,7 @@ body.goalpage{--gc:hsl(var(--gh,230) 58% 38%);--gcs:hsl(var(--gh,230) 70% 50% / 
 .goalpage .wt-first{display:block;padding:16px 0;border-bottom:1px solid var(--line)}
 .goalpage .wt-first>button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:baseline;width:100%;min-height:44px}
 .goalpage .wt-first>button:hover b{text-decoration:underline}
-.goalpage .wt-src{display:inline-flex;align-items:center;min-height:32px;margin-top:4px;font-size:13px;color:var(--muted);position:relative}.goalpage .wt-src::after{content:"";position:absolute;inset:-6px 0}
+.goalpage .wt-est{margin:4px 0 0;font-size:13px;color:var(--muted)}.goalpage .wt-est a{color:inherit;position:relative;display:inline-block;padding:13px 0;margin:-13px 0}
 /* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
@@ -5472,14 +5472,14 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   const pl = (n, w) => `${n} problem${n === 1 ? '' : 's'}${w ? ` ${w}` : ''}`;
   // The two totals on one scale (owner, Dec 31: "tell the story of the money"): solid to the low end, light to the high end.
   const wtMax = Math.max(part('research_high'), part('deploy_high'), 1);
-  // The headline step is the cheapest one built on a published figure (QA, Dec 31: an unsourced, low-confidence
-  // estimate had the slot); a goal with none sourced shows its cheapest, labelled as Parallax's own estimate.
-  const wtFirst = cheap.find((l) => costs[l.key].sourced) || [...priced].sort((a, b) => costs[a.key].next_high - costs[b.key].next_high).find((l) => costs[l.key].sourced) || cheap[0];
+  // The headline step is the cheapest next step, said to be what it is: Parallax's own estimate, with its
+  // confidence (QA, Dec 31: "sourced" on a cost row covers its totals, not the next-step price).
+  const wtFirst = cheap[0];
   const wtBar = (lo, hi) => `<span class="wt-bar" aria-hidden="true"><i style="width:${(lo / wtMax * 100).toFixed(1)}%"></i><i style="width:${((hi - lo) / wtMax * 100).toFixed(1)}%"></i></span>`;
   const split = scoped ? `<div class="wt2">
         ${part('research_high') ? `<div class="row"><span class="t">To crack it</span><b>${esc(usdRange(part('research_low'), part('research_high')))}</b>${wtBar(part('research_low'), part('research_high'))}<small>Research, pilots and first working versions, across ${pl(nOf('research_high'))}</small></div>` : ''}
         ${part('deploy_high') ? `<div class="row"><span class="t">To roll it out worldwide</span><b>${esc(usdRange(part('deploy_low'), part('deploy_high')))}</b>${wtBar(part('deploy_low'), part('deploy_high'))}<small>Building it out at scale, across ${pl(nOf('deploy_high'))}</small></div>` : ''}
-        ${wtFirst ? (() => { const c = costs[wtFirst.key], s0 = (c.sources || [])[0], u = s0 && safeUrl(s0.url); return `<div class="wt-first"><button type="button" data-pick="${esc(wtFirst.key)}"><span>${c.sourced ? 'The cheapest sourced next step' : `The cheapest next step · Parallax estimate, ${esc(c.confidence || 'low')} confidence`}</span><b>${esc(String(c.next_step).replace(/[.\s]+$/, ''))}</b><em class="mono">${esc(usdRange(c.next_low, c.next_high))}</em></button>${c.sourced && u ? `<a class="wt-src" href="${esc(u)}" target="_blank" rel="noopener">Source: ${esc(s0.title)} ↗</a>` : ''}</div>`; })() : ''}
+        ${wtFirst ? (() => { const c = costs[wtFirst.key]; return `<div class="wt-first"><button type="button" data-pick="${esc(wtFirst.key)}"><span>The cheapest next step</span><b>${esc(String(c.next_step).replace(/[.\s]+$/, ''))}</b><em class="mono">${esc(usdRange(c.next_low, c.next_high))}</em></button><p class="wt-est">Parallax estimate, ${esc(c.confidence || 'low')} confidence · <a href="#/how/cost">How we estimated this</a></p></div>`; })() : ''}
         ${part('yearly_high') ? `<div class="row yr"><span class="t">Plus, every year</span><b>${esc(usdRange(part('yearly_low'), part('yearly_high')))}</b><small>Running costs once it works, across ${pl(nOf('yearly_high'))}. Not added to the totals above</small></div>` : ''}
         <div class="conf"><i>${conf}</i><span>${nSrc} of ${cs.length} figures build on a published budget or contract; ${cs.length - nSrc === 1 ? 'the other is' : `the other ${cs.length - nSrc} are`} Parallax's own judgement.${skip.size ? ` ${pl(skip.size)} counted inside others, not twice.` : ''}${unknown ? ` ${pl(unknown)} not costed.` : ''} <a href="#/how/cost">How we estimated this</a></span></div>
         <p class="next">The next step on ${priced.length === leaves.length ? 'every problem' : pl(priced.length)}: <b class="mono">${esc(usdRange(sumOf('next_low'), sumOf('next_high')))}</b></p></div>` : '';
