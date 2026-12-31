@@ -796,7 +796,11 @@ async function sign(id: number) {
 function same(a: string, b: string) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
-async function notify(made: Any[]) {
+// Dec 31 (the owner): with SCENES_AUTO=1 the owner gets no story emails. A story the render gate never reached waits
+// in pending for the Manager's daily review (QA's source check, then approval); only the explicit {"action":"notify"}
+// still sends one.
+export async function notify(made: Any[], force = false) {
+  if (AUTO && !force) return;
   if (!RESEND || !TO || !made.length) return;
   const rows = await Promise.all(made.map(async (m) => `<li style="margin:0 0 10px"><b>@${esc(m.handle)}</b>: ${esc(m.title)}<br><a href="${SITE}#/review-story/${m.id}/${await sign(m.id)}">Open and approve or reject</a></li>`));
   await fetch("https://api.resend.com/emails", {
@@ -1087,7 +1091,7 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
       if (!s) return json({ error: "No story with that id." }, 404);
       if (!["draft", "checking", "pending"].includes(s.status)) return json({ error: `This story is ${s.status}.` }, 409);
       if (s.status !== "pending") await db(`goal_stories?id=eq.${id}`, { method: "PATCH", prefer: "return=minimal", body: { status: "pending" } });
-      await notify([{ id, handle: s.spec?.goal?.handle, title: s.spec?.title }]);
+      await notify([{ id, handle: s.spec?.goal?.handle, title: s.spec?.title }], true);
       return json({ id, status: "pending", emailed: !!(RESEND && TO), link: `${SITE}#/review-story/${id}/${await sign(id)}` });
     }
     const st = (await db("rpc/parallax_budget_status", { method: "POST", body: {} }).catch(() => null)) as Any;
@@ -1143,7 +1147,7 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
     // approves every story; it is never put live this way, even with SCENES_AUTO.
     if (typeof body.slug !== "string" && !body.dry) {
       const stuck = (await db(`goal_stories?status=eq.checking&created_at=lt.${new Date(Date.now() - GATE_WAIT_MIN * 60e3).toISOString()}&select=id,checks,spec`).catch(() => [])) as Any[];
-      for (const x of stuck) await db(`goal_stories?id=eq.${x.id}&status=eq.checking`, { method: "PATCH", prefer: "return=minimal", body: { status: "pending", checks: [...(x.checks || []), { check: "the render gate", ok: true, note: `did not run within ${GATE_WAIT_MIN} minutes (GitHub schedules are irregular): sent for review without it` }] } });
+      for (const x of stuck) await db(`goal_stories?id=eq.${x.id}&status=eq.checking`, { method: "PATCH", prefer: "return=minimal", body: { status: "pending", checks: [...(x.checks || []), { check: "the render gate", ok: true, note: `did not run within ${GATE_WAIT_MIN} minutes (GitHub schedules are irregular): ${AUTO ? "waiting in pending for the daily review" : "sent for review without it"}` }] } });
       if (stuck.length && body.notify !== false) await notify(stuck.map((x) => ({ id: x.id, handle: x.spec?.goal?.handle, title: x.spec?.title })));
 
       // a story still waiting but not yet past GATE_WAIT_MIN gets the gate started again (if the first dispatch was lost)
