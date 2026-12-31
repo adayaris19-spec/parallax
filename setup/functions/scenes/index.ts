@@ -438,7 +438,7 @@ export function srcRecent(p: Any, evidence: string) {
 export const MODEL_ABS = /\b(develop(?:ed|s)? an? (?:\w+ )?model|our model|an? (?:\w+ )?model to (?:simulate|estimate|predict)|model simulations?|modell?ed (?:estimates?|scenarios?)|exposure-response functions?)\b/i;
 // Dec 31 (the owner): costs and funding are a Plus extra
 export const MONEY = /[$€£¥]\s?\d|\b\d[\d,.]*\s*(?:million|billion|bn|m)?\s*(?:dollars|euros|pounds|yuan|usd|eur|gbp|cny)\b|\b(funding|funded|funds?|budgets?|grants?|invest(?:ment|ments|ed|ors?)|financ(?:e|ed|ing)|subsid(?:y|ies|ised|ized)|costs?|costing|price[sd]?|pricing|revenues?|profits?|paid|pay|pays)\b|\b(?:spend(?:s|ing)?|spent)\s+(?:\$|€|£|\d[\d,.]*\s*(?:million|billion|bn)|(?:about|over|nearly|more than|up to)\s+\$)/i; // QA: not "spent nuclear fuel" or "spent a month in orbit"
-export const END_POINTER = (handle: string) => `Follow @${handle} in Your Parallax to see every move the day it happens.`;
+export const END_POINTER = (handle: string) => `Follow @${handle} in Your Parallax to see each new post on it the day it’s published.`;
 export function plainChem(st: Any) {
   const f = (v: unknown) => typeof v === "string" ? v.replace(CO2, "carbon dioxide") : v;
   st.title = f(st.title);
