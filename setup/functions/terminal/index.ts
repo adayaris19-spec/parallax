@@ -73,7 +73,7 @@ async function build(full: boolean) {
   const since90 = new Date(Date.now() - 90 * DAY).toISOString();
   const [goals, nodes, posts, promises, followers, contributions, history, intel, briefs] = await Promise.all([
     db("goals?status=eq.ready&select=id,slug,handle,name,papers_count,progress,horizon_low,horizon_high,bottleneck_key,mapped_at,pulsed_at&order=name.asc&limit=2000"),
-    db("nodes?select=goal_id,key,parent_key,title,plain_title,status,blocker_kind,blocker,plain_blocker,independent_sources,updated_at,evidence&limit=50000"),
+    db("nodes?select=goal_id,key,parent_key,title,plain_title,why,plain_why,status,blocker_kind,blocker,plain_blocker,independent_sources,updated_at,evidence&limit=50000"),
     db(`posts?created_at=gte.${since90}&select=id,goal_id,node_key,kind,headline,plain_headline,independent_sources,created_at&order=created_at.desc&limit=50000`),
     db("promises?select=goal_id,status&limit=50000"),
     db("goal_followers?select=goal_id,followers"),
@@ -492,12 +492,14 @@ async function build(full: boolean) {
   // deno-lint-ignore no-explicit-any
   const keystones: any[] = [...groups.values()].map((ks) => {
     // deno-lint-ignore no-explicit-any
-    const members: any[] = ks.map((k) => { const [gid, ...rest] = k.split("/"); const key = rest.join("/"); const r = nref(Number(gid), key); return r ? { ...r, ...problemMetrics(Number(gid), key), moves30: movesOn(k), links: partners.get(k)?.length ?? 0 } : null; }).filter(Boolean);
+    const members: any[] = ks.map((k) => { const [gid, ...rest] = k.split("/"); const key = rest.join("/"); const r = nref(Number(gid), key); return r ? { ...r, gid: Number(gid), ...problemMetrics(Number(gid), key), moves30: movesOn(k), links: partners.get(k)?.length ?? 0 } : null; }).filter(Boolean);
     if (members.length < 2) return null;
     const hub = [...members].sort((a, b) => b.links - a.links)[0];
     const links = cross.filter((c) => ks.includes(`${c.goal_a}/${c.key_a}`)).map((c) => ({ a: nref(c.goal_a, c.key_a), b: nref(c.goal_b, c.key_b), why: c.why, papers: c.shared_papers, source: c.source })).filter((l) => l.a && l.b);
     const goalsIn = [...new Set(members.map((m) => m.slug))];
-    return { title: hub.title, hub: { slug: hub.slug, key: hub.key, goal: hub.goal }, goals: goalsIn.length, handles: [...new Set(members.map((m) => m.goal))], members, links,
+    // The keystone's own description is its hub problem's (Manager, Dec 31: the page showed one linked pair's "why").
+    const hn = nodeInfo.get(`${hub.gid}/${hub.key}`) as { plain_why?: string; why?: string } | undefined;
+    return { title: hub.title, desc: hn?.plain_why || hn?.why || null, hub: { slug: hub.slug, key: hub.key, goal: hub.goal }, goals: goalsIn.length, handles: [...new Set(members.map((m) => m.goal))], members, links,
       unsolved: members.filter((m) => m.status !== "solved").length, funding: members.reduce((t, m) => t + (m.funding || 0), 0), papers_last: members.reduce((t, m) => t + (m.papers_last || 0), 0), moves30: members.reduce((t, m) => t + m.moves30, 0) };
   }).filter(Boolean).sort((a: any, b: any) => b.goals - a.goals || b.moves30 - a.moves30 || b.members.length - a.members.length || b.papers_last - a.papers_last);
   // Ripples: the last 30 days of moves (and new $1M+ grants) on a linked problem.
@@ -686,7 +688,20 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   try {
-    const slim = await req.clone().json().then((b) => b?.slim === true).catch(() => false);
+    const ask = await req.clone().json().catch(() => ({}));
+    const slim = ask?.slim === true;
+    // Keep-warm (Manager, Dec 31: an hourly call keeps both reports under an hour old). It returns no report, and
+    // rebuilds a tier only when its copy is over 5 minutes old and no build is running, so calling it often costs
+    // nothing extra. No AI calls are made by build(): database reads only.
+    if (ask?.warm === true) {
+      const rows = await db("terminal_cache?select=full_access,at").catch(() => []);
+      const age = (f: boolean) => { const r = rows.find((x: { full_access: boolean }) => x.full_access === f); return r ? Date.now() - new Date(r.at).getTime() : Infinity; };
+      const started = [false, true].filter((f) => age(f) > 5 * 60_000 && !BUILDING.has(f));
+      const work = Promise.all(started.map((f) => rebuild(f).catch((e) => console.error("terminal warm failed:", e instanceof Error ? e.message : e))));
+      // deno-lint-ignore no-explicit-any
+      if (typeof (globalThis as any).EdgeRuntime !== "undefined") (globalThis as any).EdgeRuntime.waitUntil(work); else await work;
+      return json({ ok: true, rebuilding: started.map((f) => (f ? "full" : "preview")) });
+    }
     const uid = await userId(req);
     const sub = uid ? (await db(`subscriptions?user_id=eq.${uid}&select=status,plan,current_period_end`))[0] : null;
     const status: string = sub?.status ?? "none";
@@ -701,7 +716,8 @@ Deno.serve(async (req) => {
     const mem = MEM.get(full);
     const hit = mem && Date.now() - mem.got < 60_000 ? mem : (await db(`terminal_cache?full_access=eq.${full}&select=body,at`).catch(() => []))[0];
     if (hit && hit !== mem) MEM.set(full, { body: hit.body, at: hit.at, got: Date.now() });
-    if (hit && Date.now() - new Date(hit.at).getTime() < 24 * 3600_000) {
+    // At most an hour old (Manager, Dec 31: a 24-hour limit let stale titles and counts show); older is rebuilt first.
+    if (hit && Date.now() - new Date(hit.at).getTime() < 3600_000) {
       if (Date.now() - new Date(hit.at).getTime() > 5 * 60_000) {
         const again = rebuild(full).catch((e) => console.error("terminal rebuild failed:", e instanceof Error ? e.message : e));
         // deno-lint-ignore no-explicit-any
