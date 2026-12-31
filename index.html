@@ -4614,7 +4614,7 @@ function postCard(p, g, compact = false, { recap = true, earlier = false } = {})
     // Without a picture the tile has room for more of the body (owner, Dec 31), clamped to whole lines by CSS.
     const line = pic ? firstSentenceOf(p.plain_body || p.body || '') : String(p.plain_body || p.body || '').trim();
     return `<article class="post compact pc${pic ? ' pc-pic' : ''}${earlier ? ' pc-old' : ''}">
-    <a class="pc-a" href="${target}">${pic ? `<span class="pc-img" style="${coverStyle.replace(/;--img:url\('[^']*'\)/, '')}" data-bg="${esc(pic)}" role="img" aria-label=""></span>` : ''}<span class="pc-k">${kindLabel}<time datetime="${esc(p.created_at)}">${earlier ? `Earlier · ${esc(ypDm(p.created_at))}` : esc(postWhen(p))}</time></span>${big}<h3>${esc(p.plain_headline || p.headline)}</h3>${line && line !== (p.plain_headline || p.headline) ? `<p class="pc-l">${esc(line)}</p>` : ''}</a>${credit}${alsoLine}
+    <a class="pc-a" href="${target}">${pic ? `<span class="pc-img" style="${coverStyle.replace(/;--img:url\('[^']*'\)/, '')}" data-bg="${esc(pic)}" role="img" aria-label=""></span>` : ''}<span class="pc-k">${kindLabel}<time datetime="${esc(p.created_at)}">${earlier ? `Earlier · ${esc(ypDm(ypDay(p.created_at)))}${ypDay(p.created_at).slice(0, 4) !== ypToday().slice(0, 4) ? ` ${ypDay(p.created_at).slice(0, 4)}` : ''}` : esc(postWhen(p))}</time></span>${big}<h3>${esc(p.plain_headline || p.headline)}</h3>${line && line !== (p.plain_headline || p.headline) ? `<p class="pc-l">${esc(line)}</p>` : ''}</a>${credit}${alsoLine}
     <div class="post-f">${more || '<span></span>'}<span class="spacer"></span>${shareBtn}</div>
   </article>`;
   }
