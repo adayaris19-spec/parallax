@@ -3291,6 +3291,12 @@ body.sxon{overflow:hidden}
 .yp-key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--lit)}
 .yp-key i.o{background:color-mix(in srgb,var(--lit) 35%,transparent)}.yp-key i.t{background:none;border:1.5px solid var(--t2)}
 .yp-c .yp-yn{margin-top:10px}
+/* A call already made: the chosen answer filled and checked, the other plainly out, the note readable on both card
+   colours (owner, Dec 31: the note was light text on a light pill and the card looked broken). */
+.yp-c .yp-yn.done button.on{opacity:1;outline:0}.yp-c.lt .yp-yn.done button.on{background:#14161F;color:#fff}.yp-c.dk .yp-yn.done button.on{background:#fff;color:#14161F}
+.yp-c .yp-yn.done button[disabled]:not(.on){opacity:.4;background:transparent;box-shadow:inset 0 0 0 1.5px rgba(127,127,127,.35)}
+.yp-c .yp-lock{display:block;margin:10px 0 0;padding:8px 12px;border-radius:12px;font-size:13.5px;font-weight:600;line-height:1.35}.yp-c .yp-lock::before{content:none}
+.yp-c.lt .yp-lock{background:rgba(20,22,31,.06);color:#14161F}.yp-c.dk .yp-lock{background:rgba(255,255,255,.1);color:rgba(255,255,255,.9)}
 .yp-c{--lit:hsl(var(--gh,20) 72% 56%)}
 .yp-v text{font:500 12.5px var(--f,inherit);fill:var(--t1);pointer-events:none}
 .yp-v .lab{fill:var(--t2);font-weight:650;font-size:13px}.yp-v .axl{fill:var(--t1);font-size:12px}
@@ -8666,10 +8672,12 @@ function ypCard(it, i) {
       <div class="yp-foot">${ypSrc(a.url, 'USAspending')}</div>`;
     more = `${ypDeep(it)}<p><small>Public US grants and contracts that name this goal’s problems, from USAspending.gov.</small></p>`;
   } else if (it.kind === 'call') {
-    const q = it.q, pick = YP.calls?.[q.key];
-    body = `${ypKick('Make your call', g)}<p class="yp-q2">${esc(q.question)}</p><p class="yp-q">“${esc(ypQuote(q.title))}”</p>${V((w, h) => ypVisCall(q, new Date(), w, h), 'Timeline to the date this call resolves', 112)}
-      <div class="yp-yn">${['yes', 'no'].map((k) => `<button type="button" data-ypcall="${esc(q.key)}:${k}" class="${pick === k ? 'on' : ''}"${pick ? ' disabled' : ''}>${k === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div>
-      ${pick ? `<p class="yp-lock">Locked: ${pick === 'yes' ? 'Yes' : 'No'}. You’ll see the result when it resolves.</p>` : ''}`;
+    // A call already made (owner, Dec 31: "can't click, not functional") reads as yours, not as a question: the chosen
+    // answer checked, the other one out, and when it resolves. The lock stays.
+    const q = it.q, pick = YP.calls?.[q.key], by = String(q.date || '').slice(0, 4);
+    body = `${ypKick(pick ? 'Your call' : 'Make your call', g)}<p class="yp-q2">${esc(q.question)}</p><p class="yp-q">“${esc(ypQuote(q.title))}”</p>${V((w, h) => ypVisCall(q, new Date(), w, h), 'Timeline to the date this call resolves', 112)}
+      <div class="yp-yn${pick ? ' done' : ''}">${['yes', 'no'].map((k) => `<button type="button" data-ypcall="${esc(q.key)}:${k}" class="${pick === k ? 'on' : ''}"${pick ? ` disabled aria-pressed="${pick === k}"` : ''}>${k === 'yes' ? 'Yes' : 'No'}${pick === k ? ' ✓' : ''}</button>`).join('')}</div>
+      ${pick ? `<p class="yp-lock">Your call: ${pick === 'yes' ? 'Yes' : 'No'} · locked until it resolves${by ? ` in ${esc(by)}` : ''}</p>` : ''}`;
     more = ypDeep(it);
   } else if (it.kind === 'due') {
     const c = it.c, n = Math.round((Date.parse(`${c.day}T12:00:00Z`) - Date.parse(`${ypToday()}T12:00:00Z`)) / 86_400_000);
@@ -11709,8 +11717,12 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   // A new version just took over (right after a deploy): reload once so it shows now, not next visit.
   // Only early in the visit, so nobody is interrupted mid-read.
-  const hadWorker = !!navigator.serviceWorker.controller; let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadWorker && !reloaded && performance.now() < 15000) { reloaded = true; location.reload(); } });
+  // A tab or home-screen app brought back from the background doesn't load the page again, so the browser never looks
+  // for a new version (owner, Dec 31: an old widget until they reopened). On return the worker checks for one, and a new
+  // version that takes over in the first seconds back reloads as at a first visit.
+  const hadWorker = !!navigator.serviceWorker.controller; let reloaded = false, backAt = -1e9;
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; backAt = performance.now(); navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => {}); });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadWorker && !reloaded && (performance.now() < 15000 || performance.now() - backAt < 10000)) { reloaded = true; location.reload(); } });
 }
 </script>
 </body>
