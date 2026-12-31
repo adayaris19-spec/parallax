@@ -16,6 +16,7 @@ const PICK = process.argv.slice(3);
 const CACHE = path.join(OUT, 'media');
 fs.mkdirSync(CACHE, { recursive: true });
 const FPS = 30, W = 1080, H = 1920;
+const VERSION = 'v2'; // bump when the text or edit changes
 const A = '#5C64F0';
 const LOGO = 'data:image/svg+xml;base64,' + Buffer.from(fs.readFileSync(path.join(HERE, '../../icon.svg'), 'utf8')).toString('base64');
 
@@ -99,7 +100,7 @@ const REELS = {
         { at: 0.1, cls: 'lab', style: 'bottom:470px', html: '2 seconds before impact' },
         credit('NASA / Johns Hopkins APL'),
       ] },
-      { from: 12.6, to: 13.6, bg: { img: 'dart_final', x0: 0, y0: 0, s0: 1.0, x1: 0, y1: 0, s1: 1.0 }, hard: true, layers: [
+      { from: 12.6, to: 13.6, bg: { img: 'dart_final', x0: 0, y0: 0, s0: 1.0, x1: 0, y1: 0, s1: 1.0, noshade: true }, hard: true, layers: [
         { at: 0.0, cls: 'lab', style: 'bottom:470px', html: 'The last image. The signal stopped at impact.' },
         credit('NASA / Johns Hopkins APL'),
       ] },
@@ -126,8 +127,8 @@ const REELS = {
       ] },
       { from: 4, to: 9.1, bg: { img: 'moxie_lower', x0: 0, y0: 0, s0: 1.0, x1: -30, y1: 0, s1: 1.12 }, layers: [
         { at: 0.1, style: 'top:250px;font-size:100px;font-weight:900;letter-spacing:-.03em', html: '20 April 2021.' },
-        { at: 0.6, style: 'bottom:620px;font-size:48px;color:#F3F3F4;line-height:1.3', html: 'A small device inside NASA’s Perseverance rover, called MOXIE, split carbon dioxide from Martian air to make a small amount of oxygen.' },
-        { at: 0.3, cls: 'lab', style: 'bottom:500px', html: 'MOXIE being lowered into Perseverance · Sound: MOXIE on Mars, recorded 27 May 2021' },
+        { at: 0.6, style: 'bottom:660px;font-size:48px;color:#F3F3F4;line-height:1.3', html: 'A small device inside NASA’s Perseverance rover, called MOXIE, split carbon dioxide from Martian air to make a small amount of oxygen.' },
+        { at: 0.3, cls: 'lab', style: 'bottom:462px', html: 'MOXIE being lowered into Perseverance (NASA/JPL-Caltech) · Sound: MOXIE on Mars, recorded 27 May 2021 (NASA/JPL-Caltech/CNES/IRAP)' },
         src('Date: NASA, “NASA’s Perseverance Mars Rover Extracts First Oxygen from Red Planet”, 21 Apr 2021'),
         credit('NASA/JPL-Caltech · sound NASA/JPL-Caltech/CNES/IRAP'),
       ] },
@@ -151,7 +152,7 @@ const pageHtml = (reel) => {
   const imgs = {};
   for (const s of reel.scenes) if (s.bg.img && !imgs[s.bg.img]) imgs[s.bg.img] = dataUrl(s.bg.img);
   const scenes = reel.scenes.map((s, i) => {
-    const bg = s.bg.img ? `<div class="bgi" style="background-image:url(${imgs[s.bg.img]})"></div><div class="shade"></div>`
+    const bg = s.bg.img ? `<div class="bgi" style="background-image:url(${imgs[s.bg.img]})"></div>${s.bg.noshade ? '' : '<div class="shade"></div>'}`
       : s.bg.color === 'radial' ? `<div class="bgc" style="background:radial-gradient(ellipse at 70% 75%,#141842 0%,#000 65%)"></div>` : `<div class="bgc" style="background:${s.bg.color}"></div>`;
     const layers = s.layers.map((l, j) => `<div class="ly ${l.cls || 't'}" data-at="${l.at}" ${l.grow ? 'data-grow="1"' : ''} style="${l.style || ''}">${l.html}</div>`).join('');
     return `<div class="sc" id="s${i}">${bg}${s.spine !== undefined ? spineSvg : ''}${layers}</div>`;
@@ -199,7 +200,7 @@ async function renderReel(name) {
   const page = await browser.newPage({ viewport: { width: W, height: H } });
   await page.setContent(pageHtml(reel), { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
-  const mp4 = path.join(OUT, `social-${name}-v1.mp4`);
+  const mp4 = path.join(OUT, `social-${name}-${VERSION}.mp4`);
   const ff = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-i', path.join(dir, 'sound.wav'),
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-r', String(FPS), '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-shortest', '-movflags', '+faststart', mp4], { stdio: ['pipe', 'inherit', 'inherit'] });
   const n = Math.round(reel.dur * FPS);
@@ -207,7 +208,7 @@ async function renderReel(name) {
     await page.evaluate((t) => window.setT(t), f / FPS);
     const buf = await page.screenshot({ type: 'jpeg', quality: 92 });
     if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once('drain', r));
-    if (f === 0) fs.writeFileSync(path.join(OUT, `social-${name}-v1.jpg`), buf); // cover = frame 1
+    if (f === 0) fs.writeFileSync(path.join(OUT, `social-${name}-${VERSION}.jpg`), buf); // cover = frame 1
   }
   ff.stdin.end();
   await new Promise((r, j) => ff.on('close', (c) => (c ? j(new Error('ffmpeg ' + c)) : r())));
