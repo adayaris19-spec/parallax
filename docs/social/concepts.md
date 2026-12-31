@@ -2,7 +2,9 @@
 
 The owner's verdict on the mocks (Dec 31): "not really unique, it wouldn't catch engagement or attention." So these drop the plain text slide and build on what only Parallax has: **a map of each goal's problems with a status for every one, dated promises with verdicts, and a calendar of open calls.**
 
-Each concept below has a hook line, keyframes (PNG/JPG under `docs/social/concepts/`, with the motion written on each frame), sound, an optional owner-on-camera version, why it stops the scroll, and the database rows behind every claim. Nothing has been posted. QA checks the facts before the owner sees these.
+Each concept below has a hook line, keyframes (PNG/JPG under `docs/social/concepts/`, with the motion written on each frame), sound, an optional owner-on-camera version, why it stops the scroll, and the database rows behind every claim. Nothing has been posted. **QA: GO (Dec 31), with its fixes applied:** the loading-bar hook, the Promise Court countdown (no computed gap), the DART wording and source, and the Blocker's title taken from the node.
+
+**Standing rule from QA:** no computed gaps, delays or percentage changes on screen unless a source states the number. Every Blocker episode uses the node's own `plain_title` and `plain_blocker`, re-checked when the episode is made.
 
 **My ranking:**
 1. **Promise Court**: the strongest identity and a built-in reason to follow (the next case).
@@ -14,7 +16,7 @@ Each concept below has a hook line, keyframes (PNG/JPG under `docs/social/concep
 
 ## 1. "Humanity's loading bar" (Reel, about 16 s; one goal per episode)
 
-**Hook:** "A permanent base on the Moon needs 26 problems solved." → "Solved so far: 0."
+**Hook:** "Parallax maps 26 problems between us and a Moon base." → "Solved so far: 0."
 
 | Keyframe | What happens |
 |---|---|
@@ -44,7 +46,7 @@ Each concept below has a hook line, keyframes (PNG/JPG under `docs/social/concep
 | Keyframe | What happens |
 |---|---|
 | `promise-court/k1.jpg` (0:00–0:03) | Case No. 001. The promise types onto a paper card, and a gavel sounds on "2020". The source quote is on the card. |
-| `promise-court/k2.jpg` (0:03–0:08) | A countdown: years tick 2005 → 2020, the bar flashes at the deadline, then keeps running in red: "+6 YEARS PAST DUE". |
+| `promise-court/k2.jpg` (0:03–0:08) | A countdown: years tick 2005 → 2020, the bar flashes at the deadline, then keeps running in red and lands on the label "Dec 2026: no landing yet". |
 | `promise-court/k3.jpg` (0:08–0:14) | "The evidence": three dated exhibits drop in (2019 reset to 2024; Apr 2026 Artemis II around the Moon, no landing; landing now planned on Artemis IV in 2028), each with its source. |
 | `promise-court/k4.jpg` (0:14–0:18) | The **BROKEN** stamp slams onto the card. Then the next case is teased: Ares V. |
 
@@ -60,13 +62,13 @@ Each concept below has a hook line, keyframes (PNG/JPG under `docs/social/concep
 
 **Owner on camera (optional):** the owner as the clerk who reads the charge, then cut to the card. The stamp stays graphic.
 
-**Rows:** promise #10: `quote` (verbatim, from the International Journal of Surgery 2005 paper describing NASA's plan), `made_year`, `due_year`, `verdict`, `verdict_sources` (Physics Today 2019; NASA 2026). "+6 years" = 2026 − 2020.
+**Rows:** promise #10: `quote` (verbatim, from the International Journal of Surgery 2005 paper describing NASA's plan), `made_year`, `due_year`, `verdict`, `verdict_sources` (Physics Today 2019; NASA 2026).
 
 ---
 
 ## 3. "Guess before you swipe" (carousel, 3 slides; also works as a Reel)
 
-**Hook:** "In 2021, NASA said it would crash a spacecraft into an asteroid's moon by late 2022. KEPT? BROKEN?"
+**Hook:** "In 2021, NASA's DART mission planned to crash a spacecraft into the asteroid system Didymos by late 2022. KEPT? BROKEN?"
 
 | Slide | What's on it |
 |---|---|
@@ -82,7 +84,7 @@ Each concept below has a hook line, keyframes (PNG/JPG under `docs/social/concep
 
 **Owner on camera (optional):** the owner guesses on camera first and gets it wrong.
 
-**Rows:** promise #167: claim, `made_year` 2021, `due_year` 2022, status kept, verdict (launched Nov 2021; struck Dimorphos 26 Sep 2022; shortened its orbit), `verdict_sources` (NASA Science "Didymos & Dimorphos"; PNAS 2023; Vandenberg Space Force Base).
+**Rows:** promise #167: claim and quote from Atchison et al., "Trajectory challenges and considerations for NASA's DART mission" (Johns Hopkins APL, 2021): "DART will launch in 2021 and impact the binary target Didymos in September or October of 2022." `made_year` 2021, `due_year` 2022, status kept, verdict (launched Nov 2021; struck Dimorphos 26 Sep 2022; shortened its orbit), `verdict_sources` (NASA Science "Didymos & Dimorphos"; PNAS 2023; Vandenberg Space Force Base).
 
 ---
 
@@ -94,7 +96,7 @@ Each concept below has a hook line, keyframes (PNG/JPG under `docs/social/concep
 |---|---|
 | `the-blocker/k1.jpg` (0:00–0:02) | Fusion's real map of problems grows on screen: branches draw, nodes pop in by status. |
 | `the-blocker/k2.jpg` (0:02–0:06) | The counts (18 moving, 3 barely started, 1 blocked). Everything dims except the red node, and the camera dives into it. |
-| `the-blocker/k3.jpg` (0:06–0:13) | Inside the node: "Enough lithium-6 to breed fusion fuel." It isn't sold in the amounts fusion needs; the one proven large-scale method, COLEX, uses lots of mercury and is mostly shut down outside a few countries; cleaner methods are still lab or design work. |
+| `the-blocker/k3.jpg` (0:06–0:13) | Inside the node: its `plain_title`, "Secure enough enriched lithium-6 for blankets." It isn't sold in the amounts fusion needs; the one proven large-scale method, COLEX, uses lots of mercury and is mostly shut down outside a few countries; cleaner methods are still lab or design work. |
 | `the-blocker/k4.jpg` (0:13–0:18) | "Who's working on it, and what would unblock it?" The camera pulls back out to the whole map, with the red node still glowing, and the fusion page link. |
 
 **Why it beats the other three:**
