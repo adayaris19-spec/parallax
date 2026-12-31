@@ -8362,7 +8362,58 @@ function ypItems() {
   const todayN = () => recent.filter((x) => x.day === today && (!done[x.id] || done[x.id] === today)).length;
   for (const x of back) { if (todayN() >= 3) break; recent.push({ ...x, from: x.day, day: today }); }
   if (todayN() < 3 || done[`follow:${today}`] === today) { const sug = ypSuggest(); if (sug.length) recent.push({ id: `follow:${today}`, kind: 'follow', day: today, g: null, sug }); }
-  return ypInterleave(recent);
+  return ypMixVis(ypInterleave(recent), ypVisItems(today, done), today);
+}
+// Visual cards (owner, Dec 31: "mixed with the visuals we practiced during the mocks like the globes charts etc."):
+// a ripple on the goal globe, a research trend, a keystone problem, a goal's progress. Each is made only from data on
+// your goals that changed in the last 7 days, carries a source or basis line, and its id is the event, so Got it and
+// Keep work as for any card. Members only: they read the full report (crossovers, fields, history).
+function ypVisItems(today, done) {
+  const t = YP.t || {}; if (t.access !== 'full') return [];
+  const mine = new Set(YP.goals.map((g) => g.slug)), gS = (slug) => YP.goals.find((g) => g.slug === slug), wk = ypShift(today, -7), out = [];
+  const ok = (id) => !done[id] || done[id] === today, fresh = (iso) => iso && ypDay(iso) > wk && ypDay(iso) <= today;
+  const rip = (t.crossovers?.ripples || []).filter((r) => fresh(r.at));
+  // A ripple: one result that moves another goal's problem. Shown on your goal (the source or a goal it moves).
+  for (const r of rip) {
+    const slugs = [r.from?.slug, ...(r.affects || []).map((a) => a.slug)], g = gS(slugs.find((x) => mine.has(x)));
+    if (!g || !r.post || !t.crossovers?.web) continue;
+    const id = `ripple:${r.post}`; if (ok(id)) out.push({ id, kind: 'vripple', vis: true, day: today, from: ypDay(r.at), at: r.at, g, r });
+  }
+  // Research trend: a goal's papers per year, when its field was recounted this week. Full years only.
+  const Y1 = +today.slice(0, 4) - 1;
+  for (const f of t.fields || []) {
+    const g = gS(f.slug); if (!g || !fresh(f.updated_at)) continue;
+    const ys = (f.years || []).filter((y) => y.year >= Y1 - 11 && y.year <= Y1);
+    if (ys.length < 8 || !ys.at(-1)?.papers) continue;
+    const id = `field:${f.slug}:${ypDay(f.updated_at)}`; if (ok(id)) out.push({ id, kind: 'vtrend', vis: true, day: today, from: ypDay(f.updated_at), at: f.updated_at, g, ys });
+  }
+  // Keystone: a problem linked to several goals, two or more of them yours, that moved this week (a ripple on it).
+  for (const k of t.crossovers?.keystones || []) {
+    const handles = new Set(YP.goals.map((g) => g.handle)), yours = (k.handles || []).filter((h) => handles.has(h));
+    if (yours.length < 2) continue;
+    const on = new Set([`${k.hub?.slug}/${k.hub?.key}`, ...(k.members || []).map((m) => `${m.slug}/${m.key}`)]);
+    const mv = rip.filter((r) => on.has(`${r.from?.slug}/${r.from?.key}`) || (r.affects || []).some((a) => on.has(`${a.slug}/${a.key}`))).sort((a, b) => String(b.at).localeCompare(String(a.at)))[0];
+    const g = gS(k.hub?.slug) || YP.goals.find((x) => x.handle === yours[0]);
+    if (!mv || !g) continue;
+    const id = `keystone:${k.title}:${ypDay(mv.at)}`; if (ok(id)) out.push({ id, kind: 'vkey', vis: true, day: today, from: ypDay(mv.at), at: mv.at, g, k, mv, yours });
+  }
+  // Goal progress: a goal's solved or blocked count changed in the last 7 days (the daily snapshots).
+  for (const g of YP.goals) {
+    const H = (t.history || []).filter((x) => x.goal_id === g.id).sort((a, b) => a.day.localeCompare(b.day)), last = H.at(-1), before = [...H].reverse().find((x) => x.day <= wk);
+    if (!last || !before || last.day <= wk || (last.solved === before.solved && last.blocked === before.blocked)) continue;
+    const id = `prog:${g.slug}:${last.day}`; if (ok(id)) out.push({ id, kind: 'vprog', vis: true, day: today, from: last.day, at: `${last.day}T12:00:00Z`, g, H: H.slice(-90), last, before });
+  }
+  // Newest first, one of each kind before a second of any.
+  out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const seen = new Set(), first = [], rest = []; for (const x of out) (seen.has(x.kind) ? rest : first).push(x), seen.add(x.kind);
+  return [...first, ...rest];
+}
+// At most one visual card per two other cards, never two in a row: after every second card of Today's, one visual.
+function ypMixVis(list, vis, today) {
+  if (!vis.length) return list;
+  const tl = list.filter((x) => x.day === today && x.kind !== 'follow'), other = list.filter((x) => !(x.day === today && x.kind !== 'follow')), out = [];
+  let v = 0; tl.forEach((x, i) => { out.push(x); if (i % 2 === 1 && v < vis.length) out.push(vis[v++]); });
+  return [...out, ...other];
 }
 // No two neighbours share a kind or a goal when the order allows it (owner, Dec 29: "very repetitive"). Greedy: take the
 // first remaining card that differs from the last in both, else in one, else the next in line. The follow card goes last.
@@ -8520,6 +8571,42 @@ function ypCard(it, i) {
     body = `${ypKick('Promise checked', g)}<div class="yp-hero yp-vw"><b>${esc(PSTATUS[v.status] || v.status)}</b></div>${v.verdict ? `<p class="yp-ctx">${esc(firstSentenceOf(v.verdict))}</p>` : ''}
       <p class="yp-q full">“${esc(ypQuote(row.claim || v.title))}”</p>${due ? V((w, h) => ypVisVerdict({ made, due, checked: v.checked_at, status: v.status, id: pid }, judged, g, w, h), `The promise on a timeline: made ${made || ''}, due ${due}, checked ${ypDm(v.checked_at)}`, judged.length >= 2 ? 150 : 108) : ''}`;
     more = `${ypDeep(it)}<p><small>Promises are quoted word for word from the research and checked once their deadline passes, with sources.</small></p>${it.post ? `<p class="yp-ddo"><a href="#/p/${it.post}">Open the full post</a></p>` : ''}`;
+  } else if (it.kind === 'vripple') {
+    // A ripple on the goal globe: the result's goal and the goals it also moves, the arcs between them.
+    const r = it.r, aff = r.affects || [], src = (goalsCache || []).find((x) => x.slug === r.from?.slug), mineSrc = YP.goals.some((x) => x.slug === r.from?.slug);
+    const other = aff.find((a) => a.slug !== g.slug) || aff[0], oh = (goalsCache || []).find((x) => x.slug === other?.slug)?.handle || other?.goal;
+    body = `${ypKick('Ripple', g, `<span class="yp-when">${esc(ypDm(it.from))}</span>`)}${V((w, h) => ypVisRipple(r, w, h), `A result on @${src?.handle || r.from?.goal} also moves ${aff.map((a) => `@${a.goal}`).join(', ')}`, 150)}
+      <h3 class="yp-h">One result moves ${aff.length + 1} goals</h3>
+      <p class="yp-s">${mineSrc ? `${esc(r.headline)}. It also bears on @${esc(oh || '')}: ${esc(other?.title || '')}.` : `On @${esc(src?.handle || r.from?.goal || '')}: ${esc(r.headline)}. It bears on your problem: ${esc(aff.find((a) => a.slug === g.slug)?.title || '')}.`}</p>
+      <div class="yp-foot"><a class="yp-src" href="#/p/${Number(r.post)}">The post and its sources</a></div>`;
+    more = `${aff.map((a) => `<section class="yp-dd"><h4>Why it moves @${esc(a.goal)}</h4><p><b>${esc(a.title)}</b></p><p>${esc(a.why || '')}</p></section>`).join('')}<p class="yp-ddo"><a href="#/p/${Number(r.post)}">Open the full post</a></p>`;
+  } else if (it.kind === 'vtrend') {
+    // Research trend: papers per year in the goal's field (OpenAlex), full years only.
+    const ys = it.ys, last = ys.at(-1), Y1 = last.year, base = ys.find((y) => y.year === Y1 - 6) || ys[0], mx = Math.max(...ys.map((y) => y.papers));
+    const rising = ys.every((y, k) => !k || y.papers > ys[k - 1].papers), n = (x) => x.toLocaleString('en-US');
+    const head = last.papers === mx ? `Research on @${g.handle} hit a ${ys.length}-year high in ${Y1}` : `Research on @${g.handle} ${last.papers > ys.at(-2).papers ? 'rose' : 'fell'} in ${Y1}`;
+    body = `${ypKick('Research trend', g, `<span class="yp-when">Recounted ${esc(ypDm(it.from))}</span>`)}${V((w, h) => ypVisTrend(ys, w, h), `Papers per year on this goal, ${ys[0].year} to ${Y1}`, 140)}
+      <h3 class="yp-h">${esc(head)}</h3>
+      <p class="yp-s">${n(last.papers)} papers in ${Y1}, ${last.papers >= base.papers ? 'up' : 'down'} from ${n(base.papers)} in ${base.year}.${rising ? ` Every year since ${ys[0].year} was higher than the one before.` : ''}</p>
+      <div class="yp-foot"><span class="yp-src">Basis: OpenAlex field search · full years only</span></div>`;
+    more = `<section class="yp-dd"><h4>How this is counted</h4><p>Papers per year that match Parallax's search for this goal's field in OpenAlex, recounted ${esc(ypDm(it.from))}. ${Y1 + 1} is left out until the year is over.</p></section>`;
+  } else if (it.kind === 'vkey') {
+    // Keystone: one problem linked to several goals, at least two of them yours, that moved this week.
+    const k = it.k;
+    body = `${ypKick('Keystone problem', g, `<span class="yp-when">Moved ${esc(ypDm(it.from))}</span>`)}${V((w, h) => ypVisKey(k, it.yours, w, h), `One problem linked to ${k.goals} goals`, 150)}
+      <h3 class="yp-h">${esc(k.title)}</h3>
+      <p class="yp-s">It holds up ${k.goals} goals, ${it.yours.length} of them yours.${k.desc ? ` ${esc(k.desc)}` : ''}</p>
+      <div class="yp-foot"><span class="yp-src">Basis: ${(k.members || []).length} linked problems</span></div>`;
+    more = `<section class="yp-dd"><h4>What moved it</h4><p><a href="#/p/${Number(it.mv.post)}">${esc(it.mv.headline)}</a></p></section><section class="yp-dd"><h4>The linked problems</h4>${(k.members || []).map((m) => `<p><b>${esc(m.title)}</b><br><small>@${esc(m.goal)}</small></p>`).join('')}</section>`;
+  } else if (it.kind === 'vprog') {
+    // Goal progress: the goal's solved and blocked counts this week, from its daily snapshots.
+    const a = it.before, b = it.last, ds = b.solved - a.solved, db = b.blocked - a.blocked, pl = (x) => `problem${Math.abs(x) === 1 ? '' : 's'}`;
+    const head = ds > 0 ? `${ds} more ${pl(ds)} marked solved` : ds < 0 ? `${-ds} ${pl(ds)} no longer marked solved` : db > 0 ? `${db} more ${pl(db)} blocked` : `${-db} ${pl(db)} no longer blocked`;
+    body = `${ypKick('Progress', g, `<span class="yp-when">${esc(ypDm(b.day))}</span>`)}${V((w, h) => ypVisProg(it.H, w, h), `Solved and blocked problems on this goal, last ${it.H.length} days`, 120)}
+      <h3 class="yp-h">@${esc(g.handle)}: ${esc(head)} this week</h3>
+      <p class="yp-s">Now ${b.solved} of ${b.leaves} problems solved and ${b.blocked} blocked, from ${a.solved} solved and ${a.blocked} blocked on ${esc(ypDm(a.day))}.</p>
+      <div class="yp-foot"><a class="yp-src" href="#/g/${encodeURIComponent(g.slug)}">Basis: the goal's map, snapshot daily</a></div>`;
+    more = `<p class="yp-ddo"><a href="#/g/${encodeURIComponent(g.slug)}">Open the goal's map</a></p>`;
   } else if (it.kind === 'award') {
     const a = it.a;
     body = `${ypKick('Money moving', g)}<div class="yp-hero"><b>${esc(usdShort(a.amount))}</b></div><div class="yp-cap"><b>${esc(a.recipient)}</b>${a.agency ? ` · from ${esc(a.agency)}` : ''}</div>
@@ -8546,13 +8633,13 @@ function ypCard(it, i) {
   }
   // No photo and no visual: the card is as tall as its text, so there is no empty band.
   if (!vis && cls !== 'ph') cls += ' fit';
-  if (it.from) body = `<span class="yp-from">From ${esc(new Date(`${it.from}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }))}</span>` + body.replace(/<span class="yp-when">[^<]*<\/span>/, '');
-  return `<article class="yp-c ${dark ? 'dk' : 'lt'} ${cls}${it.from ? ' yp-old' : ''}${it.kind === 'follow' ? ' yp-follow' : ''}" data-ypi="${esc(it.id)}" style="--gh:${hue(g ? g.slug : 'parallax')}"><div class="yp-in">${body}</div>
+  if (it.from && !it.vis) body = `<span class="yp-from">From ${esc(new Date(`${it.from}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }))}</span>` + body.replace(/<span class="yp-when">[^<]*<\/span>/, '');
+  return `<article class="yp-c ${dark ? 'dk' : 'lt'} ${cls}${it.from && !it.vis ? ' yp-old' : ''}${it.vis ? ' yp-vc' : ''}${it.kind === 'follow' ? ' yp-follow' : ''}" data-ypi="${esc(it.id)}" style="--gh:${hue(g ? g.slug : 'parallax')}"><div class="yp-in">${body}</div>
     <div class="yp-more" hidden><div class="ys-h"><span class="ys-k"><b>${esc(ypSheetKind(it))}</b>${g ? ` · @${esc(g.handle)}` : ''}${it.kind === 'post' ? ` · ${esc(postWhen(it.p))}` : ''}</span><button type="button" class="ys-x" data-ypmore aria-label="Close">×</button></div>${more}</div>
     <div class="yp-bar"><button type="button" class="yp-mo" data-ypmore aria-label="Details and source">…</button><button type="button" class="yp-keep" data-ypkeep>Keep</button><button type="button" class="yp-got" data-ypgot>Got it ✓</button></div></article>`;
 }
 
-const ypKept = (kept) => (kept.length ? `<div class="yp-kept">${kept.map((x) => `<button type="button" data-ypback="${esc(x.id)}">${esc(x.kind === 'rc' ? x.c.paper?.title : x.kind === 'post' ? x.p.headline : x.kind === 'call' ? x.q.question : x.kind === 'verdict' ? x.v.title : x.kind === 'award' ? x.a.recipient : x.kind === 'follow' ? 'Follow more goals' : x.c.title)}</button>`).join('')}</div>` : '');
+const ypKept = (kept) => (kept.length ? `<div class="yp-kept">${kept.map((x) => `<button type="button" data-ypback="${esc(x.id)}">${esc(x.kind === 'rc' ? x.c.paper?.title : x.kind === 'post' ? x.p.headline : x.kind === 'call' ? x.q.question : x.kind === 'verdict' ? x.v.title : x.kind === 'award' ? x.a.recipient : x.kind === 'follow' ? 'Follow more goals' : x.kind === 'vripple' ? x.r.headline : x.kind === 'vtrend' ? `Research trend · @${x.g.handle}` : x.kind === 'vkey' ? x.k.title : x.kind === 'vprog' ? `Progress · @${x.g.handle}` : x.c.title)}</button>`).join('')}</div>` : '');
 function ypStack() {
   const items = ypItems(), today = ypToday(), done = YP.state.stack.done, days = [today, ypShift(today, -1), ypShift(today, -2)];
   const left = (d) => items.filter((x) => x.day === d && !done[x.id]);
@@ -8562,7 +8649,8 @@ function ypStack() {
   const queue = left(YP.day), all = items.filter((x) => x.day === YP.day), cleared = Object.values(done).filter((d) => d === YP.day).length;
   const lbl = ['Today', 'Yesterday', new Date(`${days[2]}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })];
   const strip = `<div class="yp-days" role="tablist">${days.map((d, i) => { const n = left(d).length; return `<button type="button" role="tab" data-ypday="${d}" aria-selected="${d === YP.day}"><b>${lbl[i]}</b><small>${n ? `${n} ${d === today && items.some((x) => x.day === d && x.from) ? 'to read' : 'new'}` : items.some((x) => x.day === d) || Object.values(done).includes(d) ? 'caught up' : 'quiet'}</small>${n ? '<i></i>' : ''}</button>`; }).join('')}</div>`;
-  const kept = YP.state.stack.kept.map((id) => items.find((x) => x.id === id)).filter(Boolean);
+  // A kept visual card stays in Kept for its week, placed in today's mix or not.
+  const vAll = ypVisItems(ypToday(), {}), kept = YP.state.stack.kept.map((id) => items.find((x) => x.id === id) || vAll.find((x) => x.id === id)).filter(Boolean);
   // The mock's carousel (owner, Dec 29: "slide to the right"): every card of the day side by side, the next one peeking,
   // dots below; Got it clears a card and slides the row on; the end card says "Clear." (Design's code).
   const fin = `<article class="yp-c yp-end" data-ypi="end"><div class="yp-ok">✓</div><h3>${all.length || cleared ? 'Clear.' : 'Nothing new'}</h3><p>${all.length || cleared ? `You’re caught up on your goals${YP.day === today ? '' : ' for that day'}. New cards arrive as your goals move.` : `Nothing moved on your goals ${YP.day === today ? 'yet today' : 'that day'}.`}</p>
@@ -8627,6 +8715,55 @@ function ypVisVerdict(p, judged, g, W, H) {
   return ypSvg(W, H, s);
 }
 
+// ---- Visual cards' drawings (styling: Design). Each draws at the card's size.
+// The ripple on the goal globe: the real globe layout, turned so the result's goal and the goals it moves face you.
+function ypVisRipple(r, W, H) {
+  const web = YP.t?.crossovers?.web; if (!web) return '';
+  const { P } = globeLayout(web), ends = [r.from?.slug, ...(r.affects || []).map((a) => a.slug)].filter((x) => P[x]); if (ends.length < 2) return '';
+  const nrm = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const f = nrm(ends.reduce((m, x) => m.map((c, k) => c + P[x][k]), [0, 0, 0])), rx = nrm(cr([0, 1, 0], f)), ry = cr(f, rx);
+  // Zoom so the goals in the ripple sit well apart, but keep part of the sphere's edge in view.
+  const sep = Math.max(...ends.map((x) => Math.acos(Math.min(1, dot(P[x], f))))), rad = Math.min(H * 0.95, Math.max(Math.min(W, H) * 0.42, (W * 0.16) / Math.max(0.08, Math.sin(sep)))), cx = W / 2, cy = H / 2;
+  const pr = (v) => ({ x: cx + rad * dot(v, rx), y: cy - rad * dot(v, ry), z: dot(v, f) });
+  let s = `<defs><clipPath id="yprc"><rect width="${W}" height="${H}"/></clipPath></defs><g clip-path="url(#yprc)"><circle cx="${cx}" cy="${cy}" r="${rad.toFixed(1)}" class="ec" opacity=".35"/>`;
+  for (const e of web.edges) { if (!P[e.a] || !P[e.b]) continue; const a = pr(P[e.a]), b = pr(P[e.b]); if (a.z > 0 && b.z > 0) s += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" stroke="currentColor" stroke-opacity=".1"/>`; }
+  for (const v of Object.values(P)) { const q = pr(v); if (q.z > 0) s += `<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="2.4" fill="currentColor" opacity="${(0.15 + 0.3 * q.z).toFixed(2)}"/>`; }
+  const arc = (a, b) => { const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24, v = nrm(a.map((x, k) => x * (1 - t) + b[k] * t)).map((x) => x * (1 + 0.15 * Math.sin(Math.PI * t))); pts.push(`${(cx + rad * dot(v, rx)).toFixed(1)},${(cy - rad * dot(v, ry)).toFixed(1)}`); } return pts.join(' '); };
+  for (const x of ends.slice(1)) s += `<polyline points="${arc(P[ends[0]], P[x])}" fill="none" stroke="hsl(${hue(ends[0])} 70% 50%)" stroke-width="3" stroke-linecap="round" class="pop"/>`;
+  s += '</g>';
+  const c0 = pr(P[ends[0]]);
+  ends.forEach((x, i) => { const q = pr(P[x]), lh = (goalsCache || []).find((g) => g.slug === x)?.handle || x, left = i === 0 ? q.x <= cx : q.x < c0.x;
+    s += `<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${i ? 6.5 : 8}" fill="hsl(${hue(x)} 70% 50%)" stroke="#fff" stroke-width="2" class="pop"/><text x="${(q.x + (left ? -12 : 12)).toFixed(1)}" y="${(q.y + 4).toFixed(1)}" text-anchor="${left ? 'end' : 'start'}" class="lab">@${ypE(lh)}</text>`; });
+  return ypSvg(W, H, s);
+}
+// Research trend: one bar per full year, the last one lit.
+function ypVisTrend(ys, W, H) {
+  const L = 16, R = W - 16, top = 24, bot = H - 22, mx = Math.max(...ys.map((y) => y.papers)), bw = (R - L) / ys.length;
+  let s = '';
+  ys.forEach((y, i) => { const h = Math.max(2, ((bot - top) * y.papers) / mx), x = L + i * bw + bw * 0.14, last = i === ys.length - 1;
+    s += `<rect x="${x.toFixed(1)}" y="${(bot - h).toFixed(1)}" width="${(bw * 0.72).toFixed(1)}" height="${h.toFixed(1)}" rx="3" class="${last ? 'lit' : 'ec'} pop" style="--dl:${i * 30}ms" data-t="${y.year}: ${y.papers.toLocaleString('en-US')} papers"/>`;
+    if (last || i % 3 === 0) s += `<text x="${(x + bw * 0.36).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="axl">${y.year}</text>`;
+    if (last) s += `<text x="${(x + bw * 0.72).toFixed(1)}" y="${(bot - h - 7).toFixed(1)}" text-anchor="end" class="lab">${y.papers.toLocaleString('en-US')}</text>`; });
+  return ypSvg(W, H, s);
+}
+// Keystone: the problem at the centre, its goals around it; yours are bold.
+function ypVisKey(k, yours, W, H) {
+  const hs = k.handles || [], cx = W / 2, cy = H / 2, rx = W / 2 - 64, ry = H / 2 - 24, me = new Set(yours);
+  let s = '';
+  hs.forEach((h, i) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / hs.length, x = cx + rx * Math.cos(a), y = cy + ry * Math.sin(a), sl = (goalsCache || []).find((g) => g.handle === h)?.slug || h, m = me.has(h);
+    s += `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="hsl(${hue(sl)} 60% 50%)" stroke-opacity="${m ? 0.9 : 0.35}" stroke-width="${m ? 3 : 1.5}" class="pop" style="--dl:${i * 40}ms"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${m ? 7 : 5}" fill="hsl(${hue(sl)} 70% ${m ? 50 : 68}%)" stroke="#fff" stroke-width="2"/>
+      <text x="${x.toFixed(1)}" y="${(y + (Math.sin(a) < -0.2 ? -11 : 19)).toFixed(1)}" text-anchor="middle" class="${m ? 'lab' : 'axl'}">@${ypE(h)}</text>`; });
+  s += `<circle cx="${cx}" cy="${cy}" r="16" class="lit"/><text x="${cx}" y="${cy + 5}" text-anchor="middle" class="lab" style="fill:#fff">${k.goals}</text>`;
+  return ypSvg(W, H, s);
+}
+// Goal progress: solved (lit) and blocked (dashed) problems, day by day.
+function ypVisProg(Hs, W, H) {
+  if (Hs.length < 2) return '';
+  const L = 16, R = W - 16, top = 18, bot = H - 22, mx = Math.max(1, ...Hs.map((x) => Math.max(x.solved, x.blocked))), X = (i) => L + ((R - L) * i) / (Hs.length - 1), Y = (v) => bot - ((bot - top) * v) / mx;
+  const line = (k) => Hs.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(x[k]).toFixed(1)}`).join('');
+  return ypSvg(W, H, `<line x1="${L}" x2="${R}" y1="${bot}" y2="${bot}" class="ax"/><path d="${line('blocked')}" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="2" stroke-dasharray="4 4"/><path d="${line('solved')}" class="lit" style="fill:none;stroke:currentColor;stroke-width:3"/>
+    <text x="${L}" y="${H - 6}" class="axl">${ypE(ypDm(Hs[0].day))}</text><text x="${R}" y="${H - 6}" text-anchor="end" class="axl">${ypE(ypDm(Hs.at(-1).day))}</text><text x="${R}" y="${Y(Hs.at(-1).solved) - 7}" text-anchor="end" class="lab">${Hs.at(-1).solved} solved</text>`);
+}
 // A post without a photo: the share in its headline as 100 squares, or the years it names on one axis.
 function ypVisPost(pv, W, H) {
   const L = 20, R = W - 20, id = 'po';
@@ -9171,7 +9308,7 @@ function ypDone(id, keep) {
   const sm = YP.box.querySelector(`[data-ypday="${YP.day}"] small`); if (sm && !left) { sm.textContent = 'caught up'; sm.nextElementSibling?.remove(); }
   // Refresh the end card's Kept list in place (QA, Dec 29), and keep its Look again button.
   const end = row.querySelector('.yp-end');
-  if (end) { const items = ypItems(), html = ypKept(YP.state.stack.kept.map((k) => items.find((x) => x.id === k)).filter(Boolean)), old = end.querySelector('.yp-kept');
+  if (end) { const items = [...ypItems(), ...ypVisItems(ypToday(), {})], html = ypKept(YP.state.stack.kept.map((k) => items.find((x) => x.id === k)).filter(Boolean)), old = end.querySelector('.yp-kept');
     if (old) old.outerHTML = html || ''; else if (html) end.querySelector('.yp-again')?.insertAdjacentHTML('beforebegin', html);
     end.querySelectorAll('[data-ypback]').forEach((b) => { b.onclick = () => { const id = b.dataset.ypback; delete YP.state.stack.done[id]; YP.state.stack.kept = YP.state.stack.kept.filter((x) => x !== id); YP.day = ypItems().find((x) => x.id === id)?.day || YP.day; ypSave(); ypRender(); }; }); }
 }
