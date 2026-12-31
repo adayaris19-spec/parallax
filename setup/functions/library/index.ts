@@ -254,8 +254,11 @@ async function countGoal(slug?: string, dry = false) {
   await db(`field_holds?goal_id=eq.${g.id}&reviewed=eq.false`, { method: "DELETE", prefer: "return=minimal" }).catch((e) => errors.push(`holds: ${e instanceof Error ? e.message : e}`));
   // A problem a person already marked reviewed for this year is not logged again (the upsert would set
   // reviewed back to false).
-  const reviewed = new Set((await db(`field_holds?goal_id=eq.${g.id}&year=eq.${Y1}&reviewed=eq.true&select=node_key`).catch(() => null) ?? []).map((r: { node_key: string }) => r.node_key));
-  const toLog = holds.filter((h) => !reviewed.has(h.key));
+  // If that read fails, log no holds this run (an empty set would flip reviewed rows to false).
+  const rv: { node_key: string }[] | null = await db(`field_holds?goal_id=eq.${g.id}&year=eq.${Y1}&reviewed=eq.true&select=node_key`).catch(() => null);
+  if (rv === null) errors.push("holds: reviewed read failed; no holds logged this run");
+  const reviewed = new Set((rv ?? []).map((r) => r.node_key));
+  const toLog = rv === null ? [] : holds.filter((h) => !reviewed.has(h.key));
   if (toLog.length) await db("field_holds?on_conflict=goal_id,node_key,year", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: toLog.map((h) => ({ goal_id: g.id, node_key: h.key, year: Y1, n: h.n, goal_median: med, query: h.q.slice(0, 2000), reviewed: false, at: new Date().toISOString() })) }).catch((e) => errors.push(`holds: ${e instanceof Error ? e.message : e}`));
   if (!errors.length) await db(`goals?id=eq.${g.id}`, { method: "PATCH", prefer: "return=minimal", body: { counts_at: new Date().toISOString() } });
   return { slug: g.slug, problems: leaves.length, counted: counts.filter(Boolean).length, held: holds.map((h) => h.key), errors: errors.slice(0, 4) };
