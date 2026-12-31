@@ -681,6 +681,8 @@ async function build(full: boolean) {
 
 // Problems whose count was checked by hand and is right, as "<goal slug>:<node key>" (keep in step with index.html).
 // Reviewed Dec 31: genuinely large fields (keep in step with index.html).
+// Held by hand until reviewed, whatever the rule says (keep in step with index.html).
+const FIELD_HELD = new Set<string>(["clean-orbits:b1.3", "clean-orbits:b3.1", "earthquake-early-warning:b5.2"]);
 // Dec 31, second batch (Teams): bci b2.4, space-solar-power b2.1, moon-base b2.5, top 2025 results read and on topic.
 const FIELD_REVIEWED = new Set<string>(["restore-coral-reefs:b6.3", "clean-water:b4.2", "clean-orbits:b1.1", "brain-computer-interfaces:b2.4", "space-solar-power:b2.1", "moon-base:b2.5"]);
 export function fieldOutliers(rows: { goal_id: number; node_key: string; year: number; n: number }[], slugOf: Map<number, string>, lastYear: number) {
@@ -705,6 +707,7 @@ export function fieldOutliers(rows: { goal_id: number; node_key: string; year: n
     const recent = [...ys].filter((y) => y >= lastYear - 4).length;   // over-years in the last 5 full years
     if ((ys.size >= 3 || ys.has(lastYear) || recent >= 2) && !FIELD_REVIEWED.has(`${slugOf.get(gid)}:${key}`)) held.add(k);
   }
+  for (const r of rows) if (FIELD_HELD.has(`${slugOf.get(r.goal_id)}:${r.node_key}`)) held.add(`${r.goal_id}/${r.node_key}`);
   return held;
 }
 

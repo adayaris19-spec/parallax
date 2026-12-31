@@ -9642,6 +9642,9 @@ document.addEventListener('click', (e) => { const t = e.target.closest('[data-to
 
 // ------------------------------------------------------------ research counts: outlier guard
 // Problems whose count was checked by hand and is right, as "<goal slug>:<node key>" (empty until reviewed).
+// Problems held by hand until a person reviews them, whatever the rule says (Dec 31: their counts are real
+// research but not on the problem's own topic, and no on-topic query was found). As "<goal slug>:<node key>".
+const FIELD_HELD = new Set(['clean-orbits:b1.3', 'clean-orbits:b3.1', 'earthquake-early-warning:b5.2']);
 // Reviewed Dec 31 (Manager, from Teams' check): genuinely large fields, on-topic results after anchoring.
 // Dec 31, second batch (Teams): bci b2.4 (low-latency decoding), space-solar-power b2.1 (microwave beaming), moon-base
 // b2.5 (lunar thermal control): held 3+ years, top 2025 results read and on topic.
@@ -9662,6 +9665,7 @@ function fieldOutliers(slug, yrs, a, b) {
   const held = new Set();
   const recent = (ys) => [...ys].filter((y) => y >= b - 4).length;   // over-years in the last 5 full years
   for (const [k, ys] of Object.entries(over)) if ((ys.size >= 3 || ys.has(b) || recent(ys) >= 2) && !FIELD_REVIEWED.has(`${slug}:${k}`)) held.add(k);
+  for (const k of Object.keys(yrs)) if (FIELD_HELD.has(`${slug}:${k}`)) held.add(k);
   return held;
 }
 
