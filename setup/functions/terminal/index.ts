@@ -701,7 +701,8 @@ Deno.serve(async (req) => {
     const mem = MEM.get(full);
     const hit = mem && Date.now() - mem.got < 60_000 ? mem : (await db(`terminal_cache?full_access=eq.${full}&select=body,at`).catch(() => []))[0];
     if (hit && hit !== mem) MEM.set(full, { body: hit.body, at: hit.at, got: Date.now() });
-    if (hit && Date.now() - new Date(hit.at).getTime() < 24 * 3600_000) {
+    // At most an hour old (Manager, Dec 31: a 24-hour limit let stale titles and counts show); older is rebuilt first.
+    if (hit && Date.now() - new Date(hit.at).getTime() < 3600_000) {
       if (Date.now() - new Date(hit.at).getTime() > 5 * 60_000) {
         const again = rebuild(full).catch((e) => console.error("terminal rebuild failed:", e instanceof Error ? e.message : e));
         // deno-lint-ignore no-explicit-any
