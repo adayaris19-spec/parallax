@@ -65,9 +65,10 @@ function pv3Html(t) {
   <section class="pv-sec">
     <div class="pv-h"><span class="pv-n">4</span><div><h2>Calendar</h2><p>Who promised what, and when it’s due. Trial results, launches and deadlines on one timeline, checked when they arrive.</p></div></div>
     <p class="pv-mine"><span class="pv-mk">Yours</span>Only what’s due on your goals.</p>${exl('Examples · as of 30 Dec 2026', ' sm')}<div class="pv-tl pv-tl3">
+      <div class="pv-ti pv-done"><span class="pv-td">2015</span><div><span class="pv-tk">Checked · @ReusableRockets</span><b>In 2006, Ares I crew launches were expected by 2015. The rocket was cancelled.</b><small>Promise check, 29 Dec 2026 · <a href="#/p/462">the full check and its sources</a></small></div></div>
+      <div class="pv-ti"><span class="pv-td">Feb 2027</span><div><span class="pv-tk">Trial readout · @CancerBloodTest</span><b>Clear Me: Interception Trial to Detect and Clear Molecular Residual Disease in Patients With High-risk Melanoma</b><small>Phase 2 · University Health Network, Toronto · readout expected Feb 2027 · <a href="https://clinicaltrials.gov/study/NCT06319196" target="_blank" rel="noopener">ClinicalTrials.gov</a></small></div></div>
       <div class="pv-ti"><span class="pv-td">Jun 2027</span><div><span class="pv-tk">Launch · @MoonBase</span><b>SLS Block 1 | Artemis III</b><small>NASA · no earlier than June 2027 · <a href="https://ll.thespacedevs.com/2.3.0/launches/8034d81b-af96-460c-a7b7-5c8e7f1a1d86/" target="_blank" rel="noopener">Launch Library 2</a></small></div></div>
-      <div class="pv-ti"><span class="pv-td">Dec 2027</span><div><span class="pv-tk">Trial readout · @[TEST FIXTURE]</span><b>[TEST FIXTURE] awaiting a trial row on these goals from Plus</b><small>ClinicalTrials.gov</small></div></div>
-      <div class="pv-ti"><span class="pv-td">2028</span><div><span class="pv-tk">Promise due · @Mars</span><b>“Elon Musk publicly aimed for SpaceX to fly a human crew to Mars by about 2028.”</b><small>Made in 2018 · <a href="http://hdl.handle.net/11427/29855" target="_blank" rel="noopener">Human settlement of Mars in the context of the Outer Space Treaty 1967</a></small></div></div>
+      <div class="pv-ti"><span class="pv-td">2028</span><div><span class="pv-tk">Promise due 2028 · @Mars</span><b>“Elon Musk publicly aimed for SpaceX to fly a human crew to Mars by about 2028.”</b><small>Made in 2018 · <a href="http://hdl.handle.net/11427/29855" target="_blank" rel="noopener">Human settlement of Mars in the context of the Outer Space Treaty 1967</a></small></div></div>
       <div class="pv-ti pv-bl" aria-hidden="true"><span class="pv-td"></span><div><i></i><i></i></div></div></div>
     ${lock(t.catalysts_total ? `${t.catalysts_total} dates ahead in all, with Plus` : 'Every date, with Plus')}
   </section>
@@ -75,7 +76,7 @@ function pv3Html(t) {
     <div class="pv-h"><span class="pv-n">5</span><div><h2>Just yours</h2><p>Small things that know it’s you.</p></div></div>
     <div class="pv-x3">
       <div><b>Since your last visit</b><span>What moved on your goals since you were last here.</span></div>
-      <div><b>Your streak</b><span>Days in a row you checked in. Only you see it.</span></div>
+      <div><b>Your streak</b><span>Days in a row you checked in, and your best run.</span></div>
       <div><b>Make your call</b><span>Answer a dated question on your goals, see what everyone called, then see how it resolved.</span></div>
     </div>
   </section>

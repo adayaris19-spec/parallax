@@ -56,7 +56,10 @@ All visitor routes (`#/plus/feed`, `/crossovers`, `/calendar`) show this one pag
   - Stack card: post 472, @CancerBloodTest.
   - Widgets: Live on @Mars; Number of the day on @MoonBase.
   - Crossovers: @Mars and @MoonBase share 19 problems.
-  - Calendar: the Artemis III launch (@MoonBase, no earlier than June 2027), then the trial, then promise 5 (@Mars, 2028).
-- **Calendar trial**: a [TEST FIXTURE] until Plus finds a trial readout on these goals.
-- **"Just yours"**: Since your last visit, Your streak, and Make your call.
+  - Calendar, all real, in date order:
+    - Checked: the Ares I promise check (post 462), as the "checked when they arrive" example.
+    - Trial readout NCT06319196 on @CancerBloodTest, readout expected Feb 2027.
+    - The Artemis III launch (@MoonBase, no earlier than June 2027).
+    - Promise 5 (@Mars, due 2028, pending).
+- **"Just yours"**: Since your last visit, Your streak ("Days in a row you checked in, and your best run."), and Make your call.
 - **End heading**: "Your Parallax, every morning."
