@@ -72,3 +72,4 @@ All visitor routes (`#/plus/feed`, `/crossovers`, `/calendar`) show this one pag
 - **Crossovers**: the real member room (`mapRoom`): the Your goals / All goals toggle, the globe web with #286 labels, the shared-problem panel, one keystone and one ripple. It is fed a fixed example dataset built from the public tables with the terminal's rules. Counts are real: 13 keystones on these goals, 42 in all, 39 ripples.
 - **Calendar**: the real member Timeline (`timeline`), with its toggle and the Timeline / List view, on 3 example items. The member-only actions are hidden.
 - **Labels**: just "Example".
+- **Name (owner, Dec 31)**: "Your Parallax" everywhere on the visitor page and in the visitors' nav. The CTA reads "Get Your Parallax · $15/month", and the locks read "…, in Your Parallax". "Plus" stays only in billing and legal.

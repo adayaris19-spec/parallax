@@ -16,9 +16,10 @@ window.pvMock3 = async function () {
   window.plusVisitorWire = pv3Wire;
   window.renderTerminal = (box) => { box.innerHTML = `<div class="tm pv">${pv3Html(term)}</div>`; pv3Wire(box); };
   renderTerminal(view);
+  document.querySelectorAll('header a[href="#/plus"], header a[href^="#/plus"]').forEach((a) => { if (a.textContent.trim() === 'Plus') a.textContent = 'Your Parallax'; });
 };
 function pv3Html(t) {
-  const tot = t.crossover_totals || {}, cta = `<button class="btn primary pv-buy" type="button" data-sub>Get Plus · ${esc(t.price)}</button>`;
+  const tot = t.crossover_totals || {}, cta = `<button class="btn primary pv-buy" type="button" data-sub>Get Your Parallax · ${esc(t.price)}</button>`;
   const lock = (txt) => `<p class="pv-lockl"><span class="tz-lock" aria-hidden="true"></span>${txt}</p>`;
   const exl = (txt, cls = '') => `<span class="pv-ex${cls}">${txt}</span>`;
   const shell = (l) => `<div class="yp-w pv-sh" data-ws="s" aria-hidden="true"><div class="yp-wl">${esc(l)}</div><i></i><i></i><i></i></div>`;
@@ -26,10 +27,10 @@ function pv3Html(t) {
   const KG = ['moon-base', 'reusable-rockets', 'mars', 'planetary-defense', 'space-solar-power', 'clean-orbits'], W0 = t.preview?.crossovers?.web;
   const web = W0 ? { goals: (W0.goals || []).filter((g) => KG.includes(g.slug)), edges: (W0.edges || []).filter((e) => KG.includes(e.a) && KG.includes(e.b)) } : null;
   return `<section class="pv-hero">
-    <span class="pv-eye">Parallax Plus</span>
+    <span class="pv-eye">Your Parallax</span>
     <h1>Stay informed on the future you care about</h1>
     <p>Every morning, what moved on the goals you follow: the breakthroughs, the setbacks, and the promises that came due. Each one sourced. A few minutes, then you’re caught up.</p>
-    <div class="pv-yours"><b>Your Parallax: built around the goals you pick.</b>
+    <div class="pv-yours"><b>Built around the goals you pick.</b>
       <div class="pv-pick" role="group" aria-label="Example goals">${pvPicker()}</div>
       <small>Pick your goals. Everything below follows them.</small></div>
     ${cta}<small class="pv-free">${t.year_price ? `Or ${esc(t.year_price.replace('/year', ' a year'))}. ` : ''}The feed stays free for everyone.</small>
@@ -41,25 +42,25 @@ function pv3Html(t) {
       <div><div class="pv-deck">${exl('Example')}<div class="pv-back b2"></div><div class="pv-back b1"></div><div class="pv-front" data-pvcard></div></div><p class="pv-note">Examples below are real Parallax posts, each sourced.</p></div>
       <div class="pv-side"><p class="pv-live" data-pvtoday${pvToday ? `>${pvTodayHtml(pvToday)}` : ' hidden>'}</p>
         <div class="pv-peek" data-pvpeek></div>
-        ${lock('Your stack, and every card’s full deep dive, with Plus')}</div>
+        ${lock('Your stack, and every card’s full deep dive, in Your Parallax')}</div>
     </div>
   </section>
   <section class="pv-sec">
     <div class="pv-h"><span class="pv-n">2</span><div><h2>Your home screen</h2><p>Today’s photos from Mars. The CO2 reading from Mauna Loa. The number that mattered today. Pick from ${Object.keys(YP_WIDGETS).length} widgets and make them yours.</p></div></div>
     <p class="pv-mine"><span class="pv-mk">Yours</span>You choose the widgets, their size, colour and order. Hold and drag to arrange.</p>${exl('Example', ' sm')}<div class="pv-ws">${grid}</div>
     ${pvMore()}
-    ${lock('Live on your goals, with Plus')}
+    ${lock('Live on your goals, in Your Parallax')}
   </section>
   <section class="pv-sec">
-    <div class="pv-h"><span class="pv-n">3</span><div><h2>Crossovers</h2><p>${tot.keystones} keystone problems hold up more than one goal. Solve one, and several goals move at once. Plus shows which ones, ranked.</p></div></div>
+    <div class="pv-h"><span class="pv-n">3</span><div><h2>Crossovers</h2><p>${tot.keystones} keystone problems hold up more than one goal. Solve one, and several goals move at once. Your Parallax shows which ones, ranked.</p></div></div>
     <p class="pv-mine"><span class="pv-mk">Yours</span>Toggle to only your goals, and see which of your goals share a problem: @Mars and @MoonBase share 19.</p>
     ${exl('Example', ' sm')}<div class="pv-room pv-xroom">${pvCross(t)}</div>
-    ${lock(`${Math.max(0, (tot.keystones || 0) - 1)} more keystones, ranked, and every ripple, with Plus`)}
+    ${lock(`${Math.max(0, (tot.keystones || 0) - 1)} more keystones, ranked, and every ripple, in Your Parallax`)}
   </section>
   <section class="pv-sec">
     <div class="pv-h"><span class="pv-n">4</span><div><h2>Calendar</h2><p>Who promised what, and when it’s due. Trial results, launches and deadlines on one timeline, checked when they arrive.</p></div></div>
     <p class="pv-mine"><span class="pv-mk">Yours</span>Only what’s due on your goals.</p>${exl('Example', ' sm')}<div class="pv-room pv-calroom">${pvCal(t)}</div>
-    ${lock(t.catalysts_total ? `${t.catalysts_total} dates ahead in all, with Plus` : 'Every date, with Plus')}
+    ${lock(t.catalysts_total ? `${t.catalysts_total} dates ahead in all, in Your Parallax` : 'Every date, in Your Parallax')}
   </section>
   <section class="pv-sec">
     <div class="pv-h"><span class="pv-n">5</span><div><h2>Just yours</h2><p>Small things that know it’s you.</p></div></div>
@@ -81,7 +82,7 @@ async function pv3Wire(box) {
     const secs = [...more.querySelectorAll('section.yp-dd')];
     peek.innerHTML = `<span class="pv-pk">Deep dive</span>${secs[0] ? secs[0].outerHTML : ''}<div class="pv-pkl" aria-hidden="true">${secs.slice(1).map((s) => `<p><b>${esc(s.querySelector('h4')?.textContent || '')}</b><i></i><i></i></p>`).join('')}</div>`;
   }
-  slot.querySelectorAll('[data-ypgot]').forEach((b) => { b.parentElement.outerHTML = '<p class="pv-dd"><span class="tz-lock" aria-hidden="true"></span>Deep dive with Plus</p>'; });
+  slot.querySelectorAll('[data-ypgot]').forEach((b) => { b.parentElement.outerHTML = '<p class="pv-dd"><span class="tz-lock" aria-hidden="true"></span>Deep dive in Your Parallax</p>'; });
   slot.querySelectorAll('.yp-when').forEach((e) => { e.textContent = ypDm(p.meta?.event_date || p.created_at); });
   slot.querySelectorAll('.yp-more,[data-ypmore]').forEach((e) => e.remove());
   const grid = box.querySelector('.pv-ws'); ypWire(grid);
