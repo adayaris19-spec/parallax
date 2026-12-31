@@ -56,18 +56,21 @@ const RENDER = Deno.env.get("RENDER_TOKEN") ?? "";
 // story waited for the 50-minute fallback (pending, with the email). Saving a story as "checking" now starts the
 // gate at once through workflow_dispatch. GH_DISPATCH_TOKEN is a fine-grained token with Actions write on this
 // repository only, set by the owner; without it nothing is sent and the schedule and fallback work as before.
-const GH_DISPATCH = Deno.env.get("GH_DISPATCH_TOKEN") ?? "", GH_REPO = Deno.env.get("GH_REPO") || "adayaris19-spec/parallax";
+const GH_DISPATCH = (Deno.env.get("GH_DISPATCH_TOKEN") ?? "").trim(), GH_REPO = Deno.env.get("GH_REPO") || "adayaris19-spec/parallax";
 let gateStarted = 0; // at most one dispatch a minute per worker; the workflow's concurrency group queues the rest
-export async function startGate() {
-  if (!GH_DISPATCH || Date.now() - gateStarted < 60e3) return false;
+// Returns what happened, so the story's checks can say it (Dec 31: the first dispatch failed with no visible reason)
+export async function startGate(): Promise<string> {
+  if (!GH_DISPATCH) return "";
+  if (Date.now() - gateStarted < 60e3) return "already started this minute";
   gateStarted = Date.now();
   try {
     const r = await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/story-gate.yml/dispatches`, { method: "POST",
       headers: { Authorization: `Bearer ${GH_DISPATCH}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "parallax-scenes", "Content-Type": "application/json" },
       body: JSON.stringify({ ref: "main" }) });
-    if (!r.ok) console.log(`story gate dispatch: HTTP ${r.status}`);
-    return r.ok;
-  } catch (e) { console.log(`story gate dispatch failed: ${e instanceof Error ? e.message : e}`); return false; }
+    const note = r.ok ? `started (HTTP ${r.status})` : `GitHub said HTTP ${r.status}: ${(await r.text().catch(() => "")).slice(0, 120)}`;
+    if (!r.ok) console.log(`story gate dispatch: ${note}`);
+    return note;
+  } catch (e) { const note = `could not reach GitHub: ${e instanceof Error ? e.message.slice(0, 120) : String(e)}`; console.log(`story gate dispatch: ${note}`); return note; }
 }
 const claude = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
 const DAY = 86400_000, LIFE_DAYS = 7, WINDOW_DAYS = 14, PER_RUN = 4;
@@ -87,7 +90,8 @@ const DAY_USD = Number(Deno.env.get("SCENES_DAY_USD") || "0.5");
 // Dec 29 (the Manager): a story starts only if the dearest recent story (3 days: median $0.046, max $0.073) still
 // fits under DAY_USD, so the last story of the day can no longer pass the cap (Dec 29: $0.548 of $0.50)
 const STORY_USD = 0.075;
-const GATE_WAIT_MIN = 50;
+// 110 once GH_DISPATCH_TOKEN starts the gate on save, so the next hourly run starts it again before any fallback
+const GATE_WAIT_MIN = (Deno.env.get("GH_DISPATCH_TOKEN") ?? "").trim() ? 110 : 50;
 const IN_PLAY = "status=in.(checking,pending,live)&cost_usd=gt.0";
 const dayStartUtc1 = () => { const d = new Date(Date.now() + 3600e3); d.setUTCHours(0, 0, 0, 0); d.setTime(d.getTime() - 3600e3); return d; };
 // Dec 28 only: our test runs spent ~$3 earlier today, so the count starts when this fix went live
@@ -792,7 +796,11 @@ async function sign(id: number) {
 function same(a: string, b: string) { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 
-async function notify(made: Any[]) {
+// Dec 31 (the owner): with SCENES_AUTO=1 the owner gets no story emails. A story the render gate never reached waits
+// in pending for the Manager's daily review (QA's source check, then approval); only the explicit {"action":"notify"}
+// still sends one.
+export async function notify(made: Any[], force = false) {
+  if (AUTO && !force) return;
   if (!RESEND || !TO || !made.length) return;
   const rows = await Promise.all(made.map(async (m) => `<li style="margin:0 0 10px"><b>@${esc(m.handle)}</b>: ${esc(m.title)}<br><a href="${SITE}#/review-story/${m.id}/${await sign(m.id)}">Open and approve or reject</a></li>`));
   await fetch("https://api.resend.com/emails", {
@@ -1001,7 +1009,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   if (dry) return { slug: g.slug, dry: true, would_be: row.status, scene, length: j.length, cost: row.cost_usd, checks, spec, ...dbg };
   const [saved] = await db("goal_stories", { method: "POST", prefer: "return=representation", body: row });
   await mark(`${row.status}: ${j.trigger}/${scene}`);
-  if (row.status === "checking") await startGate();
+  if (row.status === "checking") { const note = await startGate(); if (note) await db(`goal_stories?id=eq.${saved.id}`, { method: "PATCH", prefer: "return=minimal", body: { checks: [...checks, { check: "render gate started", ok: note.startsWith("started") || note.startsWith("already"), note }] } }).catch(() => {}); }
   return { slug: g.slug, handle: g.handle, id: saved.id, status: row.status, title: st.title, trigger: j.trigger, scene, cost: row.cost_usd, failed: checks.filter((c) => !c.ok) };
 }
 
@@ -1083,7 +1091,7 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
       if (!s) return json({ error: "No story with that id." }, 404);
       if (!["draft", "checking", "pending"].includes(s.status)) return json({ error: `This story is ${s.status}.` }, 409);
       if (s.status !== "pending") await db(`goal_stories?id=eq.${id}`, { method: "PATCH", prefer: "return=minimal", body: { status: "pending" } });
-      await notify([{ id, handle: s.spec?.goal?.handle, title: s.spec?.title }]);
+      await notify([{ id, handle: s.spec?.goal?.handle, title: s.spec?.title }], true);
       return json({ id, status: "pending", emailed: !!(RESEND && TO), link: `${SITE}#/review-story/${id}/${await sign(id)}` });
     }
     const st = (await db("rpc/parallax_budget_status", { method: "POST", body: {} }).catch(() => null)) as Any;
@@ -1139,7 +1147,7 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
     // approves every story; it is never put live this way, even with SCENES_AUTO.
     if (typeof body.slug !== "string" && !body.dry) {
       const stuck = (await db(`goal_stories?status=eq.checking&created_at=lt.${new Date(Date.now() - GATE_WAIT_MIN * 60e3).toISOString()}&select=id,checks,spec`).catch(() => [])) as Any[];
-      for (const x of stuck) await db(`goal_stories?id=eq.${x.id}&status=eq.checking`, { method: "PATCH", prefer: "return=minimal", body: { status: "pending", checks: [...(x.checks || []), { check: "the render gate", ok: true, note: `did not run within ${GATE_WAIT_MIN} minutes (GitHub schedules are irregular): sent for review without it` }] } });
+      for (const x of stuck) await db(`goal_stories?id=eq.${x.id}&status=eq.checking`, { method: "PATCH", prefer: "return=minimal", body: { status: "pending", checks: [...(x.checks || []), { check: "the render gate", ok: true, note: `did not run within ${GATE_WAIT_MIN} minutes (GitHub schedules are irregular): ${AUTO ? "waiting in pending for the daily review" : "sent for review without it"}` }] } });
       if (stuck.length && body.notify !== false) await notify(stuck.map((x) => ({ id: x.id, handle: x.spec?.goal?.handle, title: x.spec?.title })));
 
       // a story still waiting but not yet past GATE_WAIT_MIN gets the gate started again (if the first dispatch was lost)
