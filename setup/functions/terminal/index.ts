@@ -39,12 +39,13 @@ async function userId(req: Request): Promise<string | null> {
 
 const PAID = ["active", "trialing", "comp"];
 
-// How fresh the research behind a problem is: its newest paper, and how many came out in the last 3 years.
+// How fresh the research behind a problem is: its newest paper, and how many came out in the last 3 full years
+// (Manager, Dec 31: trends stop at the last full year; the current year is not over).
 // deno-lint-ignore no-explicit-any
 function paperAges(evidence: any[] | null) {
   const years = (evidence ?? []).map((e) => e?.year).filter((y) => Number.isInteger(y)) as number[];
   const now = new Date().getUTCFullYear();
-  return { papers: years.length, newest: years.length ? Math.max(...years) : null, recent: years.filter((y) => y >= now - 2).length };
+  return { papers: years.length, newest: years.length ? Math.max(...years) : null, recent: years.filter((y) => y >= now - 3 && y <= now - 1).length };
 }
 const round = (x: number, d = 3) => Math.round(x * 10 ** d) / 10 ** d;
 
