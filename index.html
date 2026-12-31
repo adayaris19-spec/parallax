@@ -9647,13 +9647,17 @@ const FIELD_REVIEWED = new Set(['restore-coral-reefs:b6.3', 'clean-water:b4.2', 
 // The problems to hold back: any year from a to b above 10x the median of that year's non-zero counts
 // across the goal's problems. yrs = {node_key: {year: n}}.
 function fieldOutliers(slug, yrs, a, b) {
-  const held = new Set();
+  // Rule B (Manager, Dec 31): a problem is held only if 3 or more of the years a..b are over 10x, or the last
+  // year (b, the last full year) is. One or two early years with a tiny goal median no longer hold a problem.
+  const over = {};
   for (let y = a; y <= b; y++) {
     const ns = Object.values(yrs).map((r) => r[y] || 0).filter((n) => n > 0).sort((p, q) => p - q);
     if (ns.length < 3) continue;
     const med = ns.length % 2 ? ns[(ns.length - 1) / 2] : (ns[ns.length / 2 - 1] + ns[ns.length / 2]) / 2;
-    for (const [k, r] of Object.entries(yrs)) if ((r[y] || 0) > 10 * med && !FIELD_REVIEWED.has(`${slug}:${k}`)) held.add(k);
+    for (const [k, r] of Object.entries(yrs)) if ((r[y] || 0) > 10 * med) (over[k] ||= new Set()).add(y);
   }
+  const held = new Set();
+  for (const [k, ys] of Object.entries(over)) if ((ys.size >= 3 || ys.has(b)) && !FIELD_REVIEWED.has(`${slug}:${k}`)) held.add(k);
   return held;
 }
 
