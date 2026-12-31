@@ -22,10 +22,46 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
 // deno-lint-ignore no-explicit-any
-async function db(path: string): Promise<any[]> {
+async function db1(path: string): Promise<any[]> {
   const r = await fetch(`${SB}/rest/v1/${path}`, { headers: { apikey: SRK, Authorization: `Bearer ${SRK}` } });
   if (!r.ok) throw new Error(`database ${r.status}: ${(await r.text()).slice(0, 200)}`);
   return r.json();
+}
+// The database answers at most 1,000 rows per read, whatever limit= says (Dec 31: 1,000 of 9,905 research rows
+// came back). A GET that fills a first page of 1,000 is read again in pages of 1,000, ordered by the path's own
+// order and then the table's key, until a short page or the path's own limit. Writes, rpc calls, reads with a limit
+// of 1,000 or less and reads that fit in one page are sent as before. The same helper is in every function in
+// setup/functions; tools/row-cap-test checks it against the database's own counts.
+const DB_PAGE = 1000;
+const DB_KEYS: Record<string, string> = {
+  ai_usage: "id", budget_fact_reviews: "id", budget_facts: "id", claims: "id", contributions: "id",
+  crossovers: "goal_a,key_a,goal_b,key_b", daily_stories: "goal_id,day", goal_snapshots: "goal_id,day", ideas: "id",
+  measurements: "id", node_costs: "goal_id,node_key", node_evidence: "goal_id,node_key,source", node_evidence_checks: "goal_id,node_key",
+  node_field_years: "goal_id,node_key,year", node_links: "goal_id,a,b", node_papers: "goal_id,node_key,paper_id",
+  node_years: "goal_id,node_key,year", nodes: "id", observations: "id", papers: "id", post_claim_checks: "post_id", posts: "id",
+  promises: "id", pulse_jobs: "batch_id", push_subscriptions: "endpoint", records: "id", trial_pipeline: "goal_id,nct", visuals: "id",
+};
+// deno-lint-ignore no-explicit-any
+async function db(path: string, init: { method?: string; body?: unknown; prefer?: string } = {}): Promise<any> {
+  const want = Number(/[?&]limit=(\d+)/.exec(path)?.[1] ?? Infinity);
+  if ((init.method ?? "GET") !== "GET" || want <= DB_PAGE || /[?&]offset=/.test(path) || path.startsWith("rpc/")) return db1(path);
+  let base = path.replace(/([?&])limit=\d+(&|$)/, "$1").replace(/[?&]$/, "");
+  const sep = () => (base.includes("?") ? "&" : "?");
+  const first = await db1(`${base}${sep()}limit=${Math.min(DB_PAGE, want)}`);
+  if (!Array.isArray(first) || first.length < Math.min(DB_PAGE, want)) return first;
+  // The table's key goes last in the order, so rows that tie on the path's own order can't move between pages.
+  const key = DB_KEYS[base.split("?")[0]], ko = key ? key.split(",").map((k) => `${k}.asc`).join(",") : "";
+  if (ko) base = /[?&]order=/.test(base) ? base.replace(/([?&]order=)([^&]*)/, `$1$2,${ko}`) : `${base}${sep()}order=${ko}`;
+  // deno-lint-ignore no-explicit-any
+  const out: any[] = [];
+  for (let o = 0; o < want; o += DB_PAGE) {
+    const n = Math.min(DB_PAGE, want - o);
+    const page = await db1(`${base}${sep()}limit=${n}&offset=${o}`);
+    if (!Array.isArray(page)) return page;
+    out.push(...page);
+    if (page.length < n) break;
+  }
+  return out;
 }
 
 async function userId(req: Request): Promise<string | null> {
@@ -73,11 +109,11 @@ async function build(full: boolean) {
   const since90 = new Date(Date.now() - 90 * DAY).toISOString();
   const [goals, nodes, posts, promises, followers, contributions, history, intel, briefs] = await Promise.all([
     db("goals?status=eq.ready&select=id,slug,handle,name,papers_count,progress,horizon_low,horizon_high,bottleneck_key,mapped_at,pulsed_at&order=name.asc&limit=2000"),
-    db("nodes?select=goal_id,key,parent_key,title,plain_title,why,plain_why,status,blocker_kind,blocker,plain_blocker,independent_sources,updated_at,evidence&limit=50000"),
+    db("nodes?select=goal_id,key,parent_key,title,plain_title,why,plain_why,status,blocker_kind,blocker,plain_blocker,independent_sources,updated_at,evidence&order=goal_id.asc,key.asc&limit=50000"),
     db(`posts?created_at=gte.${since90}&select=id,goal_id,node_key,kind,headline,plain_headline,independent_sources,created_at&order=created_at.desc&limit=50000`),
-    db("promises?select=goal_id,status&limit=50000"),
+    db("promises?select=goal_id,status&order=id.asc&limit=50000"),
     db("goal_followers?select=goal_id,followers"),
-    db("contributions?select=goal_id,user_id&limit=50000"),
+    db("contributions?select=goal_id,user_id&order=id.asc&limit=50000"),
     db(`goal_snapshots?day=gte.${since90.slice(0, 10)}&select=goal_id,day,progress,solved,blocked,leaves&order=day.asc&limit=50000`).catch(() => []),
     db("goal_intel?select=goal_id,years,growth,papers_3y,institutions,countries,updated_at").catch(() => []),
     db("briefs?select=week,content,signals,created_at&order=id.desc&limit=1").catch(() => []),
@@ -86,8 +122,8 @@ async function build(full: boolean) {
   const Y1 = new Date().getUTCFullYear() - 1;
   const [fieldYears, evidence, duePromises, goalDates, judgedPromises, researchCards] = await Promise.all([
     // 12 years, the window the goal page shows, so the outlier guard holds the same problems here as there.
-    db(`node_field_years?year=gte.${Y1 - 11}&year=lte.${Y1}&select=goal_id,node_key,year,n&limit=100000`).catch(() => []),
-    db("node_evidence?select=goal_id,node_key,source,count,amount_cents,extra&limit=20000").catch(() => []),
+    db(`node_field_years?year=gte.${Y1 - 11}&year=lte.${Y1}&select=goal_id,node_key,year,n&order=goal_id.asc,node_key.asc,year.asc&limit=100000`).catch(() => []),
+    db("node_evidence?select=goal_id,node_key,source,count,amount_cents,extra&order=goal_id.asc,node_key.asc,source.asc&limit=20000").catch(() => []),
     db(`promises?status=eq.pending&due_year=gte.${Y1 + 1}&due_year=lte.${Y1 + 3}&select=id,goal_id,node_key,claim,made_year,due_year&order=due_year.asc&limit=500`).catch(() => []),
     // Launches and computed space milestones (missions function, setup/schema-goal-dates.sql).
     db("goal_dates?select=id,goal_id,node_key,kind,date,title,detail,url,source&order=date.asc&limit=500").catch(() => []),
@@ -100,7 +136,7 @@ async function build(full: boolean) {
   const [money, awardRows, pipeRows] = await Promise.all([
     db("goal_money?select=goal_id,quarters,recipients,updated_at").catch(() => []),
     db("grant_awards?select=goal_id,award_id,node_key,recipient,agency,amount,start_date,description,url,first_seen&order=amount.desc&limit=3000").catch(() => []),
-    db("trial_pipeline?select=goal_id,nct,node_key,title,phase,status,sponsor,sponsor_class,completion,enrollment&limit=30000").catch(() => []),
+    db("trial_pipeline?select=goal_id,nct,node_key,title,phase,status,sponsor,sponsor_class,completion,enrollment&order=goal_id.asc,nct.asc,node_key.asc&limit=30000").catch(() => []),
   ]);
   // Outlier guard (QA, Dec 29; the same rule and the same 12 years as the site's fieldOutliers): a problem with any year above 10x the
   // median of its goal's non-zero counts that year is left out (its numbers show as "—") until its count is
@@ -465,7 +501,7 @@ async function build(full: boolean) {
   // linked problems; ripples are recent moves on one side of a link, shown with the goals they reach.
   // Only links whose two goals are still on the map (a retired goal's links would arrive as null ends).
   const cross: { goal_a: number; key_a: string; goal_b: number; key_b: string; shared_papers: number; source: string; why: string }[] =
-    (await db("crossovers?source=neq.rejected&select=goal_a,key_a,goal_b,key_b,shared_papers,source,why&limit=5000").catch(() => []))
+    (await db("crossovers?source=neq.rejected&select=goal_a,key_a,goal_b,key_b,shared_papers,source,why&order=goal_a.asc,key_a.asc,goal_b.asc,key_b.asc&limit=5000").catch(() => []))
       // deno-lint-ignore no-explicit-any
       .filter((c: any) => goalOf.has(c.goal_a) && goalOf.has(c.goal_b));
   const nodeInfo = new Map(nodes.map((n) => [`${n.goal_id}/${n.key}`, n]));
@@ -645,7 +681,8 @@ async function build(full: boolean) {
 
 // Problems whose count was checked by hand and is right, as "<goal slug>:<node key>" (keep in step with index.html).
 // Reviewed Dec 31: genuinely large fields (keep in step with index.html).
-const FIELD_REVIEWED = new Set<string>(["restore-coral-reefs:b6.3", "clean-water:b4.2", "clean-orbits:b1.1"]);
+// Dec 31, second batch (Teams): bci b2.4, space-solar-power b2.1, moon-base b2.5, top 2025 results read and on topic.
+const FIELD_REVIEWED = new Set<string>(["restore-coral-reefs:b6.3", "clean-water:b4.2", "clean-orbits:b1.1", "brain-computer-interfaces:b2.4", "space-solar-power:b2.1", "moon-base:b2.5"]);
 export function fieldOutliers(rows: { goal_id: number; node_key: string; year: number; n: number }[], slugOf: Map<number, string>) {
   const by = new Map<string, number[]>();
   for (const r of rows) if (r.n > 0) { const k = `${r.goal_id}/${r.year}`; (by.get(k) ?? by.set(k, []).get(k)!).push(r.n); }

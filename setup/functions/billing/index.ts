@@ -12,7 +12,7 @@
 // except the webhook (see setup/README-feed.md).
 //
 // Secrets: STRIPE_SECRET_KEY (sk_test_... while testing, sk_live_... when live).
-// Optional: TERMINAL_PRICE_CENTS (default 1500 = $15/month; the one plan, shown as Parallax Plus), PLUS_PRICE_CENTS (default 1200 = $12/month), SITE_URL.
+// Optional: TERMINAL_PRICE_CENTS (default 1500 = $15/month; the one plan, shown as Parallax Plus), TERMINAL_YEAR_PRICE_CENTS (default 10 months), SITE_URL.
 
 import Stripe from "npm:stripe@22.6.2";
 
@@ -34,7 +34,7 @@ const CORS = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
-async function db(path: string, init: { method?: string; body?: unknown; prefer?: string } = {}) {
+async function db1(path: string, init: { method?: string; body?: unknown; prefer?: string } = {}) {
   const r = await fetch(`${SB}/rest/v1/${path}`, {
     method: init.method ?? "GET",
     headers: { apikey: SRK, Authorization: `Bearer ${SRK}`, "Content-Type": "application/json", ...(init.prefer ? { Prefer: init.prefer } : {}) },
@@ -43,6 +43,42 @@ async function db(path: string, init: { method?: string; body?: unknown; prefer?
   const text = await r.text();
   if (!r.ok) throw new Error(`database ${r.status}: ${text.slice(0, 200)}`);
   return text ? JSON.parse(text) : null;
+}
+// The database answers at most 1,000 rows per read, whatever limit= says (Dec 31: 1,000 of 9,905 research rows
+// came back). A GET that fills a first page of 1,000 is read again in pages of 1,000, ordered by the path's own
+// order and then the table's key, until a short page or the path's own limit. Writes, rpc calls, reads with a limit
+// of 1,000 or less and reads that fit in one page are sent as before. The same helper is in every function in
+// setup/functions; tools/row-cap-test checks it against the database's own counts.
+const DB_PAGE = 1000;
+const DB_KEYS: Record<string, string> = {
+  ai_usage: "id", budget_fact_reviews: "id", budget_facts: "id", claims: "id", contributions: "id",
+  crossovers: "goal_a,key_a,goal_b,key_b", daily_stories: "goal_id,day", goal_snapshots: "goal_id,day", ideas: "id",
+  measurements: "id", node_costs: "goal_id,node_key", node_evidence: "goal_id,node_key,source", node_evidence_checks: "goal_id,node_key",
+  node_field_years: "goal_id,node_key,year", node_links: "goal_id,a,b", node_papers: "goal_id,node_key,paper_id",
+  node_years: "goal_id,node_key,year", nodes: "id", observations: "id", papers: "id", post_claim_checks: "post_id", posts: "id",
+  promises: "id", pulse_jobs: "batch_id", push_subscriptions: "endpoint", records: "id", trial_pipeline: "goal_id,nct", visuals: "id",
+};
+// deno-lint-ignore no-explicit-any
+async function db(path: string, init: { method?: string; body?: unknown; prefer?: string } = {}): Promise<any> {
+  const want = Number(/[?&]limit=(\d+)/.exec(path)?.[1] ?? Infinity);
+  if ((init.method ?? "GET") !== "GET" || want <= DB_PAGE || /[?&]offset=/.test(path) || path.startsWith("rpc/")) return db1(path, init);
+  let base = path.replace(/([?&])limit=\d+(&|$)/, "$1").replace(/[?&]$/, "");
+  const sep = () => (base.includes("?") ? "&" : "?");
+  const first = await db1(`${base}${sep()}limit=${Math.min(DB_PAGE, want)}`, init);
+  if (!Array.isArray(first) || first.length < Math.min(DB_PAGE, want)) return first;
+  // The table's key goes last in the order, so rows that tie on the path's own order can't move between pages.
+  const key = DB_KEYS[base.split("?")[0]], ko = key ? key.split(",").map((k) => `${k}.asc`).join(",") : "";
+  if (ko) base = /[?&]order=/.test(base) ? base.replace(/([?&]order=)([^&]*)/, `$1$2,${ko}`) : `${base}${sep()}order=${ko}`;
+  // deno-lint-ignore no-explicit-any
+  const out: any[] = [];
+  for (let o = 0; o < want; o += DB_PAGE) {
+    const n = Math.min(DB_PAGE, want - o);
+    const page = await db1(`${base}${sep()}limit=${n}&offset=${o}`, init);
+    if (!Array.isArray(page)) return page;
+    out.push(...page);
+    if (page.length < n) break;
+  }
+  return out;
 }
 
 async function userFrom(req: Request): Promise<{ id: string; email: string } | null> {
@@ -60,11 +96,8 @@ export const priceLabel = (cents: number) => `$${(cents / 100).toFixed(cents % 1
 const YEAR_CENTS = Number(Deno.env.get("TERMINAL_YEAR_PRICE_CENTS") ?? String(CENTS * 10));
 const LOOKUP_YEAR = "parallax_terminal_yearly";
 
-// Plus ($12/month, $120/year): the weekly video brief, what's coming, predictions. Pro includes it.
-const PLUS_CENTS = Number(Deno.env.get("PLUS_PRICE_CENTS") ?? "1200");
 // Pro: a free trial for first-time subscribers, card required, charged when it ends unless cancelled.
 const TRIAL_DAYS = Number(Deno.env.get("PRO_TRIAL_DAYS") ?? "0"); // off for now; set to 7 to bring it back
-const PLUS_YEAR_CENTS = Number(Deno.env.get("PLUS_YEAR_PRICE_CENTS") ?? String(PLUS_CENTS * 10));
 // The current price for a lookup key. When the configured amount changes, a new Stripe price takes the
 // lookup key; existing subscriptions keep the price they signed up at. Every price carries
 // metadata.tier, so the webhook knows Plus from Pro even for old prices without the lookup key.
@@ -76,13 +109,6 @@ async function currentPrice(key: string, tier: "plus" | "pro", cents: number, in
   }
   if (found) await stripeApi().prices.update(found.id, { metadata: { tier } }); // keep the old one recognisable
   return (await stripeApi().prices.create({ product: found ? String(found.product) : await product(), currency: "usd", unit_amount: cents, recurring: { interval }, lookup_key: key, transfer_lookup_key: true, metadata: { tier } })).id;
-}
-async function plusPrice(plan: "month" | "year" = "month"): Promise<string> {
-  const key = plan === "year" ? "parallax_plus_yearly" : "parallax_plus_monthly";
-  return currentPrice(key, "plus", plan === "year" ? PLUS_YEAR_CENTS : PLUS_CENTS, plan, async () => {
-    const other = (await stripeApi().prices.list({ lookup_keys: [plan === "year" ? "parallax_plus_monthly" : "parallax_plus_yearly"], active: true, limit: 1 })).data[0];
-    return other ? String(other.product) : (await stripeApi().products.create({ name: "Parallax Plus", description: "Your week in progress: a weekly video brief on the goals you follow, what's coming next, and predictions." })).id;
-  });
 }
 
 // The Terminal's prices, created once and found by their lookup keys afterwards.
@@ -135,7 +161,7 @@ Deno.serve(async (req) => {
       if (Deno.env.get("STRIPE_SECRET_KEY")) {
         try { await stripeApi().balance.retrieve(); stripe = "ok"; } catch (e) { stripe = stripeProblem(e); }
       }
-      return json({ status: row?.status ?? "none", plan: row?.plan ?? null, plus_price: priceLabel(PLUS_CENTS), plus_year_price: `$${(PLUS_YEAR_CENTS / 100).toFixed(0)}/year`, current_period_end: row?.current_period_end ?? null, trial_days: TRIAL_DAYS, price: priceLabel(CENTS), year_price: `$${(YEAR_CENTS / 100).toFixed(YEAR_CENTS % 100 ? 2 : 0)}/year`, stripe });
+      return json({ status: row?.status ?? "none", plan: row?.plan ?? null, plus_price: priceLabel(CENTS), plus_year_price: `$${(YEAR_CENTS / 100).toFixed(0)}/year`, current_period_end: row?.current_period_end ?? null, trial_days: TRIAL_DAYS, price: priceLabel(CENTS), year_price: `$${(YEAR_CENTS / 100).toFixed(YEAR_CENTS % 100 ? 2 : 0)}/year`, stripe });
     }
     if (!user) return json({ error: "Sign in first." }, 401);
 

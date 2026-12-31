@@ -52,13 +52,37 @@ const AUTO = Deno.env.get("SCENES_AUTO") === "1";
 // The render gate (tools/story-gate, a GitHub Actions job) signs in with RENDER_TOKEN. With it set, a story
 // that passes the checks waits as 'checking' until the gate has played it; without it, the gate is skipped.
 const RENDER = Deno.env.get("RENDER_TOKEN") ?? "";
+// Dec 31: GitHub runs story-gate.yml's hourly schedule only about every 8 hours, so with SCENES_AUTO=1 a passing
+// story waited for the 50-minute fallback (pending, with the email). Saving a story as "checking" now starts the
+// gate at once through workflow_dispatch. GH_DISPATCH_TOKEN is a fine-grained token with Actions write on this
+// repository only, set by the owner; without it nothing is sent and the schedule and fallback work as before.
+const GH_DISPATCH = (Deno.env.get("GH_DISPATCH_TOKEN") ?? "").trim(), GH_REPO = Deno.env.get("GH_REPO") || "adayaris19-spec/parallax";
+let gateStarted = 0; // at most one dispatch a minute per worker; the workflow's concurrency group queues the rest
+// Returns what happened, so the story's checks can say it (Dec 31: the first dispatch failed with no visible reason)
+export async function startGate(): Promise<string> {
+  if (!GH_DISPATCH) return "";
+  if (Date.now() - gateStarted < 60e3) return "already started this minute";
+  gateStarted = Date.now();
+  try {
+    const r = await fetch(`https://api.github.com/repos/${GH_REPO}/actions/workflows/story-gate.yml/dispatches`, { method: "POST",
+      headers: { Authorization: `Bearer ${GH_DISPATCH}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "parallax-scenes", "Content-Type": "application/json" },
+      body: JSON.stringify({ ref: "main" }) });
+    const note = r.ok ? `started (HTTP ${r.status})` : `GitHub said HTTP ${r.status}: ${(await r.text().catch(() => "")).slice(0, 120)}`;
+    if (!r.ok) console.log(`story gate dispatch: ${note}`);
+    return note;
+  } catch (e) { const note = `could not reach GitHub: ${e instanceof Error ? e.message.slice(0, 120) : String(e)}`; console.log(`story gate dispatch: ${note}`); return note; }
+}
 const claude = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
 const DAY = 86400_000, LIFE_DAYS = 7, WINDOW_DAYS = 14, PER_RUN = 4;
 // archive stories (Dec 28): when fewer than ARCHIVE_BELOW stories are live, one past promise a run, at most ARCHIVE_PER_DAY a day.
 const ARCHIVE_BELOW = 6, ARCHIVE_PER_DAY = 3, ARCHIVE_REPEAT_DAYS = 60;
 // spotlight quick hits (Dec 28): when the judge says "not now", its single strongest post can still be a quick hit
 // RECHECK_HOURS is 23, not 24: a goal checked at :53 would otherwise miss the next day's :53 run by seconds and slip an hour a day
-const SPOTLIGHT_PER_DAY = 4, RECHECK_HOURS = 23, RECHECK_DAYS = 7;
+// Dec 31 (the owner): free stories don't compete with the paid daily stack. A story uses only posts at least
+// MIN_AGE_DAYS old, ties together at least MIN_POSTS of them (or is an archive promise arc), and shows no Plus
+// extras (who is working on it, costs or funding, crossovers). No single-post spotlights any more.
+const MIN_AGE_DAYS = 7, MIN_POSTS = 3;
+const SPOTLIGHT_PER_DAY = 0, RECHECK_HOURS = 23, RECHECK_DAYS = 7;
 // Dec 28 (volume): the hourly run stops making new stories once scenes has spent this much AI today (UTC+1 day),
 // so steadier volume stays inside the approved budget. Caps count only the pipeline's own stories that are still in
 // play (checking, pending, live): a rejected story or a reviewer's edit (cost 0) leaves room for another.
@@ -66,7 +90,8 @@ const DAY_USD = Number(Deno.env.get("SCENES_DAY_USD") || "0.5");
 // Dec 29 (the Manager): a story starts only if the dearest recent story (3 days: median $0.046, max $0.073) still
 // fits under DAY_USD, so the last story of the day can no longer pass the cap (Dec 29: $0.548 of $0.50)
 const STORY_USD = 0.075;
-const GATE_WAIT_MIN = 50;
+// 110 once GH_DISPATCH_TOKEN starts the gate on save, so the next hourly run starts it again before any fallback
+const GATE_WAIT_MIN = (Deno.env.get("GH_DISPATCH_TOKEN") ?? "").trim() ? 110 : 50;
 const IN_PLAY = "status=in.(checking,pending,live)&cost_usd=gt.0";
 const dayStartUtc1 = () => { const d = new Date(Date.now() + 3600e3); d.setUTCHours(0, 0, 0, 0); d.setTime(d.getTime() - 3600e3); return d; };
 // Dec 28 only: our test runs spent ~$3 earlier today, so the count starts when this fix went live
@@ -83,7 +108,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 // deno-lint-ignore no-explicit-any
 type Any = any;
 
-async function db(path: string, init: { method?: string; body?: unknown; prefer?: string } = {}) {
+async function db1(path: string, init: { method?: string; body?: unknown; prefer?: string } = {}) {
   const r = await fetch(`${SB}/rest/v1/${path}`, {
     method: init.method ?? "GET",
     headers: { apikey: SRK, Authorization: `Bearer ${SRK}`, "Content-Type": "application/json", ...(init.prefer ? { Prefer: init.prefer } : {}) },
@@ -92,6 +117,42 @@ async function db(path: string, init: { method?: string; body?: unknown; prefer?
   const text = await r.text();
   if (!r.ok) throw new Error(`database ${r.status} on ${path.split("?")[0]}: ${text.slice(0, 200)}`);
   return text ? JSON.parse(text) : null;
+}
+// The database answers at most 1,000 rows per read, whatever limit= says (Dec 31: 1,000 of 9,905 research rows
+// came back). A GET that fills a first page of 1,000 is read again in pages of 1,000, ordered by the path's own
+// order and then the table's key, until a short page or the path's own limit. Writes, rpc calls, reads with a limit
+// of 1,000 or less and reads that fit in one page are sent as before. The same helper is in every function in
+// setup/functions; tools/row-cap-test checks it against the database's own counts.
+const DB_PAGE = 1000;
+const DB_KEYS: Record<string, string> = {
+  ai_usage: "id", budget_fact_reviews: "id", budget_facts: "id", claims: "id", contributions: "id",
+  crossovers: "goal_a,key_a,goal_b,key_b", daily_stories: "goal_id,day", goal_snapshots: "goal_id,day", ideas: "id",
+  measurements: "id", node_costs: "goal_id,node_key", node_evidence: "goal_id,node_key,source", node_evidence_checks: "goal_id,node_key",
+  node_field_years: "goal_id,node_key,year", node_links: "goal_id,a,b", node_papers: "goal_id,node_key,paper_id",
+  node_years: "goal_id,node_key,year", nodes: "id", observations: "id", papers: "id", post_claim_checks: "post_id", posts: "id",
+  promises: "id", pulse_jobs: "batch_id", push_subscriptions: "endpoint", records: "id", trial_pipeline: "goal_id,nct", visuals: "id",
+};
+// deno-lint-ignore no-explicit-any
+async function db(path: string, init: { method?: string; body?: unknown; prefer?: string } = {}): Promise<any> {
+  const want = Number(/[?&]limit=(\d+)/.exec(path)?.[1] ?? Infinity);
+  if ((init.method ?? "GET") !== "GET" || want <= DB_PAGE || /[?&]offset=/.test(path) || path.startsWith("rpc/")) return db1(path, init);
+  let base = path.replace(/([?&])limit=\d+(&|$)/, "$1").replace(/[?&]$/, "");
+  const sep = () => (base.includes("?") ? "&" : "?");
+  const first = await db1(`${base}${sep()}limit=${Math.min(DB_PAGE, want)}`, init);
+  if (!Array.isArray(first) || first.length < Math.min(DB_PAGE, want)) return first;
+  // The table's key goes last in the order, so rows that tie on the path's own order can't move between pages.
+  const key = DB_KEYS[base.split("?")[0]], ko = key ? key.split(",").map((k) => `${k}.asc`).join(",") : "";
+  if (ko) base = /[?&]order=/.test(base) ? base.replace(/([?&]order=)([^&]*)/, `$1$2,${ko}`) : `${base}${sep()}order=${ko}`;
+  // deno-lint-ignore no-explicit-any
+  const out: any[] = [];
+  for (let o = 0; o < want; o += DB_PAGE) {
+    const n = Math.min(DB_PAGE, want - o);
+    const page = await db1(`${base}${sep()}limit=${n}&offset=${o}`, init);
+    if (!Array.isArray(page)) return page;
+    out.push(...page);
+    if (page.length < n) break;
+  }
+  return out;
 }
 
 // ---- cost: every call is logged in ai_usage (job 'scenes') and summed onto the story
@@ -179,7 +240,8 @@ export function buildVisuals(nodes: Any[], posts: Any[], cross: Any[], goals: An
     const uniq = [...new Map(to.map((x) => [x.handle, x])).values()].slice(0, 3);
     if (uniq.length && title(goalId, p.node_key)) ripples[p.id] = { from: { title: title(goalId, p.node_key) }, to: uniq };
   }
-  if (Object.keys(ripples).length) v.ripples = ripples;
+  // Dec 31: crossovers are a Plus extra, so stories show no ripple card
+  void ripples;
   return v;
 }
 // The writer's view of the visuals: what each card would show, and for which posts.
@@ -213,7 +275,7 @@ const Judge = z.object({
   trigger: z.enum(["promise", "cluster", "race", "milestone", "setback", "beforeafter"]),
   scene: z.enum(["map", "board", "timeline", "counter"]).describe("map: events in several named places. board: rivals or methods compared on one measure, or a lead changing. timeline: a promise or deadline. counter: only for a QUICK hit about one big number; never for a race, a cluster or a promise."),
   length: z.enum(["quick", "full"]).describe("quick: ONE striking event from ONE post (a record, a first, a big number, a sharp setback) told in 2 or 3 beats, about 10 to 15 seconds: what happened, why it matters, what's next. Never a bundle of unrelated findings; if there is no single strong event and no real cluster, race or promise, the goal is not worthy now. full: a cluster, a race or a promise that needs 3 or 4 beats. Let the material decide."),
-  post_ids: z.array(z.number()).describe("1 to 5 post ids that tell ONE storyline (one race, one promise, one place story or one setback), the lead post first. Leave out posts that are a different thread, even if interesting."),
+  post_ids: z.array(z.number()).describe("3 to 5 post ids (at least 3, or worthy is false) that tell ONE storyline (one race, one promise, one place story or one setback), the lead post first. Leave out posts that are a different thread, even if interesting."),
   reason: z.string().describe("One sentence: why this is (or is not) a story now."),
   spotlight_post_id: z.number().describe("Only when worthy is false: the ONE post that could still stand alone as a short, striking quick hit (a record, a first, a big number, a sharp setback, from a real study), or 0 if none does. Prefer a post a non-expert grasps without lab terms (what it means for people, a clear number); never a background piece, a review, an old retrospective, or a finding that only makes sense in technical terms."),
 });
@@ -270,6 +332,8 @@ CLARITY COMES FIRST (Dec 28): write for a smart 14-year-old who has never seen P
 - Don't write "never flew", "never happened" or "nothing since" unless a source dated after the deadline says so; say what the sources show instead ("ended in 2014", "replaced by a ground project", "cancelled in 2018").
 - A beat never repeats another beat's quote or line.
 - A card shows what its own line is about. The weeks card shows how much news this goal had; use it only under a line about that, never under a line with its own number.
+- Tie together at least 3 of the posts into one storyline. Never a story from one post.
+- Nothing that belongs to Parallax Plus: no costs, prices, funding, budgets or investment; no list of who is working on the goal (name only who did the thing in each post); no links to other goals.
 - Call a study "new", "recent" or "latest" only if it came out in the last six months; otherwise give its year ("a 2025 study").
 - When a finding comes from a model or simulation, say so ("a model suggests…", "simulations show…").
 - A percentage keeps what it is a share of, as the material says it: "under 0.1% of the chamber's methane", never "<0.1%" alone.
@@ -429,6 +493,9 @@ export function srcRecent(p: Any, evidence: string) {
 }
 // a model result in the abstract itself ("we develop a model to simulate", "our model"), not "classical simulation"
 export const MODEL_ABS = /\b(develop(?:ed|s)? an? (?:\w+ )?model|our model|an? (?:\w+ )?model to (?:simulate|estimate|predict)|model simulations?|modell?ed (?:estimates?|scenarios?)|exposure-response functions?)\b/i;
+// Dec 31 (the owner): costs and funding are a Plus extra
+export const MONEY = /[$€£¥]\s?\d|\b\d[\d,.]*\s*(?:million|billion|bn|m)?\s*(?:dollars|euros|pounds|yuan|usd|eur|gbp|cny)\b|\b(funding|funded|funds?|budgets?|grants?|invest(?:ment|ments|ed|ors?)|financ(?:e|ed|ing)|subsid(?:y|ies|ised|ized)|costs?|costing|price[sd]?|pricing|revenues?|profits?|paid|pay|pays)\b|\b(?:spend(?:s|ing)?|spent)\s+(?:\$|€|£|\d[\d,.]*\s*(?:million|billion|bn)|(?:about|over|nearly|more than|up to)\s+\$)/i; // QA: not "spent nuclear fuel" or "spent a month in orbit"
+export const END_POINTER = (handle: string) => `Follow @${handle} in Your Parallax to see each new post on it the day it’s published.`;
 export function plainChem(st: Any) {
   const f = (v: unknown) => typeof v === "string" ? v.replace(CO2, "carbon dioxide") : v;
   st.title = f(st.title);
@@ -586,6 +653,15 @@ export function checkStory(st: Any, posts: Any[], evidence: string, scene: strin
     const inCard = [...clean(b.card_value).matchAll(/(\d[\d.,]*)\s*%/g)].map((m) => [String(parseFloat(m[1].replace(/,/g, ""))), `${clean(b.card_value)} ${clean(b.card_label)}`, clean(b.card_label), clean(b.card_title)]);
     return [...inText.filter(([v, t]) => bases.has(v) && !pct(v).test(t)), ...inCard.filter(([v, t, l, ti]) => bases.has(v) && !pct(v).test(t) && !/^(of|among)\b/i.test(l) && !/\b(of|among)\b/i.test(ti))].map(([v]) => `beat ${n}: ${v}% of ${bases.get(v)}`); });
   add("a share says what it is a share of", noBaseShare.length === 0, [...new Set(noBaseShare)].slice(0, 3).join(", "));
+  // Dec 31: at least 3 posts, each a week or more old (an archive arc is one promise, and old by nature)
+  const usedPosts = new Set(st.beats.map((b: Any) => Number(b.post_id)).filter(Boolean));
+  add("a story ties together at least 3 posts", !!archive || usedPosts.size >= MIN_POSTS, `${usedPosts.size} post(s)`);
+  const young = archive ? [] : posts.filter((p: Any) => usedPosts.has(Number(p.id)) && Date.parse(p.created_at) > Date.now() - MIN_AGE_DAYS * DAY);
+  add("posts are at least a week old", young.length === 0, young.map((p: Any) => `post #${p.id} (${dayLabel(p.created_at)})`).join(", "));
+  const paid = [st.title, ...st.beats.flatMap((b: Any) => [b.kicker, b.headline, b.line, b.card_title, b.card_value, b.card_label, b.card_quote, b.board_title, ...(b.bars || []).map((x: Any) => x.label), ...(b.rows || []).flatMap((x: Any) => [x.name, x.sub])]), ...(st.watch || []).flatMap((w: Any) => [w.bold, w.text])].map((t) => String(t || "").replace(/\[\[|\]\]|\*\*/g, "")).filter((t) => MONEY.test(t));
+  add("no costs or funding (a Plus extra)", paid.length === 0, paid.slice(0, 2).map((t) => `"${t.match(MONEY)?.[0]}" in "${t.slice(0, 50)}"`).join(", "));
+  const ripple = st.beats.filter((b: Any) => b.card === "ripple");
+  add("no crossovers (a Plus extra)", ripple.length === 0, ripple.length ? `${ripple.length} ripple card(s)` : "");
   const glitched = st.beats.filter((b: Any) => b.card_quote && GLITCH.test(String(b.card_quote)));
   add("quotes have no text glitches", glitched.length === 0, glitched.map((b: Any) => `"${String(b.card_quote).slice(0, 60)}"`).join(", "));
   // model or scenario results: worded as an estimate up front, never "saves lives"
@@ -731,9 +807,9 @@ async function notify(made: Any[]) {
 
 // One goal: trigger, judge, writer, checks, save. Returns a summary line.
 async function makeFor(g: Any, force = false, retry = false, hold = false, dry = false, arc: Any = null, ref: Any = null) {
-  const since = new Date(Date.now() - WINDOW_DAYS * DAY).toISOString();
+  const since = new Date(Date.now() - (WINDOW_DAYS + MIN_AGE_DAYS) * DAY).toISOString(), aged = new Date(Date.now() - MIN_AGE_DAYS * DAY).toISOString();
   const [posts, recent, fails] = await Promise.all([
-    db(`posts?goal_id=eq.${g.id}&kind=neq.mapped&created_at=gte.${since}&select=id,kind,node_key,headline,body,sources,media,meta,created_at&order=created_at.desc&limit=12`),
+    db(`posts?goal_id=eq.${g.id}&kind=neq.mapped&created_at=gte.${since}&created_at=lte.${aged}&select=id,kind,node_key,headline,body,sources,media,meta,created_at&order=created_at.desc&limit=12`),
     db(`goal_stories?goal_id=eq.${g.id}&status=in.(pending,live)&created_at=gte.${new Date(Date.now() - LIFE_DAYS * DAY).toISOString()}&select=id&limit=1`),
     db(`goal_stories?goal_id=eq.${g.id}&status=eq.failed&created_at=gte.${new Date(Date.now() - DAY).toISOString()}&select=id`),
   ]);
@@ -746,6 +822,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const why = arc ? ["archive"] : ref ? ["refresh"] : triggers(posts);
   // no trigger: the judge may still pick one strong post as a spotlight (a quick hit), while slots remain today
   const noTrig = !why.length;
+  if (!arc && !ref && posts.length < MIN_POSTS) return mark(`not now: fewer than ${MIN_POSTS} posts a week or more old`);
   if (noTrig && (!posts.length || (await spotlightsLeft()) <= 0)) return mark("no trigger");
   if (noTrig) why.push("none (only a spotlight is possible: one strong, well-sourced post)");
   // the recent mix of lengths, so quick hits and full stories come out about half and half over time
@@ -758,7 +835,10 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const j = ref ? { worthy: true, trigger: ref.trigger, scene: ref.scene, length: ref.length, post_ids: ref.posts.map((p: Any) => p.id), reason: `Refresh of story ${ref.id} to today's standards: the same posts and facts. Its thread: "${ref.title}"`, spotlight_post_id: 0 } as z.infer<typeof Judge> : arc ? { worthy: true, trigger: "promise", scene: "timeline", length: "quick", post_ids: [arc.post.id], reason: `From the archive: promised in ${arc.promise.made_year}, due ${arc.promise.due_year}, now ${PSTATUS[arc.promise.status] ?? arc.promise.status}` } as z.infer<typeof Judge> : (await claude.beta.messages.stream({ model: MODEL, max_tokens: 1500, output_config: { effort: "low", format: betaZodOutputFormat(Judge) },
     system: "You decide whether a goal on Parallax has an update story right now. Be strict: most weeks don't. A story needs an event worth telling now, tension, and something to watch next.",
     messages: [{ role: "user", content: `GOAL: ${g.name} (@${g.handle})\nTRIGGERS FOUND: ${why.join("; ")}${mix}\n\nLAST ${WINDOW_DAYS} DAYS OF POSTS:\n${list}` }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Judge> | null;
-  if (j && noTrig) j.worthy = false; // without a trigger only the spotlight path can make a story
+  if (j && noTrig) j.worthy = false; // without a trigger only the spotlight path can make a story (no spotlights since Dec 31)
+  // Dec 31: a story ties together at least 3 posts, as a full story (a quick hit is one post); archive arcs excepted
+  if (j && !arc && !ref && j.worthy && new Set((j.post_ids || []).map(Number)).size < MIN_POSTS) { j.worthy = false; j.reason = `fewer than ${MIN_POSTS} posts tie together (${j.reason})`; }
+  if (j && !arc && j.worthy) j.length = "full";
   if (dry && j) dbg.judge = { worthy: j.worthy, trigger: j.trigger, scene: j.scene, length: j.length, post_ids: j.post_ids, reason: j.reason, spotlight_post_id: j.spotlight_post_id };
   // a spotlight: the judge's strongest single post becomes a quick hit (at most SPOTLIGHT_PER_DAY a day, all checks apply)
   let spot = false;
@@ -837,7 +917,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   const prevOpen = others[1] ? opening(others[1].spec) : "";
   const openCheck = () => { const o = opening(st); if (lastOpen && o === lastOpen && (j.length !== "quick" || o === prevOpen)) checks.push({ check: "opens differently from the latest story", ok: false, note: j.length === "quick" ? `the last two stories also open with ${o}` : `both open with ${lastOpen}` }); };
   openCheck();
-  const STRUCT = new Set(["\"new\" studies have a recent source", "a share says what it is a share of", "labels compare only as the material does", "quotes come from a source, not the post", "each card relates to its line", "model results are worded as estimates", "the scene carries the story", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post", "every number is in the material", "visual cards have their data", "an archive story doesn't read as news", "an archive story keeps the verdict's time qualifiers", "the Now beat follows the verdict"]);
+  const STRUCT = new Set(["a story ties together at least 3 posts", "no costs or funding (a Plus extra)", "no crossovers (a Plus extra)", "\"new\" studies have a recent source", "a share says what it is a share of", "labels compare only as the material does", "quotes come from a source, not the post", "each card relates to its line", "model results are worded as estimates", "the scene carries the story", "opens differently from the latest story", "every beat shows something", "the length fits", "every beat changes the scene", "a quick hit is one event from one post", "every number is in the material", "visual cards have their data", "an archive story doesn't read as news", "an archive story keeps the verdict's time qualifiers", "the Now beat follows the verdict"]);
   if (checks.some((c) => !c.ok && STRUCT.has(c.check))) {
     const failed = checks.filter((c) => !c.ok).map((c) => `- ${c.check}${c.note ? ` (${c.note})` : ""}`).join("\n");
     const again = await write(`\n\nYOUR FIRST DRAFT FAILED THESE CHECKS. Rewrite the whole story so it passes them:\n${failed}\nThis is a ${j.length === "quick" ? "QUICK HIT: 2 or 3 beats" : "FULL story: 3 or 4 beats"}. The ${scene} must carry at least ${scene === "counter" ? 1 : 2} beats${scene === "board" ? " (board_mode list or bars, the same measure, 2 or more rows each time)" : scene === "map" ? " (a place each time)" : scene === "timeline" ? " (a focus_year each time)" : ""}. Every card shows a number from its own beat's sentence. Every beat shows something: its scene change or a card with content (a text card needs card_label as its body). Every beat must change what you see: a new place, board, year or number, or a different kind of card than the beat before. No lab terms at all in headlines, card titles, card labels, chart labels or board rows. Remove or replace every number the checks did not find: copy numbers exactly from the material, and never compute new ones (no ratios, differences, sums or rounding).`);
@@ -925,6 +1005,7 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   if (dry) return { slug: g.slug, dry: true, would_be: row.status, scene, length: j.length, cost: row.cost_usd, checks, spec, ...dbg };
   const [saved] = await db("goal_stories", { method: "POST", prefer: "return=representation", body: row });
   await mark(`${row.status}: ${j.trigger}/${scene}`);
+  if (row.status === "checking") { const note = await startGate(); if (note) await db(`goal_stories?id=eq.${saved.id}`, { method: "PATCH", prefer: "return=minimal", body: { checks: [...checks, { check: "render gate started", ok: note.startsWith("started") || note.startsWith("already"), note }] } }).catch(() => {}); }
   return { slug: g.slug, handle: g.handle, id: saved.id, status: row.status, title: st.title, trigger: j.trigger, scene, cost: row.cost_usd, failed: checks.filter((c) => !c.ok) };
 }
 
@@ -1050,9 +1131,9 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
     let todo = goals as Any[];
     if (typeof body.slug !== "string") {
       // only goals with posts newer than their last check
-      const [checks, newest] = await Promise.all([db("goal_story_checks?select=goal_id,checked_at"), db(`posts?kind=neq.mapped&created_at=gte.${new Date(Date.now() - WINDOW_DAYS * DAY).toISOString()}&select=goal_id,created_at&order=created_at.desc`)]);
+      const [checks, newest] = await Promise.all([db("goal_story_checks?select=goal_id,checked_at"), db(`posts?kind=neq.mapped&created_at=gte.${new Date(Date.now() - (WINDOW_DAYS + MIN_AGE_DAYS) * DAY).toISOString()}&created_at=lte.${new Date(Date.now() - MIN_AGE_DAYS * DAY).toISOString()}&select=goal_id,created_at&order=created_at.desc`)]);
       const last = new Map((checks as Any[]).map((c) => [c.goal_id, c.checked_at]));
-      const fresh = new Map<number, string>(); for (const p of newest as Any[]) if (!fresh.has(p.goal_id)) fresh.set(p.goal_id, p.created_at);
+      const fresh = new Map<number, string>(); for (const p of newest as Any[]) if (!fresh.has(p.goal_id)) fresh.set(p.goal_id, new Date(Date.parse(p.created_at) + MIN_AGE_DAYS * DAY).toISOString()); // when it turned a week old
       // new posts since the last check, or (daily) a goal with posts in the last 7 days checked over 24 hours ago
       const stale = (id: number) => fresh.get(id)! > new Date(Date.now() - RECHECK_DAYS * DAY).toISOString() && last.get(id)! < new Date(Date.now() - RECHECK_HOURS * 3600e3).toISOString();
       todo = todo.filter((g) => fresh.has(g.id) && (!last.has(g.id) || fresh.get(g.id)! > last.get(g.id)! || stale(g.id))).sort((a, b) => fresh.get(b.id)!.localeCompare(fresh.get(a.id)!));
@@ -1064,6 +1145,10 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
       const stuck = (await db(`goal_stories?status=eq.checking&created_at=lt.${new Date(Date.now() - GATE_WAIT_MIN * 60e3).toISOString()}&select=id,checks,spec`).catch(() => [])) as Any[];
       for (const x of stuck) await db(`goal_stories?id=eq.${x.id}&status=eq.checking`, { method: "PATCH", prefer: "return=minimal", body: { status: "pending", checks: [...(x.checks || []), { check: "the render gate", ok: true, note: `did not run within ${GATE_WAIT_MIN} minutes (GitHub schedules are irregular): sent for review without it` }] } });
       if (stuck.length && body.notify !== false) await notify(stuck.map((x) => ({ id: x.id, handle: x.spec?.goal?.handle, title: x.spec?.title })));
+
+      // a story still waiting but not yet past GATE_WAIT_MIN gets the gate started again (if the first dispatch was lost)
+      const waiting = (await db(`goal_stories?status=eq.checking&select=id&limit=1`).catch(() => [])) as Any[];
+      if (waiting.length) await startGate();
     }
     const out: Any[] = [];
     // the daily ceiling: an hourly run that finds scenes already at DAY_USD today makes nothing new (a goal named with

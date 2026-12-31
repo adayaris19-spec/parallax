@@ -2900,6 +2900,8 @@ body.bfx-on{overflow:hidden}
 .sx-ct .sx-num{font-size:84px}.sx-ct .lab{font:600 19px/1.25 var(--f);margin-top:10px;max-width:320px}
 /* narration panel */
 .sx-pnl{position:absolute;left:0;right:0;bottom:0;height:318px;z-index:20;background:linear-gradient(transparent,var(--bg) 46px)}
+/* the end pointer (Dec 31): under the last beat, which sits higher to make room */
+.sx-fol{display:block;margin-top:8px;font-size:13px;line-height:1.35;font-weight:600;color:inherit;text-decoration:underline;text-underline-offset:3px;opacity:.85}.sx-tx.fl{top:30px}
 .sx-tx{position:absolute;left:24px;right:24px;top:56px;opacity:0;transform:translateY(16px);transition:opacity .6s var(--e),transform .9s var(--e);pointer-events:none}
 .sx-tx.on{opacity:1;transform:none;pointer-events:auto}.sx-tx.out{opacity:0;transform:translateY(-12px)}
 .sx-dt{font:600 12.5px/1 var(--f);color:var(--c,var(--red));font-feature-settings:'tnum';margin-bottom:10px;display:flex;gap:8px;align-items:center}.sx-dt i{width:6px;height:6px;border-radius:50%;background:currentColor}
@@ -4380,6 +4382,35 @@ async function rest(path) {
   const rows = await r.json();
   return Array.isArray(rows) ? rows.map(plain) : rows;
 }
+// The database answers at most 1,000 rows per read, whatever limit= says (Dec 31: 1,000 of 9,905 research rows came
+// back). restAll is the same helper as db() in setup/functions: a read that fills a first page of 1,000 is read again
+// in pages of 1,000, ordered by the path's own order and then the table's key, until a short page or the path's
+// own limit. Reads that fit in one page come back as before.
+const DB_KEYS = {
+  ai_usage: 'id', budget_fact_reviews: 'id', budget_facts: 'id', claims: 'id', contributions: 'id',
+  crossovers: 'goal_a,key_a,goal_b,key_b', daily_stories: 'goal_id,day', goal_snapshots: 'goal_id,day', goals: 'id', ideas: 'id',
+  measurements: 'id', node_costs: 'goal_id,node_key', node_evidence: 'goal_id,node_key,source', node_evidence_checks: 'goal_id,node_key',
+  node_field_years: 'goal_id,node_key,year', node_links: 'goal_id,a,b', node_papers: 'goal_id,node_key,paper_id',
+  node_years: 'goal_id,node_key,year', nodes: 'id', observations: 'id', papers: 'id', post_claim_checks: 'post_id', posts: 'id',
+  promises: 'id', pulse_jobs: 'batch_id', records: 'id', trial_pipeline: 'goal_id,nct', visuals: 'id',
+};
+async function restAll(path) {
+  const want = +(/[?&]limit=(\d+)/.exec(path)?.[1] || Infinity);
+  if (want <= 1000 || /[?&]offset=/.test(path)) return rest(path);
+  let base = path.replace(/([?&])limit=\d+(&|$)/, '$1').replace(/[?&]$/, '');
+  const sep = () => (base.includes('?') ? '&' : '?');
+  const first = await rest(`${base}${sep()}limit=1000`);
+  if (!Array.isArray(first) || first.length < 1000) return first;
+  const key = DB_KEYS[base.split('?')[0]], ko = key ? key.split(',').map((k) => `${k}.asc`).join(',') : '';
+  if (ko) base = /[?&]order=/.test(base) ? base.replace(/([?&]order=)([^&]*)/, `$1$2,${ko}`) : `${base}${sep()}order=${ko}`;
+  const out = [];
+  for (let o = 0; o < want; o += 1000) {
+    const n = Math.min(1000, want - o), page = await rest(`${base}${sep()}limit=${n}&offset=${o}`);
+    out.push(...page);
+    if (page.length < n) break;
+  }
+  return out;
+}
 // Show the plain-language version of a goal, problem or post when there is one (see the simplify function).
 function plain(x) {
   if (!x || typeof x !== 'object') return x;
@@ -4678,9 +4709,9 @@ let crossIdx = new Map(); // "goalId/key" -> problems in other goals it also mov
 async function goals(force = false) {
   if (!goalsCache || force) {
     const [list, pics, cross] = await Promise.all([
-      rest(`goals?select=${GOAL_COLS}&status=neq.failed&order=name.asc&limit=2000`),
+      restAll(`goals?select=${GOAL_COLS}&status=neq.failed&order=name.asc,id.asc&limit=2000`),
       rest('goal_pictures?select=goal_id,pics').catch(() => []),
-      rest('crossovers?source=neq.rejected&select=goal_a,key_a,goal_b,key_b,why&limit=5000').catch(() => []),
+      restAll('crossovers?source=neq.rejected&select=goal_a,key_a,goal_b,key_b,why&order=goal_a.asc,key_a.asc,goal_b.asc,key_b.asc&limit=5000').catch(() => []),
     ]);
     // Crossovers: a problem shared with other goals (posts on it say which goals it also moves).
     crossIdx = new Map();
@@ -6013,7 +6044,7 @@ async function youView() {
   const watches = localWatches.get(), wn = watches.filter((k) => k.startsWith('n:')).map((k) => k.slice(2).split('/')).filter(([gid, key]) => /^\d+$/.test(gid) && key), wp = watches.filter((k) => k.startsWith('pr:')).map((k) => k.slice(3)).filter((x) => /^\d+$/.test(x));
   const nodeQ = wn.map(([gid, key]) => `and(goal_id.eq.${gid},key.eq.${clean(key)})`), postQ = wn.map(([gid, key]) => `and(goal_id.eq.${gid},node_key.eq.${clean(key)})`);
   const [posts, nodes, proms, wPosts, gifts] = await Promise.all([
-    fol.length ? rest(`posts?goal_id=in.(${fol.map((g) => g.id).join(',')})&kind=in.(advance,setback,solved)&created_at=gt.${encodeURIComponent(since)}&select=id,goal_id,node_key,kind,headline,plain_headline,created_at&order=created_at.desc&limit=2000`).catch(() => []) : [],
+    fol.length ? restAll(`posts?goal_id=in.(${fol.map((g) => g.id).join(',')})&kind=in.(advance,setback,solved)&created_at=gt.${encodeURIComponent(since)}&select=id,goal_id,node_key,kind,headline,plain_headline,created_at&order=created_at.desc,id.desc&limit=2000`).catch(() => []) : [],
     nodeQ.length ? rest(`nodes?or=(${nodeQ.join(',')})&select=goal_id,key,title,plain_title,status`).catch(() => []) : [],
     wp.length ? rest(`promises?id=in.(${wp.join(',')})&select=id,goal_id,claim,status,due_year,checked_at`).catch(() => []) : [],
     postQ.length ? rest(`posts?or=(${postQ.join(',')})&created_at=gt.${encodeURIComponent(d30)}&select=goal_id,node_key,kind,created_at&limit=500`).catch(() => []) : [],
@@ -6404,7 +6435,7 @@ async function challengesView(skill) {
   } catch (e) { view.innerHTML = navTabs('challenges') + failNote(e, 'route()'); return; }
   await authReady; await loadTaken();
   const byId = new Map(all.map((g) => [g.id, g]));
-  const nodes = await rest(`nodes?goal_id=in.(${[...new Set(list.map((c) => c.goal_id))].join(',') || 0})&parent_key=not.is.null&select=goal_id,key,title,plain_title`).catch(() => []);
+  const nodes = await restAll(`nodes?goal_id=in.(${[...new Set(list.map((c) => c.goal_id))].join(',') || 0})&parent_key=not.is.null&select=goal_id,key,title,plain_title`).catch(() => []);
   const ptitle = (c) => { const x = nodes.find((n) => n.goal_id === c.goal_id && n.key === c.node_key); return x ? (x.plain_title || x.title) : ''; };
   const freq = new Map(); for (const s of list.flatMap((c) => c.skills || [])) freq.set(s, (freq.get(s) || 0) + 1);
   const skills = [...freq.keys()].sort((a, b) => freq.get(b) - freq.get(a)); // most common first
@@ -8192,23 +8223,23 @@ function ypFetch(ids) {
     const [posts, plus, promises, ideas, chals, saved, active, ideasAll, chalsAll, newsMine, newsAll, lv, costs, nodes, fyears, orgs, facts, co2] = await Promise.all([
     ids ? rest(`posts?select=${POST_COLS}&goal_id=in.(${ids})&kind=in.(advance,setback,bottleneck,solved,milestone,promise,announcement,forgotten)&created_at=gte.${encodeURIComponent(since)}&order=created_at.desc&limit=60`).catch(() => []) : [],
     callFn('plus').catch(() => null),
-    ids ? rest(`promises?goal_id=in.(${ids})&select=id,goal_id,claim,status,made_year,due_year,checked_at&limit=2000`).catch(() => []) : [],
+    ids ? restAll(`promises?goal_id=in.(${ids})&select=id,goal_id,claim,status,made_year,due_year,checked_at&order=id.asc&limit=20000`).catch(() => []) : [],
     ids ? rest(`ideas?goal_id=in.(${ids})&status=eq.open&select=id,goal_id,node_key,title,pitch,created_at&order=created_at.desc&limit=3`).catch(() => []) : [],
     ids ? rest(`challenges?goal_id=in.(${ids})&status=eq.open&select=id,goal_id,node_key,title,task,size,created_at&order=created_at.desc&limit=3`).catch(() => []) : [],
     me && sb ? sb.from('plus_state').select('widgets,stack').eq('user_id', me.id).maybeSingle().then((r) => r.data, () => null) : null,
     // Real activity per goal (posts in 30 days), for the "Follow more goals" card.
-    rest(`posts?select=goal_id&kind=neq.mapped&created_at=gte.${encodeURIComponent(month)}&limit=3000`).catch(() => []),
+    restAll(`posts?select=goal_id&kind=neq.mapped&created_at=gte.${encodeURIComponent(month)}&order=id.asc&limit=20000`).catch(() => []),
     rest('ideas?status=eq.open&select=id,goal_id,node_key,title,pitch,created_at&order=created_at.desc&limit=1').catch(() => []),
     rest('challenges?status=eq.open&select=id,goal_id,node_key,title,task,size,created_at&order=created_at.desc&limit=1').catch(() => []),
 
       ids ? rest(`${newsQ}&goal_id=in.(${ids})`).catch(() => []) : [], rest(newsQ).catch(() => []),
       ids ? rest(`goal_live?goal_id=in.(${ids})&select=goal_id,feed,data,observed_at`).catch(() => []) : [],
-    ids ? rest(`node_costs?goal_id=in.(${ids})&sourced=is.true&next_high=gt.0&select=goal_id,node_key,next_step,next_low,next_high,next_time,sources`).catch(() => []) : [],
-    ids ? rest(`nodes?goal_id=in.(${ids})&select=goal_id,key,parent_key,title,plain_title,status,blocker_kind,blocker,plain_blocker`).catch(() => []) : [],
+    ids ? restAll(`node_costs?goal_id=in.(${ids})&sourced=is.true&next_high=gt.0&select=goal_id,node_key,next_step,next_low,next_high,next_time,sources`).catch(() => []) : [],
+    ids ? restAll(`nodes?goal_id=in.(${ids})&select=goal_id,key,parent_key,title,plain_title,status,blocker_kind,blocker,plain_blocker`).catch(() => []) : [],
       // Research heat: papers per problem per year, full years only (2026 is not over), 12 years back.
-      ids ? rest(`node_field_years?goal_id=in.(${ids})&year=gte.${+ypToday().slice(0, 4) - 12}&year=lte.${+ypToday().slice(0, 4) - 1}&select=goal_id,node_key,year,n&limit=20000`).catch(() => []) : [],
+      ids ? restAll(`node_field_years?goal_id=in.(${ids})&year=gte.${+ypToday().slice(0, 4) - 12}&year=lte.${+ypToday().slice(0, 4) - 1}&select=goal_id,node_key,year,n&order=goal_id.asc,node_key.asc,year.asc&limit=50000`).catch(() => []) : [],
     ids ? rest(`goal_orgs?goal_id=in.(${ids})&select=goal_id,name,city,state,website,donate_url,problems,position&order=position.asc`).catch(() => []) : [],
-    ids ? rest(`budget_facts?goal_id=in.(${ids})&select=id,goal_id,fact,amount_usd,year,source_title,source_url&order=id.asc&limit=1000`).catch(() => []) : [],
+    ids ? restAll(`budget_facts?goal_id=in.(${ids})&select=id,goal_id,fact,amount_usd,year,source_title,source_url&order=id.asc&limit=20000`).catch(() => []) : [],
     rest('goal_live?feed=eq.co2-mlo&select=data,observed_at&limit=1').catch(() => []),
 
     ]);
@@ -8220,7 +8251,7 @@ function ypFetch(ids) {
     const [, bp, tags] = await Promise.all([
       paperDatesFor(posts || []), // the real first date of each cited paper, for the source chips
       bid ? rest(`posts?select=${POST_COLS}&goal_id=in.(${bid})&kind=in.(advance,setback,bottleneck,solved,milestone,announcement)&order=created_at.desc&limit=30`).catch(() => []) : [],
-      Promise.all(parts.map((part) => rest(`budget_facts?source_url=in.(${part})&select=goal_id,source_url&limit=1000`).catch(() => []))),
+      Promise.all(parts.map((part) => restAll(`budget_facts?source_url=in.(${part})&select=goal_id,source_url&order=id.asc&limit=20000`).catch(() => []))),
     ]);
     return { ids, posts, plus, promises, ideas, chals, saved, act, ideasAll, chalsAll, newsMine, newsAll, lv, costs, nodes, fyears, orgs, facts, co2, sug: sug.map(({ g, n }) => ({ slug: g.slug, n })), bp, tags: tags.flat() };
   })();
@@ -9424,7 +9455,7 @@ async function labView(slug, sort = 'top') {
     const g = slug && list.find((x) => x.slug === slug);
     [ideas, nodes] = await Promise.all([
       rest(`ideas?status=eq.open${g ? `&goal_id=eq.${g.id}` : ''}&select=${IDEA_COLS}&order=created_at.desc&limit=200`),
-      rest(`nodes?parent_key=not.is.null${g ? `&goal_id=eq.${g.id}` : ''}&select=goal_id,key,title,plain_title`),
+      restAll(`nodes?parent_key=not.is.null${g ? `&goal_id=eq.${g.id}` : ''}&select=goal_id,key,title,plain_title`),
     ]);
   } catch (e) { view.innerHTML = failNote(e, 'route()'); return; }
   for (const n of nodes) labState.nodes[`${n.goal_id}:${n.key}`] = n.plain_title || n.title;
@@ -9742,7 +9773,9 @@ document.addEventListener('click', (e) => { const t = e.target.closest('[data-to
 // ------------------------------------------------------------ research counts: outlier guard
 // Problems whose count was checked by hand and is right, as "<goal slug>:<node key>" (empty until reviewed).
 // Reviewed Dec 31 (Manager, from Teams' check): genuinely large fields, on-topic results after anchoring.
-const FIELD_REVIEWED = new Set(['restore-coral-reefs:b6.3', 'clean-water:b4.2', 'clean-orbits:b1.1']);
+// Dec 31, second batch (Teams): bci b2.4 (low-latency decoding), space-solar-power b2.1 (microwave beaming), moon-base
+// b2.5 (lunar thermal control): held 3+ years, top 2025 results read and on topic.
+const FIELD_REVIEWED = new Set(['restore-coral-reefs:b6.3', 'clean-water:b4.2', 'clean-orbits:b1.1', 'brain-computer-interfaces:b2.4', 'space-solar-power:b2.1', 'moon-base:b2.5']);
 // The problems to hold back: any year from a to b above 10x the median of that year's non-zero counts
 // across the goal's problems. yrs = {node_key: {year: n}}.
 function fieldOutliers(slug, yrs, a, b) {
@@ -10501,7 +10534,7 @@ function sxPlay(S, root, o = {}) {
     <button class="sx-tap" id="sxtap" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2.5 6h2.2L8 3.3v9.4L4.7 10H2.5z"/><path d="M10.6 5.6a3.3 3.3 0 0 1 0 4.8"/></svg>Sound on</button>
     ${o.review ? '' : '<a class="sx-btn sx-x" href="#/" id="sxx" aria-label="Close">✕</a>'}
     ${T.length ? `<div class="sx-trk off" id="sxtrk" style="grid-template-columns:repeat(${T.length},1fr)">${T.map((t) => `<div style="--c:${sxCol(t.color)}"><i></i>${esc(t.label)}</div>`).join('')}</div>` : ''}
-    <div class="sx-pnl">${beats.map((b, i) => `<div class="sx-tx" data-b="${i}" style="--c:${sxCol(b.color)}"><div class="sx-dt"><i></i>${esc(b.date)}${b.kicker ? ` · ${esc(b.kicker)}` : ''}</div><div class="sx-h">${sxHead(b.headline)}</div><div class="sx-p">${sxLine(b.line)}</div>${srcBtn(b)}</div>`).join('')}
+    <div class="sx-pnl">${beats.map((b, i) => `<div class="sx-tx${i === beats.length - 1 && g?.handle ? ' fl' : ''}" data-b="${i}" style="--c:${sxCol(b.color)}"><div class="sx-dt"><i></i>${esc(b.date)}${b.kicker ? ` · ${esc(b.kicker)}` : ''}</div><div class="sx-h">${sxHead(b.headline)}</div><div class="sx-p">${sxLine(b.line)}</div>${i === beats.length - 1 && g?.handle ? `<a class="sx-fol" href="#/you" data-fol="${esc(g.slug)}">Follow @${esc(g.handle)} in Your Parallax to see each new post on it the day it’s published.</a>` : ''}${srcBtn(b)}</div>`).join('')}
       <div class="sx-tx" data-b="${beats.length}" style="top:${((S.watch || []).length > 3 ? -44 : 6) - (LOOK2 && !(S.watch || []).length && beats.filter((x) => x.card === 'stat' && x.card_value).length >= 2 ? 78 : 0)}px"><div class="sx-wh"><i></i>What to watch next</div><div class="sx-h" style="font-size:23px">${esc(S.title)}</div>${(() => { if (!LOOK2) return ''; const k = beats.filter((x) => x.card === 'stat' && x.card_value).slice(0, 3); return k.length >= 2 && !(S.watch || []).length ? `<div class="sx-rc" style="--n:${k.length}">${k.map((x) => `<div><b>${esc(x.card_value)}</b><span>${esc(x.card_title || x.card_label)}</span></div>`).join('')}</div>` : ''; })()}<div class="sx-watch">${(S.watch || []).map((w) => `<div style="--c:${sxCol(w.color)}"><i></i><span><b>${esc(w.bold)}</b> ${esc(w.text)}</span></div>`).join('')}</div>
       <div class="sx-acts">${followBtn(g.slug)}<button class="btn" type="button" data-s="all">${srcs.length} source${srcs.length === 1 ? '' : 's'}</button></div></div></div>
     <div class="sx-hint" id="sxhint">Tap for sound · tap to skip · hold to pause</div>${/debug=sound/.test(location.hash + location.search) ? '<div class="sx-dbg" id="sxdbg">sound · not tapped yet</div>' : ''}
@@ -10709,6 +10742,8 @@ function sxPlay(S, root, o = {}) {
 
   // ---- input ----
   root.addEventListener('click', (e) => {
+    // the end pointer (Dec 31): it follows the goal, then opens Your Parallax
+    const fol = e.target.closest('.sx-fol'); if (fol) { if (!follows.has(fol.dataset.fol)) follows.toggle(fol.dataset.fol).catch(() => {}); return; }
     let di = e.target.closest('[data-i]');
     // in the problem map, a tap anywhere in the grid opens the nearest problem: the dots sit closer than a fingertip
     const pm = e.target.closest('.sx-pm'); if (pm) { let best = Infinity; pm.querySelectorAll('i[data-i]').forEach((x) => { const r = x.getBoundingClientRect(), d = Math.hypot(r.x + r.width / 2 - e.clientX, r.y + r.height / 2 - e.clientY); if (d < best) { best = d; di = x; } }); }
@@ -11176,7 +11211,7 @@ async function moversStrip(before) {
   if (!before || !before.parentNode) return;
   const since = new Date(Date.now() - 7 * 864e5);
   const [rows, list] = await Promise.all([
-    rest(`posts?kind=in.(advance,setback)&created_at=gte.${encodeURIComponent(since.toISOString())}&select=goal_id,kind&limit=2000`).catch(() => null),
+    restAll(`posts?kind=in.(advance,setback)&created_at=gte.${encodeURIComponent(since.toISOString())}&select=goal_id,kind&order=id.asc&limit=2000`).catch(() => null),
     goals().catch(() => []),
   ]);
   if (!rows || !before.isConnected || before.parentNode.querySelector('.movers')) return;
