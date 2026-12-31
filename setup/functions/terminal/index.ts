@@ -641,7 +641,8 @@ async function build(full: boolean) {
 }
 
 // Problems whose count was checked by hand and is right, as "<goal slug>:<node key>" (keep in step with index.html).
-const FIELD_REVIEWED = new Set<string>([]);
+// Reviewed Dec 31: genuinely large fields (keep in step with index.html).
+const FIELD_REVIEWED = new Set<string>(["restore-coral-reefs:b6.3", "clean-water:b4.2", "clean-orbits:b1.1"]);
 export function fieldOutliers(rows: { goal_id: number; node_key: string; year: number; n: number }[], slugOf: Map<number, string>) {
   const by = new Map<string, number[]>();
   for (const r of rows) if (r.n > 0) { const k = `${r.goal_id}/${r.year}`; (by.get(k) ?? by.set(k, []).get(k)!).push(r.n); }
