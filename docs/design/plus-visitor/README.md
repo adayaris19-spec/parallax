@@ -37,3 +37,12 @@ These mockups are for the owner to approve before anything is built. No app code
 - **Calendar**: 2 example promises, then a locked row.
 
 All visitor routes (`#/plus/feed`, `/crossovers`, `/calendar`) show this one page.
+
+## v3 mockup (Dec 31): "show about 20% more"
+
+- `v3-mock-390.png`, `v3-mock-1024.png`: the mockup. Its source is `v3-prototype.js` / `v3-prototype.css`, which override `plusVisitor` on the live page for the screenshots.
+- `v3-stack-candidates.png`: the three Stack cards on offer (A post 472, B post 463, C post 462).
+- **Stack**: the example card, with the deep dive's "What happened" open beside it and the rest locked.
+- **Widgets**: the real widgets on a data snapshot. Live at Large (Mars photos), What would $X unlock (the slider works), CO2 (scrub the record), Number of the day. Then 3 locked shapes.
+- **Crossovers**: the web of the top keystone's 6 goals, readable, with the real link counts between them. Then the example keystone ("Cut launch costs enough to send cargo every window", 6 goals) and an example ripple (post 369, @MoonBase into @Mars). Both are recomputed from the public crossovers and nodes tables with the terminal's rules, which also give 42 keystones and 189 links.
+- **Calendar**: 3 items. The promise (id 17) is real. The trial readout and the launch are **[TEST FIXTURE]** until Plus sends real rows (not readable with the anon key).
