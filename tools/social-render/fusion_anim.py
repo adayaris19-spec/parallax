@@ -18,6 +18,7 @@ def keyed_sets(in_set):
     on = {'star': [(0, SW1)], 'tokamak': [(SW1, SW2), (SW3, END + 1)], 'laser': [(SW2, SW3)]}
     for ob in bpy.data.objects:
         if ob.type not in ('MESH', 'CURVE', 'LIGHT'): continue
+        if ob.type == 'MESH' and any(m and m.name == 'corona' for m in ob.data.materials): continue   # stays hidden (a flat band)
         spans = on[in_set(ob)]
         f0 = sc.frame_start; ob.hide_render = True; ob.keyframe_insert('hide_render', frame=f0 - 1)
         for a, b in spans:
