@@ -9,12 +9,13 @@
 import { createRequire } from 'module';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { spawn, execFileSync } from 'child_process';
 const require = createRequire(import.meta.url);
 let chromium;
 try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(path.join(process.cwd(), 'node_modules/playwright'))); }
 
-const HERE = path.dirname(new URL(import.meta.url).pathname);
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../..');
 const OUT = path.resolve(process.argv[2] || 'out');
 const REEL = process.argv[3] || 'moon2020';
@@ -163,13 +164,13 @@ ff([...shotFiles.flatMap((f) => ['-i', f]), '-filter_complex', fc.replace(/;$/, 
 
 // ---------- 4. sound: the score under the voice ----------
 const py = `
-import sys,json; sys.path.insert(0,'${path.join(REPO, 'tools/watch-render')}')
+import sys,json; sys.path.insert(0,${JSON.stringify(path.join(REPO, 'tools/watch-render'))})
 import score3
 cuts=json.loads(sys.argv[1]); total=float(sys.argv[2])
 cfg=dict(style='ambient',key=50,prog=[(0,'m'),(8,'M'),(3,'M'),(10,'M'),(5,'m'),(0,'m9'),(8,'M'),(0,'m')][:len(cuts)+1])
 mix,_=score3.render(cuts,total,cfg,11); score3.write(mix,sys.argv[3])`;
 fs.writeFileSync(path.join(C, 'score.py'), py);
-execFileSync('python3', [path.join(C, 'score.py'), JSON.stringify(starts.slice(1).map((s) => s + X / 2)), String(TOTAL), path.join(C, 'score.wav')], { stdio: 'inherit' });
+execFileSync('python3', [path.join(C, 'score.py'), JSON.stringify(starts.slice(1).map((s) => s + X / 2)), String(TOTAL), path.join(C, 'score.wav')], { stdio: 'inherit', env: { ...process.env, PYTHONPATH: [path.join(REPO, 'tools/watch-render'), process.env.PYTHONPATH].filter(Boolean).join(path.delimiter) } });
 const vIn = [], vMix = [];
 R.lines.forEach((l, i) => { if (l.vd) { vIn.push('-i', path.join(C, `v${i}.wav`)); const d = Math.round((starts[i] + (i === 0 ? 0.15 : 0.25)) * 1000); vMix.push(`[${vMix.length + 1}:a]adelay=${d}|${d},apad[a${vMix.length}]`); } });
 const vl = vMix.map((_, k) => `[a${k}]`).join('');
