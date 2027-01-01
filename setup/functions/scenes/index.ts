@@ -1049,7 +1049,7 @@ async function pickArchive(slug?: string, skipIds: Set<number> = new Set()) {
   const lastAt = new Map<number, string>(); for (const x of last) if (!lastAt.has(x.goal_id)) lastAt.set(x.goal_id, x.created_at);
   const gById = new Map(goals.map((x) => [x.id, x]));
   const rank = { broken: 0, partly: 1, kept: 2 } as Record<string, number>, prio = (p: Any) => (PRIORITY_AREAS.includes(gById.get(p.goal_id)?.area) ? 0 : 1);
-  const cands = proms.filter((p) => gById.has(p.goal_id) && (slug || !busy.has(p.goal_id)) && !done.has(p.id) && !skipIds.has(Number(p.id)) && (p.verdict_sources || []).length && p.verdict && !MONEY.test(`${p.claim} ${p.verdict}`))
+  const cands = proms.filter((p) => gById.has(p.goal_id) && (slug || !busy.has(p.goal_id)) && !done.has(p.id) && !skipIds.has(Number(p.id)) && (p.verdict_sources || []).length && p.verdict && !MONEY.test(`${p.claim} ${p.verdict}`) && !PRICE_SUBJECT.test(`${p.claim} ${p.quote ?? ""}`))
     .sort((a, b) => prio(a) - prio(b) || String(lastAt.get(a.goal_id) ?? "").localeCompare(String(lastAt.get(b.goal_id) ?? "")) || rank[a.status] - rank[b.status] || Math.random() - .5);
   for (const pr of cands) {
     const posts = await db(`posts?goal_id=eq.${pr.goal_id}&kind=eq.promise&select=id,kind,node_key,headline,body,sources,media,meta,created_at`) as Any[];
@@ -1194,7 +1194,7 @@ async function pickTemplate(kind: string, goals: Any[], used: Set<string>): Prom
 // "now" is banned in titles and headlines ("Problem now moving", #84) but allowed in a written line: verdicts use it to date a fact ("NASA now plans ... 2028")
 const ARCHIVE_BANNED = /\b(today|still|yet|just|new|newly|latest|recent|this week|yesterday|ever|breakthrough|record|first|breaking|everyone|global|now)\b/i;
 // a headline that says an open problem's aim is done ("Capture run by electricity, not heat", #83)
-const DONE = /\b(run|runs|powered|driven|achieved|solved|built|works|proven|cured|fixed|done|delivers?|makes?|made)\b/i, AIM = /\b(aims?|goal|needs?|must|would|could|should|hopes?|wants?|seeks?|tries|trying|if|to)\b/i;
+const DONE = /\b(run|runs|powered|driven|achieved|solved|built|works|proven|cured|fixed|done|delivers?|makes?|made)\b/i, AIM = /\b(aims?|goal|needs?|must|would|could|should|hopes?|wants?|seeks?|tries|trying|if)\b|\b(?:aims?|needs?|has|have|is|are) to\b|\bto be\b/i; // no bare "to": "Sensors made to detect quakes" still reads as done (QA)
 export function wordingIssues(w: { title: string; headlines: string[]; lines: string[] }, write: boolean[], n: number, titleMax = 60, open = false) {
   const out: string[] = [];
   if (!String(w.title ?? "").trim()) out.push("there is no title: write one");
