@@ -186,26 +186,31 @@ LC = V(4000, 0, 0); RC = 30.0
 bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=RC, location=tuple(LC)); ch = bpy.context.active_object; bpy.ops.object.shade_smooth()
 bm = bmesh.new(); bm.from_mesh(ch.data)
 bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().y < -RC * 0.35], context='FACES'); bm.to_mesh(ch.data); bm.free()
-chm = mat('chamber', (0.22, 0.23, 0.25, 1), 0.6, 0.6)   # rougher: sharp reflections of the thin beams were the noisiest part; link(ch, chm)
+chm = mat('chamber', (0.22, 0.23, 0.25, 1), 0.6, 0.6)   # rougher: sharp reflections of the thin beams were the noisiest part
+link(ch, chm)
 s3 = ch.modifiers.new('s', 'SOLIDIFY'); s3.thickness = 0.6
+port = mat('port', (0.025, 0.027, 0.032, 1), 0.3, 0.2)   # dark glass: the ports read as windows
 random.seed(3)
-for k_ in range(60):   # portholes on the chamber's inner wall
+for k_ in range(150):   # portholes on the chamber's inner wall
     u, v = random.uniform(0, 2 * math.pi), random.uniform(-1, 1)
     p = V(math.sqrt(1 - v * v) * math.cos(u), math.sqrt(1 - v * v) * math.sin(u), v)
     if p.y < -0.3: continue
-    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.9, depth=0.8, location=tuple(LC + p * (RC - 0.2)))
-    c = bpy.context.active_object; c.rotation_euler = p.to_track_quat('Z', 'Y').to_euler(); link(c, steel)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=1.3, depth=0.8, location=tuple(LC + p * (RC - 0.95)))   # stands proud of the 0.6 wall
+    c = bpy.context.active_object; c.rotation_euler = p.to_track_quat('Z', 'Y').to_euler(); link(c, port)
 gold = mat('gold', (1.0, 0.72, 0.3, 1), 1.0, 0.18)
-bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=0.55, depth=1.0, location=tuple(LC)); hohl = link(bpy.context.active_object, gold)
+bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=0.55, depth=1.0, location=tuple(LC)); hohl = link(bpy.context.active_object, gold); hohl.visible_shadow = False   # its shadow on the back wall read as a big dark slab
 beam = glow('beam', (0.45, 0.55, 1.0, 1), 5.0)
 for ring, (cone, count) in enumerate(((math.radians(24), 8), (math.radians(44), 12))):   # a few beams in two cones from each end (NIF: 192 beams; not every beam drawn)
     for side in (1, -1):
         for k_ in range(count):
             u = 2 * math.pi * (k_ + 0.5 * ring) / count
             dvec = V(math.sin(cone) * math.cos(u), math.sin(cone) * math.sin(u), side * math.cos(cone))
-            ln = RC - 1.5; mid = LC + dvec * (ln / 2 + 0.55)
-            bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.05, depth=ln, location=tuple(mid))
-            c = bpy.context.active_object; c.rotation_euler = dvec.to_track_quat('Z', 'Y').to_euler(); link(c, beam)
+            ln = RC - 1.5
+            bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.05, depth=ln, location=(0, 0, 0))
+            c = bpy.context.active_object
+            for vv in c.data.vertices: vv.co.z -= ln / 2          # spans z = -ln..0: the origin is the wall end
+            c.location = LC + dvec * (ln + 0.55); c.rotation_euler = dvec.to_track_quat('Z', 'Y').to_euler(); link(c, beam)
+            c['delay'] = random.uniform(0, 0.25)
 bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, location=tuple(LC)); fl = bpy.context.active_object
 link(fl, glow('flash', (1.0, 0.85, 0.6, 1), 14.0, edge_pow=0.8)); fl.scale = (0.75, 0.75, 0.75)
 hl = bpy.data.objects.new('hit', bpy.data.lights.new('hit', 'POINT')); sc.collection.objects.link(hl); hl.location = tuple(LC + V(0, -1.5, 0)); hl.data.energy = 2500; hl.data.color = (1, 0.9, 0.75)
@@ -235,6 +240,8 @@ elif SHOT == 'inside':      # beat 4 (extra): inside the vessel, flying along a 
 elif SHOT == 'laser':       # beat 5: the turning point, the flash at the target, beams converging
     cam.location = LC + V(5.5, -17, 3.2); look.location = LC + V(0, 0, 0.6); cam.data.lens = 26
     cam.data.dof.focus_distance = (cam.location - LC).length; cam.data.dof.aperture_fstop = 4
+elif SHOT == 'anim':        # the whole Reel: one camera, times in seconds measured from the narration (see fusion.mjs)
+    exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fusion_anim.py')).read())
 # ---------- render cost (v1 stills: 29 / 52 / 122 s a frame; target about 20 s) ----------
 # 1. Emitters (plasma shells, field lines, beams, flash) light nothing by ray and cast no shadows: they are seen, and
 #    the point lights do the lighting. That removes most transparent-shadow rays.
@@ -250,9 +257,10 @@ def in_set(o):
     for k, f in SETS.items():
         if f(o): return k
     return 'tokamak'
-want = {'star': 'star', 'tokamak': 'tokamak', 'inside': 'tokamak', 'laser': 'laser'}[SHOT]
+want = {'star': 'star', 'tokamak': 'tokamak', 'inside': 'tokamak', 'laser': 'laser', 'anim': None}[SHOT]
 for ob in bpy.data.objects:
-    if ob.type in ('MESH', 'CURVE', 'LIGHT') and in_set(ob) != want: ob.hide_render = True
+    if ob.type in ('MESH', 'CURVE', 'LIGHT') and want and in_set(ob) != want: ob.hide_render = True
+if SHOT == 'anim': keyed_sets(in_set)   # each set is shown only while it's on screen (fusion_anim.py)
 # 3. Fewer bounces (space and metal: 3 is enough), capped transparency, adaptive sampling, the light tree,
 #    and persistent data so an animation keeps its BVH between frames.
 cy = sc.cycles
@@ -262,6 +270,12 @@ cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.03; cy.use_light_tree
 sc.render.use_persistent_data = True
 if want == 'laser':   # inside a closed chamber every pixel bounces (no black sky), so this set gets fewer bounces
     cy.max_bounces = 2; cy.diffuse_bounces = 1; cy.glossy_bounces = 1
+if SHOT == 'anim':
+    sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = 0.35
+    if '--preview' in args:
+        sc.render.resolution_percentage = 25; sc.cycles.samples = 4; sc.cycles.use_denoising = False; sc.render.use_motion_blur = False
+    sc.frame_start = opt('--start', sc.frame_start); sc.frame_end = opt('--end', sc.frame_end); sc.frame_step = opt('--step', 1)
+    sc.render.filepath = os.path.join(OUTD, 'f'); bpy.ops.render.render(animation=True); raise SystemExit
 if '--bench' in args:   # render N identical frames as an animation, to time the steady per-frame cost with persistent data
     sc.frame_start, sc.frame_end = 1, opt('--bench', 3); sc.render.filepath = os.path.join(OUTD, f'bench-{SHOT}-'); bpy.ops.render.render(animation=True); raise SystemExit
 sc.render.filepath = os.path.join(OUTD, f'fusion-{SHOT}.png')
