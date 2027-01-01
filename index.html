@@ -3237,6 +3237,9 @@ body.sxon{overflow:hidden}
 .yp-yn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.yp-yn button{all:unset;cursor:pointer;text-align:center;padding:13px 0;border-radius:16px;font-size:20px;font-weight:700;background:var(--soft)}
 .yp-yn button.on{outline:2px solid currentColor;outline-offset:-2px}.yp-yn button[disabled]:not(.on){opacity:.35;cursor:default}
 .yp-lock{margin:10px 0 0;font-size:14px;color:var(--t2)}
+.yp-wlink{all:unset;cursor:pointer;display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:650;text-decoration:underline;text-underline-offset:3px}.yp-wsaved{font-weight:600}
+.ys-h2{display:flex;align-items:center;justify-content:space-between;gap:10px}.ys-h2 h2{margin:6px 0;font-size:20px}.ys-h2 .ys-x{min-width:44px;min-height:44px;border:0;border-radius:12px;background:var(--soft);font-size:20px;cursor:pointer}
+.yc-n{margin:0 0 12px;font-size:13px;color:var(--muted)}.yc-l{list-style:none;margin:0;padding:0}.yc-r{display:grid;gap:3px;padding:12px 0;border-top:1px solid var(--line)}.yc-r b{font-size:15px}.yc-t{font-size:13px;color:var(--muted)}.yc-s{font-size:13px}.yc-s em{font-style:normal;font-weight:700}
 .yp-dd{margin:0 0 16px}.yp-dd h4{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7}.yp-dd p{margin:0 0 6px}.yp-dd small,.yp-more .yp-dd small{font-size:12px;opacity:.75}
 .yp-ddp b,.yp-ddp small{display:block}.yp-ddp small{margin-top:2px}.yp-ddst{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(127,127,127,.16)}
 .yp-ddc{display:flex;flex-direction:column;gap:2px;margin:6px 0;padding:10px 12px;border-radius:12px;background:rgba(127,127,127,.1)}.yp-ddc small{font-size:12px;opacity:.75}
@@ -9092,6 +9095,26 @@ document.addEventListener('input', (e) => { if (e.target.matches?.('.yp-rng')) y
 new MutationObserver(() => { for (const r of document.querySelectorAll('.yp-rng')) ypRngP(r); }).observe(document.documentElement, { childList: true, subtree: true });
 document.addEventListener('click', (e) => { const t = e.target.closest('.yp-v [data-t]'); if (!t) return; const v = t.closest('.yp-v');
   v.querySelectorAll('.sel').forEach((x) => x.classList.remove('sel')); t.classList.add('sel'); v.querySelector('.yp-ro').textContent = t.getAttribute('data-t'); v.classList.add('has'); });
+// Your calls (owner, Jan 1): every question you called, your call, and where it stands: open until its date, then
+// the result with its source once it resolves.
+function ypCallsSheet() {
+  document.querySelector('.sheet-back')?.remove();
+  const P = YP.plus || {}, info = new Map([...(P.settled || []), ...(P.waiting || []), ...(P.coming || [])].map((x) => [x.key, x])), res = new Map((P.results || []).map((r) => [r.key, r]));
+  const rows = Object.entries(YP.calls || {}).map(([key, choice]) => ({ key, choice, q: info.get(key), r: res.get(key) })).filter((x) => x.q)
+    .sort((a, b) => (!!b.r - !!a.r) || String(a.q.date).localeCompare(String(b.q.date)));
+  const yn = (v) => (v === 'yes' ? 'Yes' : v === 'no' ? 'No' : v);
+  const row = (x) => { const r = x.r, st = !r ? `Open · due ${esc(String(x.q.date).slice(0, 7))}` : r.outcome === 'void' ? 'Void · couldn’t be settled' : `Resolved ${esc(yn(r.outcome))} · ${r.outcome === x.choice ? 'you called it' : 'not this time'}${safeUrl(r.source_url) ? ` · <a href="${esc(r.source_url)}" target="_blank" rel="noopener">source ↗</a>` : ''}`;
+    return `<li class="yc-r"><b>${esc(x.q.question)}</b><span class="yc-t">${esc(String(x.q.title).slice(0, 140))} · @${esc(x.q.goal)}</span><span class="yc-s"><em>Your call: ${esc(yn(x.choice))}</em> · ${st}</span></li>`; };
+  const back = document.createElement('div'); back.className = 'sheet-back';
+  back.innerHTML = `<aside class="sheet" role="dialog" aria-modal="true" aria-labelledby="ycT"><div class="sheet-grab" aria-hidden="true"></div>
+    <div class="ys-h2"><h2 id="ycT">Your calls · ${rows.length}</h2><button type="button" class="ys-x" data-ycx aria-label="Close">×</button></div>
+    <p class="yc-n">Each call is locked once made. A question resolves after its date, from its stated source.</p>
+    ${rows.length ? `<ul class="yc-l">${rows.map(row).join('')}</ul>` : '<p>No calls yet.</p>'}</aside>`;
+  const close = () => { back.remove(); removeEventListener('keydown', esc_); }, esc_ = (e) => { if (e.key === 'Escape') close(); };
+  back.addEventListener('click', (e) => { if (e.target === back || e.target.closest('[data-ycx]')) close(); }); addEventListener('keydown', esc_);
+  document.body.append(back); back.querySelector('[data-ycx]').focus();
+}
+document.addEventListener('click', (e) => { if (e.target.closest?.('[data-ypcalls]')) ypCallsSheet(); });
 // ---- widgets: small cards you place, all from live data
 function ypWidget(w, i) {
   // Widgets in the mock's style (owner, Dec 29): a hero figure in the goal's colour. A widget with nothing to show is
@@ -9142,13 +9165,16 @@ function ypWidget(w, i) {
     inner = `<div class="yp-wl">@${esc(g?.handle || w.goal)} · ${ps ? ps.length : ''} newest posts</div>${ps ? `<div class="yp-gp${L ? ' yp-gp4' : ''}">${(L ? ps.slice(0, 4) : ps).map((p) => { const pm = postPic(p), s0 = (p.sources || [])[0];
       return `<a class="yp-gpi${pm ? ' ph' : ''}" href="#/p/${p.id}">${pm ? `<span class="yp-gpim" style="background-image:url('${esc(pm.url).replace(/'/g, '%27')}')"></span>` : ''}<span class="kind ${esc(p.kind)}">${esc(KIND[p.kind] || p.kind)}</span><b>${esc(p.headline)}</b><small>${esc([postWhen(p), s0?.venue].filter(Boolean).join(' · '))}</small></a>`; }).join('')}</div>` : '<div class="yp-wm"><span class="spin" style="display:inline-block"></span></div>'}`;
   } else if (w.id === 'call') {
-    // Make your call: an open question with a stored source and rule; the crowd split once 5 or more have called.
-    const q = (YP.plus?.coming || []).find((x) => mine.has(x.slug) && safeUrl(x.source_url) && x.resolution_rule);
-    if (!q) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Make your call</div><div class="yp-wm">No open questions on your goals yet.</div></div>`;
+    // Make your call keeps going (owner, Jan 1: "one call, then it's locked forever"): the next open question on your
+    // goals you haven't called, with a stored source and rule; your calls stay locked and are listed under "N called".
+    const open = (YP.plus?.coming || []).filter((x) => mine.has(x.slug) && safeUrl(x.source_url) && x.resolution_rule), q = open.find((x) => !YP.calls?.[x.key]);
+    const nC = Object.keys(YP.calls || {}).length, list = nC ? `<button type="button" class="yp-wlink" data-ypcalls>${nC} called</button>` : '';
+    const last = YP.lastCall && YP.calls?.[YP.lastCall.key] ? `<div class="yp-wm yp-wsaved">Saved: ${YP.lastCall.choice === 'yes' ? 'Yes' : 'No'} · ${esc(String(YP.lastCall.q).slice(0, 60))}</div>` : '';
+    if (!q) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Make your call</div><div class="yp-wm">${nC ? 'You’ve called every open question on your goals. New ones come as dates are set.' : 'No open questions on your goals yet.'}</div>${last}${list}</div>`;
     slug = q.slug;
-    const pick = YP.calls?.[q.key], c = (YP.plus?.counts || []).find((x) => x.key === q.key) || { yes: 0, no: 0 }, tot = c.yes + c.no;
-    inner = `<div class="yp-wl">Make your call</div><div class="yp-wt">${esc(q.question)}</div><div class="yp-wm">${esc(String(q.title).slice(0, 90))} · @${esc(q.goal)}</div>
-      ${pick ? `<div class="yp-wm"><b>Your call: ${pick === 'yes' ? 'Yes' : 'No'}</b> · ${tot >= 5 ? `${Math.round((c.yes / tot) * 100)}% yes · ${tot} calls` : 'Be among the first to call it'}</div>` : `<div class="yp-wyn">${['yes', 'no'].map((k) => `<button type="button" data-ypcall="${esc(q.key)}:${k}">${k === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div><div class="yp-wm">${tot >= 5 ? `${tot} calls so far` : 'Be among the first to call it'}</div>`}${L ? `<div class="yp-wm"><b>How it resolves:</b> ${esc(q.resolution_rule)}</div><div class="yp-wm">${ypSrc(q.source_url, 'Source')}</div>` : ''}`;
+    const c = (YP.plus?.counts || []).find((x) => x.key === q.key) || { yes: 0, no: 0 }, tot = c.yes + c.no, left = open.filter((x) => !YP.calls?.[x.key]).length;
+    inner = `<div class="yp-wl">Make your call${left > 1 ? ` · ${left} open` : ''}</div><div class="yp-wt">${esc(q.question)}</div><div class="yp-wm">${esc(String(q.title).slice(0, 90))} · @${esc(q.goal)}</div>
+      <div class="yp-wyn">${['yes', 'no'].map((k) => `<button type="button" data-ypcall="${esc(q.key)}:${k}">${k === 'yes' ? 'Yes' : 'No'}</button>`).join('')}</div><div class="yp-wm">${tot >= 5 ? `${tot} calls so far` : 'Be among the first to call it'}</div>${last}${list}`;
   } else if (w.id === 'news') {
     const N = YP.news?.rows || [];
     if (!N.length) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">News</div><div class="yp-wm">No news posts this week.</div></div>`;
@@ -9393,7 +9419,8 @@ function ypWire(slot) {
     if (!me || !sb) { toast('Sign in to make a call'); return; }
     const { error } = await sb.from('predictions').upsert({ user_id: me.id, key, choice }, { onConflict: 'user_id,key' });
     if (error) { toast('Could not save your call. Try again.'); return; }
-    YP.calls = { ...(YP.calls || {}), [key]: choice }; ypRender();
+    const qq = [...(YP.plus?.coming || []), ...(YP.plus?.waiting || [])].find((x) => x.key === key);
+    YP.calls = { ...(YP.calls || {}), [key]: choice }; YP.lastCall = { key, choice, q: qq?.question ? `${qq.question.replace(/\?$/, '')}, @${qq.goal}` : '' }; ypRender();
   }; });
   slot.querySelectorAll('[data-ypfollow]').forEach((b) => { b.onclick = async () => { b.disabled = true; await follows.toggle(b.dataset.ypfollow); YP.t = null; ypMount(YP.box, term); }; });
   slot.querySelectorAll('[data-ypedit]').forEach((b) => { b.onclick = () => { YP.edit = !YP.edit; YP.open = false; ypRender(); }; });
