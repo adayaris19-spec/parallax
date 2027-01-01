@@ -231,7 +231,7 @@ if SHOT == 'space':
 elif SHOT == 'crater':
     # Beat 3 (t ~ 10.5 s): high over the inside of Shackleton (real LOLA heights), looking back at its rim. The sun is 1.5 degrees up
     # behind the rim: the crest glows, the crater's inner wall and floor stay in shadow.
-    add_sun(azel(70, 1.5), 60.0); earthshine(1.6)   # a grazing sun: strong, as a camera exposing for the lit ground would see it
+    add_sun(azel(70, 1.5), 60.0); earthshine(3.6)   # a grazing sun: strong, as a camera exposing for the lit ground would see it
     h = shackleton(2)
     camera((17500 / U, -11500 / U, 4200 / U), (1500 / U, -5200 / U, -1800 / U), 24)
 elif SHOT == 'rim':
@@ -349,7 +349,7 @@ if SEG == 'A':
     animate_camera(cam, T0, T1, lambda t: track(K, t), look, lens=lambda t: lerp(24, 30, smooth((t - 3) / 4)))
 
 elif SEG == 'B':
-    add_sun(azel(70, 1.5), 60.0); earthshine(1.6)
+    add_sun(azel(70, 1.5), 60.0); earthshine(3.6)
     h = shackleton(2)
     rocks(7600, -6500, 0, 2200, 3000, 1.0, 12.0, seed=5)                    # the floor where segment B ends
     C0 = Vector((7700 / U, -6400 / U, 0))                                    # Shackleton's centre
@@ -564,7 +564,7 @@ elif SEG == 'D':
     orion.scale = (1 / U, 1 / U, 1 / U)                                     # real size: 1 unit = 100 m
     base = Vector((px / U, py / U, gz + 0.018))
     # Orion crosses high in the sky (simplified: Artemis II's real flyby was far higher, over the far side)
-    O0 = base + azel(-40, 55) * 0.55; O1 = base + azel(40, 48) * 0.55          # passes about 55 m away, so it's big in frame (not its real path)
+    O0 = base + azel(-22, 52) * 0.42; O1 = base + azel(22, 48) * 0.42          # passes about 40 m away, so it fills a third of the frame (not its real path)
     for f in range(F(T0), F(T1) + 1):
         t = (f - 1) / FPS; u = (t - 20.6) / 5.0
         orion.location = lerp(O0, O1, u); orion.keyframe_insert('location', frame=f)
