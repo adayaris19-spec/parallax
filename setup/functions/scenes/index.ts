@@ -1190,6 +1190,9 @@ export function wordingIssues(w: { title: string; headlines: string[]; lines: st
 // from the problem's title ("Removing fluoride…" for a paper on fluoride's health effects, QA #74)
 const TWORDS = (t: string) => new Set((String(t).toLowerCase().match(/[a-z][a-z-]{3,}/g) || []).filter((w) => !STOPW.has(w) && !["paper", "study", "week", "this"].includes(w)).map((w) => w.slice(0, 5)));
 export function aboutPaper(title: string, paperTitle: string, problemTitle = "") { const a = TWORDS(title), b = TWORDS(paperTitle), c = TWORDS(problemTitle); return [...a].filter((w) => b.has(w)).length >= 2 && ![...a].some((w) => c.has(w) && !b.has(w)); }
+// a shortened line keeps every qualifier of the original: a line can keep 60% of the words and drop "not" or "in mice" (QA)
+const KEEP_Q = ["not", "no", "never", "only", "partly", "without", "except", "mice", "rats", "pilot", "small", "preprint", "estimated", "about", "may", "might", "could", "up to", "at least"];
+export function lostQualifiers(line: string, original: string) { const has = (t: string, q: string) => new RegExp(`\\b${q.replace(/ /g, "\\s+")}\\b`, "i").test(t); return KEEP_Q.filter((q) => has(original, q) && !has(line, q)); }
 // at least 60% of a shortened line's content words come from the original, and at least 2 do
 export function keepsReason(line: string, original: string) { const a = [...TWORDS(line)], b = TWORDS(original); const k = a.filter((w) => b.has(w)).length; return k >= 2 && k / Math.max(1, a.length) >= 0.6; }
 // Build, word, check and save one template story. hold=true saves it as a draft (never shown).
@@ -1217,7 +1220,9 @@ export async function makeTemplate(kind: string, hold = false, dry = false) {
   const b0 = st.beats[0]; if (b0?.card === "quote" && !abs.join(" ").toLowerCase().includes(String(b0.card_quote).toLowerCase().replace(/[“”"]/g, "").trim())) Object.assign(b0, { card: "text", card_quote: "", card_by: "", card_title: "The promise", card_label: nWords(t.ref.promise?.claim ?? "") > 16 ? firstClause(t.ref.promise?.claim ?? "") : (t.ref.promise?.claim ?? "") });
   // the one wording call: headlines and the title; a line only where the beat says "write"
   const orig: string[] = st.beats.map(() => "");
-  st.beats.forEach((b: Any, i: number) => { if (!t.write[i] && (plainLen(b.line || "") > 90 || nWords(b.line || "") > 16)) { t.write[i] = true; orig[i] = b.line; } });
+  st.beats.forEach((b: Any, i: number) => { if (!t.write[i] && (plainLen(b.line || "") > 90 || nWords(b.line || "") > 16)) t.write[i] = true; });
+  // every line being shortened keeps its reason and its qualifiers, promise verdicts included (QA)
+  st.beats.forEach((b: Any, i: number) => { if (t.write[i] && String(b.line || "").trim()) orig[i] = b.line; });
   const facts = t.facts.map(plainTerms);
   const prompt = st.beats.map((b: Any, i: number) => `BEAT ${i + 1}\nFACTS: ${facts[i]}\nLINE: ${!t.write[i] ? `keep\n${b.line || "(none)"}` : orig[i] ? `write: this same reason, shorter, keeping what it says and its own words: "${orig[i]}"` : "write"}`).join("\n\n");
   const titleMax = kind === "thisweek" ? 60 - `This week in ${t.ref.year}: `.length : 60;
@@ -1231,7 +1236,9 @@ export async function makeTemplate(kind: string, hold = false, dry = false) {
     if (!r) continue;
     w = r; left = wordingIssues(w, t.write, st.beats.length, titleMax);
     // a shortened reason keeps the reason (the Manager: "Natural fluoride and fertilizer runoff damage bones and harm babies")
-    orig.forEach((o, i) => { if (o && !keepsReason(w!.lines[i] ?? "", o)) left.push(`beat ${i + 1} line must keep the reason of "${o}" in its own words`); });
+    orig.forEach((o, i) => { if (!o) return; const l = w!.lines[i] ?? "";
+      if (!keepsReason(l, o)) left.push(`beat ${i + 1} line must keep the reason of "${o}" in its own words`);
+      const lost = lostQualifiers(l, o); if (lost.length) left.push(`beat ${i + 1} line drops ${lost.map((q) => `"${q}"`).join(", ")} from "${o}": keep it`); });
     if (kind === "thisweek" && !aboutPaper(w.title, t.ref.paper?.title ?? "", t.ref.node?.plain_title || t.ref.node?.title || "")) left.push(`title "${w.title}" must name the paper's subject, using at least 2 words from its title "${t.ref.paper?.title}" and no words only from the problem "${t.ref.node?.plain_title || t.ref.node?.title}"`);
     if (!left.length) break;
   }
