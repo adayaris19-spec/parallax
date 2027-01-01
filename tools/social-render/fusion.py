@@ -186,7 +186,7 @@ LC = V(4000, 0, 0); RC = 30.0
 bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=RC, location=tuple(LC)); ch = bpy.context.active_object; bpy.ops.object.shade_smooth()
 bm = bmesh.new(); bm.from_mesh(ch.data)
 bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().y < -RC * 0.35], context='FACES'); bm.to_mesh(ch.data); bm.free()
-chm = mat('chamber', (0.22, 0.23, 0.25, 1), 0.85, 0.42); link(ch, chm)
+chm = mat('chamber', (0.22, 0.23, 0.25, 1), 0.6, 0.6)   # rougher: sharp reflections of the thin beams were the noisiest part; link(ch, chm)
 s3 = ch.modifiers.new('s', 'SOLIDIFY'); s3.thickness = 0.6
 random.seed(3)
 for k_ in range(60):   # portholes on the chamber's inner wall
@@ -235,5 +235,34 @@ elif SHOT == 'inside':      # beat 4 (extra): inside the vessel, flying along a 
 elif SHOT == 'laser':       # beat 5: the turning point, the flash at the target, beams converging
     cam.location = LC + V(5.5, -17, 3.2); look.location = LC + V(0, 0, 0.6); cam.data.lens = 26
     cam.data.dof.focus_distance = (cam.location - LC).length; cam.data.dof.aperture_fstop = 4
+# ---------- render cost (v1 stills: 29 / 52 / 122 s a frame; target about 20 s) ----------
+# 1. Emitters (plasma shells, field lines, beams, flash) light nothing by ray and cast no shadows: they are seen, and
+#    the point lights do the lighting. That removes most transparent-shadow rays.
+for ob in bpy.data.objects:
+    ms_ = [m.name for m in getattr(ob.data, 'materials', []) if m] if ob.type in ('MESH', 'CURVE') else []
+    if any(m in ('plasma', 'core', 'field', 'beam', 'flash', 'corona') for m in ms_):
+        ob.visible_shadow = False; ob.visible_diffuse = False
+for m in bpy.data.materials:   # ...and aren't sampled as mesh lights (40 beams and the plasma shells made light sampling slow)
+    if m.name in ('plasma', 'core', 'field', 'beam', 'flash', 'corona'): m.cycles.emission_sampling = 'NONE'
+# 2. Only the set in shot is rendered (the three sets are far apart; BVH and lights shrink).
+SETS = {'star': lambda o: (o.location - SC).length < RS * 2, 'laser': lambda o: (o.location - LC).length < RC * 2}
+def in_set(o):
+    for k, f in SETS.items():
+        if f(o): return k
+    return 'tokamak'
+want = {'star': 'star', 'tokamak': 'tokamak', 'inside': 'tokamak', 'laser': 'laser'}[SHOT]
+for ob in bpy.data.objects:
+    if ob.type in ('MESH', 'CURVE', 'LIGHT') and in_set(ob) != want: ob.hide_render = True
+# 3. Fewer bounces (space and metal: 3 is enough), capped transparency, adaptive sampling, the light tree,
+#    and persistent data so an animation keeps its BVH between frames.
+cy = sc.cycles
+cy.max_bounces = 3; cy.diffuse_bounces = 2; cy.glossy_bounces = 2; cy.transmission_bounces = 2; cy.volume_bounces = 0
+cy.transparent_max_bounces = 6; cy.caustics_reflective = False; cy.caustics_refractive = False
+cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.03; cy.use_light_tree = True
+sc.render.use_persistent_data = True
+if want == 'laser':   # inside a closed chamber every pixel bounces (no black sky), so this set gets fewer bounces
+    cy.max_bounces = 2; cy.diffuse_bounces = 1; cy.glossy_bounces = 1
+if '--bench' in args:   # render N identical frames as an animation, to time the steady per-frame cost with persistent data
+    sc.frame_start, sc.frame_end = 1, opt('--bench', 3); sc.render.filepath = os.path.join(OUTD, f'bench-{SHOT}-'); bpy.ops.render.render(animation=True); raise SystemExit
 sc.render.filepath = os.path.join(OUTD, f'fusion-{SHOT}.png')
 bpy.ops.render.render(write_still=True)

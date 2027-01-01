@@ -70,9 +70,32 @@ Timings assume am_michael at 1.12, about 3.1 words a second, as in v7. Kokoro fi
 
 ## Render cost (for planning, no money involved)
 
-- **The stills took** 29 s (star), 52 s (tokamak) and 122 s (laser chamber) per frame on 4 cores at 16 samples.
-- **The Reel as it stands:** 648 frames at about 50 s a frame is about 9 hours. The v7 Reel took 2–3 hours.
-- **Before the full render:** cut the chamber's cost (fewer portholes, a lower transparent-bounce limit, beams as emission without shadows) to aim for about 20 s a frame, or about 3.5 hours. That means CPU time on this machine only, with no paid service.
+**The v1 stills took** 29 s (star), 52 s (tokamak) and 122 s (laser chamber) a frame on 4 cores at 16 samples: about 9 hours for the Reel (648 frames). After optimising, the estimate is **about 3.3 hours at 10 samples**.
+
+**What `fusion.py` now does** (all in its "render cost" block):
+- **Glowing objects don't light the scene.** The plasma shells, field lines, beams and flash are seen but not sampled as mesh lights, and they cast no shadows. The point lights do the lighting.
+- **Only the set in shot is rendered.** The star, tokamak and chamber are far apart, so the other two are hidden.
+- **Cheaper sampling.** 3 bounces (space and metal need no more), capped transparency, adaptive sampling and the light tree.
+- **Persistent data.** An animation keeps its scene and BVH between frames, so the roughly 10–20 s setup is paid once, not on every frame.
+- **`--bench N`** renders N identical frames to time the steady per-frame cost.
+
+**Steady per-frame times** (full 1080×1920, denoised, frames 2–3 of a `--bench 3` run):
+
+| Set | 16 samples | 10 samples | Frames in the Reel |
+|---|---|---|---|
+| Star (beats 1–2) | 18 s | 15.5 s | about 130 |
+| Tokamak (beats 3, 4, 6) | 25 s | 18 s | about 350 |
+| Laser chamber (beat 5), beams and flash light on | 62 s | 40 s | about 60 |
+| Laser chamber, beams and flash light off | about 35 s | about 20 s | about 100 |
+
+**What the laser tests showed:**
+- The beams cost about 13 s a frame and the flash's point light about 12 s. The chamber itself costs almost nothing, and fewer bounces didn't help.
+- The flash light is needed for about 1 s and the beams for about 2.5 s. In the animation they're keyed to zero energy or hidden outside that window.
+
+**Totals:**
+- At 10 samples: about 2,000 + 6,300 + 2,400 + 2,000 s, about **3.3 h**.
+- At 16 samples: about 4.5 h.
+- 10 samples looks the same as the v1 16-sample still in a side-by-side crop of the tokamak, so I'd render at 10–12.
 
 ## What's weak (honest)
 
