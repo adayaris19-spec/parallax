@@ -8236,10 +8236,32 @@ const YP_WIDGETS = {
 
 function ypSaveLocal() { try { localStorage.setItem('px.yp', JSON.stringify(YP.state)); } catch { /* storage blocked */ } }
 let ypSaveT = 0;
+// A save merges into the account's row as it is now (QA, Jan 1): a device working from an older copy (opened from its
+// saved copy, or left open) must not write that copy over another device's newer layout and cards. What this device
+// changed since it last loaded or saved (YP.base) goes in; everything else stays as the account has it.
+const ypBase = () => ({ w: JSON.stringify(YP.state.widgets || null), kept: new Set(YP.state.stack.kept || []), done: new Set(Object.keys(YP.state.stack.done || {})) });
+function ypMergeRow(row, loc, b) {
+  if (!row || !b) return { widgets: loc.widgets || [], stack: loc.stack }; // no row yet, or nothing to compare with
+  const rs = row.stack || {}, ls = loc.stack || {}, lk = new Set(ls.kept || []);
+  const addK = [...lk].filter((k) => !b.kept.has(k)), rmK = new Set([...b.kept].filter((k) => !lk.has(k)));
+  const done = { ...(rs.done || {}), ...(ls.done || {}) }; for (const k of b.done) if (!(k in (ls.done || {}))) delete done[k];
+  return {
+    widgets: JSON.stringify(loc.widgets || null) !== b.w ? loc.widgets || [] : row.widgets, // the layout only if this device changed it
+    stack: { ...rs, done, kept: [...new Set([...(rs.kept || []), ...addK])].filter((k) => !rmK.has(k)), scope: { ...(rs.scope || {}), ...(ls.scope || {}) },
+      wv: Math.max(rs.wv || 0, ls.wv || 0), visit: ypLater(rs.visit, ls.visit), streak: ypStreakMerge(rs.streak, ls.streak) },
+  };
+}
 function ypSave() {
   ypSaveLocal();
   clearTimeout(ypSaveT);
-  ypSaveT = setTimeout(() => { if (me && sb) sb.from('plus_state').upsert({ user_id: me.id, widgets: YP.state.widgets || [], stack: YP.state.stack, updated_at: new Date().toISOString() }).then(() => {}, () => {}); }, 600);
+  ypSaveT = setTimeout(async () => {
+    if (!me || !sb) return;
+    let row; try { const r = await sb.from('plus_state').select('widgets,stack').eq('user_id', me.id).maybeSingle(); if (r.error) return; row = r.data; } catch { return; } // offline: the device copy is kept, the next save merges
+    const m = ypMergeRow(row, YP.state, YP.base);
+    const { error } = await sb.from('plus_state').upsert({ user_id: me.id, widgets: m.widgets, stack: m.stack, updated_at: new Date().toISOString() }).then((x) => x, () => ({ error: 1 }));
+    // This device takes in what the other devices added, quietly (the next draw shows it), and compares against it from now on.
+    if (!error) { YP.state.stack.done = m.stack.done; YP.state.stack.kept = m.stack.kept; if (row) YP.state.widgets = m.widgets; YP.base = ypBase(); ypSaveLocal(); }
+  }, 600);
 }
 
 // The last Your Parallax per member, kept on this device so the page shows at once (owner, Dec 30): the slim report
@@ -8353,6 +8375,7 @@ function ypStreakMerge(a, b) {
 function ypApply(D) {
   const { posts, plus, promises, ideas, chals, saved, ideasAll, chalsAll, newsMine, newsAll, lv, costs, nodes, orgs, facts, co2 } = D;
   if (saved) YP.state = { widgets: Array.isArray(saved.widgets) && saved.widgets.length ? saved.widgets : YP.state.widgets, stack: { done: { ...(YP.state.stack.done || {}), ...(saved.stack?.done || {}) }, kept: [...new Set([...(saved.stack?.kept || []), ...(YP.state.stack.kept || [])])], scope: { ...(saved.stack?.scope || {}), ...(YP.state.stack.scope || {}) }, wv: Math.max(saved.stack?.wv || 0, YP.state.stack.wv || 0), visit: ypLater(saved.stack?.visit, YP.state.stack.visit), streak: ypStreakMerge(saved.stack?.streak, YP.state.stack.streak) } };
+  if (saved) YP.base = ypBase();
   // Forget "done" marks older than 4 days: those cards have left the stack anyway.
   const cut = ypShift(ypToday(), -32); // longer than the 30-day fill-back, so a cleared card doesn't come back
   for (const [k, d] of Object.entries(YP.state.stack.done)) if (d < cut) delete YP.state.stack.done[k];
