@@ -14,7 +14,7 @@ try { ({ chromium } = require('playwright')); } catch { ({ chromium } = require(
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const OUT = path.resolve(process.argv[2] || 'out');
 const C = path.join(OUT, 'dart3'); fs.mkdirSync(C, { recursive: true });
-const FPS = 30, W = 1080, H = 1920, A = '#5C64F0', VERSION = 'v3';
+const FPS = 30, W = 1080, H = 1920, A = '#5C64F0', VERSION = 'v3.1';
 const ff = (args) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { stdio: 'inherit' });
 const LOGO = 'data:image/svg+xml;base64,' + Buffer.from(fs.readFileSync(path.join(HERE, '../../icon.svg'), 'utf8')).toString('base64');
 
@@ -127,9 +127,9 @@ add(s('s10') + 1.2, s('s11'), 'Before impact, one orbit around Didymos took abou
 add(s('s10') + 0.3, s('s11'), 'Observatory and star field · NASA recap video', 'bottom:470px', 'rise', 'lab');
 add(s('s11') + 0.1, s('s12'), 'Success meant cutting it by at least', 'top:190px;font-size:56px;color:#C8CAD0', 'rise');
 add(s('s11') + 0.7, s('s12'), '73 seconds.', 'top:330px;font-size:150px', 'pop');
-add(s('s12') + 0.05, s('s13'), 'It cut it by', 'top:560px;font-size:80px;color:#C8CAD0', 'rise');
+add(s('s12') + 0.05, s('s13'), 'Telescopes on Earth measured it: it cut it by', 'top:470px;right:90px;font-size:64px;color:#C8CAD0;line-height:1.12', 'rise');
 add(s('s12') + 0.8, s('s13'), '33 minutes.', 'top:680px;right:30px;font-size:168px;letter-spacing:-.05em;color:#fff;white-space:nowrap', 'slam');
-add(s('s12') + 1.4, s('s13'), 'Measured by telescopes on Earth · Source: NASA Science, “Didymos &amp; Dimorphos”', 'top:920px;font-size:30px;color:#8C8F98', 'rise');
+add(s('s12') + 1.4, s('s13'), 'Source: NASA Science, “Didymos &amp; Dimorphos”', 'top:920px;font-size:30px;color:#8C8F98', 'rise');
 add(s('s13') + 0.1, s('s14'), 'The first time humanity purposely changed the motion of a celestial object.', 'top:150px;font-size:62px', 'rise');
 add(s('s14') + 0.0, DUR, 'Parallax tracks humanity’s biggest goals: what moved, what’s in the way.', 'top:560px;font-size:66px;line-height:1.15', 'rise');
 add(s('s14') + 1.1, DUR, 'This one: <b style="color:#fff">Earth protected from asteroid impacts</b>', 'top:880px;font-size:50px;color:#C8CAD0', 'rise');

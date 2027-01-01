@@ -103,7 +103,7 @@ NASA media is generally not copyrighted. Credit NASA, imply no endorsement, and 
 
 ---
 
-## 5. The pilot: DART v3 (`tools/social-render/dart-v3.mjs`, 42.8 s)
+## 5. The pilot: DART v3.1 (`tools/social-render/dart-v3.mjs`, 42.8 s; output `social-dart-v3.1.mp4`)
 
 **The plot:** a crash on purpose (hook) → the mission and its doubt (stakes) → the approach (rising tension) → signal lost, silence, mission control erupts (turning point) → "But did it move?" (the question reopens) → 73 seconds needed, 33 minutes achieved (reveal) → the first time in history (payoff) → Parallax end card.
 
@@ -120,18 +120,18 @@ NASA media is generally not copyrighted. Credit NASA, imply no endorsement, and 
 | 21.0–24.6 | Mission control, 26 Sep 2022 | *slam* **IMPACT.** (white flash) | NASA's real cheering + hit |
 | 24.6–28.4 | Observatory, then star field | But did it move? · Before impact, one orbit around Didymos took about 12 hours. | whoosh |
 | 28.4–32.2 | DART's image of Dimorphos | Success meant cutting it by at least **73 seconds.** | pad |
-| 32.2–36.2 | Star field, dimmed | It cut it by → *slam* **33 minutes.** · "Measured by telescopes on Earth · Source: NASA Science" | hit |
+| 32.2–36.2 | Star field, dimmed | Telescopes on Earth measured it: it cut it by → *slam* **33 minutes.** · "Source: NASA Science" | hit |
 | 36.2–38.6 | DART's surface image | The first time humanity purposely changed the motion of a celestial object. | pad resolves |
 | 38.6–42.8 | End card | Parallax tracks humanity's biggest goals: what moved, what's in the way. · This one: Earth protected from asteroid impacts · @parallaxprogress | chime |
 
-**QA: GO (Jan 1) after 3 fixes, all applied:** 170 m (not 160 m); "DART's camera · sped up" on the sped-up approach (the hook's label says "sped up" too); "Before impact, one orbit around Didymos took about 12 hours.", with the telescopes moved to the 33-minute reveal.
+**QA: GO (Jan 1) after 3 fixes, all applied:** 170 m (not 160 m); "DART's camera · sped up" on the sped-up approach (the hook's label says "sped up" too); "Before impact, one orbit around Didymos took about 12 hours.", then on the reveal: "Telescopes on Earth measured it: it cut it by 33 minutes." (v3.1)
 
 **Sources for every line (for QA):**
 - "On purpose", "first full-scale demonstration" → "never been tested at full scale", "not a threat to Earth", "about 12 hours", "at least 73 seconds", "33 minutes", "purposely changed the motion of a celestial object": NASA Science, [Didymos & Dimorphos](https://science.nasa.gov/solar-system/asteroids/didymos/).
 - 170 m: NASA Science, [Didymos & Dimorphos](https://science.nasa.gov/solar-system/asteroids/didymos/) (updated Nov 2026: "about 560 feet (170 meters) in diameter"; QA). The 2022 figure of 160 m is superseded.
 - "Prove we can push an asteroid off course": the NASA recap video, "We're doing this mission to prove that we can deflect an asteroid."
 - "10 months. More than 400 million miles": the NASA recap video's on-screen text ("10 months and more than 400,000,000 miles traveled").
-- The quote: NASA, "DART Recap Video" (2026), https://images.nasa.gov/details/DART%20Recap%20Video, at 0:45.8–0:53.5. Full sentence: "Even if we do everything right — our sensors work well, our spacecraft is doing well — even then, we might still miss." The speaker isn't named in the video, so it's credited to the video.
+- The quote: NASA, "DART Recap Video" (2026), https://images.nasa.gov/details/DART%20Recap%20Video, at 0:45.8–0:53.5. Full sentence: "Even if we do everything right — our sensors work well, our spacecraft is doing well — even then, we might still miss." On screen it's shortened to "Even if we do everything right… we might still miss." The ellipsis stands for "— our sensors work well, our spacecraft is doing well — even then,". NASA doesn't name the speaker in the video or its subtitles, so it's credited to the video.
 - November 2021: NASA launch video (Nov 23, 2021, US time); promise #167.
 - Mission control, 26 Sep 2022: NASA broadcast.
 - Signal lost: NASA ("impact occurred during transmission of the final image").
