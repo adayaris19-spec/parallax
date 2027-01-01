@@ -24,3 +24,22 @@ Rules kept:
 - "purposely" stays in the payoff line, as NASA words it.
 
 Render: frames 0–11 s are re-used. About 20 s of new 3D (about 480 frames) takes about 1.5–2 h on 4 cores. The new parts are the camera path, a top-down orbit shot, and the silence and boom in the sound.
+
+## Render (done)
+
+- Rendered 1 Jan 2027. 32.8 s, 1080×1920, 24 fps, loudness about −14 LUFS. Frame sheet: `reels/whatif-v8-frames.jpg`.
+- Frames 1–236 re-use the v7 render (same camera path up to 9.8 s). Frames 237–735 are new. The seam was checked frame by frame.
+- Card numbers re-read live before assembly: 1 of 22 problems solved (goal `planetary-defense`), unchanged.
+- The MP4 is not in the repo. It goes to R2 under `renders/` once approved.
+
+## Post caption (draft, for QA)
+
+What if an asteroid was headed for Earth?
+
+In Feb 2025, asteroid 2024 YR4 briefly had about a 3% chance of hitting Earth in 2032. New data then ruled out any significant threat. (NASA Planetary Defense blog, 24 Feb 2025)
+
+In 2022, NASA's DART spacecraft hit the small asteroid Dimorphos at about 6.1 km/s. It shortened Dimorphos' orbit around Didymos by 33 minutes. Success needed just 73 seconds. It was the first time humanity purposely changed the motion of a celestial object. (NASA Science, "Didymos & Dimorphos"; PNAS 2023)
+
+Earth protected from asteroid impacts: 1 of 22 problems solved, as of Jan 2027. Tracked on Parallax.
+
+Animation, not to scale. Earth imagery: NASA Blue Marble and Black Marble.
