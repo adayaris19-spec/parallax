@@ -8236,10 +8236,34 @@ const YP_WIDGETS = {
 
 function ypSaveLocal() { try { localStorage.setItem('px.yp', JSON.stringify(YP.state)); } catch { /* storage blocked */ } }
 let ypSaveT = 0;
+// A save merges into the account's row as it is now (QA, Jan 1): a device working from an older copy (opened from its
+// saved copy, or left open) must not write that copy over another device's newer layout and cards. What this device
+// changed since it last loaded or saved (YP.base) goes in; everything else stays as the account has it.
+const ypBase = () => ({ w: JSON.stringify(YP.state.widgets || null), kept: new Set(YP.state.stack.kept || []), done: new Set(Object.keys(YP.state.stack.done || {})) });
+function ypMergeRow(row, loc, b) {
+  if (!row || !b) return { widgets: loc.widgets || [], stack: loc.stack }; // no row yet, or nothing to compare with
+  const rs = row.stack || {}, ls = loc.stack || {}, lk = new Set(ls.kept || []);
+  const addK = [...lk].filter((k) => !b.kept.has(k)), rmK = new Set([...b.kept].filter((k) => !lk.has(k)));
+  const done = { ...(rs.done || {}), ...(ls.done || {}) }; for (const k of b.done) if (!(k in (ls.done || {}))) delete done[k];
+  return {
+    // The layout only if this device changed it; the one-time new widgets only if the account hasn't had them yet (a
+    // stale copy redoes that step, over another device's newer layout).
+    widgets: JSON.stringify(loc.widgets || null) !== b.w && !(b.up && (rs.wv || 0) >= 5) ? loc.widgets || [] : row.widgets,
+    stack: { ...rs, done, kept: [...new Set([...(rs.kept || []), ...addK])].filter((k) => !rmK.has(k)), scope: { ...(rs.scope || {}), ...(ls.scope || {}) },
+      wv: Math.max(rs.wv || 0, ls.wv || 0), visit: ypLater(rs.visit, ls.visit), streak: ypStreakMerge(rs.streak, ls.streak) },
+  };
+}
 function ypSave() {
   ypSaveLocal();
   clearTimeout(ypSaveT);
-  ypSaveT = setTimeout(() => { if (me && sb) sb.from('plus_state').upsert({ user_id: me.id, widgets: YP.state.widgets || [], stack: YP.state.stack, updated_at: new Date().toISOString() }).then(() => {}, () => {}); }, 600);
+  ypSaveT = setTimeout(async () => {
+    if (!me || !sb) return;
+    let row; try { const r = await sb.from('plus_state').select('widgets,stack').eq('user_id', me.id).maybeSingle(); if (r.error) return; row = r.data; } catch { return; } // offline: the device copy is kept, the next save merges
+    const m = ypMergeRow(row, YP.state, YP.base);
+    const { error } = await sb.from('plus_state').upsert({ user_id: me.id, widgets: m.widgets, stack: m.stack, updated_at: new Date().toISOString() }).then((x) => x, () => ({ error: 1 }));
+    // This device takes in what the other devices added, quietly (the next draw shows it), and compares against it from now on.
+    if (!error) { YP.state.stack.done = m.stack.done; YP.state.stack.kept = m.stack.kept; if (row) YP.state.widgets = m.widgets; YP.base = ypBase(); ypSaveLocal(); }
+  }, 600);
 }
 
 // The last Your Parallax per member, kept on this device so the page shows at once (owner, Dec 30): the slim report
@@ -8395,11 +8419,15 @@ function ypApply(D) {
   } catch { YP.lastVisit = null; YP.streak = 0; }
   // The best 6 by default; an older saved layout gets the new widgets once (owner, Dec 29: "where are the widgets?").
   const g0 = YP.goals[0] ? [{ id: 'posts', goal: YP.goals[0].slug }] : [];
-  const wv0 = YP.state.stack.wv || 0;
+  const wv0 = YP.state.stack.wv || 0, had = !!YP.state.widgets, pre = ypBase();
   if (!YP.state.widgets) { YP.state.widgets = [...g0, { id: 'live' }, { id: 'unlock' }, { id: 'back' }, { id: 'call' }, { id: 'news' }, { id: 'overnight' }, { id: 'next' }, { id: 'promise' }, { id: 'money' }, { id: 'idea' }, { id: 'number' }, { id: 'challenge' }, { id: 'streak' }]; YP.state.stack.wv = 5; }
   else if ((YP.state.stack.wv || 0) < 3) { const have = new Set(YP.state.widgets.map((w) => w.id)); YP.state.widgets = [...(have.has('posts') ? [] : g0), ...['call', 'news', 'overnight'].filter((x) => !have.has(x)).map((id) => ({ id })), ...YP.state.widgets, ...(have.has('streak') ? [] : [{ id: 'streak' }])]; YP.state.stack.wv = 3; }
   if ((YP.state.stack.wv || 0) < 4) { if (!YP.state.widgets.some((w) => w.id === 'live')) YP.state.widgets.splice(YP.state.widgets[0]?.id === 'posts' ? 1 : 0, 0, { id: 'live' }); YP.state.stack.wv = 4; }
   if ((YP.state.stack.wv || 0) < 5) { const have = new Set(YP.state.widgets.map((w) => w.id)); YP.state.widgets.push(...['unlock', 'back', 'number'].filter((x) => !have.has(x)).map((id) => ({ id }))); YP.state.stack.wv = 5; }
+  // What a save compares against, also with no account row yet (another device may create one first; QA): this
+  // device's layout as loaded, so a default layout never overwrites the account's. A layout that just took the one-time
+  // new widgets counts as changed here, so that step reaches the account.
+  YP.base = had && wv0 < 5 ? { ...pre, up: true } : ypBase();
   if (wv0 < 5) ypSave(); // keep the one-time step one-time: a widget the member removes later stays removed
 }
 // Your goals and your saved layout, before any data.
