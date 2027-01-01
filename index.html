@@ -8332,6 +8332,18 @@ function ypFetch(ids) {
 // Your last visit and your streak follow you across devices (owner, Jan 1: on a new phone both had started over):
 // they travel with the rest of your Your Parallax state (plus_state.stack) and the newer of each copy wins.
 const ypLater = (a, b) => (!a ? b || null : !b ? a : Date.parse(a) >= Date.parse(b) ? a : b);
+// Only the visit and the streak go to the account from here, merged into the row as it is now (QA, Jan 1: a device
+// opening from its day-old saved copy wrote that copy's whole row, over another device's newer layout and cards).
+async function ypSaveVisit() {
+  if (!me || !sb) return; const acc = YP.state.stack;
+  try {
+    const { data, error } = await sb.from('plus_state').select('stack').eq('user_id', me.id).maybeSingle(); if (error) return;
+    if (!data) { ypSave(); return; } // no row yet: nothing newer to keep
+    const st = { ...(data.stack || {}) }, v = ypLater(st.visit, acc.visit), k = ypStreakMerge(st.streak, acc.streak);
+    if (v === st.visit && JSON.stringify(k) === JSON.stringify(st.streak)) return;
+    await sb.from('plus_state').update({ stack: { ...st, visit: v, streak: k }, updated_at: new Date().toISOString() }).eq('user_id', me.id);
+  } catch { /* offline: the next open saves it */ }
+}
 function ypStreakMerge(a, b) {
   if (!a?.day) return b?.day ? b : null; if (!b?.day) return a;
   const x = a.day === b.day ? (a.n >= b.n ? a : b) : a.day > b.day ? a : b;
@@ -8379,7 +8391,7 @@ function ypApply(D) {
     YP.streak = st.day === td ? st.n : st.day === ypShift(td, -1) ? (st.n || 0) + 1 : 1;
     YP.streakBest = Math.max(YP.streak, st.best || 0, st.n || 0); // the longest run on this device (older saves had none: their last run counts)
     acc.streak = { day: td, n: YP.streak, best: YP.streakBest }; localStorage.setItem('px.ypStreak', JSON.stringify(acc.streak));
-    if (JSON.stringify([acc.visit, acc.streak]) !== was) ypSave(); // to the account, when something moved
+    if (JSON.stringify([acc.visit, acc.streak]) !== was) { ypSaveLocal(); ypSaveVisit(); } // to the account, when something moved
   } catch { YP.lastVisit = null; YP.streak = 0; }
   // The best 6 by default; an older saved layout gets the new widgets once (owner, Dec 29: "where are the widgets?").
   const g0 = YP.goals[0] ? [{ id: 'posts', goal: YP.goals[0].slug }] : [];
