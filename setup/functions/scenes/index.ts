@@ -1116,7 +1116,7 @@ async function pickTemplate(kind: string, goals: Any[], used: Set<string>): Prom
     const st = { scene: "timeline", length: "quick", title: "", beats, watch: [], tracker: [], timeline: { start: made, end: nowYear, deadline: due, promise_year: made, deadline_label: `Due ${due}` }, archive: { kind: "promise", promise_id: P.id, made_year: made, due_year: due, status: P.status, checked_at: P.checked_at } };
     const facts = [`The promise, made in ${made}: ${P.claim}${quoteFits ? ` Quote: "${P.quote}"` : ""}`, `By the deadline, ${due}: ${vs[0] ?? ""}`, `Where it stands now (${PSTATUS[P.status] ?? P.status}): ${vs[1] ?? vs[0] ?? ""}`];
     // a verdict sentence too long for a line goes to the wording model to shorten, in the verdict's own words
-    const long = (t: string) => plainLen(t) > 85 || nWords(t) > 16;
+    const long = (t: string) => plainLen(t) > 90 || nWords(t) > 16;
     return { kind, g: pick.g, st, srcs, verdict: P.verdict, facts, write: [false, long(beats[1].line), long(beats[2].line)], scene: "timeline", ref: { promise: P, post } };
   }
   if (kind === "solved") {
@@ -1217,7 +1217,7 @@ export async function makeTemplate(kind: string, hold = false, dry = false) {
   const b0 = st.beats[0]; if (b0?.card === "quote" && !abs.join(" ").toLowerCase().includes(String(b0.card_quote).toLowerCase().replace(/[“”"]/g, "").trim())) Object.assign(b0, { card: "text", card_quote: "", card_by: "", card_title: "The promise", card_label: nWords(t.ref.promise?.claim ?? "") > 16 ? firstClause(t.ref.promise?.claim ?? "") : (t.ref.promise?.claim ?? "") });
   // the one wording call: headlines and the title; a line only where the beat says "write"
   const orig: string[] = st.beats.map(() => "");
-  st.beats.forEach((b: Any, i: number) => { if (!t.write[i] && (plainLen(b.line || "") > 85 || nWords(b.line || "") > 16)) { t.write[i] = true; orig[i] = b.line; } });
+  st.beats.forEach((b: Any, i: number) => { if (!t.write[i] && (plainLen(b.line || "") > 90 || nWords(b.line || "") > 16)) { t.write[i] = true; orig[i] = b.line; } });
   const facts = t.facts.map(plainTerms);
   const prompt = st.beats.map((b: Any, i: number) => `BEAT ${i + 1}\nFACTS: ${facts[i]}\nLINE: ${!t.write[i] ? `keep\n${b.line || "(none)"}` : orig[i] ? `write: this same reason, shorter, keeping what it says and its own words: "${orig[i]}"` : "write"}`).join("\n\n");
   const titleMax = kind === "thisweek" ? 60 - `This week in ${t.ref.year}: `.length : 60;
