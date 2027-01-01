@@ -37,8 +37,12 @@ w = bpy.data.worlds.new('stars'); sc.world = w; w.use_nodes = True
 nt = w.node_tree; nt.nodes.clear()
 env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = img('starmap_2020_4k.exr')
 bg = nt.nodes.new('ShaderNodeBackground'); bg.inputs['Strength'].default_value = 0.6
+dim = nt.nodes.new('ShaderNodeBackground'); dim.inputs['Strength'].default_value = 0.004   # the stars barely light the scene: night sides stay dark
+lp = nt.nodes.new('ShaderNodeLightPath'); wm = nt.nodes.new('ShaderNodeMixShader')
 out = nt.nodes.new('ShaderNodeOutputWorld')
-nt.links.new(env.outputs['Color'], bg.inputs['Color']); nt.links.new(bg.outputs['Background'], out.inputs['Surface'])
+nt.links.new(env.outputs['Color'], bg.inputs['Color']); nt.links.new(env.outputs['Color'], dim.inputs['Color'])
+nt.links.new(lp.outputs['Is Camera Ray'], wm.inputs['Fac']); nt.links.new(dim.outputs['Background'], wm.inputs[1]); nt.links.new(bg.outputs['Background'], wm.inputs[2])
+nt.links.new(wm.outputs['Shader'], out.inputs['Surface'])
 
 # ---------- one hard sun from behind and to the side (a day/night terminator, rim light on the rocks) ----------
 SUN_DIR = Vector((-0.9, -0.42, 0.35)).normalized()          # from the scene toward the sun
@@ -62,10 +66,10 @@ m = bpy.data.materials.new('earth'); m.use_nodes = True; nt = m.node_tree; n = n
 bs = n['Principled BSDF']; tx = n.new('ShaderNodeTexImage'); tx.image = img('earth_cl.jpg')
 L.new(tx.outputs['Color'], bs.inputs['Base Color']); bs.inputs['Roughness'].default_value = 0.6
 nl = n.new('ShaderNodeTexImage'); nl.image = img('night8k.jpg')
-iso = n.new('ShaderNodeValToRGB'); iso.color_ramp.elements[0].position = 0.28; iso.color_ramp.elements[0].color = (0, 0, 0, 1)
+iso = n.new('ShaderNodeValToRGB'); iso.color_ramp.elements[0].position = 0.42; iso.color_ramp.elements[0].color = (0, 0, 0, 1)
 iso.color_ramp.elements[1].position = 0.75; iso.color_ramp.elements[1].color = (1.0, 0.72, 0.38, 1)   # lights only, warm
 L.new(nl.outputs['Color'], iso.inputs['Fac'])
-night = lit_factor(nt, 0.12, -0.12)                  # 1 on the night side
+night = lit_factor(nt, 0.04, -0.14)                  # 1 on the night side
 ms = n.new('ShaderNodeMath'); ms.operation = 'MULTIPLY'; ms.inputs[1].default_value = 2.4; L.new(night, ms.inputs[0])
 L.new(iso.outputs['Color'], bs.inputs['Emission Color']); L.new(ms.outputs['Value'], bs.inputs['Emission Strength'])
 earth.data.materials.append(m)
@@ -78,9 +82,10 @@ lw = n.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.5
 pw = n.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 4.0; L.new(lw.outputs['Facing'], pw.inputs[0])
 day = lit_factor(nt, -0.25, 0.35)
 mul = n.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; L.new(pw.outputs['Value'], mul.inputs[0]); L.new(day, mul.inputs[1])
+alp = n.new('ShaderNodeLightPath'); mc = n.new('ShaderNodeMath'); mc.operation = 'MULTIPLY'; L.new(mul.outputs['Value'], mc.inputs[0]); L.new(alp.outputs['Is Camera Ray'], mc.inputs[1])   # the glow is seen, it doesn't light Earth
 em = n.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.32, 0.58, 1.0, 1); em.inputs['Strength'].default_value = 5.0
 tr = n.new('ShaderNodeBsdfTransparent'); mix = n.new('ShaderNodeMixShader'); o = n.new('ShaderNodeOutputMaterial')
-L.new(mul.outputs['Value'], mix.inputs['Fac']); L.new(tr.outputs['BSDF'], mix.inputs[1]); L.new(em.outputs['Emission'], mix.inputs[2]); L.new(mix.outputs['Shader'], o.inputs['Surface'])
+L.new(mc.outputs['Value'], mix.inputs['Fac']); L.new(tr.outputs['BSDF'], mix.inputs[1]); L.new(em.outputs['Emission'], mix.inputs[2]); L.new(mix.outputs['Shader'], o.inputs['Surface'])
 atm.data.materials.append(ma)
 
 # ---------- a cratered rubble-pile asteroid (procedural) ----------
@@ -175,15 +180,16 @@ else:
     mg.node_tree.links.new(wr.outputs['Fac'], rr.inputs['Value']); mg.node_tree.links.new(rr.outputs['Result'], b.inputs['Roughness'])
     bmp = nn.new('ShaderNodeBump'); bmp.inputs['Strength'].default_value = 0.35; mg.node_tree.links.new(wr.outputs['Fac'], bmp.inputs['Height']); mg.node_tree.links.new(bmp.outputs['Normal'], b.inputs['Normal'])
     mp = bpy.data.materials.new('panel'); mp.use_nodes = True; nn = mp.node_tree.nodes; b = nn['Principled BSDF']
-    br = nn.new('ShaderNodeTexBrick'); br.inputs['Color1'].default_value = (0.05, 0.08, 0.22, 1); br.inputs['Color2'].default_value = (0.08, 0.12, 0.3, 1)
+    b.inputs['Coat Weight'].default_value = 0.6; b.inputs['Coat Roughness'].default_value = 0.08; b.inputs['Coat Tint'].default_value = (0.55, 0.5, 1.0, 1)
+    br = nn.new('ShaderNodeTexBrick'); br.inputs['Color1'].default_value = (0.012, 0.016, 0.05, 1); br.inputs['Color2'].default_value = (0.02, 0.025, 0.08, 1)
     br.inputs['Mortar'].default_value = (0.5, 0.5, 0.55, 1); br.inputs['Scale'].default_value = 14; br.inputs['Mortar Size'].default_value = 0.01
     mp.node_tree.links.new(br.outputs['Color'], b.inputs['Base Color']); b.inputs['Metallic'].default_value = 0.7; b.inputs['Roughness'].default_value = 0.16
-    mw = bpy.data.materials.new('white'); mw.use_nodes = True; b = mw.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0.8, 0.8, 0.78, 1); b.inputs['Roughness'].default_value = 0.4
+    mw = bpy.data.materials.new('white'); mw.use_nodes = True; b = mw.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0.55, 0.56, 0.58, 1); b.inputs['Metallic'].default_value = 0.8; b.inputs['Roughness'].default_value = 0.3
     cube, cyl = bpy.ops.mesh.primitive_cube_add, bpy.ops.mesh.primitive_cylinder_add
     part(cube, mg, (0.5, 0.5, 0.55), (0, 0, 0), size=1)
     for sgn in (-1, 1):
         part(cyl, mw, (0.025, 0.025, 0.45), (sgn * 0.47, 0, 0), (0, math.radians(90), 0), vertices=12)      # boom
-        part(cube, mp, (2.3, 0.62, 0.02), (sgn * 1.85, 0, 0), size=1)                                        # ROSA array
+        part(cube, mp, (2.3, 0.62, 0.05), (sgn * 1.85, 0, 0), size=1)                                        # ROSA array
         part(cyl, mw, (0.04, 0.04, 0.31), (sgn * 3.0, 0, 0), (math.radians(90), 0, 0), vertices=12)          # its end roller
     part(cyl, mw, (0.3, 0.3, 0.03), (0, -0.05, 0.42), (math.radians(20), 0, 0), vertices=48)                 # high-gain dish
     part(cyl, mw, (0.02, 0.02, 0.1), (0, -0.05, 0.33), vertices=8)
@@ -223,9 +229,9 @@ else:
         (7.6, rock_at(7.6) + V(4.2, -5.0, 2.2), V(0, 0, 0), rock_at(7.6)),
         (9.8, rock_at(9.8) + V(6.5, -4.5, 3.5), V(2, 4, 0), rock_at(9.8)),
         (11.1, D0 + V(48, -100, 20), D0 + V(10, -20, 0), D0),
-        (12.2, dart_at(12.2) + V(6, -12, 3.5), dart_at(12.2) + (P_HIT - dart_at(12.2)) * 0.3, dart_at(12.2)),
-        (14.6, dart_at(14.6) + V(2.6, -6.2, 3.9), P_HIT, dart_at(14.6)),
-        (16.2, dart_at(16.2) + V(2.6, -6.2, 3.9), P_HIT, dart_at(16.2)),
+        (12.2, dart_at(12.2) + V(8, -16, 5), dart_at(12.2) + (P_HIT - dart_at(12.2)) * 0.3, dart_at(12.2)),
+        (14.6, dart_at(14.6) + V(4.5, -12, 6.2), P_HIT, dart_at(14.6)),
+        (16.2, dart_at(16.2) + V(4.5, -12, 6.2), P_HIT, dart_at(16.2)),
         (17.0, P_HIT + V(7, -16, 5), P_HIT, P_HIT),
         (END, D0 + V(22, -40, 30), D0, D0),
     ]
