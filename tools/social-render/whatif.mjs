@@ -51,7 +51,7 @@ const vd = JSON.parse(execFileSync('python3', [path.join(C, 'tts.py'), path.join
 const chunks = [];
 LINES.forEach((l, i) => {
   const words = l.show.split(' '); const groups = [];
-  for (let k = 0; k < words.length;) { const n = words[k].length > 7 || k + 1 >= words.length ? 1 : (words[k].length + (words[k + 1] || '').length > 10 ? 1 : (k + 2 < words.length && (words[k] + words[k + 1] + words[k + 2]).length <= 11 ? 3 : 2)); groups.push(words.slice(k, k + n)); k += n; }
+  for (let k = 0; k < words.length;) { const n = words[k].length > 7 || k + 1 >= words.length ? 1 : (words[k].length + (words[k + 1] || '').length > 10 ? 1 : (k + 2 < words.length && (words[k] + words[k + 1] + words[k + 2]).length <= 11 ? 3 : 2)); let m = 1; while (m < n && !/[.?!]$/.test(words[k + m - 1])) m++; groups.push(words.slice(k, k + m)); k += m; }   // a chunk never runs past a sentence end
   const total = groups.reduce((s, g) => s + g.join(' ').length + 2, 0); let t = l.at;
   groups.forEach((g) => { const d = vd[i] * (g.join(' ').length + 2) / total; chunks.push({ t0: t, t1: t + d, w: g }); t += d; });
 });

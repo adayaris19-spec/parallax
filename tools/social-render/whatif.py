@@ -79,13 +79,15 @@ bpy.ops.mesh.primitive_uv_sphere_add(segments=192, ring_count=96, radius=R_E * 1
 atm = bpy.context.active_object; atm.name = 'atmosphere'; bpy.ops.object.shade_smooth()
 ma = bpy.data.materials.new('atm'); ma.use_nodes = True; nt = ma.node_tree; n = nt.nodes; L = nt.links; n.clear()
 lw = n.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.5
-pw = n.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 4.0; L.new(lw.outputs['Facing'], pw.inputs[0])
-day = lit_factor(nt, -0.25, 0.35)
+pw = n.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 6.0; L.new(lw.outputs['Facing'], pw.inputs[0])
+day = lit_factor(nt, 0.18, 0.7)   # the limb fades out at the terminator, so no ring round the night side
 mul = n.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; L.new(pw.outputs['Value'], mul.inputs[0]); L.new(day, mul.inputs[1])
 alp = n.new('ShaderNodeLightPath'); mc = n.new('ShaderNodeMath'); mc.operation = 'MULTIPLY'; L.new(mul.outputs['Value'], mc.inputs[0]); L.new(alp.outputs['Is Camera Ray'], mc.inputs[1])   # the glow is seen, it doesn't light Earth
-em = n.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.32, 0.58, 1.0, 1); em.inputs['Strength'].default_value = 5.0
+bgeo = n.new('ShaderNodeNewGeometry'); fr = n.new('ShaderNodeMath'); fr.operation = 'SUBTRACT'; fr.inputs[0].default_value = 1.0; L.new(bgeo.outputs['Backfacing'], fr.inputs[1])
+mf = n.new('ShaderNodeMath'); mf.operation = 'MULTIPLY'; L.new(mc.outputs['Value'], mf.inputs[0]); L.new(fr.outputs['Value'], mf.inputs[1])   # only the near side of the shell glows (the far, sunlit side showed as a ring round the night side)
+em = n.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.16, 0.38, 1.0, 1); em.inputs['Strength'].default_value = 2.2
 tr = n.new('ShaderNodeBsdfTransparent'); mix = n.new('ShaderNodeMixShader'); o = n.new('ShaderNodeOutputMaterial')
-L.new(mc.outputs['Value'], mix.inputs['Fac']); L.new(tr.outputs['BSDF'], mix.inputs[1]); L.new(em.outputs['Emission'], mix.inputs[2]); L.new(mix.outputs['Shader'], o.inputs['Surface'])
+L.new(mf.outputs['Value'], mix.inputs['Fac']); L.new(tr.outputs['BSDF'], mix.inputs[1]); L.new(em.outputs['Emission'], mix.inputs[2]); L.new(mix.outputs['Shader'], o.inputs['Surface'])
 atm.data.materials.append(ma)
 
 # ---------- a cratered rubble-pile asteroid (procedural) ----------
