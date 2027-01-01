@@ -1080,7 +1080,7 @@ const WORDING = `You write the headlines of a short story from Parallax's archiv
 For each beat you get its facts. Write:
 - title: a statement (never a question) of what the whole story is about, within the LIMITS given.
 - headlines: one per beat, at most 55 characters, with the key 2-4 words in [[double brackets]].
-- lines: one per beat. If the beat says "LINE: keep", return its line exactly. If it says "LINE: write", write one sentence of at most 80 characters that says only what the facts say, reusing their own words (a shortened verdict keeps most of its words).
+- lines: one per beat. If the beat says "LINE: keep", return its line exactly. If it says "LINE: write", write one sentence of at most 90 characters that says only what the facts say, reusing their own words (a shortened verdict keeps most of its words).
 - A percentage keeps what it is a share of ("50-100% of Australia's electricity"), as the facts say it.
 A line about a paper says what the paper was about, never what it found, showed or proved.
 Rules: use only words and numbers that appear in the facts; never add a number; never compute a difference or a gap; no lab terms or codes; never "new", "recent", "latest", "just", "today", "this week", "breakthrough", "record", "first"; past tense for the past.`;
@@ -1121,7 +1121,7 @@ async function pickTemplate(kind: string, goals: Any[], used: Set<string>): Prom
   }
   if (kind === "solved") {
     const nodes = await db(`nodes?status=eq.solved&select=goal_id,key,plain_title,title,plain_why,why,evidence,independent_sources&order=independent_sources.desc.nullslast&limit=60`) as Any[];
-    const n = nodes.find((x) => ready.has(Number(x.goal_id)) && !used.has(`solved:${x.goal_id}:${x.key}`) && (x.evidence || []).some((e: Any) => e?.url && e?.year) && (x.plain_why || x.why));
+    const n = nodes.find((x) => ready.has(Number(x.goal_id)) && !MONEY.test(String(x.plain_why || x.why || "")) && !used.has(`solved:${x.goal_id}:${x.key}`) && (x.evidence || []).some((e: Any) => e?.url && e?.year) && (x.plain_why || x.why));
     if (!n) return null;
     const g = ready.get(Number(n.goal_id)), ev = [...(n.evidence || [])].filter((e: Any) => e?.url && e?.year).sort((a: Any, b: Any) => Number(a.year) - Number(b.year));
     const good = ev.filter((e: Any) => !TENTATIVE.test(String(e.title ?? "")));
@@ -1131,7 +1131,7 @@ async function pickTemplate(kind: string, goals: Any[], used: Set<string>): Prom
     const verdict = `Parallax's map marks this problem solved, with ${k} ${indep ? "independent sources" : "sources on Parallax's map"}.`;
     const beats = [
       { date: "From the archive", kicker: "the problem", card: "problems", visual: n.key, line: n.plain_why || n.why },
-      { date: String(first.year), kicker: "early work", card: "text", card_title: `${lastName(first.first_author)} et al., ${first.year}`, card_label: first.venue || "", line: "", source_idx: 0 },
+      { date: String(first.year), kicker: "early work", card: "text", card_title: `${lastName(first.first_author)} et al., ${first.year}`, card_label: String(first.venue || "").length <= 40 ? String(first.venue || "") : "", line: "", source_idx: 0 },
       { date: "Now", kicker: "solved", card: "stat", card_value: String(k), card_title: indep ? "independent sources" : "sources", card_label: "on Parallax's map", line: verdict },
     ];
     const st = { scene: "counter", length: "quick", title: "", beats, watch: [], tracker: [], archive: { kind: "solved", node_key: n.key } };
@@ -1155,12 +1155,12 @@ async function pickTemplate(kind: string, goals: Any[], used: Set<string>): Prom
     const status = STATUS_WORD[n.status || "open"] ?? n.status, verdict = `On Parallax's map, this problem is ${status}.`;
     const srcs = [{ id: best.id, url: best.url, title: best.title, venue: best.venue, year: d.getUTCFullYear(), first_author: best.first_author, post_id: 0 }];
     const beats = [
-      { date: "From the archive", kicker: `published ${when}`, card: "stat", card_value: String(d.getUTCFullYear()), card_title: `${lastName(best.first_author)} et al.`, card_label: best.venue || "", line: "", source_idx: 0 },
-      { date: String(d.getUTCFullYear()), kicker: "the problem", card: "problems", visual: n.key, line: n.plain_why || n.why },
+      { date: "From the archive", kicker: `published ${when}`, card: "stat", card_value: String(d.getUTCFullYear()), card_title: `${lastName(best.first_author)} et al.`, card_label: String(best.venue || "").length <= 40 ? String(best.venue || "") : "", line: "", source_idx: 0 },
+      { date: "From the archive", kicker: "the problem", card: "problems", visual: n.key, line: n.plain_why || n.why },
       { date: "Now", kicker: status, card: "text", card_title: "On Parallax's map", card_label: status, line: verdict },
     ];
     const st = { scene: "counter", length: "quick", title: "", beats, watch: [], tracker: [], archive: { kind: "thisweek", paper_id: best.id, published_on: best.published_on, node_key: n.key } };
-    const facts = [`Published ${when}: a paper titled "${best.title}" by ${lastName(best.first_author)} et al.${best.venue ? ` in ${best.venue}` : ""}. LINE says what the paper was about (its subject), using only words from its title; never what it found, showed or proved.`, `The problem it belongs to: ${n.plain_title || n.title}. Why it is hard: ${n.plain_why || n.why}`, `Now: ${verdict}`];
+    const facts = [`TITLE: the subject of this paper, not the problem below. Published ${when}: a paper titled "${best.title}" by ${lastName(best.first_author)} et al.${best.venue ? ` in ${best.venue}` : ""}. LINE says what the paper was about (its subject), using only words from its title; never what it found, showed or proved.`, `The problem it belongs to: ${n.plain_title || n.title}. Why it is hard: ${n.plain_why || n.why}`, `Now: ${verdict}`];
     return { kind, g, st, srcs, verdict, facts, write: [true, false, false], scene: "counter", ref: { paper: best, node: n, year: d.getUTCFullYear() } };
   }
   return null;
@@ -1181,10 +1181,15 @@ export function wordingIssues(w: { title: string; headlines: string[]; lines: st
     const bh = h.match(ARCHIVE_BANNED); if (bh) out.push(`beat ${i + 1} headline uses "${bh[0]}": an archive story never does`);
     if (/\?/.test(h)) out.push(`beat ${i + 1} headline is a question`);
     const lh = strictTerms(h); if (lh.length) out.push(`beat ${i + 1} headline uses lab terms (${lh.slice(0, 3).join(", ")}): say what they are in plain words`);
-    if (write[i]) { if (plainLen(l) > 80) out.push(`beat ${i + 1} line is ${plainLen(l)} characters: at most 80`); const bl = l.match(ARCHIVE_BANNED); if (bl) out.push(`beat ${i + 1} line uses "${bl[0]}"`); }
+    if (write[i]) { if (plainLen(l) > 90) out.push(`beat ${i + 1} line is ${plainLen(l)} characters: at most 90`); const bl = l.match(ARCHIVE_BANNED); if (bl) out.push(`beat ${i + 1} line uses "${bl[0]}"`); }
   }
   return out;
 }
+// a thisweek title must be about the paper: at least 2 of its content words come from the paper's title
+// (words compared by their first 5 letters, so "removing" and "remove" match); and none of its words may come only
+// from the problem's title ("Removing fluoride…" for a paper on fluoride's health effects, QA #74)
+const TWORDS = (t: string) => new Set((String(t).toLowerCase().match(/[a-z][a-z-]{3,}/g) || []).filter((w) => !STOPW.has(w) && !["paper", "study", "week", "this"].includes(w)).map((w) => w.slice(0, 5)));
+export function aboutPaper(title: string, paperTitle: string, problemTitle = "") { const a = TWORDS(title), b = TWORDS(paperTitle), c = TWORDS(problemTitle); return [...a].filter((w) => b.has(w)).length >= 2 && ![...a].some((w) => c.has(w) && !b.has(w)); }
 // Build, word, check and save one template story. hold=true saves it as a draft (never shown).
 export async function makeTemplate(kind: string, hold = false, dry = false) {
   spent = 0;
@@ -1214,7 +1219,7 @@ export async function makeTemplate(kind: string, hold = false, dry = false) {
   const prompt = st.beats.map((b: Any, i: number) => `BEAT ${i + 1}\nFACTS: ${facts[i]}\nLINE: ${t.write[i] ? "write" : "keep"}${t.write[i] ? "" : `\n${b.line || "(none)"}`}`).join("\n\n");
   const titleMax = kind === "thisweek" ? 60 - `This week in ${t.ref.year}: `.length : 60;
   const terms = [...new Set(facts.flatMap((f) => strictTerms(f)))];
-  const ask = `GOAL: ${g.name} (@${g.handle})\n\n${prompt}\n\nLIMITS: title at most ${titleMax} characters; each headline at most 55; each written line at most 80. Count them.${terms.length ? `\nNEVER WRITE THESE LAB TERMS; say what they are in plain words: ${terms.join(", ")}` : ""}`;
+  const ask = `GOAL: ${g.name} (@${g.handle})\n\n${prompt}\n\nLIMITS: title at most ${titleMax} characters; each headline at most 55; each written line at most 90. Count them.${terms.length ? `\nNEVER WRITE THESE LAB TERMS; say what they are in plain words: ${terms.join(", ")}` : ""}`;
   let w: z.infer<typeof Words> | null = null, left: string[] = [];
   const tries: string[] = [];
   for (const model of [WORD_MODEL, WORD_MODEL, WORD_FALLBACK]) {
@@ -1222,6 +1227,7 @@ export async function makeTemplate(kind: string, hold = false, dry = false) {
     tries.push(`${model}${r ? "" : " (empty)"}`);
     if (!r) continue;
     w = r; left = wordingIssues(w, t.write, st.beats.length, titleMax);
+    if (kind === "thisweek" && !aboutPaper(w.title, t.ref.paper?.title ?? "", t.ref.node?.plain_title || t.ref.node?.title || "")) left.push(`title "${w.title}" must name the paper's subject, using at least 2 words from its title "${t.ref.paper?.title}" and no words only from the problem "${t.ref.node?.plain_title || t.ref.node?.title}"`);
     if (!left.length) break;
   }
   if (!w) return { kind, slug: g.slug, result: `wording returned nothing (${tries.join(", ")})`, cost: Number(spent.toFixed(4)) };
