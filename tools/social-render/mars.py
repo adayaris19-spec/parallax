@@ -290,17 +290,20 @@ def cam_at(t):
         c = RV + V(math.sin(a) * rad, -math.cos(a) * rad, h)
         l = lerp(RV + V(0, 0, 0.08), lerp(RV + V(0, 0, 0.08), MW, 0.45), seg(t, 16.0, 18.2))
         return c, l
-    u = seg(t, 21.9, END)                                     # D. the rise: straight up and out until the whole planet shows
+    u = seg(t, 21.9, END)                                     # D. the rise: pull straight back from the rover (log-scale distance) until the whole planet shows
     c0, l0 = cam_at(21.899)
-    alt = math.exp(lerp(math.log(c0.z - R_M), math.log(620.0), u ** 1.3))
-    c = V(c0.x * (1 - u) + 60 * u, c0.y * (1 - u) - 240 * u, R_M + alt)
-    l = lerp(l0, V(0, 0, R_M * 0.2), seg(t, 21.9, 25.0))
+    d0 = (c0 - RV).length
+    d = math.exp(lerp(math.log(d0), math.log(640.0), u ** 1.15))
+    dirv = lerp((c0 - RV).normalized(), V(0.1, -0.38, 1).normalized(), smooth(seg(math.log(d), math.log(d0), math.log(60.0)))).normalized()
+    c = RV + dirv * d
+    w = smooth(seg(math.log(d), math.log(8.0), math.log(400.0)))   # keep the rover centred until it is a speck, then turn to the planet
+    l = lerp(l0, V(0, 0, R_M * 0.2), w)
     return c, l
 for f in range(T(0), T(END) + 1):
     t = (f - 1) / FPS; c, l = cam_at(t)
     cam.location = c; cam.keyframe_insert('location', frame=f); look.location = l; look.keyframe_insert('location', frame=f)
 # the sky fades in on the way down and out on the way up
-for t_, v_ in ((12.2, 0.0), (13.2, 1.0), (22.6, 1.0), (23.8, 0.0)): keyv(SKY, t_, v_)
+for t_, v_ in ((12.2, 0.0), (13.2, 1.0), (23.6, 1.0), (24.7, 0.0)): keyv(SKY, t_, v_)
 # Jezero's pin: a soft dot that lights up as the camera rises (where the oxygen was made)
 bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=tuple(P_J)); pin = bpy.context.active_object
 mp = bpy.data.materials.new('pin'); mp.use_nodes = True; nn = mp.node_tree.nodes; nn.clear()
