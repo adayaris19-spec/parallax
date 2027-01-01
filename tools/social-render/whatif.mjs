@@ -29,8 +29,8 @@ const LINES = [
   { at: 0.30, say: 'What if an asteroid was headed for Earth?', show: 'What if an asteroid was headed for Earth?' },
   { at: 2.52, say: 'In twenty twenty-five, an asteroid briefly had about a three percent chance of hitting us in twenty thirty-two.', show: 'In 2025, an asteroid briefly had about a 3% chance of hitting us in 2032.' },
   { at: 8.84, say: 'Then new data ruled out any real threat to Earth.', show: 'Then new data ruled out any real threat to Earth.' },
-  { at: 11.90, say: "But one day, one won't miss. So NASA ran a test.", show: "But one day, one won't miss. So NASA ran a test." },
-  { at: 15.10, say: 'A spacecraft, at six kilometres a second.', show: 'A spacecraft, at 6 kilometres a second.' },
+  { at: 11.90, say: "But what if one didn't miss? So NASA ran a test.", show: "But what if one didn't miss? So NASA ran a test." },
+  { at: 15.10, say: 'A spacecraft, at about six kilometres a second.', show: 'A spacecraft, at about 6 kilometres a second.' },
   { at: 19.40, say: 'Did it work?', show: 'Did it work?' },
   { at: 20.45, say: 'Its orbit got shorter by thirty-three minutes.', show: 'Its orbit got shorter by 33 minutes.' },
   { at: 23.15, say: 'Success needed just seventy-three seconds.', show: 'Success needed just 73 seconds.' },
@@ -38,7 +38,7 @@ const LINES = [
 ];
 // on-screen numbers (NASA's own, science.nasa.gov/solar-system/asteroids/didymos): [from, to, big line, small line]
 const STAMPS = [[15.5, 18.15, '6.1 km/s', 'DART at impact'], [21.2, 25.5, 'Orbit −33 min', ''], [23.5, 25.5, null, 'Success needed: 73 s']];
-const EMPH = ['asteroid', 'Earth?', '3%', '2032.', 'ruled', 'threat', "won't", 'miss.', 'NASA', 'test.', '6', 'work?', '33', 'minutes.', '73', 'seconds.', 'first', 'purposely', 'changed'];
+const EMPH = ['asteroid', 'Earth?', '3%', '2032.', 'ruled', 'threat', "didn't", 'miss?', 'NASA', 'test.', '6', 'work?', '33', 'minutes.', '73', 'seconds.', 'first', 'purposely', 'changed'];
 const SCENE = TEST ? 3.0 : 30.6; const DUR = SCENE + CARD_S;
 const NF = fs.readdirSync(FR).filter((f) => /^f\d{4}\.png$/.test(f)).sort();
 if (!NF.length) throw new Error('no frames in ' + FR);
