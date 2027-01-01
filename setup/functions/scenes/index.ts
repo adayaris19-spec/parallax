@@ -1171,6 +1171,9 @@ export async function makeTemplate(kind: string, hold = false, dry = false) {
   const t = await pickTemplate(kind, goals.filter((g) => !recentGoals.has(Number(g.id))), used);
   if (!t) return { kind, result: `archive ${kind}: nothing to tell` };
   const { g, st, srcs } = t;
+  // the variety rule, before any AI: a solved or thisweek story (always a counter) waits when the last 2 live stories were counters
+  const lastLive = await db(`goal_stories?status=eq.live&ends_at=gt.${new Date().toISOString()}&select=scene&order=starts_at.desc.nullslast&limit=2`).catch(() => []) as Any[];
+  if (kind !== "promise" && lastLive.length === 2 && lastLive.every((x: Any) => x.scene === "counter")) return { kind, slug: g.slug, result: "not now: the last 2 live stories were counters", cost: 0 };
   // the material every check reads: the stored facts and the sources' abstracts
   const abs = await Promise.all(srcs.map((s: Any) => abstract(s.url)));
   // a synthetic post, so the usual checks can read the facts as "the post": dated 30 days back on purpose, so no
@@ -1187,10 +1190,7 @@ export async function makeTemplate(kind: string, hold = false, dry = false) {
   st.title = kind === "thisweek" ? `This week in ${t.ref.year}: ${w.title}`.slice(0, 70) : w.title;
   if (st.beats[0]) st.beats[0].kicker = `@${g.handle} · ${st.beats[0].kicker}`;
   const visuals = st.beats.some((b: Any) => b.card === "problems") ? await loadVisuals(g, [{ node_key: (t.ref.node || {}).key }]) : {};
-  // the variety rule (no scene three times in a row): a promise arc can also be told as a counter; a solved or
-  // thisweek story (always a counter) waits when the last 2 live stories were counters
-  const lastLive = await db(`goal_stories?status=eq.live&ends_at=gt.${new Date().toISOString()}&select=scene&order=starts_at.desc.nullslast&limit=2`).catch(() => []) as Any[];
-  if (kind !== "promise" && lastLive.length === 2 && lastLive.every((x: Any) => x.scene === "counter")) return { kind, slug: g.slug, result: "not now: the last 2 live stories were counters", cost: Number(spent.toFixed(4)) };
+  // the variety rule (no scene three times in a row): a promise arc is told as a counter after 2 live timelines
   if (kind === "promise" && lastLive.length === 2 && lastLive.every((x: Any) => x.scene === "timeline")) {
     st.scene = "counter"; const P = t.ref.promise; Object.assign(st.beats[0], st.beats[0].card === "quote" ? {} : { card: "stat", card_value: String(P.made_year), card_title: "Promised in", card_label: `for ${P.due_year}`, card_quote: "" });
     st.beats[1].card = "text"; st.beats[1].card_title = "The deadline"; st.beats[1].card_label = `Due ${P.due_year}`; Object.assign(st.beats[2], { card: "stat", card_value: String(st.beats[2].focus_year), card_title: "Where it stands", card_label: PSTATUS[P.status] ?? P.status });
