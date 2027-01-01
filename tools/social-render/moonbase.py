@@ -410,9 +410,12 @@ elif SEG == 'D':
     def pos(t):
         t = min(t, TZ)
         return base + Vector((0.004, -0.01, 0)) * smooth((t - 20.6) / 9.2) + Vector((0, 0, 0.004 * math.sin(t * 0.7)))
+    def below(v, deg):   # a point the same way as v from the camera, but deg lower: the subject sits in the upper third, clear of the captions
+        d = (v - base).normalized(); az = math.degrees(math.atan2(d.x, d.y)); el = math.degrees(math.asin(d.z))
+        return base + azel(az, el - deg) * 100
     def look(t):
-        sky = lerp(O0, O1, (t - 20.6) / 5.0)
-        hor = base + azel(EARTH_AZ, EARTH_EL - 0.3) * 100
+        sky = below(lerp(O0, O1, (t - 20.6) / 5.0), 13.0)
+        hor = base + azel(EARTH_AZ, EARTH_EL - 4.8) * 100
         u = smooth((t - 24.2) / 2.0)
         return lerp(sky, hor, u) if u < 1 else hor
     def lens(t):
