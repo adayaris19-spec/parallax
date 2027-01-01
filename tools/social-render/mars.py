@@ -16,7 +16,7 @@ def opt(k, d):
     return type(d)(args[args.index(k) + 1]) if k in args else d
 SAMPLES = opt('--samples', 4)        # 4 + OIDN (fast prefilter) looked the same as 8 on the rover shots, at under half the time
 FPS = 24
-END = 26.0                                        # the 3D scene; the 2D goal card follows in assembly
+END = 27.2                                        # the 3D scene; the 2D goal card follows in assembly. Beat times follow the measured narration (mars.mjs)
 T = lambda t: 1 + round(t * FPS)
 V = lambda *a: Vector(a)
 
@@ -180,12 +180,12 @@ bpy.ops.mesh.primitive_cube_add(size=1); mx_ = bpy.context.active_object; mx_.na
 mx_.location = (-0.66, -0.55, 0.98); mx_.scale = (0.02, 0.5, 0.26)
 mmx = bpy.data.materials.new('moxie'); mmx.use_nodes = True; nn = mmx.node_tree.nodes; nn.clear()
 mxe = nn.new('ShaderNodeEmission'); mxe.inputs['Color'].default_value = (0.05, 0.35, 1.0, 1); oo = nn.new('ShaderNodeOutputMaterial'); mmx.node_tree.links.new(mxe.outputs['Emission'], oo.inputs['Surface']); mx_.data.materials.append(mmx)
-for t_, e_ in ((15.2, 0.0), (16.0, 4.0), (19.5, 4.0), (21.5, 0.0)): keyv(mxe.inputs['Strength'], t_, e_)
+for t_, e_ in ((17.9, 0.0), (18.7, 4.0), (21.0, 4.0), (22.8, 0.0)): keyv(mxe.inputs['Strength'], t_, e_)
 glow = bpy.data.objects.new('moxie', bpy.data.lights.new('moxie', 'POINT')); sc.collection.objects.link(glow)
 glow.parent = rover; glow.location = MOXIE_LOCAL; glow.data.color = (0.55, 0.8, 1.0); glow.data.shadow_soft_size = 0.05
 def moxie_world():
     bpy.context.view_layer.update(); return rover.matrix_world @ MOXIE_LOCAL
-for t_, e_ in ((15.2, 0.0), (16.0, 1.5), (19.5, 1.5), (21.5, 0.0)):
+for t_, e_ in ((17.9, 0.0), (18.7, 1.5), (21.0, 1.5), (22.8, 0.0)):
     glow.data.energy = e_; glow.data.keyframe_insert('energy', frame=T(t_))
 
 # ---------- Earth, below and behind the ship's start, seen from its sunlit side (not to scale) ----------
@@ -219,7 +219,7 @@ spart(bpy.ops.mesh.primitive_torus_add, m_white, (1, 1, 1), (0, 2.5, 0), (math.r
 for k in range(4):                                                                                         # habitat rings
     spart(bpy.ops.mesh.primitive_torus_add, m_foil, (1, 1, 1), (0, -1.2 + k * 0.8, 0), (math.radians(90), 0, 0), major_radius=0.605, minor_radius=0.025)
 for s_ in (-1, 1):                                                                                         # radiator fins, edge-on to the sun
-    spart(cube, m_rad, (0.04, 1.6, 0.9), (0, -0.4, s_ * 1.05), size=1)
+    spart(cube, m_rad, (0.7, 1.2, 0.03), (s_ * 1.0, 0.6, 0), size=1)                                   # flat, beside the hull (kept off Mars in stakes 2)
     for y_ in (-1.0, 1.0):                                                                                 # RCS pods
         spart(cube, m_foil, (0.12, 0.12, 0.12), (s_ * 0.62, y_ * 1.35, 0), size=1)
 spart(cyl, m_white, (0.02, 0.02, 0.5), (0.0, -1.6, 0.8), vertices=8)                                       # antenna mast
@@ -248,7 +248,7 @@ ht = nn.new('ShaderNodeBsdfTransparent'); hx = nn.new('ShaderNodeMixShader'); ho
 HL.new(hlw.outputs['Facing'], hm.inputs[1]); HL.new(hm.outputs[0], hp.inputs[0]); HL.new(hp.outputs[0], hx.inputs['Fac']); HL.new(ht.outputs['BSDF'], hx.inputs[1]); HL.new(he.outputs['Emission'], hx.inputs[2]); HL.new(hx.outputs['Shader'], ho.inputs['Surface'])
 random.seed(21)
 for i in range(150):
-    t0 = random.uniform(5.2, 9.6); d = V(random.gauss(0, 1), random.gauss(0, 1), random.gauss(0, 1)).normalized()
+    t0 = random.uniform(5.2, 10.0); d = V(random.gauss(0, 1), random.gauss(0, 1), random.gauss(0, 1)).normalized()
     off = V(random.gauss(0, 0.9), random.gauss(0, 1.6), random.gauss(0, 0.9))            # passes through or near the hull
     bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.012, depth=2.6); r = bpy.context.active_object; r.data.materials.append(mray)
     bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.07, depth=2.8); hh = bpy.context.active_object; hh.data.materials.append(mhalo); hh.parent = r
@@ -277,39 +277,40 @@ def cam_at(t):
         c = s + (DIR * math.cos(a) + side * math.sin(a)) * rad + up * lerp(1.6, 2.6, seg(t, 3.0, 7.0))   # rises above the hull so Mars shows past it
         l = lerp(s + (E0 - s).normalized() * 5.0, s + (V(0, 0, 0) - s).normalized() * 4.0, seg(t, 0.8, 5.5))   # Earth behind the ship first, then Mars ahead
         return c, l
-    if t < 13.0:                                              # B. the dive: from the ship down to Jezero's floor (log-scale altitude)
-        u = seg(t, 10.0, 13.0); start_c, _ = cam_at(9.999)
+    if t < 13.6:                                              # B. the dive: from the ship down to Jezero's floor (log-scale altitude)
+        u = seg(t, 10.0, 13.6); start_c, _ = cam_at(9.999)
         alt = math.exp(lerp(math.log((start_c - V(0, 0, 0)).length - R_M), math.log(0.35), u))
         dirc = lerp(start_c.normalized(), V(0.25, -0.35, 1).normalized(), u ** 0.6).normalized()
         c = dirc * (R_M + alt)
         l = lerp(V(0, 0, 0), RV + V(0, 0.2, 0.05), smooth(u * 1.6 - 0.35))
         return c, l
-    if t < 20.0:                                              # C. low over the floor: push in on the rover, then orbit it
-        u = seg(t, 13.0, 16.2); a = math.radians(lerp(-15, -100, seg(t, 13.0, 20.0)))   # from the front round to the right side (MOXIE's side)
+    if t < 21.9:                                              # C. low over the floor: push in on the rover, then orbit it
+        u = seg(t, 13.6, 17.6); a = math.radians(lerp(-15, -100, seg(t, 13.6, 21.9)))   # from the front round to the right side (MOXIE's side)
         rad = lerp(1.4, 0.55, u); h = lerp(0.25, 0.15, u)
         c = RV + V(math.sin(a) * rad, -math.cos(a) * rad, h)
-        l = lerp(RV + V(0, 0, 0.08), lerp(RV + V(0, 0, 0.08), MW, 0.45), seg(t, 14.5, 16.2))
+        l = lerp(RV + V(0, 0, 0.08), lerp(RV + V(0, 0, 0.08), MW, 0.45), seg(t, 16.0, 18.2))
         return c, l
-    u = seg(t, 20.0, END)                                     # D. the rise: straight up and out until the whole planet shows
-    c0, l0 = cam_at(19.999)
+    u = seg(t, 21.9, END)                                     # D. the rise: straight up and out until the whole planet shows
+    c0, l0 = cam_at(21.899)
     alt = math.exp(lerp(math.log(c0.z - R_M), math.log(620.0), u ** 1.3))
     c = V(c0.x * (1 - u) + 60 * u, c0.y * (1 - u) - 240 * u, R_M + alt)
-    l = lerp(l0, V(0, 0, R_M * 0.2), seg(t, 20.0, 23.5))
+    l = lerp(l0, V(0, 0, R_M * 0.2), seg(t, 21.9, 25.0))
     return c, l
 for f in range(T(0), T(END) + 1):
     t = (f - 1) / FPS; c, l = cam_at(t)
     cam.location = c; cam.keyframe_insert('location', frame=f); look.location = l; look.keyframe_insert('location', frame=f)
 # the sky fades in on the way down and out on the way up
-for t_, v_ in ((11.6, 0.0), (12.6, 1.0), (20.8, 1.0), (22.0, 0.0)): keyv(SKY, t_, v_)
+for t_, v_ in ((12.2, 0.0), (13.2, 1.0), (22.6, 1.0), (23.8, 0.0)): keyv(SKY, t_, v_)
 # Jezero's pin: a soft dot that lights up as the camera rises (where the oxygen was made)
 bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=tuple(P_J)); pin = bpy.context.active_object
 mp = bpy.data.materials.new('pin'); mp.use_nodes = True; nn = mp.node_tree.nodes; nn.clear()
 pe = nn.new('ShaderNodeEmission'); pe.inputs['Color'].default_value = (0.55, 0.8, 1.0, 1); oo = nn.new('ShaderNodeOutputMaterial'); mp.node_tree.links.new(pe.outputs['Emission'], oo.inputs['Surface']); pin.data.materials.append(mp)
-for t_, s_, e_ in ((22.5, 0.001, 0), (23.4, 2.2, 12), (END, 2.6, 12)):
+for t_, s_, e_ in ((24.2, 0.001, 0), (25.1, 2.2, 12), (END, 2.6, 12)):
     pin.scale = (s_,) * 3; pin.keyframe_insert('scale', frame=T(t_)); keyv(pe.inputs['Strength'], t_, e_)
 
 if '--preview' in args:
     sc.render.resolution_percentage = 25; sc.cycles.samples = 4; sc.cycles.use_denoising = False; sc.render.use_motion_blur = False
+sc.render.use_overwrite = False                                 # a re-run resumes: frames already on disk are skipped
 sc.render.filepath = os.path.join(OUTD, 'f')
 if '--at' in args:                                                # stills at given times
     for t in [float(x) for x in opt('--at', '').split(',')]:

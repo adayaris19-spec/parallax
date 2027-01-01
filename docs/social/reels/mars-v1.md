@@ -8,21 +8,21 @@ Built on the v7 pipeline (`tools/social-render/whatif.py` + `whatif.mjs`, `docs/
 
 A question, then three things that could kill you (the trip, the radiation, the air), then the turning point (we have already made oxygen there), and a payoff that closes the loop (scale it up and crews may make the oxygen to breathe *and to fly home*). It answers the hook instead of leaving a cliffhanger. The goal card ends it.
 
-## Beats (about 28.6 s: 26.0 s of 3D, then a 2.6 s goal card)
+## Beats (29.8 s: 27.2 s of 3D, then a 2.6 s goal card)
 
-Times are planned from Kokoro am_michael at speed 1.12 (about 3.2 words/s, measured on v7). The real line lengths are measured at assembly and the camera keys move with them, as in v7.
+**v1.2 (final):** the times below are the real Kokoro am_michael line lengths at speed 1.12, measured before the render. `mars.py`'s camera keys and `mars.mjs`'s `LINES[i].at` use them.
 
 | # | Time (s) | Job | Narration (captions show the same words, 1–3 at a time, digits for numbers) | Scene and camera | Sound |
 |---|---|---|---|---|---|
-| 1 | 0.3–1.9 | **Hook** | "Could humans survive on Mars?" | Already moving. The camera is just ahead of a crew ship as it leaves Earth. Earth (Blue Marble) is big behind the ship. | A low pad starts |
-| 2 | 2.3–4.8 | **Stakes 1: the trip** | "First, six to nine months in deep space." | The camera swings round the sunlit side of the ship until it is behind it. Earth drops away and Mars appears ahead as a small red disc. | A wind-like whoosh as it swings round |
-| 3 | 5.2–8.9 | **Stakes 2: radiation** (the stakes rise) | "Cosmic rays pass through ordinary shielding. Adding more barely helps." | Blue-white streaks cut through and past the hull from every side. The camera rises over the hull, so Mars grows past it. | Sharp ticks on each streak; a riser starts |
-| 4 | 9.4–11.9 | **Stakes 3: the air** (the worst one) | "And the air on Mars is 96% carbon dioxide." | The camera leaves the ship and dives at Mars: the globe fills the frame, then the ground rushes up over Isidis to Jezero Crater. | The riser peaks |
-| – | 11.9–13.0 | **Breath** | (silence) | Through the haze: the black sky turns butterscotch and the camera levels out over the crater floor. | The pad drops to near silence |
-| 5 | 13.0–17.5 | **Turning point** | "But in 2021, a device on NASA's Perseverance rover made oxygen from that air." | Low over the floor, the camera pushes in on the rover (NASA's own 3D model). On "made oxygen" a soft blue glow comes up at MOXIE's place in the body, with a small label: "MOXIE (inside the rover)". | A warm hit on "oxygen"; the pad turns to a major chord |
-| 6 | 17.8–19.3 | **Turning point, landed** | "A first on another planet." | The camera orbits the rover at wheel height, into the sun. | Held |
-| 7 | 20.2–25.2 | **Payoff: the loop closes** | "Scale it up a few hundred times, and crews may make the oxygen to breathe, and to fly home." | One long rise: straight up from the rover, through the sky (it turns back to black), until the whole planet shows. A blue pin lights up on Jezero. | The pad swells and resolves |
-| 8 | 26.0–28.6 | **Goal card** (2D) | (none) | The last frame holds and darkens under the card (below). | A soft chime |
+| 1 | 0.3–2.1 | **Hook** | "Could humans survive on Mars?" | Already moving. The camera is just ahead of a crew ship as it leaves Earth. Earth (Blue Marble) is big behind the ship. | A low pad starts |
+| 2 | 2.4–4.8 | **Stakes 1: the trip** | "First, six to nine months in deep space." | The camera swings round the sunlit side of the ship until it is behind it. Earth drops away and Mars appears ahead as a small red disc. | A wind-like whoosh as it swings round |
+| 3 | 5.1–10.0 | **Stakes 2: radiation** (the stakes rise) | "Galactic cosmic rays pass through ordinary shielding. Adding more barely helps." | Blue-white streaks cut through and past the hull from every side. The camera rises over the hull, so Mars grows past it. | Sharp ticks on each streak; a riser starts |
+| 4 | 10.2–14.0 | **Stakes 3: the air** (the worst one) | "And the air on Mars is 96% carbon dioxide." | The camera leaves the ship and dives at Mars: the globe fills the frame, then the ground rushes up over Isidis to Jezero Crater. | The riser peaks |
+| – | 14.0–14.6 | **Breath** | (silence) | Through the haze: the black sky turns butterscotch and the camera levels out over the crater floor. | The pad drops to near silence |
+| 5 | 14.6–20.0 | **Turning point** | "But in 2021, a device on NASA's Perseverance rover made oxygen from that air." | Low over the floor, the camera pushes in on the rover (NASA's own 3D model). On "made oxygen" a soft blue glow comes up at MOXIE's place in the body, with a small label: "MOXIE (inside the rover)". | A warm hit on "oxygen"; the pad turns to a major chord |
+| 6 | 20.3–21.8 | **Turning point, landed** | "A first on another planet." | The camera orbits the rover at wheel height, into the sun. | Held |
+| 7 | 22.3–26.6 | **Payoff: the loop closes** | "Scale it up, and crews may make the oxygen to breathe, and to fly home." | One long rise: straight up from the rover, through the sky (it turns back to black), until the whole planet shows. A blue pin lights up on Jezero. | The pad swells and resolves |
+| 8 | 27.2–29.8 | **Goal card** (2D) | (none) | The last frame holds and darkens under the card (below). | A soft chime |
 
 "Animation · not to scale" stays beside the corner logo for the whole 3D part, as in v7. @parallaxprogress shows on the card.
 
@@ -32,18 +32,18 @@ Times are planned from Kokoro am_michael at speed 1.12 (about 3.2 words/s, measu
 - **A clear turning point:** the only beat with a silence before it, a new place (the ground), a new subject (the rover) and a new chord.
 - **No cliffhanger:** the payoff answers the hook. Its last words ("to fly home") also close the trip beat 2 opened. The goal card then says plainly where the goal stands.
 
-## Sources, line by line (for QA)
+## Sources, line by line (QA: GO on Jan 1 after one fix, applied in v1.2)
 
 | Line | Source | Exact wording in the source |
 |---|---|---|
 | "Could humans survive on Mars?" | (a question) | – |
 | "six to nine months in deep space" | DB `nodes` mars `b2.1` title | "Shield crews from deep-space radiation on a 6–9 month transit" |
-| "Cosmic rays pass through ordinary shielding. Adding more barely helps." | DB `nodes` mars `b2.1` blocker; `posts` #2 headline | "Galactic cosmic rays pass through ordinary shielding like aluminum or polyethylene. Adding more of it barely lowers the dose."; "Extra shielding barely cuts cosmic-ray dose on the trip to Mars" |
+| "Galactic cosmic rays pass through ordinary shielding. Adding more barely helps." | DB `nodes` mars `b2.1` blocker; `posts` #2 headline | "Galactic cosmic rays pass through ordinary shielding like aluminum or polyethylene. Adding more of it barely lowers the dose."; "Extra shielding barely cuts cosmic-ray dose on the trip to Mars" |
 | "the air on Mars is 96% carbon dioxide" | NASA news release 21-044, Apr 21, 2021, https://www.nasa.gov/news-release/nasas-perseverance-mars-rover-extracts-first-oxygen-from-red-planet/ | "Mars' atmosphere is 96% carbon dioxide." (NASA's Mars facts page says only "mostly of carbon dioxide, nitrogen, and argon", with no percentage) |
 | "in 2021 … made oxygen from that air" | DB `posts` #3; the same NASA release | #3: "It first did this on April 20, 2021"; NASA: "converting some of the Red Planet's thin, carbon dioxide-rich atmosphere into oxygen" |
 | "a device on NASA's Perseverance rover" | DB `posts` #3 | "MOXIE, a small device on NASA's Perseverance rover" |
 | "A first on another planet." | DB `posts` #3 headline; the NASA release | "MOXIE made oxygen from Martian air, a first on another planet"; "MOXIE isn't just the first instrument to produce oxygen on another world" |
-| "Scale it up a few hundred times" | DB `nodes` mars `b4.1` blocker | "a plant about a few hundred times larger, able to run unattended for over a year, has not been built or flown" |
+| "Scale it up" (**no number**) | QA, Jan 1: the DB's "a few hundred times" (`b4.1`) doesn't trace to its evidence, so the number is dropped. NASA release 21-044: "a one-ton oxygen converter – a larger, more powerful descendant of MOXIE that could produce those 25 tons" | – |
 | "crews may make the oxygen to breathe, and to fly home" | DB `nodes` `b4.1` why; JPL, Sept 6, 2023, https://www.jpl.nasa.gov/news/nasas-oxygen-generating-experiment-moxie-completes-mars-mission/ | "Oxygen is needed for breathing and rocket fuel"; JPL: "a source of rocket propellant, which would be required in industrial quantities to launch rockets with astronauts for their return trip home". It's a plan, so "may" |
 
 Not used on screen, but for the caption and QA: MOXIE made 122 g of oxygen in 16 runs, "about what a small dog breathes in 10 hours" (JPL, Sept 2023). Lifting four astronauts off Mars would need about 25 metric tons of oxygen (NASA release 21-044). No gap or ratio is computed from these.
@@ -52,7 +52,7 @@ Not used on screen, but for the caption and QA: MOXIE made 122 g of oxygen in 16
 
 ### Draft post caption
 
-"Could humans survive on Mars? The trip takes about 6–9 months, galactic cosmic rays pass through ordinary shielding, and Mars's air is 96% carbon dioxide. But on April 20, 2021, MOXIE, a small device on NASA's Perseverance rover, made oxygen from that air: the first instrument to produce oxygen on another world. Over 16 runs it made 122 grams, about what a small dog breathes in 10 hours. A plant a few hundred times larger could one day make oxygen for crews to breathe and for the rocket home; none has been built yet. Animation, not to scale: the ship is a generic shape, not a real vehicle. Sources: NASA, Apr 2021; NASA JPL, Sept 2023. Textures and model: NASA (Viking and MOLA via Mars Trek, Blue Marble, Perseverance 3D model)."
+"Could humans survive on Mars? The trip takes about 6–9 months, galactic cosmic rays pass through ordinary shielding, and Mars's air is 96% carbon dioxide. But on April 20, 2021, MOXIE, a small device on NASA's Perseverance rover, made oxygen from that air: the first instrument to produce oxygen on another world. Over 16 runs it made 122 grams, about what a small dog breathes in 10 hours. NASA says a one-ton, more powerful descendant of MOXIE could make the 25 tons of oxygen a rocket would need to lift four astronauts off Mars; none has been built yet. Animation, not to scale: the ship is a generic shape, not a real vehicle. Sources: NASA, Apr 2021; NASA JPL, Sept 2023. Textures and model: NASA (Viking and MOLA via Mars Trek, Blue Marble, Perseverance 3D model)."
 
 ## The goal card (2D, read live right before the render)
 
@@ -65,7 +65,7 @@ Not used on screen, but for the caption and QA: MOXIE made 122 g of oxygen in 16
 - **The numbers today** (read-only query, Jan 1, 2027, UTC+1; it's re-run right before the render): goal 1, slug `mars`, name "Humans living on Mars". 25 problems (nodes with a parent), 0 solved. The query is in `tools/social-render/README.md`.
 - **The milestone** comes from `posts` #3 (April 20, 2021). MOXIE isn't a solved problem: `b4.1` "Produce oxygen from Martian air at useful scale" is still `in_progress`, so the card says "made oxygen", not "solved".
 - "0 of 25" is the true state, and the card states it flat. The story before it is what gives the 0 its context.
-- `whatif.mjs --card` needs two small changes: a "GOAL" kicker line and an "as of" stamp. They're left for the render step, so the v8 template is settled first.
+- `tools/social-render/mars.mjs` builds the card: a "GOAL" kicker, the goal name, "N of M problems solved · as of <Mon YYYY>", the milestone, and "Tracked on Parallax · @parallaxprogress". It reads these from `card.json`, written by the live query right before assembly.
 
 ## 3D assets (all NASA, public domain)
 

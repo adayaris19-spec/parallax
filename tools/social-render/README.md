@@ -58,4 +58,5 @@ The Mars version of the v7 scene: a crew ship, cosmic rays, a dive to Jezero Cra
    - `earth.jpg`: NASA SVS 3615 `flat_earth03.jpg`.
    - `starmap_2020_4k.exr`: NASA SVS 4851.
 2. **Stills:** `python3 mars.py <tex dir> <out dir> --samples 16 --at 0.8,7.2,16.6`. Add `--preview` for a fast quarter-size check of the camera path.
-3. **Frames:** `python3 mars.py <tex dir> <frames dir> --samples 16`. That's 624 frames at about 20–70 s each on 4 cores. Don't run this until the Manager gives the go.
+3. **Frames:** `python3 mars.py <tex dir> <frames dir>`. That's 653 frames at 4 samples, about 2.5–3 h on 4 cores. A re-run skips frames that are already on disk, so it can resume.
+4. **Assemble:** write `card.json` from the live query above (goal, solved, total, `asof`, `milestone`), then run `KOKORO_DIR=<dir> node mars.mjs <frames dir> <out dir> --card card.json`. This writes `social-mars-v1.mp4` (29.8 s). It needs `pip install kokoro-onnx soundfile scipy`.
