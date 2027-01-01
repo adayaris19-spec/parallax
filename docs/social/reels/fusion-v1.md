@@ -1,0 +1,81 @@
+# Fusion "what if" Reel, v1: "Could we build a star on Earth?" (beat sheet, step 1)
+
+Written Jan 1, 2027 (UTC+1) by Parallax · Social · Reel: Fusion. **Step 1 only:** the beats, the lines with their sources, the camera, the assets and three low-sample stills. There is no full render. It waits for the owner's go on the story template (the asteroid Reel, v8).
+
+- **Pipeline:** the v7 one (`docs/social/whatif-v7.md`): Blender 5.3.1 `bpy`, Cycles on CPU, 1080×1920 at 24 fps, one continuous camera. The assembly will be a `whatif.mjs`-style script with Kokoro am_michael at speed 1.12, 1–3-word pop captions at mid-screen, "Animation · not to scale" beside the corner logo, and an original pad from `audio.py`.
+- **Scene script:** `tools/social-render/fusion.py`. Today it builds the three sets and the camera for each still; the camera path comes after the go.
+- **Stills:** `docs/social/reels/fusion-v1-stills.jpg`. Full resolution, 16 samples, denoised. The captions and the soft bloom on that sheet are mock-ups of the assembly pass; they're in a stand-in font (the Reel uses Geist).
+
+## The story in one line
+
+Hook: a star. Stakes: the Sun needs 15 million degrees to fuse. Build-up: we hold the fire in magnets, and they keep getting stronger. Doubt: no experiment had ever got more energy out of fusion than it put in. **Turning point:** December 2022, a flash in a laser chamber: 3.15 MJ out from 2.05 MJ in. Payoff: ITER is planned to do it with magnets, and the camera pulls back until the plasma ring looks like the star we started on. The question ("could we build a star?") gets an answer ("we've lit one") and the next problem ("keeping it burning"). It doesn't end on a cliffhanger.
+
+## Beats (scene 27.0 s + end card 2.5 s = 29.5 s)
+
+Timings assume am_michael at 1.12, about 3.1 words a second, as in v7. Kokoro fixes the exact times; the camera keys follow them.
+
+| # | Time | Narration (captions show the same words, with digits) | Scene and camera | Source |
+|---|---|---|---|---|
+| 1 Hook | 0.3–2.6 | What if we built a star on Earth? | Already moving at frame 1: a fast, low skim over a star's granulated surface toward the limb, with motion blur. **Still 1.** | (a question) |
+| 2 Stakes | 2.8–5.4 | The Sun does it at about 15 million degrees. | The camera climbs and the surface falls away. The star shrinks to a bright disc dead ahead, and the camera flies into its light (a bloom to white at 5.2) | NASA Science, [Sun facts](https://science.nasa.gov/sun/facts/): "The temperature in the Sun's core is about 27 million degrees Fahrenheit (15 million degrees Celsius) – hot enough to sustain nuclear fusion." Caption: "15 MILLION °C" |
+| 3 Build-up | 5.7–9.0 | We hold it with magnets. We've built them above 20 tesla. | The white resolves: we're **inside a glowing ring of plasma**, flying backward out of it. The star has become the plasma. Pulling back through a cut-away tokamak, D-shaped coils sweep past close, and on "magnets" the helical field lines light up one by one in the accent colour. Caption: "20 TESLA". **Still 2** (end of the beat) | DB `nodes` b4.1 (fusion, goal 3): "Magnets above 20 tesla … have been built and tested, including 21.7 tesla in China and 20 tesla in the US"; `posts` #16 (21.7 T, JingTian magnet, IEEE TASC 2025) |
+| 4 Doubt | 9.3–13.6 | But no experiment had ever got more energy out of fusion than it put in. | The camera swings round and dives into the vessel, flying along a field line just above the plasma (the `inside` set). On "more energy out", the plasma flickers and dims. A riser, then **silence** 13.6–14.2 as the ring gutters to dark | LLNL, [Achieves fusion ignition](https://www.llnl.gov/article/49306/lawrence-livermore-national-laboratory-achieves-fusion-ignition): "the first controlled fusion experiment in history to reach this milestone … it produced more energy from fusion than the laser energy used to drive it." DB b1.1 adds that no magnetic machine has passed breakeven ("JET's best stayed below it") |
+| 5 Turning point | 14.2–20.9 | Until December 2022. *(flash at 15.8)* A laser lab in California got 3.15 megajoules out, from 2.05 in. | In the dark, a blue point of light ahead. The camera flies into a laser target chamber; beams fire in from above and below (14.6–15.7) and converge on a small gold cylinder. **Flash and hit at 15.8. Still 3.** Then a slow push through the glow. Captions: "3.15 MJ OUT" / "2.05 MJ IN", with a small fixed line: "Laser energy delivered to the target · LLNL, 5 Dec 2022" | LLNL article: "delivering 2.05 megajoules (MJ) of energy to the target, resulting in 3.15 MJ of fusion energy output"; "NIF — located at LLNL in Livermore, California"; DOE, [Makes history](https://www.energy.gov/articles/doe-national-laboratory-makes-history-achieving-fusion-ignition) |
+| 6 Payoff | 20.9–27.0 | ITER, in France, is planned to get ten times more out than in. We've lit one. Keeping it burning is next. | The flash widens to white and resolves into the tokamak from above, bigger and steady, with port plugs along its side. The camera rises and pulls away into the dark until the plasma ring is a small bright ring, **the star again**. Caption "10×", with a small line: "planned · fusion power vs heating power" | DB b1.1: "ITER (aiming for 10) … still being built and haven't run with fuel"; `posts` #478 (F4E: port-plug machines "arrived in Cadarache", 17 Dec 2026); DB b1.2: "Hold a burning plasma steady for hours instead of seconds" (in progress) |
+| Card | 27.0–29.5 | — | The last frame holds and darkens under the 2D goal card (below) | live DB read |
+
+**The turning point is at 15.8 s** (58% of the scene), a little before the ⅔ that `video-craft.md` suggests. It leaves the payoff 11 s, which is the build-up the owner asked for ("more build-up and excitement"). If the template from v8 wants it later, beat 2 can take one more line.
+
+**Sound:** the pad in a minor key through beats 1–3, a riser through beat 4, a hard cut to silence at 13.6, a rising charge on the beams, a low hit on the flash at 15.8, and a resolving chord from 20.9.
+
+## End card (2D, read live right before the render)
+
+    GOAL
+    FUSION POWER ON THE GRID
+    0 of 22 problems solved · as of Jan 2027
+    Latest: ITER port-plug machines delivered · Dec 2026
+    Tracked on Parallax · @parallaxprogress
+
+- **Numbers:** a read-only SELECT through the Management API on 1 Jan 2027, UTC+1 (the README query for `slug='fusion'`, goal 3): 22 problems, 0 solved (18 in progress, 3 open, 1 blocked: b3.4, enriched lithium-6). Re-read right before the render.
+- **Milestone:** `posts` #478 (kind `milestone`, node b4.4). Source: Fusion for Energy, "F4E delivers two more machines to install ITER port plugs", 17 Dec 2026. It is the only `milestone` post for fusion in our DB.
+- **Other options for QA:** NIF ignition (Dec 2022) isn't in our DB as a post, so it stays in the narration (primary source, LLNL) and off the card. The record magnet (`posts` #16, 21.7 T) is an `advance`, not a milestone.
+
+## Accuracy notes (for QA)
+
+- **On screen all the time:** "Animation · not to scale".
+- **The tokamak is generic, not ITER's design.** It has 18 D-shaped coils (ITER's count, from general knowledge: iter.org refused automated reads, so it isn't verified), a central solenoid, a tiled vessel, port plugs, and about 3 toroidal turns per poloidal turn for the field lines. The stills don't call it ITER; beat 6 does only by narration, over a generic model.
+- **The laser chamber is simplified.** NIF fires up to 192 beams ("up to 192 laser beams are fired into a centimeter-sized hollow cylinder called a hohlraum", LLNL LMF page); v1 draws 40. The cylinder is enormously enlarged.
+- **"2.05 in" means laser energy delivered to the target,** not the energy drawn to run the lasers. The small fixed line in beat 5 says so, and so will the post caption.
+- **"We've built them above 20 tesla"** refers to test magnets (China's 21.7 T and the 20 T CFS/MIT coil), not magnets holding a burning plasma. QA may prefer "Test magnets now top 20 tesla."
+- **"We've lit one"** is a metaphor for ignition at NIF. LLNL's pages give no burn duration, so the Reel doesn't claim one. Since then NIF has reached ignition 12 times; the record is 8.6 MJ on 7 Apr 2025, at a target gain of 4.13 (LLNL LMF, [Achieving fusion ignition](https://lmf.llnl.gov/science/achieving-fusion-ignition)). These aren't used. An alternative for line 6b: "And lasers have done it twelve times since."
+- **"Ten times more out than in" (ITER)** is a plan ("is planned to"). It's fusion power against heating power (DB b1.1: "aiming for 10"). iter.org couldn't be read from this session (HTTP 403), so the 500 MW from 50 MW figures and ITER's schedule aren't used anywhere.
+- **Not used:** ITER's "150 million °C, ten times the Sun's core". It's a common figure, but I couldn't verify it at its source, so beat 2 gives only the Sun's temperature (NASA).
+- **The plasma dimming in beat 4** is a mood device, not a real event. If it reads as a claim about disruptions, QA can have it only pause.
+- No computed gaps or percentages anywhere. The 3.15 and 2.05 are shown side by side, as LLNL states them, with no gain of our own.
+
+**Post caption (draft):** "Could we build a star on Earth? The Sun fuses atoms at about 15 million °C (NASA). On 5 December 2022, the National Ignition Facility at Lawrence Livermore National Laboratory in California produced 3.15 MJ of fusion energy from 2.05 MJ of laser energy delivered to the target, the first time any experiment got more energy from fusion than it put in (LLNL). ITER, being built in France, is planned to produce ten times more fusion power than the heating power it uses. Animation, not to scale; the tokamak and laser chamber are simplified. Sources: NASA; LLNL; DOE; Fusion for Energy."
+
+## 3D assets (all procedural; nothing downloaded or licensed)
+
+| Asset | How | Status |
+|---|---|---|
+| Star surface | Sphere; emission from warped Voronoi "distance to edge" (granules and dark lanes) plus noise; limb darkening | In the stills. Option: NASA SDO imagery (public domain) as a texture for more realism |
+| Corona / limb glow | A glowing shell | Off in the stills (it showed as a flat band); a bloom pass in the assembly instead |
+| Plasma | D-shaped torus: an edge-glow emission shell plus a dimmer core; 12 pink point lights light the vessel | In the stills |
+| Field lines | 5 helical curves on the plasma surface, accent colour #8B95FF | In the stills. To do: animate the reveal (bevel factor end) |
+| Tokamak | 18 D-shaped field coils, a central solenoid, a tiled vessel and outer wall, port-plug boxes, a cut-away wedge facing the camera | In the stills |
+| Laser chamber | A cut-away sphere with portholes; 40 beams in two cones from each end; a gold cylinder; flash sphere and light | In the stills. To do: beams that fire and travel, a flash that animates |
+| Inside-the-vessel set | A camera path along a field line | Keyed in `fusion.py` (`--shot inside`), not rendered |
+| White transitions (2→3, 5→6) | The camera flies into an emissive bloom; the scene swaps while the frame is white | Planned |
+
+## Render cost (for planning, no money involved)
+
+- **The stills took** 29 s (star), 52 s (tokamak) and 122 s (laser chamber) per frame on 4 cores at 16 samples.
+- **The Reel as it stands:** 648 frames at about 50 s a frame is about 9 hours. The v7 Reel took 2–3 hours.
+- **Before the full render:** cut the chamber's cost (fewer portholes, a lower transparent-bounce limit, beams as emission without shadows) to aim for about 20 s a frame, or about 3.5 hours. That means CPU time on this machine only, with no paid service.
+
+## What's weak (honest)
+
+- **Stills 1 and 3 are flatter than astry.studios.** The star's surface reads as a star but has no depth (no spicules or prominences). The laser chamber is a clean diagram: symmetric beams, the flash covers the target.
+- **The tokamak is the strongest still,** but it's matte. The bloom and the animated field-line reveal are what should lift it.
+- **Untested:** the two white transitions (star → plasma, flash → tokamak). They carry the "one continuous camera" idea, so I'd test them first with a `--preview` path after the go.

@@ -46,3 +46,9 @@ The narration lines, their sources and the caption are in `docs/social/whatif-v7
 
 **v7.1 end card.** Add `--card card.json` for a 2.2 s status card after the scene. This writes `social-whatif-v7.1.mp4`. The last frame holds and darkens under three lines: the goal name, "N of M problems solved · <extra>", and "Tracked on Parallax · @parallaxprogress". Pull N and M live at render time with a read-only query. M counts problems (nodes that have a parent) and N the solved ones:
 `select g.name, count(*) filter (where n.parent_key is not null) total, count(*) filter (where n.status='solved') solved from goals g join nodes n on n.goal_id=g.id where g.slug='<goal>' group by g.name`
+
+## Fusion "what if" Reel (`fusion.py`, v1, step 1)
+
+    python3 tools/social-render/fusion.py <out dir> --shot star|tokamak|inside|laser [--samples 16] [--pct 100]
+
+Renders one still of a set: a star's surface, a cut-away tokamak, the inside of its vessel, or a laser target chamber. Everything is procedural: no textures and no downloads. The beats, lines, sources and the plan for the camera path are in `docs/social/reels/fusion-v1.md`. The full camera path and the assembly wait for the owner's go.
