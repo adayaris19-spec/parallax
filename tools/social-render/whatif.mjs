@@ -1,7 +1,7 @@
 // Assembles the "What if" 3D Reel: Blender frames (whatif.py) + Kokoro am_michael narration + 1-3-word pop captions
 // at mid-screen + an "Animation" label + the corner logo + an original ambient pad and an impact hit (audio.py).
 // Usage: KOKORO_DIR=<dir> node tools/social-render/whatif.mjs <frames dir> <out dir> [--test] [--card <card.json>]
-// --card (v7.1): a 2.2 s end card after the scene with the goal's live status: {"goal":"…","solved":1,"total":22,"extra":"DART test: 2022"},
+// --card (v7.1): a 2.2 s end card after the scene with the goal's live status: {"goal":"…","solved":1,"total":22,"asof":"Jan 2027","extra":"DART test flown: 2022"},
 // pulled from the DB at render time (see README). The last frame holds and darkens under it.
 // The narration timing (LINES[i].at) is what whatif.py's camera keys are built around: keep them in step.
 import { createRequire } from 'module';
@@ -69,9 +69,11 @@ const page = `<!DOCTYPE html><html><head><meta charset="utf-8"><link href="https
 #dim{position:absolute;inset:0;background:#05060a;opacity:0}
 #card{position:absolute;left:40px;right:40px;top:780px;text-align:center;opacity:0}
 #card h1{font-size:68px;font-weight:900;letter-spacing:-.03em;line-height:1.02;text-transform:uppercase}
+#card .k{font-size:30px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:${A};margin-bottom:18px}
+#card p.x{margin-top:14px;font-size:38px;font-weight:600;color:rgba(255,255,255,.85)}
 #card p{margin-top:40px;font-size:42px;font-weight:800;color:#fff;white-space:nowrap}#card p em{font-style:normal;color:${A}}
 #card .by{margin-top:70px;display:flex;align-items:center;justify-content:center;gap:18px;font-size:34px;font-weight:600;color:rgba(255,255,255,.8)}#card .by img{width:46px;height:46px}
-</style></head><body><div id="dim"></div><img id="logo" src="${LOGO}"><div id="lab">Animation · not to scale</div><div id="tag">@parallaxprogress</div><div id="c"></div>${CARD ? `<div id="card"><h1>${CARD.goal.replace(/ (from|of|for|to) /i, '<br>$1 ')}</h1><p><em>${CARD.solved} of ${CARD.total}</em> problems solved${CARD.extra ? ' · ' + CARD.extra : ''}</p><div class="by"><img src="${LOGO}">Tracked on Parallax · @parallaxprogress</div></div>` : ''}
+</style></head><body><div id="dim"></div><img id="logo" src="${LOGO}"><div id="lab">Animation · not to scale</div><div id="tag">@parallaxprogress</div><div id="c"></div>${CARD ? `<div id="card"><div class="k">Goal</div><h1>${CARD.goal.replace(/ (from|of|for|to) /i, '<br>$1 ')}</h1><p><em>${CARD.solved} of ${CARD.total}</em> problems solved · as of ${CARD.asof}</p>${CARD.extra ? `<p class="x">${CARD.extra}</p>` : ''}<div class="by"><img src="${LOGO}">Tracked on Parallax · @parallaxprogress</div></div>` : ''}
 <script>const K=${JSON.stringify(chunks)},E=${JSON.stringify(EMPH)},D=${DUR},S=${SCENE},CD=${CARD ? 1 : 0};
 window.setT=t=>{const c=document.getElementById('c');const k=K.find(x=>t>=x.t0&&t<x.t1);
  if(!k){c.innerHTML='';}else{c.innerHTML=k.w.map(w=>E.includes(w)||E.includes(w.replace(/[.,?]$/,''))?'<em>'+w+'</em>':w).join(' ');const p=Math.min(1,(t-k.t0)/0.09);c.style.transform='scale('+(0.82+0.18*p+0.04*Math.sin(Math.min(1,(t-k.t0)/0.18)*Math.PI))+')';}

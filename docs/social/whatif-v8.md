@@ -15,8 +15,8 @@ All narration times are measured from the voice (Kokoro am_michael, speed 1.12).
 | 7 | Question | 19.8–20.6 | Did it work? | The dust thins and the camera rises over the pair (new) | (a question) |
 | 8 | Reveal | 20.9–23.4 | Its orbit got shorter by 33 minutes. | A top-down view of the orbit: the ring lights and tightens. On screen: "−33 MIN" (new) | NASA page: "shortened Dimorphos' orbital period around Didymos by 33 minutes" |
 | 9 | Contrast | 23.5–25.7 | Success needed just 73 seconds. | "NEEDED: 73 S" appears beside it (2D) | NASA page: "success as shortening Dimorphos' orbital period by at least 73 seconds" |
-| 10 | Payoff | 26.0–29.0 | The first time humans purposely moved a celestial object. | A slow pull back to the whole system, settling (new) | NASA page: "the first time humanity had purposely changed the motion of a celestial object" |
-| 11 | Status card | 29.2–31.4 | (none) | "EARTH PROTECTED FROM ASTEROID IMPACTS" / "1 of 22 problems solved (as of Jan 2027) · DART test: 2022" / "Tracked on Parallax · @parallaxprogress". Numbers re-read live before the render | `goals` and `nodes`, goal 28; #428 |
+| 10 | Payoff | 26.0–29.0 | The first time humans purposely changed the motion of a celestial object. | A slow pull back to the whole system, settling (new) | NASA page: "the first time humanity had purposely changed the motion of a celestial object" |
+| 11 | Status card | 29.2–31.4 | (none) | "EARTH PROTECTED FROM ASTEROID IMPACTS" / "GOAL" / "EARTH PROTECTED FROM ASTEROID IMPACTS" / "1 of 22 problems solved · as of Jan 2027" / "DART test flown: 2022" / "Tracked on Parallax · @parallaxprogress". Numbers re-read live before the render | `goals` and `nodes`, goal 28; #428 |
 
 Rules kept:
 - The numbers on screen are only NASA's own (6.1 km/s, 33 min, 73 s). No computed ratios: NASA's "more than 25 times" isn't used, and neither is any percentage of the 12-hour orbit.

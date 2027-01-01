@@ -53,7 +53,7 @@ The line "But could we push one away?" was cut. The corrected lines 2 and 3 are 
 
 ## v7.1: status end card (2.2 s, 2D overlay only)
 
-"EARTH PROTECTED FROM ASTEROID IMPACTS" / "1 of 22 problems solved · DART test: 2022" / "Tracked on Parallax · @parallaxprogress".
+"GOAL" / "EARTH PROTECTED FROM ASTEROID IMPACTS" / "1 of 22 problems solved · as of Jan 2027" / "DART test flown: 2022" / "Tracked on Parallax · @parallaxprogress" (QA layout).
 
 - The goal name and "1 of 22" come from a live read of `goals` and `nodes` for `planetary-defense` (goal 28) on 1 Jan 2027, UTC+1. 22 problems are mapped. The one solved problem is "Measure tiny forces like sunlight heating that shift orbits". The rest: 16 in progress, 5 open.
 - "DART test: 2022" comes from `posts` #428 (impact on 26 September 2022). DART isn't one of the solved problems: "Predict how much a spacecraft impact changes speed" is still in progress.
