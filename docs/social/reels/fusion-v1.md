@@ -10,6 +10,24 @@ Written Jan 1, 2027 (UTC+1) by Parallax · Social · Reel: Fusion. **Step 1 only
 
 Hook: a star. Stakes: the Sun needs 15 million degrees to fuse. Build-up: we hold the fire in magnets, and they keep getting stronger. Doubt: no experiment had ever got more energy from fusion than the energy used to drive it (LLNL's wording: target gain, laser energy in). **Turning point:** December 2022, a flash in a laser chamber: 3.15 MJ out from 2.05 MJ in. Payoff: ITER is planned to do it with magnets, and the camera pulls back until the plasma ring looks like the star we started on. The question ("could we build a star?") gets an answer ("we've lit one") and the next problem ("keeping it burning"). It doesn't end on a cliffhanger.
 
+## Beats, final (QA GO on Jan 1, with its fixes; scene 31.4 s + the 2.2 s v8 card = 33.6 s)
+
+The narration times are measured from Kokoro am_michael at 1.12. The camera keys in `tools/social-render/fusion_anim.py` are built on them. The scene is longer than the first plan's 27 s because QA's wording for line 4 ("…the laser energy used to drive it") takes 5.7 s.
+
+| # | Time | Narration (captions show digits) | On-screen number (stamp) | Scene and camera | Source |
+|---|---|---|---|---|---|
+| 1 Hook | 0.30–1.9 | What if we built a star on Earth? | — | Already moving: a low skim over a star's granulated surface. **Still 1** | (a question) |
+| 2 Stakes | 2.15–5.2 | The Sun does it at about 15 million degrees. | "15 million °C" / "The Sun's core · NASA" | The camera climbs away until the star is a disc, then flies into its light. A white wash peaks at 5.35 (the set swap) | NASA Science, [Sun facts](https://science.nasa.gov/sun/facts/): "about 27 million degrees Fahrenheit (15 million degrees Celsius) – hot enough to sustain nuclear fusion" |
+| 3 Build-up | 5.45–9.2 | We hold it with magnets. Test magnets now top 20 tesla. | "21.7 tesla" / "Record test magnet · 2025" | Inside the plasma ring, flying backward out through the cut-away to the wide view. The field lines light up one by one from 6.0 s. **Still 2** | DB `nodes` b4.1; `posts` #16 (21.7 T, IEEE TASC 2025) |
+| 4 Doubt | 9.45–15.1 | But no experiment had ever got more energy from fusion than the laser energy used to drive it. | — | The camera swings round to the vessel's open end and flies along the ring above the plasma. From 13.6 s the plasma **dims** (a pause, not a crash). A riser, then silence 15.1–15.7 under a black dip (the set swap at 15.65) | LLNL, [Achieves fusion ignition](https://www.llnl.gov/article/49306/lawrence-livermore-national-laboratory-achieves-fusion-ignition): "produced more energy from fusion than the laser energy used to drive it" (wording per QA) |
+| 5 Turning point | 15.7–17.5, **flash 17.8**, 18.5–23.9 | Until December 2022. — Lasers put 2.05 megajoules into a target. Out came 3.15. | 19.0–23.9: "3.15 MJ out" / "2.05 MJ laser energy to the target · LLNL, 5 Dec 2022" | Into the laser chamber through its open side, lit dim blue. Beams fire from the wall to the gold target (16.6–17.5). **Flash at 17.8 (still 3)**, 0.4 s of silence, then the hit. The glow cools to orange as the camera arcs round it | LLNL article: "delivering 2.05 megajoules (MJ) of energy to the target, resulting in 3.15 MJ of fusion energy output" |
+| 6 Payoff | 24.25–27.8, 28.1–31.0 | ITER, in France, is planned to get 10 times more out than in. — We've lit the spark. Keeping it burning is next. | 25.0–28.0: "10× (planned)" / "Fusion power vs heating power · F4E" | A white wash at 24.0 (the set swap). The tokamak steady, then a long pull back and up until it's a small glowing ring in the dark | DB b1.1 ("ITER (aiming for 10)"); Fusion for Energy, [ITER](https://fusionforenergy.europa.eu/iter/): "ITER will generate 10 times more heat than used to start the fusion reaction" (via QA); `posts` #478 (Cadarache); DB b1.2 |
+| Card | 31.4–33.6 | — | — | The v8 card: GOAL / FUSION POWER ON THE GRID / 0 of 22 problems solved · as of Jan 2027 / Latest: ITER port-plug assembly machines delivered · Dec 2026 / Tracked on Parallax · @parallaxprogress | live DB read |
+
+"ITER" is spelled "Eater" for Kokoro only (ITER's usual pronunciation); the caption says ITER.
+
+## The first plan (before QA), kept for the record
+
 ## Beats (scene 27.0 s + end card 2.5 s = 29.5 s)
 
 Timings assume am_michael at 1.12, about 3.1 words a second, as in v7. Kokoro fixes the exact times; the camera keys follow them.
@@ -33,7 +51,7 @@ Timings assume am_michael at 1.12, about 3.1 words a second, as in v7. Kokoro fi
     GOAL
     FUSION POWER ON THE GRID
     0 of 22 problems solved · as of Jan 2027
-    Latest: ITER port-plug machines delivered · Dec 2026
+    Latest: ITER port-plug assembly machines delivered · Dec 2026
     Tracked on Parallax · @parallaxprogress
 
 - **Numbers:** a read-only SELECT through the Management API on 1 Jan 2027, UTC+1 (the README query for `slug='fusion'`, goal 3): 22 problems, 0 solved (18 in progress, 3 open, 1 blocked: b3.4, enriched lithium-6). Re-read right before the render.
@@ -53,7 +71,7 @@ Timings assume am_michael at 1.12, about 3.1 words a second, as in v7. Kokoro fi
 - **The plasma dimming in beat 4** is a mood device, not a real event. If it reads as a claim about disruptions, QA can have it only pause.
 - No computed gaps or percentages anywhere. The 3.15 and 2.05 are shown side by side, as LLNL states them, with no gain of our own.
 
-**Post caption (draft):** "Could we build a star on Earth? The Sun fuses atoms at about 15 million °C (NASA). On 5 December 2022, the National Ignition Facility at Lawrence Livermore National Laboratory in California produced 3.15 MJ of fusion energy from 2.05 MJ of laser energy delivered to the target, the first time any experiment got more energy from fusion than it put in (LLNL). ITER, being built in France, is planned to produce ten times more fusion power than the heating power it uses. Animation, not to scale; the tokamak and laser chamber are simplified. Sources: NASA; LLNL; DOE; Fusion for Energy."
+**Post caption (draft):** "Could we build a star on Earth? The Sun fuses atoms at about 15 million °C (NASA). On 5 December 2022, the National Ignition Facility at Lawrence Livermore National Laboratory in California produced 3.15 MJ of fusion energy from 2.05 MJ of laser energy delivered to the target, the first time any experiment got more energy from fusion than the laser energy delivered to the target (LLNL). ITER, being built in France, is planned to generate 10 times more heat than it uses to start the fusion reaction (Fusion for Energy). Animation, not to scale; the tokamak and laser chamber are simplified. Sources: NASA; LLNL; DOE; Fusion for Energy."
 
 ## 3D assets (all procedural; nothing downloaded or licensed)
 
