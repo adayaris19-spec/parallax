@@ -120,3 +120,13 @@ Timings assume am_michael at 1.12, about 3.1 words a second, as in v7. Kokoro fi
 - **Stills 1 and 3 are flatter than astry.studios.** The star's surface reads as a star but has no depth (no spicules or prominences). The laser chamber is a clean diagram: symmetric beams, the flash covers the target.
 - **The tokamak is the strongest still,** but it's matte. The bloom and the animated field-line reveal are what should lift it.
 - **Untested:** the two white transitions (star → plasma, flash → tokamak). They carry the "one continuous camera" idea, so I'd test them first with a `--preview` path after the go.
+
+## v1 render (Jan 1 2027)
+
+- Full render: 754 frames at 10 samples, about 5 h 32 min on 4 CPU cores (the benchmark said about 3.3 h; frames close to the tokamak ring and in the laser chamber took 35–47 s each with motion blur).
+- Card numbers re-read live just before assembly: Fusion power on the grid, 0 of 22 problems solved; latest milestone post #478 (F4E, 17 Dec 2026).
+- MP4: 33.6 s, 1080×1920, 24 fps, −14.9 LUFS. Not committed (no MP4s in the repo).
+- Frame sheet: `fusion-v1-frames.jpg` (16 frames, time-stamped).
+- Fix after the first assembly: the card's "Latest" line ran off the right edge; it now wraps.
+- Known look issues, not re-rendered: after the flash (about 19–23 s) the hit light makes the port holes read as pale grey balls and the chamber turns flat grey; the white wash at 5.2 s briefly washes out the "Animation · not to scale" label.
+- AI cost: $0 (Kokoro and Blender run locally).

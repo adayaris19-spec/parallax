@@ -84,7 +84,7 @@ const page = `<!DOCTYPE html><html><head><meta charset="utf-8"><link href="https
 #card{position:absolute;left:40px;right:40px;top:780px;text-align:center;opacity:0}
 #card h1{font-size:68px;font-weight:900;letter-spacing:-.03em;line-height:1.02;text-transform:uppercase}
 #card .k{font-size:30px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:${A};margin-bottom:18px}
-#card p.x{margin-top:14px;font-size:38px;font-weight:600;color:rgba(255,255,255,.85)}
+#card p.x{margin:14px auto 0;max-width:900px;white-space:normal;line-height:1.3;font-size:38px;font-weight:600;color:rgba(255,255,255,.85)}
 #card p{margin-top:40px;font-size:42px;font-weight:800;color:#fff;white-space:nowrap}#card p em{font-style:normal;color:${A}}
 #card .by{margin-top:70px;display:flex;align-items:center;justify-content:center;gap:18px;font-size:34px;font-weight:600;color:rgba(255,255,255,.8)}#card .by img{width:46px;height:46px}
 </style></head><body><div id="wash"></div><div id="dim"></div><img id="logo" src="${LOGO}"><div id="lab">Animation · not to scale</div><div id="tag">@parallaxprogress</div><div id="c"></div><div id="st"><b></b><i></i></div>${CARD ? `<div id="card"><div class="k">Goal</div><h1>${CARD.goal.replace(/ (from|of|for|to) /i, '<br>$1 ')}</h1><p><em>${CARD.solved} of ${CARD.total}</em> problems solved · as of ${CARD.asof}</p>${CARD.extra ? `<p class="x">${CARD.extra}</p>` : ''}<div class="by"><img src="${LOGO}">Tracked on Parallax · @parallaxprogress</div></div>` : ''}
