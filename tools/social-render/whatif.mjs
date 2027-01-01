@@ -23,14 +23,12 @@ const LOGO = 'data:image/svg+xml;base64,' + Buffer.from(fs.readFileSync(path.joi
 // say: what Kokoro reads; show: the caption words (numbers as digits). Sources in docs/social/whatif-v7.md.
 const LINES = [
   { at: 0.30, say: 'What if an asteroid was headed for Earth?', show: 'What if an asteroid was headed for Earth?' },
-  { at: 2.56, say: 'In twenty twenty-four, one briefly had a two to three percent chance of hitting us in twenty thirty-two.', show: 'In 2024, one briefly had a 2–3% chance of hitting us in 2032.' },
-  { at: 8.30, say: 'Then it was ruled out.', show: 'Then it was ruled out.' },
-  { at: 9.58, say: 'But could we push one away?', show: 'But could we push one away?' },
-  { at: 10.99, say: 'In twenty twenty-two, NASA tried.', show: 'In 2022, NASA tried.' },
-  { at: 13.08, say: 'It crashed a spacecraft into a small asteroid moon. On purpose.', show: 'It crashed a spacecraft into a small asteroid moon. On purpose.' },
-  { at: 17.24, say: 'And the hit shortened its orbit.', show: 'And the hit shortened its orbit.' },
+  { at: 2.52, say: 'In twenty twenty-five, an asteroid briefly had about a three percent chance of hitting us in twenty thirty-two.', show: 'In 2025, an asteroid briefly had about a 3% chance of hitting us in 2032.' },
+  { at: 8.84, say: 'Then new data ruled out any real threat to Earth.', show: 'Then new data ruled out any real threat to Earth.' },
+  { at: 11.70, say: 'In twenty twenty-two, NASA crashed a spacecraft into a small asteroid moon. On purpose.', show: 'In 2022, NASA crashed a spacecraft into a small asteroid moon. On purpose.' },
+  { at: 17.50, say: 'And the hit shortened its orbit.', show: 'And the hit shortened its orbit.' },
 ];
-const EMPH = ['asteroid', 'Earth?', '2–3%', '2032.', 'ruled', 'out.', 'push', 'NASA', 'crashed', 'On', 'purpose.', 'shortened', 'orbit.'];
+const EMPH = ['asteroid', 'Earth?', '3%', '2032.', 'ruled', 'threat', 'NASA', 'crashed', 'On', 'purpose.', 'shortened', 'orbit.'];
 const DUR = TEST ? 3.0 : 19.6;
 const NF = fs.readdirSync(FR).filter((f) => /^f\d{4}\.png$/.test(f)).sort();
 if (!NF.length) throw new Error('no frames in ' + FR);

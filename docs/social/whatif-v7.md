@@ -29,14 +29,14 @@ Written Jan 1, 2027. The owner rejected the v6 reveals as "static images slowly 
 | Time | Narration (the captions show the same words, with digits) | On screen | Source |
 |---|---|---|---|
 | 0.3 | What if an asteroid was headed for Earth? | The camera flies alongside a tumbling asteroid toward Earth, through small rocks | (a question) |
-| 2.6 | In 2024, one briefly had a 2–3% chance of hitting us in 2032. | Earth grows, with its terminator and city lights | `posts` #410 (2024 YR4) |
-| 8.3 | Then it was ruled out. | The asteroid sails past Earth: a miss | `posts` #410 |
-| 9.6 | But could we push one away? | The camera swoops out to the Didymos system | (a question) |
-| 11.0 | In 2022, NASA tried. | DART flies in; the camera chases it | `posts` #428, promise #167 |
-| 13.1 | It crashed a spacecraft into a small asteroid moon. On purpose. | The chase to impact at 16.5 s: a flash and ejecta | `posts` #428 ("struck Dimorphos, the small moon of Didymos, on 26 September 2022") |
-| 17.2 | And the hit shortened its orbit. | The pull-back: Dimorphos's orbit lights up and tightens | `posts` #428 ("The impact shortened Dimorphos's orbit around Didymos") |
+| 2.5 | In 2025, an asteroid briefly had about a 3% chance of hitting us in 2032. | Earth grows, with its terminator and city lights | NASA Planetary Defense blog, 24 Feb 2025 (2024 YR4; NASA's peak estimate 3.1%, ESA 2.8%, in February 2025). QA correction: the year was wrong in `posts` #410 |
+| 8.8 | Then new data ruled out any real threat to Earth. | The asteroid sails past Earth: a miss; the camera swoops out to the Didymos system | NASA Planetary Defense blog, 24 Feb 2025 ("no significant threat"; the odds fell to 0.004%, not zero, hence "any real threat" and not "ruled it out") |
+| 11.7 | In 2022, NASA crashed a spacecraft into a small asteroid moon. On purpose. | DART flies in; the camera chases it to impact at 16.5 s: a flash and ejecta | `posts` #428 ("struck Dimorphos, the small moon of Didymos, on 26 September 2022"), promise #167 |
+| 17.5 | And the hit shortened its orbit. | The pull-back: Dimorphos's orbit lights up and tightens | `posts` #428 ("The impact shortened Dimorphos's orbit around Didymos") |
 
-**Caption:** "Could we stop an asteroid? In 2024, asteroid 2024 YR4 briefly had a 2–3% chance of hitting Earth in 2032, before refined calculations ruled it out. On 26 September 2022, NASA crashed its DART spacecraft into Dimorphos, a small moon of the asteroid Didymos, on purpose, and the impact shortened its orbit. Animation, not to scale: the distances, sizes and the orbit change are exaggerated. Sources: NASA; PNAS, 2023. Textures: NASA Blue Marble and Black Marble."
+The line "But could we push one away?" was cut. The corrected lines 2 and 3 are about 2.7 s longer, and the render ends at 19.6 s with the impact fixed at 16.5 s.
+
+**Caption:** "Could we stop an asteroid? In February 2025, asteroid 2024 YR4 briefly had about a 3% chance of hitting Earth in 2032 (NASA's peak estimate: 3.1%), before new observations showed it poses no significant threat to Earth. On 26 September 2022, NASA crashed its DART spacecraft into Dimorphos, a small moon of the asteroid Didymos, on purpose, and the impact shortened its orbit. Animation, not to scale: the distances, sizes and the orbit change are exaggerated. Sources: NASA Planetary Defense, 24 Feb 2025; NASA; PNAS, 2023. Textures: NASA Blue Marble and Black Marble."
 
 ## What's honest and what isn't (for QA)
 
