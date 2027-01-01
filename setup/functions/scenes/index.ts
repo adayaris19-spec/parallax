@@ -76,6 +76,8 @@ const claude = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" }
 const DAY = 86400_000, LIFE_DAYS = 7, WINDOW_DAYS = 14, PER_RUN = 4;
 // archive stories (Dec 28): when fewer than ARCHIVE_BELOW stories are live, one past promise a run, at most ARCHIVE_PER_DAY a day.
 const ARCHIVE_BELOW = 6, ARCHIVE_PER_DAY = 3, ARCHIVE_REPEAT_DAYS = 60;
+// Jan 1: with SCENES_TEMPLATE_ARCHIVE=1 the hourly archive story comes from the cheap templates (one small-model call)
+const TEMPLATE_ARCHIVE = Deno.env.get("SCENES_TEMPLATE_ARCHIVE") === "1";
 // spotlight quick hits (Dec 28): when the judge says "not now", its single strongest post can still be a quick hit
 // RECHECK_HOURS is 23, not 24: a goal checked at :53 would otherwise miss the next day's :53 run by seconds and slip an hour a day
 // Dec 31 (the owner): free stories don't compete with the paid daily stack. A story uses only posts at least
@@ -1054,6 +1056,166 @@ async function pickArchive(slug?: string) {
   }
   return null;
 }
+// ---- 7. the cheap archive stream (Jan 1, the owner: "many more stories, really cheap"; stories needn't be news).
+// Template-first: each story is built in code from stored, sourced rows (a promise and its verdict, a solved problem
+// and its evidence, a dated paper from a problem's evidence). One small-model call writes only the headlines and the
+// title; every other word comes from the rows. The usual hard checks run, the variety rule applies, and each story
+// is labelled "From the archive" with its real dates. Kinds: promise, solved, thisweek.
+const WORD_MODEL = Deno.env.get("SCENES_WORD_MODEL") ?? "claude-haiku-5-5";
+const TPL_KINDS = ["promise", "solved", "thisweek"] as const;
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const lastName = (a: unknown) => String(a ?? "").trim().split(/\s+/).pop() ?? "";
+const sentences = (t: string) => String(t ?? "").split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
+const nWords = (t: string) => String(t ?? "").split(/\s+/).filter(Boolean).length;
+// QA (Jan 1): a claim is cut to its first clause only when what follows isn't a condition or a limit
+export function firstClause(t: string) { const m = String(t).match(/^(.+?)[,;:]\s/); if (!m) return String(t); const rest = String(t).slice(m[0].length); return /^(if|unless|provided|assuming|only|but|except|as long as|so long as|when|once)\b/i.test(rest) ? String(t) : m[1]; }
+// a paper whose title hedges ("towards…", "can…", a question) is not used: its line would have to say what it found
+export const TENTATIVE = /\b(towards?|can|could|may|might)\b|\?/i;
+const STATUS_WORD: Record<string, string> = { solved: "solved", in_progress: "moving", blocked: "blocked", open: "open" };
+const Words = z.object({ title: z.string(), headlines: z.array(z.string()), lines: z.array(z.string()) });
+// What the wording model sees: the facts of each beat, and which line (if any) it may write.
+const WORDING = `You write the headlines of a short story from Parallax's archive, in plain words a 14-year-old understands.
+For each beat you get its facts. Write:
+- title: at most 60 characters, what the whole story is about.
+- headlines: one per beat, at most 55 characters, with the key 2-4 words in [[double brackets]].
+- lines: one per beat. If the beat says "LINE: keep", return its line exactly. If it says "LINE: write", write one sentence of at most 80 characters that says only what the facts say, reusing their own words (a shortened verdict keeps most of its words).
+- A percentage keeps what it is a share of ("50-100% of Australia's electricity"), as the facts say it.
+A line about a paper says what the paper was about, never what it found, showed or proved.
+Rules: use only words and numbers that appear in the facts; never add a number; never compute a difference or a gap; no lab terms or codes; never "new", "recent", "latest", "just", "today", "this week", "breakthrough", "record", "first"; past tense for the past.`;
+
+// the one wording call, swappable in tests
+export const TPL = { word: async (content: string) => (await claude.beta.messages.stream({ model: WORD_MODEL, max_tokens: 700, output_config: { effort: "low", format: betaZodOutputFormat(Words) },
+  system: WORDING, messages: [{ role: "user", content }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Words> | null };
+type Tpl = { kind: string; g: Any; st: Any; srcs: Any[]; verdict: string; facts: string[]; write: boolean[]; scene: string; ref: Any };
+
+async function pickTemplate(kind: string, goals: Any[], used: Set<string>): Promise<Tpl | null> {
+  const ready = new Map(goals.map((g) => [Number(g.id), g]));
+  const now = new Date(), year = now.getUTCFullYear();
+  if (kind === "promise") {
+    const pick = await pickArchive(undefined);
+    if (!pick || !ready.has(Number(pick.g.id))) return null;
+    const P = pick.arc.promise, post = pick.arc.post, vs = sentences(P.verdict);
+    const srcs = [P.source, ...(P.verdict_sources || []).slice(0, 4)].filter((s: Any) => s?.url).map((s: Any) => ({ ...s, post_id: 0 })).filter((x: Any, i: number, a: Any[]) => a.findIndex((y: Any) => y.url === x.url) === i).slice(0, 5);
+    const quoteFits = P.quote && nWords(P.quote) <= 20;
+    // a long claim keeps its first clause on the card (the rest is Parallax's own summary of the same promise)
+    const claim = nWords(P.claim) > 16 ? firstClause(P.claim) : String(P.claim);
+    const due = Number(P.due_year), made = Number(P.made_year);
+    const nowYear = Math.max(due, ...[...String(P.verdict).matchAll(/\b(19|20)\d\d\b/g)].map((m) => Number(m[0])).filter((y) => y <= year));
+    const beats = [
+      { date: "From the archive", kicker: `promised in ${made}`, card: quoteFits ? "quote" : "text", card_quote: quoteFits ? P.quote : "", card_by: quoteFits ? `${lastName(P.source?.first_author) || "Source"}, ${made}` : "", card_title: quoteFits ? "" : "The promise", card_label: quoteFits ? "" : claim, line: "", focus_year: made, source_idx: 0 },
+      { date: `Due ${due}`, kicker: "the deadline", card: "none", line: vs[0] ?? "", focus_year: due },
+      { date: "Now", kicker: PSTATUS[P.status] ?? P.status, card: "text", card_title: "Where it stands", card_label: PSTATUS[P.status] ?? P.status, line: vs[1] ?? vs[0] ?? "", focus_year: nowYear },
+    ];
+    const st = { scene: "timeline", length: "quick", title: "", beats, watch: [], tracker: [], timeline: { start: made, end: nowYear, deadline: due, promise_year: made, deadline_label: `Due ${due}` }, archive: { kind: "promise", promise_id: P.id, made_year: made, due_year: due, status: P.status, checked_at: P.checked_at } };
+    const facts = [`The promise, made in ${made}: ${P.claim}${quoteFits ? ` Quote: "${P.quote}"` : ""}`, `By the deadline, ${due}: ${vs[0] ?? ""}`, `Where it stands now (${PSTATUS[P.status] ?? P.status}): ${vs[1] ?? vs[0] ?? ""}`];
+    // a verdict sentence too long for a line goes to the wording model to shorten, in the verdict's own words
+    const long = (t: string) => plainLen(t) > 85 || nWords(t) > 16;
+    return { kind, g: pick.g, st, srcs, verdict: P.verdict, facts, write: [false, long(beats[1].line), long(beats[2].line)], scene: "timeline", ref: { promise: P, post } };
+  }
+  if (kind === "solved") {
+    const nodes = await db(`nodes?status=eq.solved&select=goal_id,key,plain_title,title,plain_why,why,evidence,independent_sources&order=independent_sources.desc.nullslast&limit=60`) as Any[];
+    const n = nodes.find((x) => ready.has(Number(x.goal_id)) && !used.has(`solved:${x.goal_id}:${x.key}`) && (x.evidence || []).some((e: Any) => e?.url && e?.year) && (x.plain_why || x.why));
+    if (!n) return null;
+    const g = ready.get(Number(n.goal_id)), ev = [...(n.evidence || [])].filter((e: Any) => e?.url && e?.year).sort((a: Any, b: Any) => Number(a.year) - Number(b.year));
+    const good = ev.filter((e: Any) => !TENTATIVE.test(String(e.title ?? "")));
+    if (!good.length) return null;
+    const first = good[0], indep = Number(n.independent_sources) > 0, k = indep ? Number(n.independent_sources) : ev.length;
+    const srcs = ev.slice(0, 4).map((s: Any) => ({ ...s, post_id: 0 }));
+    const verdict = `Parallax's map marks this problem solved, with ${k} ${indep ? "independent sources" : "sources on Parallax's map"}.`;
+    const beats = [
+      { date: "From the archive", kicker: "the problem", card: "problems", visual: n.key, line: n.plain_why || n.why, card_title: n.plain_title || n.title },
+      { date: String(first.year), kicker: "early work", card: "text", card_title: `${lastName(first.first_author)} et al., ${first.year}`, card_label: first.venue || "", line: "", source_idx: 0 },
+      { date: "Now", kicker: "solved", card: "stat", card_value: String(k), card_title: indep ? "independent sources" : "sources", card_label: "on Parallax's map", line: verdict },
+    ];
+    const st = { scene: "counter", length: "quick", title: "", beats, watch: [], tracker: [], archive: { kind: "solved", node_key: n.key } };
+    const facts = [`The problem: ${n.plain_title || n.title}. Why it was hard: ${n.plain_why || n.why}`, `Early work, ${first.year}: a paper titled "${first.title}" by ${lastName(first.first_author)} et al.${first.venue ? ` in ${first.venue}` : ""}. LINE says what the paper was about (its subject), using only words from its title; never what it found, showed or proved.`, `Now: ${verdict}`];
+    return { kind, g, st, srcs, verdict, facts, write: [false, true, false], scene: "counter", ref: { node: n } };
+  }
+  if (kind === "thisweek") {
+    // a paper from a problem's evidence, published (to the day) in this calendar week in an earlier year
+    const md = (d: Date) => `${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+    const days = Array.from({ length: 7 }, (_, i) => md(new Date(now.getTime() + (i - 3) * DAY)));
+    const nodes = await db(`nodes?select=goal_id,key,plain_title,title,plain_why,why,status,evidence&evidence=not.is.null&limit=2000`) as Any[];
+    const ids = [...new Set(nodes.filter((x) => ready.has(Number(x.goal_id))).flatMap((x) => (x.evidence || []).map((e: Any) => e?.id).filter(Boolean)))];
+    let best: Any = null;
+    for (let i = 0; i < ids.length && !best; i += 150) {
+      const ps = await db(`papers?id=in.(${ids.slice(i, i + 150).map((x) => `"${x}"`).join(",")})&date_precision=eq.day&select=id,title,venue,url,first_author,published_on,cites&order=cites.desc.nullslast`) as Any[];
+      best = ps.find((p) => p.published_on && days.includes(String(p.published_on).slice(5, 10)) && Number(String(p.published_on).slice(0, 4)) < year && !used.has(`thisweek:${p.id}`) && !TENTATIVE.test(String(p.title ?? ""))) ?? null;
+    }
+    if (!best) return null;
+    const n = nodes.find((x) => ready.has(Number(x.goal_id)) && (x.evidence || []).some((e: Any) => e?.id === best.id))!;
+    const g = ready.get(Number(n.goal_id)), d = new Date(`${best.published_on}T12:00:00Z`), when = `${MON[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
+    const status = STATUS_WORD[n.status || "open"] ?? n.status, verdict = `On Parallax's map, this problem is ${status}.`;
+    const srcs = [{ id: best.id, url: best.url, title: best.title, venue: best.venue, year: d.getUTCFullYear(), first_author: best.first_author, post_id: 0 }];
+    const beats = [
+      { date: "From the archive", kicker: `published ${when}`, card: "stat", card_value: String(d.getUTCFullYear()), card_title: `${lastName(best.first_author)} et al.`, card_label: best.venue || "", line: "", source_idx: 0 },
+      { date: String(d.getUTCFullYear()), kicker: "the problem", card: "problems", visual: n.key, line: n.plain_why || n.why },
+      { date: "Now", kicker: status, card: "text", card_title: "On Parallax's map", card_label: status, line: verdict },
+    ];
+    const st = { scene: "counter", length: "quick", title: "", beats, watch: [], tracker: [], archive: { kind: "thisweek", paper_id: best.id, published_on: best.published_on, node_key: n.key } };
+    const facts = [`Published ${when}: a paper titled "${best.title}" by ${lastName(best.first_author)} et al.${best.venue ? ` in ${best.venue}` : ""}. LINE says what the paper was about (its subject), using only words from its title; never what it found, showed or proved.`, `The problem it belongs to: ${n.plain_title || n.title}. Why it is hard: ${n.plain_why || n.why}`, `Now: ${verdict}`];
+    return { kind, g, st, srcs, verdict, facts, write: [true, false, false], scene: "counter", ref: { paper: best, node: n, year: d.getUTCFullYear() } };
+  }
+  return null;
+}
+
+// Build, word, check and save one template story. hold=true saves it as a draft (never shown).
+export async function makeTemplate(kind: string, hold = false, dry = false) {
+  spent = 0;
+  const goals = await db("goals?status=eq.ready&select=id,slug,handle,name") as Any[];
+  const past = await db(`goal_stories?spec->archive=not.is.null&created_at=gte.${new Date(Date.now() - 60 * DAY).toISOString()}&select=goal_id,spec,status,created_at`).catch(() => []) as Any[];
+  const used = new Set(past.flatMap((x: Any) => { const a = x.spec?.archive || {}; return [`solved:${x.goal_id}:${a.node_key}`, `thisweek:${a.paper_id}`]; }));
+  // at most one archive story per goal a week (a failed or rejected one doesn't count)
+  const weekAgo = new Date(Date.now() - 7 * DAY).toISOString();
+  const recentGoals = new Set(past.filter((x: Any) => x.created_at >= weekAgo && !["failed", "rejected"].includes(x.status)).map((x: Any) => Number(x.goal_id)));
+  const t = await pickTemplate(kind, goals.filter((g) => !recentGoals.has(Number(g.id))), used);
+  if (!t) return { kind, result: `archive ${kind}: nothing to tell` };
+  const { g, st, srcs } = t;
+  // the variety rule, before any AI: a solved or thisweek story (always a counter) waits when the last 2 live stories were counters
+  const lastLive = await db(`goal_stories?status=eq.live&ends_at=gt.${new Date().toISOString()}&select=scene&order=starts_at.desc.nullslast&limit=2`).catch(() => []) as Any[];
+  if (kind !== "promise" && lastLive.length === 2 && lastLive.every((x: Any) => x.scene === "counter")) return { kind, slug: g.slug, result: "not now: the last 2 live stories were counters", cost: 0 };
+  // the material every check reads: the stored facts and the sources' abstracts
+  const abs = await Promise.all(srcs.map((s: Any) => abstract(s.url)));
+  // a synthetic post, so the usual checks can read the facts as "the post": dated 30 days back on purpose, so no
+  // recency rule treats archive material as this week's news (the beats carry the real dates)
+  const post = { id: 0, kind: "archive", created_at: new Date(Date.now() - 30 * DAY).toISOString(), headline: t.facts.join("\n"), body: t.verdict, sources: srcs, meta: t.ref.promise ? { made_year: t.ref.promise.made_year, due_year: t.ref.promise.due_year, quote: t.ref.promise.quote } : {} };
+  const material = buildMaterial([post], srcs, abs), evidence = material;
+  // a promise quote is shown as a quote only when a source's abstract has it word for word; otherwise the claim, as text
+  const b0 = st.beats[0]; if (b0?.card === "quote" && !abs.join(" ").toLowerCase().includes(String(b0.card_quote).toLowerCase().replace(/[“”"]/g, "").trim())) Object.assign(b0, { card: "text", card_quote: "", card_by: "", card_title: "The promise", card_label: nWords(t.ref.promise?.claim ?? "") > 16 ? firstClause(t.ref.promise?.claim ?? "") : (t.ref.promise?.claim ?? "") });
+  // the one wording call: headlines and the title; a line only where the beat says "write"
+  const prompt = st.beats.map((b: Any, i: number) => `BEAT ${i + 1}\nFACTS: ${t.facts[i]}\nLINE: ${t.write[i] ? "write" : "keep"}${t.write[i] ? "" : `\n${b.line || "(none)"}`}`).join("\n\n");
+  const w = await TPL.word(`GOAL: ${g.name} (@${g.handle})\n\n${prompt}`);
+  if (!w) return { kind, slug: g.slug, result: "wording returned nothing", cost: Number(spent.toFixed(4)) };
+  st.beats.forEach((b: Any, i: number) => { b.headline = w.headlines[i] ?? ""; if (t.write[i]) b.line = w.lines[i] ?? ""; b.post_id = 0; b.color = ["red", "a1", "a2"][i] ?? "a1"; for (const k of ["bars", "rows", "tracker_on"]) b[k] = b[k] ?? []; b.board_mode = "none"; });
+  st.title = kind === "thisweek" ? `This week in ${t.ref.year}: ${w.title}`.slice(0, 70) : w.title;
+  if (st.beats[0]) st.beats[0].kicker = `@${g.handle} · ${st.beats[0].kicker}`;
+  const visuals = st.beats.some((b: Any) => b.card === "problems") ? await loadVisuals(g, [{ node_key: (t.ref.node || {}).key }]) : {};
+  // the variety rule (no scene three times in a row): a promise arc is told as a counter after 2 live timelines
+  if (kind === "promise" && lastLive.length === 2 && lastLive.every((x: Any) => x.scene === "timeline")) {
+    st.scene = "counter"; const P = t.ref.promise; Object.assign(st.beats[0], st.beats[0].card === "quote" ? {} : { card: "stat", card_value: String(P.made_year), card_title: "Promised in", card_label: `for ${P.due_year}`, card_quote: "" });
+    st.beats[1].card = "text"; st.beats[1].card_title = "The deadline"; st.beats[1].card_label = `Due ${P.due_year}`; Object.assign(st.beats[2], { card: "stat", card_value: String(st.beats[2].focus_year), card_title: "Where it stands", card_label: PSTATUS[P.status] ?? P.status });
+  }
+  // the Now beat says what Parallax's own map or promise check says: its chip is that, not a paper (QA, Jan 1)
+  const nowB = st.beats[st.beats.length - 1];
+  if (kind === "promise") { if (srcs.length > 1) nowB.source_idx = 1; }
+  else { srcs.push({ title: `Parallax map: ${g.name}`, venue: "Parallax", url: `${SITE}#/g/${encodeURIComponent(g.slug)}`, post_id: 0, parallax: true }); abs.push(""); nowB.source_idx = srcs.length - 1; }
+  labelPreprints(st, srcs); pickSources(st, srcs, abs);
+  let checks = checkStory(st, [post], evidence, st.scene, "quick", visuals, t.verdict, [], postTexts([post], srcs, abs));
+  if (checks.some((c) => !c.ok && c.check === "text fits") && trimLong(st)) checks = checkStory(st, [post], evidence, st.scene, "quick", visuals, t.verdict, [], postTexts([post], srcs, abs));
+  checks.push({ check: "built from the archive template", ok: true, note: `${kind}; one ${WORD_MODEL} call` });
+  const ok = checks.every((c) => c.ok);
+  const keep: Any = {}; if (st.beats.some((b: Any) => b.card === "problems") && visuals.problems) keep.problems = visuals.problems;
+  const spec = { ...st, visuals: keep, goal: { slug: g.slug, handle: g.handle, name: g.name }, posts: [{ id: 0, date: "From the archive", kind: "archive", media: null }],
+    sources: srcs.map((s: Any) => ({ title: s.title, meta: s.parallax ? "Parallax map" : [s.first_author ? `${lastName(s.first_author)} et al.` : "", s.venue, s.year].filter(Boolean).join(" · "), url: s.url, post_id: 0 })) };
+  const now = new Date();
+  const row: Any = { goal_id: g.id, trigger: "archive", scene: st.scene, spec, post_ids: [], checks, cost_usd: Number(spent.toFixed(4)),
+    // held for QA (the Manager, Jan 1): never straight to live, even with SCENES_AUTO=1, until QA has cleared a batch
+    status: !ok ? "failed" : hold ? "draft" : "pending" };
+  if (dry) return { kind, slug: g.slug, dry: true, would_be: row.status, cost: row.cost_usd, checks, spec };
+  const [saved] = await db("goal_stories", { method: "POST", prefer: "return=representation", body: row });
+  return { kind, slug: g.slug, id: saved.id, status: row.status, title: st.title, cost: row.cost_usd, failed: checks.filter((c) => !c.ok) };
+}
+
 async function runArchive(body: Any) {
   const pick = await pickArchive(typeof body.slug === "string" ? body.slug : undefined);
   if (!pick) return { slug: body.slug ?? null, result: "archive: no past promise to tell" };
@@ -1143,6 +1305,15 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
       const r = await makeFor(g, true, true, body.hold === true, body.dry === true, null, { id: old.id, title: old.spec?.title ?? "", trigger: old.trigger, scene: old.scene, length: old.spec?.length || (posts.length > 1 ? "full" : "quick"), posts });
       return json({ ran: [r], mode: AUTO ? "auto" : "review" });
     }
+    // {"template":"promise"|"solved"|"thisweek"|"mix","count":N,"hold":true}: cheap archive stories from templates
+    // (Jan 1). hold saves drafts for review; dry returns them unsaved. At most 10 per call.
+    if (typeof body.template === "string") {
+      const kinds = body.template === "mix" ? [...TPL_KINDS] : TPL_KINDS.includes(body.template) ? [body.template] : [];
+      if (!kinds.length) return json({ error: `template must be one of ${TPL_KINDS.join(", ")} or mix` }, 400);
+      const ran: Any[] = [];
+      for (let i = 0; i < Math.min(10, Math.max(1, Number(body.count) || 1)); i++) { try { ran.push(await makeTemplate(kinds[i % kinds.length], body.hold === true, body.dry === true)); } catch (e) { ran.push({ kind: kinds[i % kinds.length], error: e instanceof Error ? e.message.slice(0, 160) : String(e) }); } }
+      return json({ ran, cost: Number(ran.reduce((t, x) => t + (Number(x?.cost) || 0), 0).toFixed(4)) });
+    }
     if (body.archive === true) { const r = await runArchive(body); if (body.notify !== false && r?.status === "pending") await notify([r]); return json({ ran: [r], mode: AUTO ? "auto" : "review" }); }
     const goals = await db(`goals?status=eq.ready&select=id,slug,handle,name${typeof body.slug === "string" ? `&slug=eq.${encodeURIComponent(body.slug)}` : ""}`);
     let todo = goals as Any[];
@@ -1177,7 +1348,7 @@ if (!Deno.env.get("SCENES_TEST")) Deno.serve(async (req) => {
     // (at most 2 a day), so the circle row never looks empty
     if (typeof body.slug !== "string" && !body.dry && !out.some((x) => ["checking", "pending", "live"].includes(x?.status))) {
       const [liveNow, arcToday] = await Promise.all([db(`goal_stories?status=eq.live&ends_at=gt.${new Date().toISOString()}&select=id`), db(`goal_stories?created_at=gte.${dayStartUtc1().toISOString()}&spec->archive=not.is.null&${IN_PLAY}&select=id`)]) as Any[][];
-      if (liveNow.length < ARCHIVE_BELOW && arcToday.length < ARCHIVE_PER_DAY) { try { out.push(await runArchive({})); } catch (e) { out.push({ archive: true, error: e instanceof Error ? e.message.slice(0, 160) : String(e) }); } }
+      if (liveNow.length < ARCHIVE_BELOW && arcToday.length < ARCHIVE_PER_DAY) { try { out.push(TEMPLATE_ARCHIVE ? await makeTemplate(TPL_KINDS[Math.floor(Date.now() / 3600e3) % TPL_KINDS.length]) : await runArchive({})); } catch (e) { out.push({ archive: true, error: e instanceof Error ? e.message.slice(0, 160) : String(e) }); } }
     }
     const made = out.filter((x) => x?.status === "pending");
     if (body.notify !== false) await notify(made); // {"notify":false}: a test run, no review email
