@@ -183,3 +183,69 @@ Researched for the v5 test Reels (`fast-v5.md`) after the owner's note: Instagra
 3. Keep it original (our own edit, text and sequencing over NASA footage) with no other app's watermark.
 4. Test ≤12 s against a longer version later; the evidence doesn't settle it.
 5. Judge over about 10 posts, not one. Once the account has 1,000 followers, use Trial Reels to test hooks on non-followers.
+
+## 8. The owner's reference Reels and National Geographic (added Jan 1, 2027)
+
+### The owner's reference Reels
+
+- **DbWPjm4I_N7: "Sky at Night on Mars"** by @echoesofunboundcuriosity, posted 28 Jul 2026.
+  - I read it through Instagram's public embed and downloaded the video. The embed metadata shows 8,903,272 views, about 1M likes and 3,195 comments.
+  - **Measured with ffmpeg:**
+    - It runs 12.1 s, at 720×1280.
+    - There are no cuts. The only visual change is at 2.5 s.
+    - It is one slow, continuous move: it starts on the rover deck and the Martian ground, rises into a dense Milky Way over a Mars horizon, and drifts down to sunlit rocks.
+    - There is no text on screen.
+    - The sound is "Original audio", loud (mean −10.7 dB). It was not listened to.
+  - **The claim is in the caption:** "No artificial lights, no atmosphere and no light pollution… Millions of stars visible every single night. This is 250 million kilometres away from us."
+  - **The lesson:** the energy comes from one astonishing image held and slowly revealed, not from fast cuts.
+  - **The warning:** Mars has a thin atmosphere, so the caption is wrong. The image could not be found as a NASA photo and is probably a composite. We copy the form only, never the claims, and we use only imagery we can source.
+- **DTbBvMHiagy:** not accessible.
+  - The public page redirects to login.
+  - Both embed URLs (/reel/ and /p/, plain and captioned) answer "The link to this photo or video may be broken, or the post may have been removed", both with curl and in a real browser.
+  - I got no caption, length or account. The Manager is asking the owner for a screen recording.
+
+### National Geographic (@natgeo Reels, @NatGeo Shorts), read 2027-01-01
+
+**Method.** YouTube and Instagram blocked video and audio downloads. Cuts were therefore counted from YouTube's storyboard thumbnails (1 frame per second), so shot counts are lower bounds, and no audio was heard. For Instagram, only captions were available, with no views or lengths.
+
+**Length (measured).** Ten recent science Shorts ran 22–61 s (22, 23, 30, 32, 42, 54, 56, 56, 61, 61). None was under 20 s. Of 48 Shorts on the tab, 10 were labelled "Paid content".
+
+**Pacing (measured, approximate).** It is measured, not frantic:
+- "Why is Arctic ice so blue?" (30 s, 25,878 views): about 7 shots, roughly 4.3 s each, in near-static photos.
+- Mangroves (22 s, 23,669 views): about 8 shots, roughly 2.8 s each.
+- Neil deGrasse Tyson's "space facts" (32 s and 56 s): a shot roughly every 2.3 s, cutting from his face to archival NASA/ESA-style imagery.
+
+**Openings (measured).** Text is on screen from frame 0 every time:
+- a series tag ("A YEAR OF SPACE FACTS", "OUR WORLD IN COLOR / ARCTIC BLUE");
+- the fact itself ("The atmosphere of Mars is only 1% as thick as Earth's.").
+
+**Words.** There are two modes:
+- on-screen sentences, 1–2 lines, each held about 4 s (Arctic Blue);
+- the talent's own voice with plain burned-in subtitles (Tyson).
+
+Neither uses word-by-word karaoke captions.
+
+**Endings (measured).** None of the four is built to loop. They end in one of three ways:
+- the logo drawn over the last shot;
+- a spoken call to action ("Want more space facts?");
+- a show title card.
+
+**Credits.**
+- Instagram captions credit "Video by @handle".
+- Tyson's Shorts carry small edge text over archival images, probably image credits, though it was unreadable at storyboard resolution.
+
+**Strategy (reported).**
+- Digiday, 31 Oct 2023: EVP David Miller said "the natural, more authentic, less highly produced [content on] TikTok, or Instagram Reels actually works better". Contributors are retrained to shoot vertical and get extra days for social assets. [Digiday](https://digiday.com/media/how-national-geographic-is-tapping-its-contributor-network-to-refresh-it-social-media-changes/)
+- Online Journalism Awards 2023 entry: "custom video formats", with photographers coached to film vertical in the field. [OJA](https://awards.journalists.org/entries/national-geographic-tiktok/)
+
+Example URLs:
+- https://www.youtube.com/shorts/tDp1uqfOTEw
+- https://www.youtube.com/shorts/mNMWttSyY00
+- https://www.youtube.com/shorts/NhM-Y89s8yo
+- https://www.youtube.com/shorts/xriDMr2NIxE
+
+### What we take from it (our inference)
+
+1. Both references point away from frantic cutting. The viral reference is one continuous shot. Nat Geo holds shots for 2–4 s, with one idea per shot and the claim on screen at frame 0.
+2. Hence the fourth test, "reveal": one real photo and one slow move. The rapid-fire v5 tests stay, so the two styles can be compared.
+3. Use plain white sentence-case text, credits on screen, sources and "Photo by" in the caption, and a quiet brand mark over the last shot rather than a separate end card.

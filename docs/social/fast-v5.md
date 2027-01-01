@@ -2,7 +2,7 @@
 
 Written Jan 1, 2027. The owner's verdict on v4 was "not that bad, but still boring". They asked for videos built to win the first small test audience that Instagram shows a new Reel to. The research behind these is in `research.md` §7. Nothing has been posted.
 
-Rendered by `tools/social-render/fast.mjs` (`node tools/social-render/fast.mjs <out dir> loop|fake3|pov`, about 50 s each). Frame sheets: `reels/loop-v5-frames.jpg`, `reels/fake3-v5-frames.jpg`, `reels/pov-v5-frames.jpg`. No MP4s are in the repo.
+Rendered by `tools/social-render/fast.mjs` (`node tools/social-render/fast.mjs <out dir> loop|fake3|pov|reveal`, about 50 s each). Frame sheets: `reels/loop-v5-frames.jpg`, `reels/fake3-v5-frames.jpg`, `reels/pov-v5-frames.jpg`, `reels/reveal-v5-frames.jpg`. No MP4s are in the repo.
 
 ## What's different from v4
 
@@ -23,9 +23,9 @@ The last line, "But in April 2026,", reads straight into the first, "Four people
 |---|---|---|
 | 0.0–1.5 | Four people flew around the **Moon**. | Artemis II crew photo of the Moon's surface (art002e012228) |
 | 1.5–3.0 | Artemis II. | NASA 4K launch video, 1 Apr 2026 (two cuts) |
-| 3.0–5.0 | This is what they saw. | Earthset (art002e021278), then crescent Earth over the Moon (art002e015231), both crew photos |
+| 3.0–5.0 | This is what they saw. | Crescent Earth over the Moon's far side (art002e015231), crew photo, then a closer crop of it. The Earthset is kept for the reveal Reel only (QA) |
 | 5.0–6.5 | They didn't land. | Orientale basin (art002e010232), crew photo |
-| 6.5–8.0 | The landing is planned for **2028**. | The Moon's limb (art002e012632), crew photo |
+| 6.5–8.0 | The next landing is planned for **2028**. | The Moon's limb (art002e012632), crew photo |
 | 8.0–9.5 | But in April 2026, · @parallaxprogress (last second) | Zoom into the first frame |
 
 **Sources:**
@@ -41,7 +41,7 @@ All three hooks are the fact-checked wording in `hooks.md` #1–#3. A counter (1
 | Time | On screen | Shot |
 |---|---|---|
 | 0.0–3.5 | 1/3 · Humans changed an **asteroid's orbit**. · NASA's DART hit Dimorphos on 26 Sep 2022 and shortened its orbit around Didymos. | DART's last full image of Dimorphos; its second-to-last image; DART's camera feed in its final seconds, labelled "sped up" (NASA/Johns Hopkins APL) |
-| 3.5–7.0 | 2/3 · We've made **oxygen on Mars**. · MOXIE, on NASA's Perseverance rover, first did it on 20 Apr 2021. | Perseverance being lowered on landing day, 18 Feb 2021 (labelled); its selfie, 6 Apr 2021; MOXIE being lowered into the rover before launch (labelled) |
+| 3.5–7.0 | 2/3 · We've made **oxygen on Mars**. · MOXIE, on NASA's Perseverance rover, first did it on 20 Apr 2021. | Perseverance being lowered on landing day, 18 Feb 2021 (labelled); its selfie, 6 Apr 2021; MOXIE being lowered into the rover (labelled) |
 | 7.0–10.5 | 3/3 · **47 of 47** people with motor-complete spinal cord injuries moved their legs on purpose. · With an implanted stimulator switched on. Not walking. One study (PNAS, 2026). | 47 dots light up, a giant "47/47", then all 47 lit. The credit line says "No footage from the study is shown." |
 | 10.5–11.5 | Parallax · @parallaxprogress | End card |
 
@@ -72,6 +72,22 @@ DART's own camera is literally the point of view, addressed in the second person
 - NASA media for the footage.
 
 **Caption:** "On 26 September 2022, NASA crashed its DART spacecraft into Dimorphos, a small moon of the asteroid Didymos, on purpose, and shortened its orbit. Sources: NASA Science; PNAS, 2023. Footage: NASA/Johns Hopkins APL; parts are sped up, as labelled."
+
+## (d) Reveal: one real photo, one slow move (11 s)
+
+Added after the owner's reference Reel, which is one continuous 12 s shot with no cuts and no text (`research.md` §8). This Reel has no cuts. It opens on a big Earth in the Earthset photo and pulls back, in one eased move, to the grey far-side horizon Earth is setting behind, then drifts slowly.
+
+| Time | On screen | Shot |
+|---|---|---|
+| 0.0–3.5 | This is a real photo. | Earthset, art002e021278 (NASA, Artemis II crew, 6 Apr 2026), full resolution (5568×3712), shown at 1:1 or smaller throughout |
+| 3.5–10.0 | (no text) | The pull-back, then a drift |
+| 10.0–11.0 | @parallaxprogress | Same shot |
+
+**Source:** NASA's caption for art002e021278: "during the lunar flyby, the Artemis II crew captured a shot of Earthset as they passed behind the Moon's far side." Four astronauts: `posts` #28.
+
+**Caption:** "Earthset. On 6 April 2026, during Artemis II's lunar flyby, the four astronauts photographed Earth setting behind the Moon's far side. It echoes Apollo 8's Earthrise from 1968. Photo: NASA (art002e021278)."
+
+**QA note applied:** the Earthset appears only in this Reel. The loop now uses the crescent-Earth photo for "This is what they saw." The Earthset was also in the v4 pilots, so post only one Earthset video.
 
 ## Honest shortfalls
 

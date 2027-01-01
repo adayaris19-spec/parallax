@@ -19,7 +19,7 @@ Renders the audience-builder Reels in `docs/social/hooks.md` (47/47, DART, MOXIE
 
 ## Fast test Reels (`fast.mjs`, v5)
 
-    node tools/social-render/fast.mjs <out dir> loop|fake3|pov
+    node tools/social-render/fast.mjs <out dir> loop|fake3|pov|reveal
 
 - **Output:** `<out>/social-<reel>-v5-slot.mp4` (cut sounds only, ready for a trending sound added in Instagram) and `-preview.mp4` (with an original placeholder beat, for judging the pacing). Both are 1080×1920, 30 fps, ≤12 s.
 - **Needs:** Node with Playwright (Chromium), ffmpeg, and Python 3 with numpy and scipy. No narration model. About 50 s per Reel.

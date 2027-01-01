@@ -44,7 +44,7 @@ const SRC = {
   // Perseverance / MOXIE
   land: { vid: `${NV}/${encodeURIComponent(PL)}/${encodeURIComponent(PL + '~orig.mp4')}`, ss: 165, t: 28, credit: 'NASA/JPL-Caltech · Perseverance landing, 18 Feb 2021' },
   selfie: { img: NI('PIA24542'), shrink: 4000, credit: 'NASA/JPL-Caltech/MSSS · Perseverance on Mars, 6 Apr 2021' },
-  moxie: { img: NI('PIA24176'), credit: 'NASA/JPL-Caltech · MOXIE going into Perseverance, before launch' },
+  moxie: { img: NI('PIA24176'), credit: 'NASA/JPL-Caltech · MOXIE being lowered into Perseverance' },
 };
 const local = (k) => {
   const s = SRC[k]; const f = path.join(C, k + (s.vid ? '.mp4' : '.jpg'));
@@ -69,8 +69,8 @@ const REELS = {
       { k: 'volcanic', d: 1.5, kind: 'photo', cx: 0.5, z: [1.35, 1.5], punch: false },
       { k: 'alaunch', d: 1.0, kind: 'video', from: 4, cx: 0.5, z: [1.0, 1.06] },
       { k: 'alaunch', d: 0.5, kind: 'video', from: 24, cx: 0.5, z: [1.1, 1.14] },
-      { k: 'earthset', d: 1.0, kind: 'photo', cx: 0.5, z: [1.0, 1.08] },
-      { k: 'crescent', d: 1.0, kind: 'photo', cx: 0.5, z: [1.08, 1.0] },
+      { k: 'crescent', d: 1.0, kind: 'photo', cx: 0.5, z: [1.0, 1.08] },
+      { k: 'crescent', d: 1.0, kind: 'photo', cx: 0.5, z: [1.5, 1.6] },
       { k: 'scar', d: 1.5, kind: 'photo', cx: 0.42, z: [1.0, 1.1] },
       { k: 'limb', d: 1.5, kind: 'photo', cx: 0.5, z: [1.1, 1.0] },
       { k: 'volcanic', d: 1.5, kind: 'photo', cx: 0.5, z: [1.0, 1.35], punch: false, ease: 'in' },
@@ -80,7 +80,7 @@ const REELS = {
       { t0: 1.5, t1: 3.0, h: 'Artemis II.' },
       { t0: 3.0, t1: 5.0, h: 'This is what they saw.' },
       { t0: 5.0, t1: 6.5, h: 'They didn’t land.' },
-      { t0: 6.5, t1: 8.0, h: 'The landing is planned for <em>2028</em>.' },
+      { t0: 6.5, t1: 8.0, h: 'The next landing is planned for <em>2028</em>.' },
       { t0: 8.0, t1: 9.5, h: 'But in April 2026,' },
     ],
     brand: 'tag', // the last second: the handle under the line, so the loop isn't broken by an end card
@@ -107,6 +107,16 @@ const REELS = {
     ],
     dots: { t0: 7.3, fill: 1.0, n: 47, big: [8.5, 9.5] },
     brand: 'card',
+  },
+  // (d) hold and reveal (the owner's reference Reel, Jan 1): one real photo, one slow continuous move, almost no words
+  reveal: {
+    shots: [
+      { k: 'earthset', d: 11.0, kind: 'reveal', cx: 0.46, z: [1.9, 1.0], c0: [0.5, 0.47], c1: [0.5, 0.5], move: 8.5 },
+    ],
+    text: [
+      { t0: 0, t1: 3.5, h: 'This is a real photo.' },
+    ],
+    brand: 'tag',
   },
   // (c) POV: DART's own camera, in the second person
   pov: {
@@ -145,6 +155,16 @@ const files = R.shots.map((s, i) => {
   const prog = s.ease === 'in' ? `pow(on/${n},2)` : `on/${n}`;
   const zp = (w, h) => `zoompan=z='(${s.z[0]}+(${s.z[1]}-${s.z[0]})*${prog})${pz}':d=1:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=${w}x${h}:fps=${FPS}`;
   const enc = ['-frames:v', String(n), '-an', '-c:v', 'libx264', '-crf', '16', '-preset', 'fast', '-pix_fmt', 'yuv420p', out];
+  if (s.kind === 'reveal') {
+    // one continuous move across a full-resolution photo: zoom out and tilt up (eased), then a slow drift
+    const m = Math.round(s.move * FPS);
+    const e = `if(lt(on,${m}),(1-cos(PI*on/${m}))/2,1)`; const dr = `if(lt(on,${m}),0,(on-${m})/${n - m})`;
+    const z = `(${s.z[0]}+(${s.z[1]}-${s.z[0]})*${e})*(1+0.03*${dr})`;
+    const xc = `(${s.c0[0]}+(${s.c1[0]}-${s.c0[0]})*${e})`, yc = `(${s.c0[1]}+(${s.c1[1]}-${s.c0[1]})*${e})`;
+    ff(['-loop', '1', '-i', local(s.k), '-vf', `crop=ih*9/16:ih:(iw-ih*9/16)*${s.cx}:0,scale=${W * 2}:${H * 2},` +
+      `zoompan=z='${z}':d=1:x='max(0,min(iw-iw/zoom,${xc}*iw-iw/zoom/2))':y='max(0,min(ih-ih/zoom,${yc}*ih-ih/zoom/2))':s=${W}x${H}:fps=${FPS},${grade}`, ...enc]);
+    return out;
+  }
   if (s.kind === 'black') { ff(['-f', 'lavfi', '-i', `color=c=0x07080c:s=${W}x${H}:r=${FPS}`, ...enc]); return out; }
   const src = local(s.k); const isVid = !!SRC[s.k].vid;
   const input = isVid ? ['-ss', String(s.from || 0), '-i', src] : ['-loop', '1', '-i', src];
