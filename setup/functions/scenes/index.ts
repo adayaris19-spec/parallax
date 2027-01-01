@@ -869,8 +869,8 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   if (!plan) return mark("planner returned nothing");
   // scene variety: the last 2 live stories site-wide and this goal's own last live story (refreshes keep theirs)
   const [lastLive, lastMine] = ref ? [[], []] : await Promise.all([
-    db(`goal_stories?status=eq.live&select=scene&order=starts_at.desc.nullslast&limit=2`).catch(() => []),
-    db(`goal_stories?goal_id=eq.${g.id}&status=eq.live&select=scene&order=starts_at.desc.nullslast&limit=1`).catch(() => []),
+    db(`goal_stories?status=eq.live&ends_at=gt.${new Date().toISOString()}&select=scene&order=starts_at.desc.nullslast&limit=2`).catch(() => []),
+    db(`goal_stories?goal_id=eq.${g.id}&status=eq.live&ends_at=gt.${new Date().toISOString()}&select=scene&order=starts_at.desc.nullslast&limit=1`).catch(() => []),
   ]) as Any[][];
   const later = [...new Set([...lastLive, ...lastMine].map((x: Any) => x.scene).filter(Boolean))] as string[];
   const banned = lastLive.length === 2 && lastLive[0].scene === lastLive[1].scene ? [lastLive[0].scene] : [];
