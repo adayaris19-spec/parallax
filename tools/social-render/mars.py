@@ -388,7 +388,7 @@ for t_, v_ in ((12.2, 0.0), (13.2, 1.0), (23.6, 1.0), (24.7, 0.0)):
 for t_, v_ in ((12.8, 0.0), (13.8, 0.55), (22.6, 0.55), (23.8, 0.0)):
     for h_ in HAZE: keyv(h_, t_, v_)
 # less motion blur where the camera moves fastest (the dive and the rise), so the new detail reads
-for t_, v_ in ((0, 0.35), (10.0, 0.35), (10.6, 0.12), (13.4, 0.12), (13.8, 0.35), (21.9, 0.35), (22.3, 0.12), (25.5, 0.12), (26.0, 0.3)):
+for t_, v_ in ((0, 0.35), (10.0, 0.35), (10.6, 0.12), (11.9, 0.12), (12.2, 0.05), (12.8, 0.05), (13.1, 0.12), (13.4, 0.12), (13.8, 0.35), (21.9, 0.35), (22.3, 0.12), (25.5, 0.12), (26.0, 0.3)):
     sc.render.motion_blur_shutter = v_; sc.keyframe_insert('render.motion_blur_shutter', frame=T(t_))
 # Jezero's pin: a small dot and a thin ring on the landing site, kept the same size on screen as the camera rises
 def emit_mat(name, col):
@@ -403,7 +403,7 @@ for t_, e_ in ((24.2, 0.0), (25.0, 6.0), (END, 6.0)):
 for f in range(T(24.0), T(END) + 1):
     d_ = (cam_at((f - 1) / FPS)[0] - P_J).length
     pin.scale = (0.0035 * d_,) * 3; pin.keyframe_insert('scale', frame=f)              # about 0.2 degrees across on screen
-    rg = 0.012 * d_ * (1 + 0.15 * math.sin((f - 1) / FPS * 5)); ring.scale = (rg, rg, rg); ring.keyframe_insert('scale', frame=f)
+    rg = 0.021 * d_ * (1 + 0.15 * math.sin((f - 1) / FPS * 5)); ring.scale = (rg, rg, rg); ring.keyframe_insert('scale', frame=f)
 for ob in (pin, ring):
     ob.hide_render = True; ob.keyframe_insert('hide_render', frame=T(24.0) - 1); ob.hide_render = False; ob.keyframe_insert('hide_render', frame=T(24.0))
     ob.visible_shadow = False; ob.visible_diffuse = False; ob.visible_glossy = False
