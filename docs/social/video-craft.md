@@ -112,24 +112,26 @@ NASA media is generally not copyrighted. Credit NASA, imply no endorsement, and 
 | 0.0–2.4 | DART's live camera, surface rushing in | **NASA crashed this spacecraft into an asteroid.** → *slam* "On purpose." | hit |
 | 2.4–5.0 | Launch camera, liftoff | November 2021. The mission: prove we can push an asteroid off course. | NASA's real launch roar |
 | 5.0–7.2 | Launch camera, in space | 10 months. More than 400 million miles. | whoosh |
-| 7.2–9.8 | DART's image of Didymos and Dimorphos | The target: Dimorphos. · A 160-metre moon of the asteroid Didymos. Neither is a threat to Earth. | whoosh |
-| 9.8–16.2 | DART's camera, the approach (×4.4 speed) | It had never been tested at full scale. → *typed* "Even if we do everything right… we might still miss." | riser |
+| 7.2–9.8 | DART's image of Didymos and Dimorphos | The target: Dimorphos. · A 170-metre moon of the asteroid Didymos. Neither is a threat to Earth. | whoosh |
+| 9.8–16.2 | DART's camera, the approach (×4.4 speed; label "DART's camera · sped up") | It had never been tested at full scale. → *typed* "Even if we do everything right… we might still miss." | riser |
 | 16.2–19.6 | Final seconds (near real time) | Final seconds. | accelerating ticks, second riser |
 | 19.6–20.4 | The partial last image | **Signal lost.** | hard cut to silence |
 | 20.4–21.0 | Black | — | silence |
 | 21.0–24.6 | Mission control, 26 Sep 2022 | *slam* **IMPACT.** (white flash) | NASA's real cheering + hit |
-| 24.6–28.4 | Observatory, then star field | But did it move? · Telescopes on Earth timed its orbit around Didymos: about 12 hours. | whoosh |
+| 24.6–28.4 | Observatory, then star field | But did it move? · Before impact, one orbit around Didymos took about 12 hours. | whoosh |
 | 28.4–32.2 | DART's image of Dimorphos | Success meant cutting it by at least **73 seconds.** | pad |
-| 32.2–36.2 | Star field, dimmed | It cut it by → *slam* **33 minutes.** · source line | hit |
+| 32.2–36.2 | Star field, dimmed | It cut it by → *slam* **33 minutes.** · "Measured by telescopes on Earth · Source: NASA Science" | hit |
 | 36.2–38.6 | DART's surface image | The first time humanity purposely changed the motion of a celestial object. | pad resolves |
 | 38.6–42.8 | End card | Parallax tracks humanity's biggest goals: what moved, what's in the way. · This one: Earth protected from asteroid impacts · @parallaxprogress | chime |
 
+**QA: GO (Jan 1) after 3 fixes, all applied:** 170 m (not 160 m); "DART's camera · sped up" on the sped-up approach (the hook's label says "sped up" too); "Before impact, one orbit around Didymos took about 12 hours.", with the telescopes moved to the 33-minute reveal.
+
 **Sources for every line (for QA):**
 - "On purpose", "first full-scale demonstration" → "never been tested at full scale", "not a threat to Earth", "about 12 hours", "at least 73 seconds", "33 minutes", "purposely changed the motion of a celestial object": NASA Science, [Didymos & Dimorphos](https://science.nasa.gov/solar-system/asteroids/didymos/).
-- 160 m: NASA, [DART's Final Images Prior to Impact](https://www.nasa.gov/missions/dart/darts-final-images-prior-to-impact/) ("about 525 feet (160 meters)").
+- 170 m: NASA Science, [Didymos & Dimorphos](https://science.nasa.gov/solar-system/asteroids/didymos/) (updated Nov 2026: "about 560 feet (170 meters) in diameter"; QA). The 2022 figure of 160 m is superseded.
 - "Prove we can push an asteroid off course": the NASA recap video, "We're doing this mission to prove that we can deflect an asteroid."
 - "10 months. More than 400 million miles": the NASA recap video's on-screen text ("10 months and more than 400,000,000 miles traveled").
-- The quote: the NASA recap video (speaker not named in it, so it's credited to the video).
+- The quote: NASA, "DART Recap Video" (2026), https://images.nasa.gov/details/DART%20Recap%20Video, at 0:45.8–0:53.5. Full sentence: "Even if we do everything right — our sensors work well, our spacecraft is doing well — even then, we might still miss." The speaker isn't named in the video, so it's credited to the video.
 - November 2021: NASA launch video (Nov 23, 2021, US time); promise #167.
 - Mission control, 26 Sep 2022: NASA broadcast.
 - Signal lost: NASA ("impact occurred during transmission of the final image").
