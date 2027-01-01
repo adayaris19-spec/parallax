@@ -1209,6 +1209,8 @@ export async function makeTemplate(kind: string, hold = false, dry = false) {
   if (!w) return { kind, slug: g.slug, result: "wording returned nothing", cost: Number(spent.toFixed(4)) };
   const issues = wordingIssues(w, t.write, st.beats.length);
   if (issues.length) { const again = await TPL.word(`${ask}\n\nYOUR LAST ANSWER BROKE THESE RULES. Fix only these and keep the rest:\n${issues.map((x) => `- ${x}`).join("\n")}\nLast answer: ${JSON.stringify(w)}`); if (again) w = again; }
+  // QA: what the fix-up didn't fix fails the story (no third call)
+  const left = issues.length ? wordingIssues(w, t.write, st.beats.length) : [];
   st.beats.forEach((b: Any, i: number) => { b.headline = w!.headlines[i] ?? ""; if (t.write[i]) b.line = w!.lines[i] ?? ""; b.post_id = 0; b.color = ["red", "a1", "a2"][i] ?? "a1"; for (const k of ["bars", "rows", "tracker_on"]) b[k] = b[k] ?? []; b.board_mode = "none";
     // every text field set, even empty: the word count reads a missing one as the word "undefined" (story 67)
     for (const k of ["headline", "line", "kicker", "card_title", "card_value", "card_label", "card_quote", "card_by", "place", "board_title"]) b[k] = b[k] ?? ""; });
@@ -1228,7 +1230,8 @@ export async function makeTemplate(kind: string, hold = false, dry = false) {
   labelPreprints(st, srcs); pickSources(st, srcs, abs);
   let checks = checkStory(st, [post], evidence, st.scene, "quick", visuals, t.verdict, [], postTexts([post], srcs, abs));
   if (checks.some((c) => !c.ok && c.check === "text fits") && trimLong(st)) checks = checkStory(st, [post], evidence, st.scene, "quick", visuals, t.verdict, [], postTexts([post], srcs, abs));
-  checks.push({ check: "built from the archive template", ok: true, note: `${kind}; one ${WORD_MODEL} call` });
+  if (left.length) checks.push({ check: "archive wording", ok: false, note: left.slice(0, 4).join("; ").slice(0, 300) });
+  checks.push({ check: "built from the archive template", ok: true, note: `${kind}; ${issues.length ? "two" : "one"} ${WORD_MODEL} call${issues.length ? "s" : ""}` });
   const ok = checks.every((c) => c.ok);
   const keep: Any = {}; if (st.beats.some((b: Any) => b.card === "problems") && visuals.problems) keep.problems = visuals.problems;
   const spec = { ...st, visuals: keep, goal: { slug: g.slug, handle: g.handle, name: g.name }, posts: [{ id: 0, date: "From the archive", kind: "archive", media: null }],
