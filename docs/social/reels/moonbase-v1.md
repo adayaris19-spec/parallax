@@ -68,7 +68,7 @@ Everything is one flying camera, no cuts. "Animation · not to scale" sits besid
 | 7 | Back down to Earth on the horizon over the rim. | A slow push in on Earth, held, then the goal card fades in over the last frame. |
 
 **Honesty notes (for QA):**
-- Beat 5's printer and blocks are on the Moon only in the animation: both results were lab tests on Earth with fake Moon soil. The narration says "in labs" and "fake Moon soil". QA may prefer to show the wall without the printer, or to put "Concept" on screen for those 6 seconds.
+- Beat 5 (settled by QA and the Manager): both results were lab tests on Earth with fake Moon soil, so the beat shows the real lab (blocks on a bench, the water rig in a vacuum chamber), not the Moon. The printer isn't shown on the rim; if it ever is, "Concept" stays on screen the whole time it's visible.
 - Orion in beat 6 is simplified. Artemis II's real flyby went round the far side, high above the surface, not over the south pole. It is shown as "around the Moon", not its true path.
 - Shackleton's west rim and inner wall are real LOLA laser-altimeter heights at 5 m per pixel (a 16 × 16 km patch). The rest of the crater beyond the patch is modelled from its size and depth so that its far rim casts the real shadow; the hills beyond are procedural. Small craters and grain under 5 m are procedural bump.
 - The sun's elevation (1.5°) is realistic for the pole; its azimuth is chosen, per shot, where the LOLA horizon lets it through. Shadowed ground is lifted by a faint fill so it reads as very dark, not as a black screen (real permanently shadowed floors are far darker).
