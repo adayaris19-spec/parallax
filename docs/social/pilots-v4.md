@@ -33,7 +33,13 @@ The unsourced "Even auditors doubted it" line from the Oct 28 version is gone.
 | **The real app**: the Promises tab, scrolled to **Broken**: "Astronauts would return to the Moon by 2020", with its quote and "What happened" | "And every promise, checked when its date passes." | the app's own page text ("checked once the deadline passes") |
 | Crescent Earth over the far side, crew photo `art002e015231` | Humanity's biggest goals, tracked. · Parallax · @parallaxprogress · parallaxprogress.com | — |
 
-The founder variant opens with the on-screen line "I built an app that tracks humanity's biggest goals." over the launch, with no voice: a synthetic voice mustn't speak as the owner. Then "This is the Moon base." and the same app sequence. The owner can record the first line on camera later.
+The founder variant opens with the on-screen line "I built an app that tracks humanity's biggest goals." over the launch, with no voice: a synthetic voice mustn't speak as the owner. Then "This is the Moon base goal." and the same app sequence. (The frame sheet shows the earlier "This is the Moon base.", which is changed because no base exists yet.) The owner can record the first line on camera later.
+
+## Renders and frame sheets
+
+- `moon2020`: 17.9 s. Frames: `docs/social/reels/moon2020-v4-frames.jpg`
+- `app`: 17.5 s. Frames: `docs/social/reels/app-v4-frames.jpg`
+- `app-founder`: 15.8 s. Frames: `docs/social/reels/app-founder-v4-frames.jpg`
 
 ## Frame check against the references (done here, before QA)
 

@@ -67,7 +67,7 @@ const REELS = {
     end: 'brand-app',
   },
 };
-REELS['app-founder'] = { ...REELS.app, lines: [{ say: '', show: 'I built an app that tracks humanity’s biggest goals.', shot: 'launch', from: 24, cx: 0.50, z: [1.0, 1.08], slow: 1.6, hold: 2.8 }, ...REELS.app.lines.slice(1).map((l, i) => (i === 0 ? { ...l, say: 'This is the Moon base.', show: 'This is the Moon base.' } : l))], end: 'brand-app' };
+REELS['app-founder'] = { ...REELS.app, lines: [{ say: '', show: 'I built an app that tracks humanity’s biggest goals.', shot: 'launch', from: 24, cx: 0.50, z: [1.0, 1.08], slow: 1.6, hold: 2.8 }, ...REELS.app.lines.slice(1).map((l, i) => (i === 0 ? { ...l, say: 'This is the Moon base goal.', show: 'This is the Moon base goal.' } : l))], end: 'brand-app' };
 const R = REELS[REEL]; if (!R) throw new Error('unknown reel ' + REEL);
 
 // ---------- 1. narration (Kokoro am_michael, speed 1.12) ----------
