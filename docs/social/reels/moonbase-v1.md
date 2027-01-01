@@ -83,7 +83,7 @@ Stills: `docs/social/reels/moonbase-v2-stills.jpg`. What changed, and what's rea
 - **Orion** is a real-size simplified model (crew module with heat shield, adapter, service module with the main engine and auxiliary thrusters, four three-panel wings, about 19 m tip to tip). It passes close to the camera; not its real path.
 - **The lab** gets worn steel, a vacuum gauge, hoses and cables, an optical breadboard, frost on the sample, printed-layer texture on the blocks, a faint glow around the beam and lights in the room behind. It is still a simplified stand-in for the two rigs.
 
-Caption source line for v2: "…Textures and heights: NASA CGI Moon Kit, NASA LOLA (PDS; PGDA), Blue Marble, Deep Star Maps. Boulders, Orion's path and the lab are animation."
+The v2 caption (QA, Jan 1) is in the Caption section. The fill light stays in the honesty notes: the shadowed crater floor is lifted, so it's never described as what it really looks like.
 
 ## The full render (v1)
 
@@ -136,4 +136,6 @@ Render time on this machine (4 CPU cores): 22 s (space), 41 s (crater) and 45 s 
 
 ## Caption (draft)
 
-"Could we live on the Moon? No one has been there since 1972. A lunar night lasts about 354 hours, and there may be water ice in polar craters that never see sunlight, though how much is still unknown. In labs, researchers have pulled water from fake icy Moon soil and cleaned it, and printed solid blocks from fake Moon soil with a laser (Abbott et al., 2026, preprint). In April 2026, Artemis II flew four astronauts around the Moon. NASA plans the first crewed Artemis landing for 2028. Animation, not to scale. Part of Shackleton crater's rim is real NASA LOLA topography; the rest is modelled. Sources: NASA; DLR (LUWEX, 2025); Abbott et al., 2026; Song Lei et al., 2025. Textures: NASA CGI Moon Kit, Blue Marble, Deep Star Maps."
+"Could we live on the Moon? No one has been there since 1972. A lunar night lasts about 354 hours, and there may be water ice in polar craters that never see sunlight, though how much is still unknown. In labs, researchers have pulled water from fake icy Moon soil and cleaned it, and printed solid blocks from fake Moon soil with a laser (Abbott et al., 2026, preprint). In April 2026, Artemis II flew four astronauts around the Moon. NASA plans the first crewed Artemis landing for 2028. Animation, not to scale. Shackleton crater's shape is NASA LOLA topography; its boulders, the lighting, Orion's path and the lab are animation. Sources: NASA; DLR (LUWEX, 2025); Abbott et al., 2026; Song Lei et al., 2025. Textures and heights: NASA LOLA (PDS, PGDA) and LROC (CGI Moon Kit), Blue Marble, Deep Star Maps."
+
+(v2 caption, per QA on Jan 1. The v1 line "Part of Shackleton crater's rim is real NASA LOLA topography; the rest is modelled" is retired.)
