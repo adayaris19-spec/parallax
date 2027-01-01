@@ -428,13 +428,18 @@ export function planProblem(scene: string, p: PlanT, material: string): string {
   return "unknown scene";
 }
 // The judge's scene if its plan holds, else a counter if its plan holds, else none (no story now).
-export function pickScene(judged: string, p: PlanT, material: string, length = "full") {
-  const tried: string[] = [];
+// Jan 1 (the owner: "always the timeline"): `later` scenes (the last 2 live stories' and this goal's last live one)
+// are tried only after every other scene; a `banned` scene (the last 2 live stories both used it) never: no scene
+// three times in a row site-wide. A story whose only fitting scene is banned waits ("not now").
+export function pickScene(judged: string, p: PlanT, material: string, length = "full", later: string[] = [], banned: string[] = []) {
+  const tried: string[] = [], late = new Set(later), ban = new Set(banned);
+  const ok = (s: string) => { if (ban.has(s)) { const why = planProblem(s, p, material); tried.push(`${s}: ${why || "fits, but the last 2 stories used it"}`); return false; } return true; };
   // map, board and timeline carry a story best; a counter only for a quick hit about one number
   // (when no other scene holds for a full story but one striking number does, it becomes a quick hit)
-  const order = length === "quick" ? [judged, "board", "map", "timeline", "counter"] : [judged, "board", "map", "timeline"].filter((s) => s !== "counter");
-  for (const s of [...new Set(order)]) { const why = planProblem(s, p, material); if (!why) return { scene: s, tried, length }; tried.push(`${s}: ${why}`); }
-  if (length !== "quick") { const why = planProblem("counter", p, material); if (!why) return { scene: "counter", tried, length: "quick" }; tried.push(`counter: ${why}`); }
+  const base = length === "quick" ? [judged, "board", "map", "timeline", "counter"] : [judged, "board", "map", "timeline"].filter((s) => s !== "counter");
+  const order = [...base.filter((s) => !late.has(s)), ...base.filter((s) => late.has(s))];
+  for (const s of [...new Set(order)].filter(Boolean)) { if (!ok(s)) continue; const why = planProblem(s, p, material); if (!why) return { scene: s, tried, length }; tried.push(`${s}: ${why}`); }
+  if (length !== "quick" && ok("counter")) { const why = planProblem("counter", p, material); if (!why) return { scene: "counter", tried, length: "quick" }; tried.push(`counter: ${why}`); }
   return { scene: null, tried, length };
 }
 const planText = (scene: string, p: PlanT) => scene === "board" ? `Board ranks "${p.board.measure}". Rows (use exactly these, in at least 3 beats): ${p.board.rows.map((x) => `${x.name} = ${x.value}`).join("; ")}`
@@ -859,10 +864,18 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
   // a spotlight must be well sourced: its paper's abstract is found, so every number is checked against the paper itself
   if (spot && !abs.some(Boolean)) return mark("spotlight: not now (no abstract found for its source)");
   const plan = (await claude.beta.messages.stream({ model: MODEL, max_tokens: 2000, output_config: { effort: "low", format: betaZodOutputFormat(Plan) },
-    system: "You plan how a short update story could be shown. Use ONLY the material; snippets must be copied exactly. A board compares rivals on ONE measure; if the material has no such comparison, leave its rows empty.",
+    system: "You plan how a short update story could be shown. Use ONLY the material; snippets must be copied exactly. A board compares rivals on ONE measure; if the material has no such comparison, leave its rows empty." + (arc ? " This is a past promise. Plan every view the material supports: a timeline (the promise year and the deadline); a counter (the one number that tells how it turned out, e.g. the year it was met, or what was delivered against what was promised); a board with two rows on one measure, 'Promised' and 'Delivered', only when the material gives both numbers." : ""),
     messages: [{ role: "user", content: `PLACES list: ${Object.keys(PLACES).join(", ")}\n\nMATERIAL:\n${material}` }] }).finalMessage().then(track)).parsed_output as PlanT | null;
   if (!plan) return mark("planner returned nothing");
-  const picked = pickScene(j.scene, plan, material, j.length);
+  // scene variety: the last 2 live stories site-wide and this goal's own last live story (refreshes keep theirs)
+  const [lastLive, lastMine] = ref ? [[], []] : await Promise.all([
+    db(`goal_stories?status=eq.live&select=scene&order=starts_at.desc.nullslast&limit=2`).catch(() => []),
+    db(`goal_stories?goal_id=eq.${g.id}&status=eq.live&select=scene&order=starts_at.desc.nullslast&limit=1`).catch(() => []),
+  ]) as Any[][];
+  const later = [...new Set([...lastLive, ...lastMine].map((x: Any) => x.scene).filter(Boolean))] as string[];
+  const banned = lastLive.length === 2 && lastLive[0].scene === lastLive[1].scene ? [lastLive[0].scene] : [];
+  if (dry) Object.assign(dbg, { later, banned });
+  const picked = pickScene(arc ? "" : j.scene, plan, material, j.length, later, banned);
   if (dry) Object.assign(dbg, { plan, tried: picked.tried });
   if (!picked.scene) return mark(`not now: no scene fits (${picked.tried.join("; ").slice(0, 160)})`);
   if (picked.length !== j.length) { picked.tried.push(`full story became a quick hit`); j.length = picked.length as "quick" | "full"; }
