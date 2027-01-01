@@ -186,17 +186,41 @@ LC = V(4000, 0, 0); RC = 30.0
 bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=RC, location=tuple(LC)); ch = bpy.context.active_object; bpy.ops.object.shade_smooth()
 bm = bmesh.new(); bm.from_mesh(ch.data)
 bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().y < -RC * 0.35], context='FACES'); bm.to_mesh(ch.data); bm.free()
-chm = mat('chamber', (0.22, 0.23, 0.25, 1), 0.6, 0.6)   # rougher: sharp reflections of the thin beams were the noisiest part
+chm = mat('chamber', (0.22, 0.23, 0.25, 1), 0.8, 0.5)
+# v1.1: steel panels of slightly different tones with dark recessed seams (a brick pattern on the sphere's UVs), and
+# roughness that varies across the wall, so the wall reads as metal and not flat grey
+_n = chm.node_tree.nodes; _L = chm.node_tree.links; _b = _n['Principled BSDF']
+_uv = _n.new('ShaderNodeTexCoord'); _mp = _n.new('ShaderNodeMapping'); _mp.inputs['Scale'].default_value = (2.0, 1.0, 1.0)
+_L.new(_uv.outputs['UV'], _mp.inputs['Vector'])
+_br = _n.new('ShaderNodeTexBrick'); _br.inputs['Scale'].default_value = 7.0; _br.inputs['Mortar Size'].default_value = 0.008; _br.inputs['Brick Width'].default_value = 0.5; _br.inputs['Row Height'].default_value = 0.5
+_br.inputs['Color1'].default_value = (0.13, 0.14, 0.16, 1); _br.inputs['Color2'].default_value = (0.21, 0.22, 0.24, 1)
+_br.inputs['Mortar'].default_value = (0.03, 0.03, 0.035, 1); _br.offset = 0.0; _br.squash = 1.0   # an aligned grid of square panels, not a brick stagger
+_L.new(_mp.outputs['Vector'], _br.inputs['Vector']); _L.new(_br.outputs['Color'], _b.inputs['Base Color'])
+_nz = _n.new('ShaderNodeTexNoise'); _nz.inputs['Scale'].default_value = 1.2; _nz.inputs['Detail'].default_value = 6
+_L.new(_uv.outputs['Object'], _nz.inputs['Vector'])
+_mr = _n.new('ShaderNodeMapRange'); _mr.inputs['To Min'].default_value = 0.3; _mr.inputs['To Max'].default_value = 0.45
+_L.new(_nz.outputs['Fac'], _mr.inputs['Value']); _L.new(_mr.outputs['Result'], _b.inputs['Roughness'])
+_bp = _n.new('ShaderNodeBump'); _bp.inputs['Strength'].default_value = 0.6; _bp.inputs['Distance'].default_value = 0.08; _bp.invert = True
+_L.new(_br.outputs['Fac'], _bp.inputs['Height']); _L.new(_bp.outputs['Normal'], _b.inputs['Normal'])
 link(ch, chm)
 s3 = ch.modifiers.new('s', 'SOLIDIFY'); s3.thickness = 0.6
-port = mat('port', (0.025, 0.027, 0.032, 1), 0.3, 0.2)   # dark glass: the ports read as windows
+# v1.1: each port is a dark hole in a raised steel collar with a bright lip, so it reads as an opening with depth.
+# (v1's dark-glass cylinders stood proud of the wall, and their caps caught the centre light as pale balls.)
+hole = mat('hole', (0.004, 0.004, 0.005, 1), 0.0, 1.0); hole.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0.0
+collar = mat('collar', (0.42, 0.43, 0.45, 1), 1.0, 0.32)
+# (the wall's solidify goes inward, so its inner surface is at RC - 0.6; the hole floors sit just inside it)
 random.seed(3)
 for k_ in range(150):   # portholes on the chamber's inner wall
     u, v = random.uniform(0, 2 * math.pi), random.uniform(-1, 1)
     p = V(math.sqrt(1 - v * v) * math.cos(u), math.sqrt(1 - v * v) * math.sin(u), v)
     if p.y < -0.3: continue
-    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=1.3, depth=0.8, location=tuple(LC + p * (RC - 0.95)))   # stands proud of the 0.6 wall
-    c = bpy.context.active_object; c.rotation_euler = p.to_track_quat('Z', 'Y').to_euler(); link(c, port)
+    r = random.choice((0.8, 1.1, 1.1, 1.5)); q = p.to_track_quat('Z', 'Y').to_euler()
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=r, depth=0.02, location=tuple(LC + p * (RC - 0.66)))   # the hole's dark floor
+    c = bpy.context.active_object; c.rotation_euler = q; link(c, hole)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=r * 1.04, depth=0.9, end_fill_type='NOTHING', location=tuple(LC + p * (RC - 0.66 - 0.45)))
+    c = bpy.context.active_object; c.rotation_euler = q; link(c, collar); bpy.ops.object.shade_smooth()   # the collar's inner wall
+    bpy.ops.mesh.primitive_torus_add(major_radius=r * 1.14, minor_radius=0.18, major_segments=40, minor_segments=10, location=tuple(LC + p * (RC - 0.66 - 0.9)))
+    c = bpy.context.active_object; c.rotation_euler = q; link(c, collar); bpy.ops.object.shade_smooth()   # the lip
 gold = mat('gold', (1.0, 0.72, 0.3, 1), 1.0, 0.18)
 bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=0.55, depth=1.0, location=tuple(LC)); hohl = link(bpy.context.active_object, gold); hohl.visible_shadow = False   # its shadow on the back wall read as a big dark slab
 beam = glow('beam', (0.45, 0.55, 1.0, 1), 5.0)
@@ -214,6 +238,11 @@ for ring, (cone, count) in enumerate(((math.radians(24), 8), (math.radians(44), 
 bpy.ops.mesh.primitive_uv_sphere_add(radius=1.0, location=tuple(LC)); fl = bpy.context.active_object
 link(fl, glow('flash', (1.0, 0.85, 0.6, 1), 14.0, edge_pow=0.8)); fl.scale = (0.75, 0.75, 0.75)
 hl = bpy.data.objects.new('hit', bpy.data.lights.new('hit', 'POINT')); sc.collection.objects.link(hl); hl.location = tuple(LC + V(0, -1.5, 0)); hl.data.energy = 2500; hl.data.color = (1, 0.9, 0.75)
+# v1.1: a cool fill from high on one side, so the wall has a gradient and warm/cool contrast (the centre light alone,
+# the same distance from every point of a sphere, lit the wall evenly: flat grey)
+cf = bpy.data.objects.new('cfill', bpy.data.lights.new('cfill', 'AREA')); sc.collection.objects.link(cf)
+cf.location = tuple(LC + V(-17, 6, 19)); cf.data.size = 5; cf.data.energy = 7000; cf.data.color = (0.55, 0.7, 1.0)
+cf.rotation_euler = (LC - cf.location).to_track_quat('-Z', 'Y').to_euler()
 
 # a cool key light over the tokamak and a warm rim from behind, so the hardware reads against the black
 for nm, loc, en, col, size in (('key', (-14, -16, 22), 9000, (0.75, 0.82, 1.0), 14), ('rim', (10, 20, 8), 5000, (1.0, 0.8, 0.65), 10)):

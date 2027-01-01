@@ -111,10 +111,11 @@ keyval(hit, 'color', [(SW2, (0.45, 0.6, 1.0)), (FLASH - 0.05, (0.45, 0.6, 1.0)),
 # the chamber glows faintly on its own (no light to sample, so it's cheap), and the flash's glow fades to a small ember
 ch_em = bpy.data.materials['chamber'].node_tree.nodes['Principled BSDF']
 ch_em.inputs['Emission Color'].default_value = (0.35, 0.42, 0.6, 1)
-keyval(ch_em.inputs['Emission Strength'], 'default_value', [(SW2, 0.04), (FLASH - 0.05, 0.04), (FLASH + 0.1, 0.0), (FLASH + 1.0, 0.03), (SW3, 0.03)])
+keyval(ch_em.inputs['Emission Strength'], 'default_value', [(SW2, 0.04), (FLASH - 0.05, 0.04), (FLASH + 0.1, 0.0), (SW3, 0.0)])   # v1.1: no self-glow after the flash (it flattened the wall)
+keyval(bpy.data.objects['cfill'].data, 'energy', [(SW2, 900), (FLASH - 0.05, 900), (FLASH + 0.6, 7000), (SW3, 7000)])   # the cool fill (fusion.py)
 fst = em_socket('flash')
 keyval(fst, 'default_value', [(SW2, 4.0), (FLASH - 0.05, 4.0), (FLASH + 0.1, 14.0), (FLASH + 1.5, 3.0), (SW3, 2.2)])
-keyval(hit, 'energy', [(FLASH + 1.2, 16000), (SW3, 16000)])   # the glow keeps lighting the chamber after the flash (about 12 s a frame more; accepted)
+keyval(hit, 'energy', [(FLASH + 1.2, 8000), (SW3, 8000)])   # v1.1: lower, so the cool fill shapes the wall   # the glow keeps lighting the chamber after the flash (about 12 s a frame more; accepted)
 
 # thinner field lines while the camera flies beside them inside the vessel
 for k_ in range(5):
