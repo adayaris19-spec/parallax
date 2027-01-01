@@ -684,7 +684,8 @@ async function build(full: boolean) {
 // Held by hand until reviewed, whatever the rule says (keep in step with index.html).
 const FIELD_HELD = new Set<string>(["clean-orbits:b1.3", "clean-orbits:b3.1", "earthquake-early-warning:b5.2"]);
 // Dec 31, second batch (Teams): bci b2.4, space-solar-power b2.1, moon-base b2.5, top 2025 results read and on topic.
-const FIELD_REVIEWED = new Set<string>(["restore-coral-reefs:b6.3", "clean-water:b4.2", "clean-orbits:b1.1", "brain-computer-interfaces:b2.4", "space-solar-power:b2.1", "moon-base:b2.5"]);
+// Jan 1 2027 (owner's decision): planetary-defense b6.2 and clean-orbits b5.4 are shown.
+const FIELD_REVIEWED = new Set<string>(["restore-coral-reefs:b6.3", "clean-water:b4.2", "clean-orbits:b1.1", "brain-computer-interfaces:b2.4", "space-solar-power:b2.1", "moon-base:b2.5", "planetary-defense:b6.2", "clean-orbits:b5.4"]);
 export function fieldOutliers(rows: { goal_id: number; node_key: string; year: number; n: number }[], slugOf: Map<number, string>, lastYear: number) {
   const by = new Map<string, number[]>();
   for (const r of rows) if (r.n > 0) { const k = `${r.goal_id}/${r.year}`; (by.get(k) ?? by.set(k, []).get(k)!).push(r.n); }
