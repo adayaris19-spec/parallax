@@ -143,7 +143,7 @@ def shackleton(step=4):
     ob = grid_mesh('rim', X, Y, Z)
     PX0, PX1, PY0, PY1 = x0, x0 + nx * px, y0 - ny * px, y0
     def sink(GX, GY, bx0, bx1, by0, by1):   # lower a coarser mesh under a finer one: a little in the overlap, a lot well inside it
-        inb = (GX > bx0) & (GX < bx1) & (GY > by0) & (GY < by1)
+        inb = (GX > bx0 + 60) & (GX < bx1 - 60) & (GY > by0 + 60) & (GY < by1 - 60)   # inset, so no groove shows just outside the finer mesh
         deep = (GX > bx0 + 800) & (GX < bx1 - 800) & (GY > by0 + 800) & (GY < by1 - 800)
         return inb * 4.0 + deep * 900.0
     # the whole crater at the map's own 20 m

@@ -73,6 +73,18 @@ The camera is continuous inside each segment. Between them are 0.4 s dissolves, 
 - Earth in still 3 is at its true distance and apparent size (about 1.9°). Its direction from the pole (low, toward the near side) is approximate.
 - Earth and the Moon in still 1 are far too close together (not to scale, labelled).
 
+## v2: the detail pass (owner asked for more detail; story, captions and timing unchanged)
+
+Stills: `docs/social/reels/moonbase-v2-stills.jpg`. What changed, and what's real:
+- **Shackleton and all the land around it are real NASA LOLA heights:** the 20 m PDS south polar map `LDEM_875S_20M` (87.5° S to the pole; `height = DN × 0.5` m, polar stereographic, verified against the 5 m Site04 patch to within about 3 m) around the 5 m patch. The modelled far rim and procedural hills from v1 are gone.
+- **Boulders** on the crater floor and the rim are procedural (LOLA can't resolve objects this small), sitting on the LOLA surface.
+- **The Moon globe** has true-scale LOLA relief (`ldem_16`, not exaggerated) as geometry, and the 16k LROC colour map (`lroc_color_poles_16k.tif`, SVS 4720).
+- **Earth's open** is lit on its day side. The Moon is turned with the flight path so its south pole still sits on the terminator.
+- **Orion** is a real-size simplified model (crew module with heat shield, adapter, service module with the main engine and auxiliary thrusters, four three-panel wings, about 19 m tip to tip). It passes close to the camera; not its real path.
+- **The lab** gets worn steel, a vacuum gauge, hoses and cables, an optical breadboard, frost on the sample, printed-layer texture on the blocks, a faint glow around the beam and lights in the room behind. It is still a simplified stand-in for the two rigs.
+
+Caption source line for v2: "…Textures and heights: NASA CGI Moon Kit, NASA LOLA (PDS; PGDA), Blue Marble, Deep Star Maps. Boulders, Orion's path and the lab are animation."
+
 ## The full render (v1)
 
 - `python3 tools/social-render/moonbase.py <tex dir> <frames>/A --seg A --samples 8`, the same for B, C and D, then
