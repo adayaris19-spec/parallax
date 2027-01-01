@@ -503,6 +503,9 @@ export const MODEL_ABS = /\b(develop(?:ed|s)? an? (?:\w+ )?model|our model|an? (
 // Dec 31 (the owner): costs and funding are a Plus extra. Jan 1 (the Manager): "low-cost" describing a thing is not
 // money ("low-cost sensors"): only "low(-)cost" before a noun passes (QA); "the low cost of…", "low costs", "at low cost",
 // "costs", "cost of", prices, spending and funding are still money. "cheap" was never in the list.
+// a problem whose subject is price (cheap, expensive, affordable) is a cost story (a Plus extra): archive stories skip it (QA, #80)
+export const PRICE_SUBJECT = /\b(cheap\w*|expensive|inexpensive|affordab\w*|low[- ]cost|costly)\b/i;
+const priced = (x: Any) => MONEY.test(String(x.plain_why || x.why || "")) || PRICE_SUBJECT.test([x.plain_title, x.title, x.plain_why, x.why].map((v) => String(v || "")).join(" "));
 export const MONEY = /[$€£¥]\s?\d|\b\d[\d,.]*\s*(?:million|billion|bn|m)?\s*(?:dollars|euros|pounds|yuan|usd|eur|gbp|cny)\b|\b(funding|funded|funds?|budgets?|grants?|invest(?:ment|ments|ed|ors?)|financ(?:e|ed|ing)|subsid(?:y|ies|ised|ized)|costs|costing|(?<!low[- ])cost|(?<=\bat low )cost|(?<=low[- ])cost(?=\s+of\b|\s*[.,;:)]|\s*$)|price[sd]?|pricing|revenues?|profits?|paid|pay|pays)\b|\b(?:spend(?:s|ing)?|spent)\s+(?:\$|€|£|\d[\d,.]*\s*(?:million|billion|bn)|(?:about|over|nearly|more than|up to)\s+\$)/i; // QA: not "spent nuclear fuel" or "spent a month in orbit"
 export const END_POINTER = (handle: string) => `Follow @${handle} in Your Parallax to see each new post on it the day it’s published.`;
 export function plainChem(st: Any) {
@@ -1075,7 +1078,7 @@ export function firstClause(t: string) { const m = String(t).match(/^(.+?)[,;:]\
 export const TENTATIVE = /\b(towards?|can|could|may|might)\b|\?/i;
 // a paper's own title as its line, in quotes, when it fits the screen and has at most 2 lab terms; else "" (written)
 // a title that states or hypes a result (a number, a banned word, a finding verb) is never quoted as the line: the subject is written instead
-const FINDING = /\b(reduces?|reduced|improves?|improved|increases?|increased|decreases?|decreased|prevents?|prevented|cures?|cured|reverses?|reversed|enables?|enabled|shows?|showed|reveals?|revealed|demonstrates?|demonstrated|boosts?|boosted|cuts?)\b/i;
+const FINDING = /\b(reduces?|reduced|improves?|improved|increases?|increased|decreases?|decreased|prevents?|prevented|cures?|cured|reverses?|reversed|enables?|enabled|shows?|showed|reveals?|revealed|demonstrates?|demonstrated|boosts?|boosted|cuts?|bounds?|bounded|limits?|limited)\b/i;
 export const titleStates = (t: string) => /[0-9%]/.test(t) || ARCHIVE_BANNED.test(t) || FINDING.test(t);
 export const titleLine = (t: unknown) => { const raw = String(t ?? "").trim().replace(/\.$/, ""), q = `“${raw}”`; return !titleStates(raw) && plainLen(q) <= 90 && labTerms(q).length <= 2 ? q : ""; };
 // a failed story's material gets another try, but not if it failed in the last 7 days or twice in the last 60 (no endless retries).
@@ -1136,7 +1139,7 @@ async function pickTemplate(kind: string, goals: Any[], used: Set<string>): Prom
     const nodes = await db(`nodes?status=eq.solved&select=goal_id,key,plain_title,title,plain_why,why,evidence,independent_sources&order=independent_sources.desc.nullslast&limit=60`) as Any[];
     let n: Any = null, first: Any = null, ev: Any[] = [];
     for (const x of nodes) {
-      if (!ready.has(Number(x.goal_id)) || MONEY.test(String(x.plain_why || x.why || "")) || used.has(`solved:${x.goal_id}:${x.key}`) || !(x.plain_why || x.why)) continue;
+      if (!ready.has(Number(x.goal_id)) || priced(x) || used.has(`solved:${x.goal_id}:${x.key}`) || !(x.plain_why || x.why)) continue;
       const e = [...(x.evidence || [])].filter((p: Any) => p?.url && p?.year).sort((a: Any, b: Any) => Number(a.year) - Number(b.year));
       for (const p of e.filter((q: Any) => !TENTATIVE.test(String(q.title ?? "")) && !/\b(model|modell?ing|simulat\w*|scenarios?)\b/i.test(String(q.title ?? ""))).slice(0, 3)) {
         const a = await abstract(p.url); if (MODEL_ABS.test(a) || MODELLED.test(a)) continue;
@@ -1162,14 +1165,14 @@ async function pickTemplate(kind: string, goals: Any[], used: Set<string>): Prom
     const md = (d: Date) => `${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
     const days = Array.from({ length: 7 }, (_, i) => md(new Date(now.getTime() + (i - 3) * DAY)));
     const nodes = await db(`nodes?select=goal_id,key,plain_title,title,plain_why,why,status,evidence&evidence=not.is.null&limit=2000`) as Any[];
-    const ids = [...new Set(nodes.filter((x) => ready.has(Number(x.goal_id))).flatMap((x) => (x.evidence || []).map((e: Any) => e?.id).filter(Boolean)))];
+    const ids = [...new Set(nodes.filter((x) => ready.has(Number(x.goal_id)) && !priced(x)).flatMap((x) => (x.evidence || []).map((e: Any) => e?.id).filter(Boolean)))];
     let best: Any = null;
     for (let i = 0; i < ids.length && !best; i += 150) {
       const ps = await db(`papers?id=in.(${ids.slice(i, i + 150).map((x) => `"${x}"`).join(",")})&date_precision=eq.day&select=id,title,venue,url,first_author,published_on,cites&order=cites.desc.nullslast`) as Any[];
-      best = ps.find((p) => p.published_on && days.includes(String(p.published_on).slice(5, 10)) && Number(String(p.published_on).slice(0, 4)) < year && !used.has(`thisweek:${p.id}`) && !TENTATIVE.test(String(p.title ?? ""))) ?? null;
+      best = ps.find((p) => p.published_on && days.includes(String(p.published_on).slice(5, 10)) && Number(String(p.published_on).slice(0, 4)) < year && !used.has(`thisweek:${p.id}`) && !TENTATIVE.test(String(p.title ?? "")) && !PRICE_SUBJECT.test(String(p.title ?? "")) && !MONEY.test(String(p.title ?? ""))) ?? null;
     }
     if (!best) return null;
-    const n = nodes.find((x) => ready.has(Number(x.goal_id)) && (x.evidence || []).some((e: Any) => e?.id === best.id))!;
+    const n = nodes.find((x) => ready.has(Number(x.goal_id)) && !priced(x) && (x.evidence || []).some((e: Any) => e?.id === best.id))!;
     const g = ready.get(Number(n.goal_id)), d = new Date(`${best.published_on}T12:00:00Z`), when = `${MON[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
     const status = STATUS_WORD[n.status || "open"] ?? n.status, verdict = `On Parallax's map, this problem is ${status}.`;
     const srcs = [{ id: best.id, url: best.url, title: best.title, venue: best.venue, year: d.getUTCFullYear(), first_author: best.first_author, post_id: 0 }];
@@ -1186,8 +1189,11 @@ async function pickTemplate(kind: string, goals: Any[], used: Set<string>): Prom
 }
 
 // What the code can see is wrong in a wording answer: lengths, a question title, words an archive story can't use
-const ARCHIVE_BANNED = /\b(today|still|yet|just|new|newly|latest|recent|this week|yesterday|ever|breakthrough|record|first|breaking)\b/i;
-export function wordingIssues(w: { title: string; headlines: string[]; lines: string[] }, write: boolean[], n: number, titleMax = 60) {
+// "now" is banned in titles and headlines ("Problem now moving", #84) but allowed in a written line: verdicts use it to date a fact ("NASA now plans ... 2028")
+const ARCHIVE_BANNED = /\b(today|still|yet|just|new|newly|latest|recent|this week|yesterday|ever|breakthrough|record|first|breaking|everyone|global|now)\b/i;
+// a headline that says an open problem's aim is done ("Capture run by electricity, not heat", #83)
+const DONE = /\b(run|runs|powered|driven|achieved|solved|built|works|proven|cured|fixed|done|delivers?|makes?|made)\b/i, AIM = /\b(aims?|goal|needs?|must|would|could|should|hopes?|wants?|seeks?|tries|trying|if|to)\b/i;
+export function wordingIssues(w: { title: string; headlines: string[]; lines: string[] }, write: boolean[], n: number, titleMax = 60, open = false) {
   const out: string[] = [];
   if (!String(w.title ?? "").trim()) out.push("there is no title: write one");
   if (/\?/.test(w.title) || /^(can|could|may|might|will|is|are|does|do|how|why|what)\b/i.test(w.title.trim())) out.push(`title "${w.title}" is a question: write it as a statement`);
@@ -1200,8 +1206,9 @@ export function wordingIssues(w: { title: string; headlines: string[]; lines: st
     if (plainLen(h) > 55) out.push(`beat ${i + 1} headline is ${plainLen(h)} characters: at most 55`);
     const bh = h.match(ARCHIVE_BANNED); if (bh) out.push(`beat ${i + 1} headline uses "${bh[0]}": an archive story never does`);
     if (/\?/.test(h)) out.push(`beat ${i + 1} headline is a question`);
+    if (open && i < n - 1 && DONE.test(h) && !AIM.test(h)) out.push(`beat ${i + 1} headline "${h}" reads as done, but the problem is not solved: write it as the aim ("The aim: ...")`);
     const lh = strictTerms(h); if (lh.length) out.push(`beat ${i + 1} headline uses lab terms (${lh.slice(0, 3).join(", ")}): say what they are in plain words`);
-    if (write[i]) { if (plainLen(l) > 90) out.push(`beat ${i + 1} line is ${plainLen(l)} characters: at most 90`); const bl = l.match(ARCHIVE_BANNED); if (bl) out.push(`beat ${i + 1} line uses "${bl[0]}"`); }
+    if (write[i]) { if (plainLen(l) > 90) out.push(`beat ${i + 1} line is ${plainLen(l)} characters: at most 90`); const bl = l.match(ARCHIVE_BANNED); const bl2 = bl && bl[0].toLowerCase() === "now" ? l.replace(/\bnow\b/gi, "").match(ARCHIVE_BANNED) : bl; if (bl2) out.push(`beat ${i + 1} line uses "${bl2[0]}"`); }
   }
   return out;
 }
@@ -1247,16 +1254,17 @@ export async function makeTemplate(kind: string, hold = false, dry = false, skip
   st.beats.forEach((b: Any, i: number) => { if (t.write[i] && String(b.line || "").trim()) orig[i] = b.line; });
   const facts = t.facts.map(plainTerms);
   const prompt = st.beats.map((b: Any, i: number) => `BEAT ${i + 1}\nFACTS: ${facts[i]}\nLINE: ${!t.write[i] ? `keep\n${b.line || "(none)"}` : orig[i] ? `write: this same reason, shorter, keeping what it says and its own words: "${orig[i]}"` : "write"}`).join("\n\n");
+  const open = kind === "thisweek" && t.ref.node?.status !== "solved";
   const titleMax = kind === "thisweek" ? 60 - `This week in ${t.ref.year}: `.length : 60;
   const terms = [...new Set(facts.flatMap((f) => strictTerms(f)))];
-  const ask = `GOAL: ${g.name} (@${g.handle})\n\n${prompt}\n\nLIMITS: title at most ${titleMax} characters; each headline at most 55; each written line at most 90. Count them.${terms.length ? `\nNEVER WRITE THESE LAB TERMS; say what they are in plain words: ${terms.join(", ")}` : ""}`;
+  const ask = `GOAL: ${g.name} (@${g.handle})\n\n${prompt}\n\nLIMITS: title at most ${titleMax} characters; each headline at most 55; each written line at most 90. Count them.${open ? "\nTHE PROBLEM IS NOT SOLVED: write what it needs as an aim, never as done." : ""}${terms.length ? `\nNEVER WRITE THESE LAB TERMS; say what they are in plain words: ${terms.join(", ")}` : ""}`;
   let w: z.infer<typeof Words> | null = null, left: string[] = [];
   const tries: string[] = [];
   for (const model of [WORD_MODEL, WORD_MODEL, WORD_FALLBACK]) {
     const r = await TPL.word(w && left.length ? `${ask}\n\nYOUR LAST ANSWER BROKE THESE RULES. Fix only these and keep the rest:\n${left.map((x) => `- ${x}`).join("\n")}\nLast answer: ${JSON.stringify(w)}` : ask, model);
     tries.push(`${model}${r ? "" : " (empty)"}`);
     if (!r) continue;
-    w = r; left = wordingIssues(w, t.write, st.beats.length, titleMax);
+    w = r; left = wordingIssues(w, t.write, st.beats.length, titleMax, open);
     // a shortened reason keeps the reason (the Manager: "Natural fluoride and fertilizer runoff damage bones and harm babies")
     orig.forEach((o, i) => { if (!o) return; const l = w!.lines[i] ?? "";
       if (!keepsReason(l, o)) left.push(`beat ${i + 1} line must keep the reason of "${o}" in its own words`);
