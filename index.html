@@ -9148,14 +9148,21 @@ document.addEventListener('click', (e) => { const t = e.target.closest('.yp-v [d
   v.querySelectorAll('.sel').forEach((x) => x.classList.remove('sel')); t.classList.add('sel'); v.querySelector('.yp-ro').textContent = t.getAttribute('data-t'); v.classList.add('has'); });
 // Your calls (owner, Jan 1): every question you called, your call, and where it stands: open until its date, then
 // the result with its source once it resolves.
+// Your calls whose question is still known (coming, waiting or settled). The widget's "N called" counts these same rows,
+// so it always matches the sheet it opens.
+function ypCallRows() {
+  const P = YP.plus || {}, info = new Map([...(P.settled || []), ...(P.waiting || []), ...(P.coming || [])].map((x) => [x.key, x])), res = new Map((P.results || []).map((r) => [r.key, r]));
+  return Object.entries(YP.calls || {}).map(([key, choice]) => ({ key, choice, q: info.get(key), r: res.get(key) })).filter((x) => x.q)
+    .sort((a, b) => (!!b.r - !!a.r) || String(a.q.date).localeCompare(String(b.q.date)));
+}
 function ypCallsSheet() {
   document.querySelector('.sheet-back')?.remove();
-  const P = YP.plus || {}, info = new Map([...(P.settled || []), ...(P.waiting || []), ...(P.coming || [])].map((x) => [x.key, x])), res = new Map((P.results || []).map((r) => [r.key, r]));
-  const rows = Object.entries(YP.calls || {}).map(([key, choice]) => ({ key, choice, q: info.get(key), r: res.get(key) })).filter((x) => x.q)
-    .sort((a, b) => (!!b.r - !!a.r) || String(a.q.date).localeCompare(String(b.q.date)));
+  const P = YP.plus || {}, rows = ypCallRows(), today = new Date().toISOString().slice(0, 10), wait = new Set((P.waiting || []).map((x) => x.key)), cnt = new Map((P.counts || []).map((c) => [c.key, c]));
   const yn = (v) => (v === 'yes' ? 'Yes' : v === 'no' ? 'No' : v);
-  const row = (x) => { const r = x.r, st = !r ? `Open · due ${esc(String(x.q.date).slice(0, 7))}` : r.outcome === 'void' ? 'Void · couldn’t be settled' : `Resolved ${esc(yn(r.outcome))} · ${r.outcome === x.choice ? 'you called it' : 'not this time'}${safeUrl(r.source_url) ? ` · <a href="${esc(r.source_url)}" target="_blank" rel="noopener">source ↗</a>` : ''}`;
-    return `<li class="yc-r"><b>${esc(x.q.question)}</b><span class="yc-t">${esc(String(x.q.title).slice(0, 140))} · @${esc(x.q.goal)}</span><span class="yc-s"><em>Your call: ${esc(yn(x.choice))}</em> · ${st}</span></li>`; };
+  // How others called it, once 5 or more have (the same rule the widget used before it moved on to the next question).
+  const crowd = (key) => { const c = cnt.get(key), tot = c ? c.yes + c.no : 0; return tot >= 5 ? ` · ${Math.round((c.yes / tot) * 100)}% yes · ${tot} calls` : ''; };
+  const row = (x) => { const r = x.r, st = !r ? (wait.has(x.key) || String(x.q.date).slice(0, 10) < today ? 'Date passed · result pending' : `Open · due ${esc(String(x.q.date).slice(0, 7))}`) : r.outcome === 'void' ? 'Void · couldn’t be settled' : `Resolved ${esc(yn(r.outcome))} · ${r.outcome === x.choice ? 'you called it' : 'not this time'}${safeUrl(r.source_url) ? ` · <a href="${esc(r.source_url)}" target="_blank" rel="noopener">source ↗</a>` : ''}`;
+    return `<li class="yc-r"><b>${esc(x.q.question)}</b><span class="yc-t">${esc(String(x.q.title).slice(0, 140))} · @${esc(x.q.goal)}</span><span class="yc-s"><em>Your call: ${esc(yn(x.choice))}</em> · ${st}${crowd(x.key)}</span></li>`; };
   const back = document.createElement('div'); back.className = 'sheet-back';
   back.innerHTML = `<aside class="sheet" role="dialog" aria-modal="true" aria-labelledby="ycT"><div class="sheet-grab" aria-hidden="true"></div>
     <div class="ys-h2"><h2 id="ycT">Your calls · ${rows.length}</h2><button type="button" class="ys-x" data-ycx aria-label="Close">×</button></div>
@@ -9219,7 +9226,7 @@ function ypWidget(w, i) {
     // Make your call keeps going (owner, Jan 1: "one call, then it's locked forever"): the next open question on your
     // goals you haven't called, with a stored source and rule; your calls stay locked and are listed under "N called".
     const open = (YP.plus?.coming || []).filter((x) => mine.has(x.slug) && safeUrl(x.source_url) && x.resolution_rule), q = open.find((x) => !YP.calls?.[x.key]);
-    const nC = Object.keys(YP.calls || {}).length, list = nC ? `<button type="button" class="yp-wlink" data-ypcalls>${nC} called</button>` : '';
+    const nC = ypCallRows().length, list = nC ? `<button type="button" class="yp-wlink" data-ypcalls>${nC} called</button>` : '';
     const last = YP.lastCall && YP.calls?.[YP.lastCall.key] ? `<div class="yp-wm yp-wsaved">Saved: ${YP.lastCall.choice === 'yes' ? 'Yes' : 'No'} · ${esc(String(YP.lastCall.q).slice(0, 60))}</div>` : '';
     if (!q) return `<div class="yp-w" data-ypw="${i}">${ed}<div class="yp-wl">Make your call</div><div class="yp-wm">${nC ? 'You’ve called every open question on your goals. New ones come as dates are set.' : 'No open questions on your goals yet.'}</div>${last}${list}</div>`;
     slug = q.slug;
