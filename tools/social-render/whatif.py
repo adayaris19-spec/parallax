@@ -40,51 +40,71 @@ bg = nt.nodes.new('ShaderNodeBackground'); bg.inputs['Strength'].default_value =
 out = nt.nodes.new('ShaderNodeOutputWorld')
 nt.links.new(env.outputs['Color'], bg.inputs['Color']); nt.links.new(bg.outputs['Background'], out.inputs['Surface'])
 
-# ---------- sun ----------
+# ---------- one hard sun from behind and to the side (a day/night terminator, rim light on the rocks) ----------
+SUN_DIR = Vector((-0.9, -0.42, 0.35)).normalized()          # from the scene toward the sun
 sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun)
-sun.data.energy = 6.0; sun.data.angle = math.radians(0.6)
-sun.location = (-60, -50, 25)
-_sa = bpy.data.objects.new('sunaim', None); sc.collection.objects.link(_sa)
-_sc = sun.constraints.new('TRACK_TO'); _sc.target = _sa; _sc.track_axis = 'TRACK_NEGATIVE_Z'; _sc.up_axis = 'UP_Y'
+sun.data.energy = 7.5; sun.data.angle = math.radians(0.5)
+sun.rotation_euler = (-SUN_DIR).to_track_quat('-Z', 'Y').to_euler()
 
-# ---------- Earth: Blue Marble, with a thin atmosphere shell ----------
+def lit_factor(nt, lo, hi):
+    """Node: 0 on the night side, 1 on the day side, from the world normal against the sun direction."""
+    n = nt.nodes; geo = n.new('ShaderNodeNewGeometry'); dot = n.new('ShaderNodeVectorMath'); dot.operation = 'DOT_PRODUCT'
+    dot.inputs[1].default_value = tuple(SUN_DIR); nt.links.new(geo.outputs['Normal'], dot.inputs[0])
+    mr = n.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = lo; mr.inputs['From Max'].default_value = hi
+    nt.links.new(dot.outputs['Value'], mr.inputs['Value']); return mr.outputs['Result']
+
+# ---------- Earth: Blue Marble by day, Black Marble city lights by night, a thin scattering rim ----------
 R_E = 10.0
 bpy.ops.mesh.primitive_uv_sphere_add(segments=256, ring_count=128, radius=R_E, location=(0, 0, 0))
 earth = bpy.context.active_object; earth.name = 'earth'
 bpy.ops.object.shade_smooth()
-m = bpy.data.materials.new('earth'); m.use_nodes = True; n = m.node_tree.nodes; L = m.node_tree.links
+m = bpy.data.materials.new('earth'); m.use_nodes = True; nt = m.node_tree; n = nt.nodes; L = nt.links
 bs = n['Principled BSDF']; tx = n.new('ShaderNodeTexImage'); tx.image = img('earth_cl.jpg')
-L.new(tx.outputs['Color'], bs.inputs['Base Color']); bs.inputs['Roughness'].default_value = 0.7
+L.new(tx.outputs['Color'], bs.inputs['Base Color']); bs.inputs['Roughness'].default_value = 0.6
+nl = n.new('ShaderNodeTexImage'); nl.image = img('night8k.jpg')
+iso = n.new('ShaderNodeValToRGB'); iso.color_ramp.elements[0].position = 0.28; iso.color_ramp.elements[0].color = (0, 0, 0, 1)
+iso.color_ramp.elements[1].position = 0.75; iso.color_ramp.elements[1].color = (1.0, 0.72, 0.38, 1)   # lights only, warm
+L.new(nl.outputs['Color'], iso.inputs['Fac'])
+night = lit_factor(nt, 0.12, -0.12)                  # 1 on the night side
+ms = n.new('ShaderNodeMath'); ms.operation = 'MULTIPLY'; ms.inputs[1].default_value = 2.4; L.new(night, ms.inputs[0])
+L.new(iso.outputs['Color'], bs.inputs['Emission Color']); L.new(ms.outputs['Value'], bs.inputs['Emission Strength'])
 earth.data.materials.append(m)
 earth.rotation_euler = (math.radians(23), 0, math.radians(200))
 
-bpy.ops.mesh.primitive_uv_sphere_add(segments=128, ring_count=64, radius=R_E * 1.025, location=(0, 0, 0))
+bpy.ops.mesh.primitive_uv_sphere_add(segments=192, ring_count=96, radius=R_E * 1.016, location=(0, 0, 0))
 atm = bpy.context.active_object; atm.name = 'atmosphere'; bpy.ops.object.shade_smooth()
-ma = bpy.data.materials.new('atm'); ma.use_nodes = True; n = ma.node_tree.nodes; L = ma.node_tree.links; n.clear()
-lw = n.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.08
-em = n.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.25, 0.5, 1.0, 1); em.inputs['Strength'].default_value = 1.6
+ma = bpy.data.materials.new('atm'); ma.use_nodes = True; nt = ma.node_tree; n = nt.nodes; L = nt.links; n.clear()
+lw = n.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.5
+pw = n.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 4.0; L.new(lw.outputs['Facing'], pw.inputs[0])
+day = lit_factor(nt, -0.25, 0.35)
+mul = n.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; L.new(pw.outputs['Value'], mul.inputs[0]); L.new(day, mul.inputs[1])
+em = n.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.32, 0.58, 1.0, 1); em.inputs['Strength'].default_value = 5.0
 tr = n.new('ShaderNodeBsdfTransparent'); mix = n.new('ShaderNodeMixShader'); o = n.new('ShaderNodeOutputMaterial')
-L.new(lw.outputs['Facing'], mix.inputs['Fac']); L.new(tr.outputs['BSDF'], mix.inputs[1]); L.new(em.outputs['Emission'], mix.inputs[2]); L.new(mix.outputs['Shader'], o.inputs['Surface'])
-ma.blend_method = 'BLEND' if hasattr(ma, 'blend_method') else None
+L.new(mul.outputs['Value'], mix.inputs['Fac']); L.new(tr.outputs['BSDF'], mix.inputs[1]); L.new(em.outputs['Emission'], mix.inputs[2]); L.new(mix.outputs['Shader'], o.inputs['Surface'])
 atm.data.materials.append(ma)
 
-# ---------- a rubble-pile asteroid (procedural) ----------
-def asteroid(name, radius, loc, seed):
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=7, radius=radius, location=loc)
+# ---------- a cratered rubble-pile asteroid (procedural) ----------
+def asteroid(name, radius, loc, seed, sub=7):
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=sub, radius=radius, location=loc)
     a = bpy.context.active_object; a.name = name
-    t = bpy.data.textures.new(name + 'n', 'VORONOI'); t.noise_scale = 0.35 * radius
-    d = a.modifiers.new('d', 'DISPLACE'); d.texture = t; d.strength = 0.35 * radius
-    t2 = bpy.data.textures.new(name + 'c', 'CLOUDS'); t2.noise_scale = 0.2 * radius
-    d2 = a.modifiers.new('d2', 'DISPLACE'); d2.texture = t2; d2.strength = 0.12 * radius
-    a.scale = (1.0, 0.82, 0.7)
+    for k, (kind, sc_, st_) in enumerate((('CLOUDS', 0.9, 0.26), ('VORONOI', 0.34, -0.28), ('VORONOI', 0.12, -0.09), ('CLOUDS', 0.06, 0.035))):
+        t = bpy.data.textures.new(f'{name}{k}', kind); t.noise_scale = sc_ * radius
+        if kind == 'VORONOI': t.distance_metric = 'DISTANCE'; t.noise_intensity = 1.0
+        d = a.modifiers.new(f'd{k}', 'DISPLACE'); d.texture = t; d.strength = st_ * radius; d.texture_coords = 'LOCAL'
+    a.scale = (1.0, 0.8, 0.68)
     bpy.ops.object.shade_smooth()
     mt = bpy.data.materials.new(name); mt.use_nodes = True; nn = mt.node_tree.nodes; LL = mt.node_tree.links
-    b = nn['Principled BSDF']; b.inputs['Roughness'].default_value = 0.95
-    noi = nn.new('ShaderNodeTexNoise'); noi.inputs['Scale'].default_value = 6; ramp = nn.new('ShaderNodeValToRGB')
-    vor = nn.new('ShaderNodeTexVoronoi'); vor.inputs['Scale'].default_value = 14 / radius; bump = nn.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.6
-    LL.new(vor.outputs['Distance'], bump.inputs['Height']); LL.new(bump.outputs['Normal'], b.inputs['Normal'])
-    ramp.color_ramp.elements[0].color = (0.05, 0.045, 0.04, 1); ramp.color_ramp.elements[1].color = (0.28, 0.26, 0.24, 1)
+    b = nn['Principled BSDF']
+    noi = nn.new('ShaderNodeTexNoise'); noi.inputs['Scale'].default_value = 4.0 / radius; noi.inputs['Detail'].default_value = 10
+    ramp = nn.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].color = (0.06, 0.055, 0.05, 1); ramp.color_ramp.elements[1].color = (0.42, 0.39, 0.35, 1)
     LL.new(noi.outputs['Fac'], ramp.inputs['Fac']); LL.new(ramp.outputs['Color'], b.inputs['Base Color'])
+    rr = nn.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = 0.72; rr.inputs['To Max'].default_value = 1.0
+    LL.new(noi.outputs['Fac'], rr.inputs['Value']); LL.new(rr.outputs['Result'], b.inputs['Roughness'])
+    vor = nn.new('ShaderNodeTexVoronoi'); vor.inputs['Scale'].default_value = 22 / radius
+    n2 = nn.new('ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = 60 / radius; n2.inputs['Detail'].default_value = 8
+    add = nn.new('ShaderNodeMath'); add.operation = 'ADD'; LL.new(vor.outputs['Distance'], add.inputs[0]); LL.new(n2.outputs['Fac'], add.inputs[1])
+    bump = nn.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.8
+    LL.new(add.outputs['Value'], bump.inputs['Height']); LL.new(bump.outputs['Normal'], b.inputs['Normal'])
     a.data.materials.append(mt)
     return a
 
@@ -145,20 +165,33 @@ else:
     e = nn.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (0.42, 0.45, 1.0, 1); e.inputs['Strength'].default_value = 0.0
     o = nn.new('ShaderNodeOutputMaterial'); mr.node_tree.links.new(e.outputs['Emission'], o.inputs['Surface']); ring.data.materials.append(mr)
     st = e.inputs['Strength']; st.default_value = 0; st.keyframe_insert('default_value', frame=T(17.0)); st.default_value = 2.2; st.keyframe_insert('default_value', frame=T(17.8))
-    # B-C. DART: a box with two long solar arrays, flying in a straight line to Dimorphos
+    # B-C. DART (simplified, honest): a box body, two long roll-out solar arrays (ROSA) on booms, a high-gain dish, the DRACO camera
     body = bpy.data.objects.new('dart', None); sc.collection.objects.link(body)
-    bpy.ops.mesh.primitive_cube_add(size=0.5); bx = bpy.context.active_object; bx.parent = body
-    mg = bpy.data.materials.new('foil'); mg.use_nodes = True; b = mg.node_tree.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value = (0.85, 0.62, 0.25, 1); b.inputs['Metallic'].default_value = 1; b.inputs['Roughness'].default_value = 0.35; bx.data.materials.append(mg)
-    mp = bpy.data.materials.new('panel'); mp.use_nodes = True; b = mp.node_tree.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value = (0.16, 0.22, 0.5, 1); b.inputs['Metallic'].default_value = 0.85; b.inputs['Roughness'].default_value = 0.18
+    def part(op, mat, scale, loc, rot=(0, 0, 0), **kw):
+        op(**kw); o = bpy.context.active_object; o.scale = scale; o.location = loc; o.rotation_euler = rot; o.parent = body; o.data.materials.append(mat); return o
+    mg = bpy.data.materials.new('foil'); mg.use_nodes = True; nn = mg.node_tree.nodes; b = nn['Principled BSDF']
+    b.inputs['Base Color'].default_value = (0.86, 0.6, 0.22, 1); b.inputs['Metallic'].default_value = 0.75
+    wr = nn.new('ShaderNodeTexNoise'); wr.inputs['Scale'].default_value = 18; rr = nn.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = 0.32; rr.inputs['To Max'].default_value = 0.62
+    mg.node_tree.links.new(wr.outputs['Fac'], rr.inputs['Value']); mg.node_tree.links.new(rr.outputs['Result'], b.inputs['Roughness'])
+    bmp = nn.new('ShaderNodeBump'); bmp.inputs['Strength'].default_value = 0.35; mg.node_tree.links.new(wr.outputs['Fac'], bmp.inputs['Height']); mg.node_tree.links.new(bmp.outputs['Normal'], b.inputs['Normal'])
+    mp = bpy.data.materials.new('panel'); mp.use_nodes = True; nn = mp.node_tree.nodes; b = nn['Principled BSDF']
+    br = nn.new('ShaderNodeTexBrick'); br.inputs['Color1'].default_value = (0.05, 0.08, 0.22, 1); br.inputs['Color2'].default_value = (0.08, 0.12, 0.3, 1)
+    br.inputs['Mortar'].default_value = (0.5, 0.5, 0.55, 1); br.inputs['Scale'].default_value = 14; br.inputs['Mortar Size'].default_value = 0.01
+    mp.node_tree.links.new(br.outputs['Color'], b.inputs['Base Color']); b.inputs['Metallic'].default_value = 0.7; b.inputs['Roughness'].default_value = 0.16
+    mw = bpy.data.materials.new('white'); mw.use_nodes = True; b = mw.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0.8, 0.8, 0.78, 1); b.inputs['Roughness'].default_value = 0.4
+    cube, cyl = bpy.ops.mesh.primitive_cube_add, bpy.ops.mesh.primitive_cylinder_add
+    part(cube, mg, (0.5, 0.5, 0.55), (0, 0, 0), size=1)
     for sgn in (-1, 1):
-        bpy.ops.mesh.primitive_cube_add(size=1); pn = bpy.context.active_object; pn.scale = (1.6, 0.34, 0.015); pn.location = (sgn * 1.05, 0, 0); pn.parent = body; pn.data.materials.append(mp)
+        part(cyl, mw, (0.025, 0.025, 0.45), (sgn * 0.47, 0, 0), (0, math.radians(90), 0), vertices=12)      # boom
+        part(cube, mp, (2.3, 0.62, 0.02), (sgn * 1.85, 0, 0), size=1)                                        # ROSA array
+        part(cyl, mw, (0.04, 0.04, 0.31), (sgn * 3.0, 0, 0), (math.radians(90), 0, 0), vertices=12)          # its end roller
+    part(cyl, mw, (0.3, 0.3, 0.03), (0, -0.05, 0.42), (math.radians(20), 0, 0), vertices=48)                 # high-gain dish
+    part(cyl, mw, (0.02, 0.02, 0.1), (0, -0.05, 0.33), vertices=8)
+    part(cyl, mw, (0.07, 0.07, 0.12), (0, 0.3, 0.1), (math.radians(90), 0, 0), vertices=24)                  # DRACO, facing forward
     P_START = P_HIT + V(30, -72, 10)
     dirv = (P_HIT - P_START).normalized()
-    body.rotation_euler = dirv.to_track_quat('Y', 'Z').to_euler(); body.scale = (2.2, 2.2, 2.2)
+    body.rotation_euler = dirv.to_track_quat('Y', 'Z').to_euler(); body.scale = (1.6, 1.6, 1.6)
     key(body, 9.0, P_START); key(body, T_HIT, P_HIT); linear(body)
-    bx.hide_render = False
     for ob in [body] + list(body.children):
         ob.hide_render = False; ob.keyframe_insert('hide_render', frame=T(T_HIT) - 1); ob.hide_render = True; ob.keyframe_insert('hide_render', frame=T(T_HIT))
     dart_at = lambda t: P_START + (P_HIT - P_START) * ((t - 9.0) / (T_HIT - 9.0))
@@ -184,20 +217,29 @@ else:
     look = bpy.data.objects.new('look', None); sc.collection.objects.link(look)
     tc = cam.constraints.new('TRACK_TO'); tc.target = look; tc.track_axis = 'TRACK_NEGATIVE_Z'; tc.up_axis = 'UP_Y'
     rock_at = lambda t: V(26, -70, 9) + (V(10, 14, 1) - V(26, -70, 9)) * (t / 10.5)
-    ck = [  # (time, camera, look)
-        (0.0, rock_at(0) + V(9, -14, 4), rock_at(0)),
-        (4.0, rock_at(4) + V(6, -9, 3), rock_at(4) + V(-2, 6, -1)),
-        (8.2, rock_at(8.2) + V(7, -8, 4), V(0, 0, 0)),
-        (9.8, rock_at(9.8) + V(9, -6, 5), V(2, 4, 0)),
-        (11.1, D0 + V(52, -104, 22), D0 + V(10, -20, 0)),
-        (12.2, dart_at(12.2) + V(8, -16, 5), dart_at(12.2) + (P_HIT - dart_at(12.2)) * 0.3),
-        (14.6, dart_at(14.6) + V(3.2, -10, 2.6), P_HIT),
-        (16.2, dart_at(16.2) + V(3.2, -10, 2.6), P_HIT),
-        (17.0, P_HIT + V(7, -16, 5), P_HIT),
-        (END, D0 + V(22, -40, 30), D0),
+    ck = [  # (time, camera, look, focus subject): closer and faster; already moving at frame 1
+        (0.0, rock_at(0) + V(5.5, -8.5, 2.4), rock_at(0) + V(-1, 4, 0), rock_at(0)),
+        (3.6, rock_at(3.6) + V(3.2, -5.2, 1.5), rock_at(3.6) + V(-2, 7, -1), rock_at(3.6)),
+        (7.6, rock_at(7.6) + V(4.2, -5.0, 2.2), V(0, 0, 0), rock_at(7.6)),
+        (9.8, rock_at(9.8) + V(6.5, -4.5, 3.5), V(2, 4, 0), rock_at(9.8)),
+        (11.1, D0 + V(48, -100, 20), D0 + V(10, -20, 0), D0),
+        (12.2, dart_at(12.2) + V(6, -12, 3.5), dart_at(12.2) + (P_HIT - dart_at(12.2)) * 0.3, dart_at(12.2)),
+        (14.6, dart_at(14.6) + V(2.6, -6.2, 3.9), P_HIT, dart_at(14.6)),
+        (16.2, dart_at(16.2) + V(2.6, -6.2, 3.9), P_HIT, dart_at(16.2)),
+        (17.0, P_HIT + V(7, -16, 5), P_HIT, P_HIT),
+        (END, D0 + V(22, -40, 30), D0, D0),
     ]
-    for t_, c_, l_ in ck: key(cam, t_, tuple(c_)); key(look, t_, tuple(l_))
-    cam.data.dof.use_dof = False
+    cam.data.dof.use_dof = True; cam.data.dof.aperture_fstop = 4.0
+    for t_, c_, l_, f_ in ck:
+        key(cam, t_, tuple(c_)); key(look, t_, tuple(l_))
+        cam.data.dof.focus_distance = (c_ - f_).length; cam.data.keyframe_insert('dof.focus_distance', frame=T(t_))
+    # small rocks scattered along the asteroid's path, for parallax as the camera flies through
+    random.seed(11)
+    for i in range(46):
+        tt = random.uniform(0, 9.5); pos = rock_at(tt) + V(random.gauss(0, 4), random.gauss(0, 4), random.gauss(0, 3))
+        if (pos - rock_at(tt)).length < 2.2: continue
+        sm = asteroid(f'pebble{i}', random.uniform(0.08, 0.3), tuple(pos), i, sub=4)
+        key(sm, 0, rot=(0, 0, 0)); key(sm, END, rot=(random.uniform(-2, 2), random.uniform(-2, 2), random.uniform(-2, 2))); linear(sm)
 
 if '--preview' in args:
     sc.render.resolution_percentage = 25; sc.cycles.samples = 4; sc.cycles.use_denoising = False; sc.render.use_motion_blur = False
