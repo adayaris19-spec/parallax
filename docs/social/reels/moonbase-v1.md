@@ -27,22 +27,22 @@ Open on a question (Could we live on the Moon? Nobody has been there since 1972)
 
 This answers the owner's note on v7 ("left me on a cliffhanger", more build-up and excitement): the stakes rise over three beats before the turn, and the last line is an answer, not a question.
 
-## Beats (28.0 s of scene + 2.2 s goal card = 30.2 s; trimmed to 30 s at assembly)
+## Beats as rendered (29.8 s of scene + 2.2 s goal card = 32.0 s)
 
-Timings are estimates for Kokoro am_michael at speed 1.12 (the v7 pace, about 2.6 words a second with pauses). The real line lengths set the final keys, as in v7.
+Measured from the voice (Kokoro am_michael, speed 1.12). The QA-approved lines ran 35.9 s, so they were trimmed to fit; **the trims need QA's re-check** (marked ✂).
 
-| # | Time | Beat | Narration (captions show the same words, 1–3 at a time, digits as numbers) | Source |
+| # | Time | Beat | Narration (captions show the same words, with digits) | Source |
 |---|---|---|---|---|
-| 1 | 0.0–3.6 | Hook | "Could we live on the Moon? No one's been there since 1972." | `goals.why.today` for moon-base (goal 2): "No one has been on the Moon since 1972." |
-| 2 | 3.6–8.2 | Stakes 1: the night | "First problem: the night. It lasts about 354 hours, and batteries struggle in the cold." | `posts` #7 (bottleneck, b3.1): "Lunar nights last about 354 hours, and batteries struggle in the cold" (Song Lei et al., *Advances in Mechanical Engineering*, 2025) |
-| 3 | 8.2–13.2 | Stakes 2: water | "Then, water. There may be ice in craters that never see sunlight. Nobody knows how much." | `posts` #9 (setback, b4.1): "Data from orbit point to water in craters that never see sunlight… how much ice there is… still poorly known" (Henderson et al., EPSC 2026) |
-| 4 | 13.2–16.0 | Stakes 3: shelter | "So the idea: build with what's there." | `goals.why.changes` ("Using Moon water and soil instead of shipping everything from Earth") and `posts` #369. QA ruling; the earlier "You can't ship a whole city" had no source |
-| 5 | 16.4–22.6 | Turning point | "But in labs, it's already started. Water pulled from fake icy Moon soil, and cleaned. Lasers turning fake Moon soil into solid blocks." | `posts` #8 (LUWEX, DLR 2025: "extracts and cleans water from fake icy Moon soil") and `posts` #369 (Abbott et al., Research Square 2026: "Lander-sized laser printer turns fake Moon soil into solid blocks") |
-| 6 | 22.6–25.4 | Rise | "In April 2026, four astronauts flew around the Moon." | `promises` #10 verdict ("Artemis II flew four astronauts around the Moon on 1–10 April 2026, without landing"), verdict source nasa.gov/mission/artemis-ii/ |
-| 7 | 25.4–28.0 | Payoff | "And the first crewed landing since 1972 is planned for 2028." | `promises` #10 verdict ("NASA now plans the first Artemis landing on Artemis IV in 2028"), verdict source nasa.gov/humans-in-space/artemis/; "since 1972" from `goals.why` |
-| card | 28.0–30.2 | Goal card (2D) | (no narration) | Live read, see below |
+| 1 | 0.30–4.38 | Hook | "Could we live on the Moon? No one's been there since 1972." | `goals.why.today` (goal 2); NASA Apollo 17 page |
+| 2 | 4.60–8.45 | Stakes 1: the night | "First, the night. It lasts about 354 hours." ✂ dropped "and batteries struggle in the cold" | `posts` #7 |
+| 3 | 8.70–13.98 | Stakes 2: water | "Then, water. There may be ice in craters that never see sunlight. Nobody knows how much." | `posts` #9; NASA Moon water and ices page |
+| 4 | — | Stakes 3 | ✂ cut, as planned if the track ran long ("So the idea: build with what's there.") | — |
+| 5 | 14.30–20.67 | Turning point | "But in labs, water's been pulled from fake icy Moon soil, and lasers turn fake soil into blocks." ✂ reworded: dropped "it's already started" and "and cleaned"; "fake soil" is the same fake Moon soil | `posts` #8 (LUWEX, DLR 2025) and `posts` #369 (Abbott et al., 2026, preprint) |
+| 6 | 20.95–24.75 | Rise | "In April 2026, four astronauts flew around the Moon." | `promises` #10; NASA Artemis II page |
+| 7 | 25.00–29.53 | Payoff | "The first crewed landing since 1972? Planned for 2028." ✂ reworded as a question and answer; still "crewed" and "planned" | `promises` #10; NASA Artemis page |
+| card | 29.8–32.0 | Goal card (2D) | (no narration) | Live read, see below |
 
-About 68 words of narration. If the spoken track runs long, cut beat 4 first (the turning point still works straight after beat 3).
+About 60 words of narration.
 
 **Wording rules kept:** "may be ice", "planned for 2028" (not "will"), "fake Moon soil" and "in labs" (the qualifiers stay), no computed numbers or percentages, "about 354 hours" as the post says it.
 
@@ -53,27 +53,33 @@ About 68 words of narration. If the spoken track runs long, cut beat 4 first (th
 - **Ice in dark craters** (science.nasa.gov/moon/moon-water-and-ices/): "water ice could stick to the bottom of craters on the Moon that never receive light from the Sun"; an image caption places Shackleton "in a permanently shadowed region". Backs beat 3 and the choice of Shackleton.
 - **"Since 1972"** is from our `goals.why`, and backed by NASA's Apollo 17 page (nasa.gov/mission/apollo-17/): "The Apollo Program's last lunar landing mission"; launch "Dec. 7, 1972", splashdown "Dec. 19, 1972"; Cernan was "the last person to leave his footprints on the surface of the Moon".
 
-## Scenes and the one continuous camera
+## Scenes as rendered: four segments, three short dissolves
 
-Everything is one flying camera, no cuts. "Animation · not to scale" sits beside the corner logo the whole time, as in v7.
+The camera is continuous inside each segment. Between them are 0.4 s dissolves, because the segments work at different scales (the globe, 100 m units on the terrain, metres in the lab). This is a change from "no cuts" in the first outline. "Animation · not to scale" stays beside the corner logo the whole time.
 
-| # | Scene | Camera move |
-|---|---|---|
-| 1 | Low Earth orbit: Earth's curve fills the bottom of the frame (Blue Marble), the Moon hangs ahead, stars. **Still 1.** | Starts skimming above Earth's limb, then pushes forward and up, away from Earth, toward the Moon (distance compressed). |
-| 2 | The Moon grows (CGI Moon Kit colour and LOLA relief). The terminator crosses the frame: the camera flies from day into the night side, the ground going dark. | A long accelerating dive, curving along the terminator into shadow, then south. |
-| 3 | The south pole: Shackleton crater from above, the real LOLA heights. The sun is 1.5° up: the rim glows, the floor is black. **Still 2.** | Crests the rim, hangs over the black bowl, then tilts down into it (the darkest moment of the Reel). |
-| 4 | Still in the shadow, the camera turns back up toward the lit rim. | A slow rise out of the dark, toward the light: the visual "stakes" peak. |
-| 5 | **Changed (QA ruling):** the real lab, not the Moon. A lab bench with laser-printed blocks of fake Moon soil, and the water rig in a vacuum chamber. The camera passes through it as a window inside the flight, then returns to the rim. Still 3 (printer on the rim) is retired for this beat. | A slow track along the bench, then a pull back out to the rim. |
-| 6 | On the sunlit rim, Earth low on the horizon (still 3 without the printer). Orion (simplified) passes high overhead against the stars, heading round the Moon. | Tilts up to follow it across the sky. |
-| 7 | Back down to Earth on the horizon over the rim. | A slow push in on Earth, held, then the goal card fades in over the last frame. |
+| Segment | Time | Scene | Camera |
+|---|---|---|---|
+| A | 0.0–9.0 | Above Earth's limb, the Moon ahead; the Moon grows; the camera skims its day side, crosses the terminator into night, and comes over the south pole (which sits on the terminator) | Rises off Earth, a long approach, then a low orbit from day into dark, ending looking down at the pole |
+| B | 8.6–14.5 | Shackleton from high above (real LOLA heights, the rest modelled): the lit rim ring around a black bowl; down into the bowl | Descends from about 34 km, swings round over the lit west rim, then drops into the dark floor |
+| C | 14.1–21.0 | The lab on Earth (QA ruling): a vacuum chamber with a tray of frosty fake icy soil seen through its port, then a laser gantry printing a course of blocks, the melt pool glowing | Pushes in on the chamber port, then tracks right along the bench to the laser, ending close on the melt pool |
+| D | 20.6–29.8 | Shackleton's sunlit rim at ground level: Orion (simplified) crosses high in the sky, then Earth low on the horizon | Tilts up to follow Orion, comes down to the horizon, then pushes in on Earth (a lens zoom, 24 → 85 mm) |
 
 **Honesty notes (for QA):**
 - Beat 5 (settled by QA and the Manager): both results were lab tests on Earth with fake Moon soil, so the beat shows the real lab (blocks on a bench, the water rig in a vacuum chamber), not the Moon. The printer isn't shown on the rim; if it ever is, "Concept" stays on screen the whole time it's visible.
-- Orion in beat 6 is simplified. Artemis II's real flyby went round the far side, high above the surface, not over the south pole. It is shown as "around the Moon", not its true path.
+- Orion in beat 6 is simplified, and it's drawn passing close and low overhead for the camera. Artemis II's real flyby went round the far side, thousands of kilometres up, not over the south pole. It is shown as "around the Moon", not its true path.
+- The lab in segment C is a simplified stand-in for the two rigs (LUWEX's vacuum chamber, Abbott et al.'s 2 kW laser printer); it is not a model of either.
 - Shackleton's west rim and inner wall are real LOLA laser-altimeter heights at 5 m per pixel (a 16 × 16 km patch). The rest of the crater beyond the patch is modelled from its size and depth so that its far rim casts the real shadow; the hills beyond are procedural. Small craters and grain under 5 m are procedural bump.
 - The sun's elevation (1.5°) is realistic for the pole; its azimuth is chosen, per shot, where the LOLA horizon lets it through. Shadowed ground is lifted by a faint fill so it reads as very dark, not as a black screen (real permanently shadowed floors are far darker).
 - Earth in still 3 is at its true distance and apparent size (about 1.9°). Its direction from the pole (low, toward the near side) is approximate.
 - Earth and the Moon in still 1 are far too close together (not to scale, labelled).
+
+## The full render (v1)
+
+- `python3 tools/social-render/moonbase.py <tex dir> <frames>/A --seg A --samples 8`, the same for B, C and D, then
+  `KOKORO_DIR=<dir> node tools/social-render/moonbase.mjs <frames> <out dir> --card card.json`, which writes `social-moonbase-v1.mp4`.
+- Cycles on CPU, 8 samples with adaptive sampling, OpenImageDenoise, motion blur, persistent data (the terrain is built once per segment).
+- Frame re-use: from 26.2 s the camera only zooms, so one plate is rendered at 85/60 of full size and each frame is a centre crop of it, scaled down (never enlarged). That saves 87 frames.
+- The dissolves are blends of the overlapping frames (`moonbase.mjs`).
 
 ## The goal card (2D overlay, 2.2 s)
 

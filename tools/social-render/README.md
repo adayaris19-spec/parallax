@@ -46,3 +46,14 @@ The narration lines, their sources and the caption are in `docs/social/whatif-v7
 
 **v7.1 end card.** Add `--card card.json` for a 2.2 s status card after the scene. This writes `social-whatif-v7.1.mp4`. The last frame holds and darkens under three lines: the goal name, "N of M problems solved · <extra>", and "Tracked on Parallax · @parallaxprogress". Pull N and M live at render time with a read-only query. M counts problems (nodes that have a parent) and N the solved ones:
 `select g.name, count(*) filter (where n.parent_key is not null) total, count(*) filter (where n.status='solved') solved from goals g join nodes n on n.goal_id=g.id where g.slug='<goal>' group by g.name`
+
+## Moon base 3D Reel (`moonbase.py` + `moonbase.mjs`, moon-base v1)
+
+"Could we live on the Moon?": the v7 pipeline on real NASA LOLA topography of Shackleton crater's rim (PGDA product 78, Site04, 5 m/px), with the CGI Moon Kit (SVS 4720), Blue Marble (SVS 3615) and Deep Star Maps (SVS 4851).
+
+1. Put the textures in one folder: `moon_color.tif` (`lroc_color_poles_8k.tif`), `ldem_16.tif`, `shackleton_5mpp.tif` (`Site04_final_adj_5mpp_surf.tif`), `earth_big.jpg` (`flat_earth_Largest_still-0330.jpg`) and `starmap_2020_4k.exr`.
+2. Stills: `python3 moonbase.py <tex> <out> --shot space|crater|rim --samples 16`.
+3. The Reel: render four segments, each to its own folder: `python3 moonbase.py <tex> <frames>/A --seg A --samples 8` (and B, C, D). Frames are numbered on the Reel's timeline, so segments overlap for the dissolves. About 6–20 s a frame on 4 cores, about 2.5 h in all. Segment D's last 3.6 s is a zoom cut from one plate.
+4. Assemble: `KOKORO_DIR=<dir> node moonbase.mjs <frames> <out> --card card.json` writes `social-moonbase-v1.mp4` (about 32 s). Read the card's numbers live with the query in the v7.1 section just before this step.
+
+Lines, sources and honesty notes are in `docs/social/reels/moonbase-v1.md`.
