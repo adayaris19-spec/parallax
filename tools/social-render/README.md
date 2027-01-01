@@ -46,3 +46,16 @@ The narration lines, their sources and the caption are in `docs/social/whatif-v7
 
 **v7.1 end card.** Add `--card card.json` for a 2.2 s status card after the scene. This writes `social-whatif-v7.1.mp4`. The last frame holds and darkens under three lines: the goal name, "N of M problems solved · <extra>", and "Tracked on Parallax · @parallaxprogress". Pull N and M live at render time with a read-only query. M counts problems (nodes that have a parent) and N the solved ones:
 `select g.name, count(*) filter (where n.parent_key is not null) total, count(*) filter (where n.status='solved') solved from goals g join nodes n on n.goal_id=g.id where g.slug='<goal>' group by g.name`
+
+## Mars "what if" Reel (`mars.py`, v1, step 1: stills only)
+
+The Mars version of the v7 scene: a crew ship, cosmic rays, a dive to Jezero Crater, NASA's Perseverance rover, a rise back out. Its beats, lines and sources are in `docs/social/reels/mars-v1.md`.
+
+1. **Textures, in one folder (nothing is committed):**
+   - `mars_8k.jpg`: `python3 mars_tiles.py Mars_Viking_MDIM21_ClrMosaic_global_232m 4 jpg mars_8k.jpg`
+   - `mola_4k.png`: `python3 mars_tiles.py Mars_MGS_MOLA_DEM_mosaic_global_463m_8 3 png mola_4k.png`
+   - `rover.blend`: NASA-3D-Resources `3D Models/Mars 2020 Perseverance Rover/Mars 2020 Perseverance Rover.blend`, from raw.githubusercontent.com. Use the `.blend`: the `.glb` is Draco-compressed, and the pip `bpy` can't import it.
+   - `earth.jpg`: NASA SVS 3615 `flat_earth03.jpg`.
+   - `starmap_2020_4k.exr`: NASA SVS 4851.
+2. **Stills:** `python3 mars.py <tex dir> <out dir> --samples 16 --at 0.8,7.2,16.6`. Add `--preview` for a fast quarter-size check of the camera path.
+3. **Frames:** `python3 mars.py <tex dir> <frames dir> --samples 16`. That's 624 frames at about 20–70 s each on 4 cores. Don't run this until the Manager gives the go.
