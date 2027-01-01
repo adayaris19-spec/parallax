@@ -28,8 +28,8 @@ const LINES = [
   { at: 0.30, say: "Could we live on the Moon? No one's been there since nineteen seventy-two.", show: "Could we live on the Moon? No one's been there since 1972." },
   { at: 4.60, say: 'First, the night. It lasts about three hundred fifty-four hours.', show: 'First, the night. It lasts about 354 hours.' },
   { at: 8.70, say: 'Then, water. There may be ice in craters that never see sunlight. Nobody knows how much.', show: 'Then, water. There may be ice in craters that never see sunlight. Nobody knows how much.' },
-  { at: 14.30, say: "But in labs, water's been pulled from fake icy Moon soil, and lasers turn fake soil into blocks.", show: "But in labs, water's been pulled from fake icy Moon soil, and lasers turn fake soil into blocks." },
-  { at: 20.95, say: 'In April twenty twenty-six, four astronauts flew around the Moon.', show: 'In April 2026, four astronauts flew around the Moon.' },
+  { at: 14.20, say: "But in labs, water's been pulled from fake icy Moon soil, and lasers have turned fake soil into blocks.", show: "But in labs, water's been pulled from fake icy Moon soil, and lasers have turned fake soil into blocks." },
+  { at: 21.00, say: 'In April twenty twenty-six, four astronauts flew around the Moon.', show: 'In April 2026, four astronauts flew around the Moon.' },
   { at: 25.00, say: 'The first crewed landing since nineteen seventy-two? Planned for twenty twenty-eight.', show: 'The first crewed landing since 1972? Planned for 2028.' },
 ];
 const EMPH = ['Moon?', '1972.', '1972?', 'night.', '354', 'hours.', 'water.', 'ice', 'sunlight.', 'labs,', 'water', 'lasers', 'blocks.', 'four', 'astronauts', 'crewed', '2028.'];

@@ -29,7 +29,7 @@ This answers the owner's note on v7 ("left me on a cliffhanger", more build-up a
 
 ## Beats as rendered (29.8 s of scene + 2.2 s goal card = 32.0 s)
 
-Measured from the voice (Kokoro am_michael, speed 1.12). The QA-approved lines ran 35.9 s, so they were trimmed to fit; **the trims need QA's re-check** (marked ✂).
+Measured from the voice (Kokoro am_michael, speed 1.12). The QA-approved lines ran 35.9 s, so they were trimmed to fit; QA approved the trims (marked ✂) on Jan 1, with the tense fix in beat 5.
 
 | # | Time | Beat | Narration (captions show the same words, with digits) | Source |
 |---|---|---|---|---|
@@ -37,8 +37,8 @@ Measured from the voice (Kokoro am_michael, speed 1.12). The QA-approved lines r
 | 2 | 4.60–8.45 | Stakes 1: the night | "First, the night. It lasts about 354 hours." ✂ dropped "and batteries struggle in the cold" | `posts` #7 |
 | 3 | 8.70–13.98 | Stakes 2: water | "Then, water. There may be ice in craters that never see sunlight. Nobody knows how much." | `posts` #9; NASA Moon water and ices page |
 | 4 | — | Stakes 3 | ✂ cut, as planned if the track ran long ("So the idea: build with what's there.") | — |
-| 5 | 14.30–20.67 | Turning point | "But in labs, water's been pulled from fake icy Moon soil, and lasers turn fake soil into blocks." ✂ reworded: dropped "it's already started" and "and cleaned"; "fake soil" is the same fake Moon soil | `posts` #8 (LUWEX, DLR 2025) and `posts` #369 (Abbott et al., 2026, preprint) |
-| 6 | 20.95–24.75 | Rise | "In April 2026, four astronauts flew around the Moon." | `promises` #10; NASA Artemis II page |
+| 5 | 14.20–20.78 | Turning point | "But in labs, water's been pulled from fake icy Moon soil, and lasers have turned fake soil into blocks." ✂ reworded: dropped "it's already started" and "and cleaned"; "fake soil" is the same fake Moon soil; "have turned" per QA (one lab study, not routine practice) | `posts` #8 (LUWEX, DLR 2025) and `posts` #369 (Abbott et al., 2026, preprint) |
+| 6 | 21.00–24.80 | Rise | "In April 2026, four astronauts flew around the Moon." | `promises` #10; NASA Artemis II page |
 | 7 | 25.00–29.53 | Payoff | "The first crewed landing since 1972? Planned for 2028." ✂ reworded as a question and answer; still "crewed" and "planned" | `promises` #10; NASA Artemis page |
 | card | 29.8–32.0 | Goal card (2D) | (no narration) | Live read, see below |
 
