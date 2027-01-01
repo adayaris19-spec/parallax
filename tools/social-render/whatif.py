@@ -137,7 +137,8 @@ if TEST:
 else:
     # ---------- the full Reel: one continuous camera, times in seconds (set by the narration, see whatif.mjs) ----------
     T = lambda t: 1 + round(t * FPS)
-    END = opt('--dur', 19.6)
+    END = opt('--dur', 30.6)
+    R0 = 19.6          # v7's length: the spin keys of the rocks seen before 9.8 s stay on it, so v7's frames 1-236 can be re-used
     sc.frame_start, sc.frame_end = 1, T(END) - 1
     def key(o, t, loc=None, rot=None):
         if loc is not None: o.location = loc; o.keyframe_insert('location', frame=T(t))
@@ -156,13 +157,14 @@ else:
     # the Didymos system, far from Earth (not to scale)
     D0 = V(-90, -175, -14)
     didy = asteroid('didymos', 6.0, tuple(D0), 2); didy.scale = (1, 1, 0.82)
-    key(didy, 0, rot=(0, 0, 0)); key(didy, END, rot=(0, 0, 2.2)); linear(didy)
+    key(didy, 0, rot=(0, 0, 0)); key(didy, END, rot=(0, 0, 2.2 * END / R0)); linear(didy)
     orb = bpy.data.objects.new('orbit', None); sc.collection.objects.link(orb); orb.location = D0
-    R_O, W_O, T_HIT = 17.0, 0.22, 16.5
+    R_O, W_O, T_HIT = 17.0, 0.22, 18.2
+    T_RING, T_SHRINK = 20.6, (21.4, 23.0)   # 'Its orbit got shorter by 33 minutes' (whatif.mjs)
     key(orb, 0, rot=(0, 0, -W_O * T_HIT)); key(orb, END, rot=(0, 0, W_O * (END - T_HIT))); linear(orb)
     dimo = asteroid('dimorphos', 1.8, (0, 0, 0), 3); dimo.parent = orb; dimo.location = (R_O, 0, 0)
-    key(orb, 17.6, loc=tuple(D0)); orb.scale = (1, 1, 1); orb.keyframe_insert('scale', frame=T(17.6))
-    orb.scale = (0.94, 0.94, 0.94); orb.keyframe_insert('scale', frame=T(19.2))           # the shorter orbit (exaggerated, labelled)
+    key(orb, T_SHRINK[0], loc=tuple(D0)); orb.scale = (1, 1, 1); orb.keyframe_insert('scale', frame=T(T_SHRINK[0]))
+    orb.scale = (0.9, 0.9, 0.9); orb.keyframe_insert('scale', frame=T(T_SHRINK[1]))           # the shorter orbit (exaggerated, labelled)
     dimo.scale = (1.0, 0.85, 0.75)
     P_HIT = D0 + V(R_O, 0, 0)                                                              # Dimorphos's position at the hit
     # the orbit ring: a thin glowing torus that shrinks with the orbit
@@ -171,7 +173,12 @@ else:
     mr = bpy.data.materials.new('ring'); mr.use_nodes = True; nn = mr.node_tree.nodes; nn.clear()
     e = nn.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (0.42, 0.45, 1.0, 1); e.inputs['Strength'].default_value = 0.0
     o = nn.new('ShaderNodeOutputMaterial'); mr.node_tree.links.new(e.outputs['Emission'], o.inputs['Surface']); ring.data.materials.append(mr)
-    st = e.inputs['Strength']; st.default_value = 0; st.keyframe_insert('default_value', frame=T(17.0)); st.default_value = 2.2; st.keyframe_insert('default_value', frame=T(17.8))
+    st = e.inputs['Strength']; st.default_value = 0; st.keyframe_insert('default_value', frame=T(T_RING)); st.default_value = 2.2; st.keyframe_insert('default_value', frame=T(T_RING + 0.8))
+    # a faint ghost of the old orbit stays behind, so the tightening reads
+    bpy.ops.mesh.primitive_torus_add(major_radius=R_O, minor_radius=0.05, major_segments=256, minor_segments=8, location=tuple(D0)); gh = bpy.context.active_object
+    mgh = bpy.data.materials.new('ghost'); mgh.use_nodes = True; nn = mgh.node_tree.nodes; nn.clear()
+    e2 = nn.new('ShaderNodeEmission'); e2.inputs['Color'].default_value = (0.75, 0.78, 0.9, 1); o2 = nn.new('ShaderNodeOutputMaterial'); mgh.node_tree.links.new(e2.outputs['Emission'], o2.inputs['Surface']); gh.data.materials.append(mgh)
+    s2 = e2.inputs['Strength']; s2.default_value = 0; s2.keyframe_insert('default_value', frame=T(T_SHRINK[0])); s2.default_value = 0.5; s2.keyframe_insert('default_value', frame=T(T_SHRINK[0] + 0.5))
     # B-C. DART (simplified, honest): a box body, two long roll-out solar arrays (ROSA) on booms, a high-gain dish, the DRACO camera
     body = bpy.data.objects.new('dart', None); sc.collection.objects.link(body)
     def part(op, mat, scale, loc, rot=(0, 0, 0), **kw):
@@ -199,10 +206,11 @@ else:
     P_START = P_HIT + V(30, -72, 10)
     dirv = (P_HIT - P_START).normalized()
     body.rotation_euler = dirv.to_track_quat('Y', 'Z').to_euler(); body.scale = (1.6, 1.6, 1.6)
-    key(body, 9.0, P_START); key(body, T_HIT, P_HIT); linear(body)
+    T_DART = T_HIT - 7.5                                                                   # same speed as v7
+    key(body, T_DART, P_START); key(body, T_HIT, P_HIT); linear(body)
     for ob in [body] + list(body.children):
         ob.hide_render = False; ob.keyframe_insert('hide_render', frame=T(T_HIT) - 1); ob.hide_render = True; ob.keyframe_insert('hide_render', frame=T(T_HIT))
-    dart_at = lambda t: P_START + (P_HIT - P_START) * ((t - 9.0) / (T_HIT - 9.0))
+    dart_at = lambda t: P_START + (P_HIT - P_START) * ((t - T_DART) / (T_HIT - T_DART))
     # the impact: a flash and a cone of ejecta thrown back along DART's path
     bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=tuple(P_HIT)); fl = bpy.context.active_object
     mf = bpy.data.materials.new('flash'); mf.use_nodes = True; nn = mf.node_tree.nodes; nn.clear()
@@ -230,12 +238,15 @@ else:
         (3.6, rock_at(3.6) + V(3.2, -5.2, 1.5), rock_at(3.6) + V(-2, 7, -1), rock_at(3.6)),
         (7.6, rock_at(7.6) + V(4.2, -5.0, 2.2), V(0, 0, 0), rock_at(7.6)),
         (9.8, rock_at(9.8) + V(6.5, -4.5, 3.5), V(2, 4, 0), rock_at(9.8)),
-        (11.1, D0 + V(48, -100, 20), D0 + V(10, -20, 0), D0),
-        (12.2, dart_at(12.2) + V(8, -16, 5), dart_at(12.2) + (P_HIT - dart_at(12.2)) * 0.3, dart_at(12.2)),
-        (14.6, dart_at(14.6) + V(4.5, -12, 6.2), P_HIT, dart_at(14.6)),
-        (16.2, dart_at(16.2) + V(4.5, -12, 6.2), P_HIT, dart_at(16.2)),
-        (17.0, P_HIT + V(7, -16, 5), P_HIT, P_HIT),
-        (END, D0 + V(22, -40, 30), D0, D0),
+        (11.1, D0 + V(48, -100, 20), D0 + V(10, -20, 0), D0),                               # the swoop out to Didymos ('But one day, one won't miss')
+        (13.2, dart_at(13.2) + V(8, -16, 5), dart_at(13.2) + (P_HIT - dart_at(13.2)) * 0.3, dart_at(13.2)),   # DART comes in ('So NASA ran a test')
+        (15.4, dart_at(15.4) + V(4.5, -12, 6.2), P_HIT, dart_at(15.4)),                     # the chase ('A spacecraft, at six kilometres a second')
+        (17.9, dart_at(17.9) + V(4.5, -12, 6.2), P_HIT, dart_at(17.9)),
+        (18.8, P_HIT + V(7, -16, 5), P_HIT, P_HIT),                                         # the impact
+        (20.2, P_HIT + V(12, -26, 16), D0 + V(8, 0, 0), P_HIT),                             # 'Did it work?': rising over the dust
+        (21.6, D0 + V(2, -16, 56), D0, D0),                                                 # top-down on the orbit: the reveal
+        (25.4, D0 + V(-4, -20, 52), D0, D0),
+        (END, D0 + V(34, -78, 44), D0, D0),                                                 # the payoff: a slow pull back
     ]
     cam.data.dof.use_dof = True; cam.data.dof.aperture_fstop = 4.0
     for t_, c_, l_, f_ in ck:
@@ -247,7 +258,7 @@ else:
         tt = random.uniform(0, 9.5); pos = rock_at(tt) + V(random.gauss(0, 4), random.gauss(0, 4), random.gauss(0, 3))
         if (pos - rock_at(tt)).length < 2.2: continue
         sm = asteroid(f'pebble{i}', random.uniform(0.08, 0.3), tuple(pos), i, sub=4)
-        key(sm, 0, rot=(0, 0, 0)); key(sm, END, rot=(random.uniform(-2, 2), random.uniform(-2, 2), random.uniform(-2, 2))); linear(sm)
+        key(sm, 0, rot=(0, 0, 0)); key(sm, R0, rot=(random.uniform(-2, 2), random.uniform(-2, 2), random.uniform(-2, 2))); linear(sm)
 
 if '--preview' in args:
     sc.render.resolution_percentage = 25; sc.cycles.samples = 4; sc.cycles.use_denoising = False; sc.render.use_motion_blur = False
