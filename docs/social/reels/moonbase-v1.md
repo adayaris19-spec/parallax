@@ -4,6 +4,15 @@ Written Jan 1, 2027 (UTC+1) by the chat "Parallax · Social · Reel: Moon base".
 
 Style reference: astry.studios, "Could We Build A Bridge to Mars?". Pipeline: the v7 Blender pipeline (`tools/social-render/whatif.py` + `whatif.mjs`). The new scene is `tools/social-render/moonbase.py`.
 
+## QA ruling (Jan 1, 2027): GO after these fixes, all applied here
+
+1. Beat 7 now says "first **crewed** landing since 1972" (robotic landers have touched down since then); the caption says "first crewed Artemis landing".
+2. Post #369's only source is a preprint: the caption marks it "(Abbott et al., 2026, preprint)".
+3. The caption says "Part of Shackleton crater's rim is real NASA LOLA topography; the rest is modelled."
+4. Beat 4 is now "So the idea: build with what's there." (from `goals.why`). It's still the first line to cut if the track runs long.
+5. Beat 5 shows the real lab (blocks on a bench, the water rig in a chamber), not the Moon. If the printer ever appears on the rim, it needs "Concept" on screen the whole time it's visible.
+6. The crater shot's floor is lifted by fill light, so it's never described as what the floor really looks like.
+
 ## Manager's calls (Jan 1, 2027)
 
 - **Printer:** don't show lab results as if they were on the Moon. Either put "Concept" on screen in beat 5, or show the real lab (blocks on a bench) and keep the Moon scene for the base idea only. To be settled with QA.
@@ -14,7 +23,7 @@ Style reference: astry.studios, "Could We Build A Bridge to Mars?". Pipeline: th
 
 ## The story in one line
 
-Open on a question (Could we live on the Moon? Nobody has been there since 1972), stack up three problems that get harder (a 354-hour night, water nobody has measured, no building material), turn on "but": people are already solving them in the lab, then rise to the payoff that answers the opening: four astronauts flew around the Moon in April 2026, and the first landing since 1972 is planned for 2028. The loop closes twice: "since 1972" comes back in the last line, and the camera that started on Earth looking at the Moon ends on the Moon looking at Earth.
+Open on a question (Could we live on the Moon? Nobody has been there since 1972), stack up three problems that get harder (a 354-hour night, water nobody has measured, no building material), turn on "but": people are already solving them in the lab, then rise to the payoff that answers the opening: four astronauts flew around the Moon in April 2026, and the first crewed landing since 1972 is planned for 2028. The loop closes twice: "since 1972" comes back in the last line, and the camera that started on Earth looking at the Moon ends on the Moon looking at Earth.
 
 This answers the owner's note on v7 ("left me on a cliffhanger", more build-up and excitement): the stakes rise over three beats before the turn, and the last line is an answer, not a question.
 
@@ -27,10 +36,10 @@ Timings are estimates for Kokoro am_michael at speed 1.12 (the v7 pace, about 2.
 | 1 | 0.0–3.6 | Hook | "Could we live on the Moon? No one's been there since 1972." | `goals.why.today` for moon-base (goal 2): "No one has been on the Moon since 1972." |
 | 2 | 3.6–8.2 | Stakes 1: the night | "First problem: the night. It lasts about 354 hours, and batteries struggle in the cold." | `posts` #7 (bottleneck, b3.1): "Lunar nights last about 354 hours, and batteries struggle in the cold" (Song Lei et al., *Advances in Mechanical Engineering*, 2025) |
 | 3 | 8.2–13.2 | Stakes 2: water | "Then, water. There may be ice in craters that never see sunlight. Nobody knows how much." | `posts` #9 (setback, b4.1): "Data from orbit point to water in craters that never see sunlight… how much ice there is… still poorly known" (Henderson et al., EPSC 2026) |
-| 4 | 13.2–16.4 | Stakes 3: shelter | "And you can't ship a whole city from Earth." | Framing line. It stands on `posts` #369 ("Stronger parts from local soil could mean shipping less building material from Earth"). QA to decide whether it needs softening to "You'd have to build with what's there." |
+| 4 | 13.2–16.0 | Stakes 3: shelter | "So the idea: build with what's there." | `goals.why.changes` ("Using Moon water and soil instead of shipping everything from Earth") and `posts` #369. QA ruling; the earlier "You can't ship a whole city" had no source |
 | 5 | 16.4–22.6 | Turning point | "But in labs, it's already started. Water pulled from fake icy Moon soil, and cleaned. Lasers turning fake Moon soil into solid blocks." | `posts` #8 (LUWEX, DLR 2025: "extracts and cleans water from fake icy Moon soil") and `posts` #369 (Abbott et al., Research Square 2026: "Lander-sized laser printer turns fake Moon soil into solid blocks") |
 | 6 | 22.6–25.4 | Rise | "In April 2026, four astronauts flew around the Moon." | `promises` #10 verdict ("Artemis II flew four astronauts around the Moon on 1–10 April 2026, without landing"), verdict source nasa.gov/mission/artemis-ii/ |
-| 7 | 25.4–28.0 | Payoff | "And the first landing since 1972 is planned for 2028." | `promises` #10 verdict ("NASA now plans the first Artemis landing on Artemis IV in 2028"), verdict source nasa.gov/humans-in-space/artemis/; "since 1972" from `goals.why` |
+| 7 | 25.4–28.0 | Payoff | "And the first crewed landing since 1972 is planned for 2028." | `promises` #10 verdict ("NASA now plans the first Artemis landing on Artemis IV in 2028"), verdict source nasa.gov/humans-in-space/artemis/; "since 1972" from `goals.why` |
 | card | 28.0–30.2 | Goal card (2D) | (no narration) | Live read, see below |
 
 About 68 words of narration. If the spoken track runs long, cut beat 4 first (the turning point still works straight after beat 3).
@@ -54,8 +63,8 @@ Everything is one flying camera, no cuts. "Animation · not to scale" sits besid
 | 2 | The Moon grows (CGI Moon Kit colour and LOLA relief). The terminator crosses the frame: the camera flies from day into the night side, the ground going dark. | A long accelerating dive, curving along the terminator into shadow, then south. |
 | 3 | The south pole: Shackleton crater from above, the real LOLA heights. The sun is 1.5° up: the rim glows, the floor is black. **Still 2.** | Crests the rim, hangs over the black bowl, then tilts down into it (the darkest moment of the Reel). |
 | 4 | Still in the shadow, the camera turns back up toward the lit rim. | A slow rise out of the dark, toward the light: the visual "stakes" peak. |
-| 5 | On the sunlit crest: a lander-sized laser printer lays a curved wall of blocks, a hot orange spot where the beam meets the top course; Earth sits low on the horizon. **Still 3.** | Arrives low behind the wall and tracks along it as the top course fills in. |
-| 6 | Orion (simplified) passes high overhead against the stars, heading round the Moon. | Tilts up to follow it across the sky. |
+| 5 | **Changed (QA ruling):** the real lab, not the Moon. A lab bench with laser-printed blocks of fake Moon soil, and the water rig in a vacuum chamber. The camera passes through it as a window inside the flight, then returns to the rim. Still 3 (printer on the rim) is retired for this beat. | A slow track along the bench, then a pull back out to the rim. |
+| 6 | On the sunlit rim, Earth low on the horizon (still 3 without the printer). Orion (simplified) passes high overhead against the stars, heading round the Moon. | Tilts up to follow it across the sky. |
 | 7 | Back down to Earth on the horizon over the rim. | A slow push in on Earth, held, then the goal card fades in over the last frame. |
 
 **Honesty notes (for QA):**
@@ -109,4 +118,4 @@ Render time on this machine (4 CPU cores): 22 s (space), 41 s (crater) and 45 s 
 
 ## Caption (draft)
 
-"Could we live on the Moon? No one has been there since 1972. A lunar night lasts about 354 hours, and there may be water ice in polar craters that never see sunlight, though how much is still unknown. In labs, researchers have pulled water from fake icy Moon soil and cleaned it, and printed solid blocks from fake Moon soil with a laser. In April 2026, Artemis II flew four astronauts around the Moon. NASA plans the first Artemis landing for 2028. Animation, not to scale. Shackleton crater's rim is real NASA LOLA topography. Sources: NASA; DLR (LUWEX, 2025); Abbott et al., 2026; Song Lei et al., 2025. Textures: NASA CGI Moon Kit, Blue Marble, Deep Star Maps."
+"Could we live on the Moon? No one has been there since 1972. A lunar night lasts about 354 hours, and there may be water ice in polar craters that never see sunlight, though how much is still unknown. In labs, researchers have pulled water from fake icy Moon soil and cleaned it, and printed solid blocks from fake Moon soil with a laser (Abbott et al., 2026, preprint). In April 2026, Artemis II flew four astronauts around the Moon. NASA plans the first crewed Artemis landing for 2028. Animation, not to scale. Part of Shackleton crater's rim is real NASA LOLA topography; the rest is modelled. Sources: NASA; DLR (LUWEX, 2025); Abbott et al., 2026; Song Lei et al., 2025. Textures: NASA CGI Moon Kit, Blue Marble, Deep Star Maps."
