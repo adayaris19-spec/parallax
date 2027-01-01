@@ -29,11 +29,17 @@ const LINES = [
   { at: 0.30, say: 'What if an asteroid was headed for Earth?', show: 'What if an asteroid was headed for Earth?' },
   { at: 2.52, say: 'In twenty twenty-five, an asteroid briefly had about a three percent chance of hitting us in twenty thirty-two.', show: 'In 2025, an asteroid briefly had about a 3% chance of hitting us in 2032.' },
   { at: 8.84, say: 'Then new data ruled out any real threat to Earth.', show: 'Then new data ruled out any real threat to Earth.' },
-  { at: 11.70, say: 'In twenty twenty-two, NASA crashed a spacecraft into a small asteroid moon. On purpose.', show: 'In 2022, NASA crashed a spacecraft into a small asteroid moon. On purpose.' },
-  { at: 17.50, say: 'And the hit shortened its orbit.', show: 'And the hit shortened its orbit.' },
+  { at: 11.90, say: "But one day, one won't miss. So NASA ran a test.", show: "But one day, one won't miss. So NASA ran a test." },
+  { at: 15.10, say: 'A spacecraft, at six kilometres a second.', show: 'A spacecraft, at 6 kilometres a second.' },
+  { at: 19.40, say: 'Did it work?', show: 'Did it work?' },
+  { at: 20.45, say: 'Its orbit got shorter by thirty-three minutes.', show: 'Its orbit got shorter by 33 minutes.' },
+  { at: 23.15, say: 'Success needed just seventy-three seconds.', show: 'Success needed just 73 seconds.' },
+  { at: 25.70, say: 'The first time humans purposely changed the motion of a celestial object.', show: 'The first time humans purposely changed the motion of a celestial object.' },
 ];
-const EMPH = ['asteroid', 'Earth?', '3%', '2032.', 'ruled', 'threat', 'NASA', 'crashed', 'On', 'purpose.', 'shortened', 'orbit.'];
-const SCENE = TEST ? 3.0 : 19.6; const DUR = SCENE + CARD_S;
+// on-screen numbers (NASA's own, science.nasa.gov/solar-system/asteroids/didymos): [from, to, big line, small line]
+const STAMPS = [[15.5, 18.15, '6.1 km/s', 'DART at impact'], [21.2, 25.5, 'Orbit −33 min', ''], [23.5, 25.5, null, 'Success needed: 73 s']];
+const EMPH = ['asteroid', 'Earth?', '3%', '2032.', 'ruled', 'threat', "won't", 'miss.', 'NASA', 'test.', '6', 'work?', '33', 'minutes.', '73', 'seconds.', 'first', 'purposely', 'changed'];
+const SCENE = TEST ? 3.0 : 30.6; const DUR = SCENE + CARD_S;
 const NF = fs.readdirSync(FR).filter((f) => /^f\d{4}\.png$/.test(f)).sort();
 if (!NF.length) throw new Error('no frames in ' + FR);
 
@@ -66,6 +72,7 @@ const page = `<!DOCTYPE html><html><head><meta charset="utf-8"><link href="https
 #logo{position:absolute;left:60px;top:190px;width:52px;height:52px;opacity:.88}
 #lab{position:absolute;left:126px;top:203px;font-size:24px;font-weight:600;color:rgba(255,255,255,.72);text-shadow:0 1px 8px rgba(0,0,0,.8)}
 #tag{position:absolute;left:126px;top:199px;font-size:32px;font-weight:800;color:#fff;opacity:0;text-shadow:0 1px 10px rgba(0,0,0,.8)}
+#st{position:absolute;left:0;right:0;top:1230px;text-align:center;opacity:0;text-shadow:0 2px 20px rgba(0,0,0,.8)}#st b{display:block;font-size:84px;font-weight:900;color:${A};letter-spacing:-.02em}#st i{display:block;font-style:normal;font-size:54px;font-weight:800;color:#fff;margin-top:12px}
 #dim{position:absolute;inset:0;background:#05060a;opacity:0}
 #card{position:absolute;left:40px;right:40px;top:780px;text-align:center;opacity:0}
 #card h1{font-size:68px;font-weight:900;letter-spacing:-.03em;line-height:1.02;text-transform:uppercase}
@@ -73,9 +80,12 @@ const page = `<!DOCTYPE html><html><head><meta charset="utf-8"><link href="https
 #card p.x{margin-top:14px;font-size:38px;font-weight:600;color:rgba(255,255,255,.85)}
 #card p{margin-top:40px;font-size:42px;font-weight:800;color:#fff;white-space:nowrap}#card p em{font-style:normal;color:${A}}
 #card .by{margin-top:70px;display:flex;align-items:center;justify-content:center;gap:18px;font-size:34px;font-weight:600;color:rgba(255,255,255,.8)}#card .by img{width:46px;height:46px}
-</style></head><body><div id="dim"></div><img id="logo" src="${LOGO}"><div id="lab">Animation · not to scale</div><div id="tag">@parallaxprogress</div><div id="c"></div>${CARD ? `<div id="card"><div class="k">Goal</div><h1>${CARD.goal.replace(/ (from|of|for|to) /i, '<br>$1 ')}</h1><p><em>${CARD.solved} of ${CARD.total}</em> problems solved · as of ${CARD.asof}</p>${CARD.extra ? `<p class="x">${CARD.extra}</p>` : ''}<div class="by"><img src="${LOGO}">Tracked on Parallax · @parallaxprogress</div></div>` : ''}
-<script>const K=${JSON.stringify(chunks)},E=${JSON.stringify(EMPH)},D=${DUR},S=${SCENE},CD=${CARD ? 1 : 0};
-window.setT=t=>{const c=document.getElementById('c');const k=K.find(x=>t>=x.t0&&t<x.t1);
+</style></head><body><div id="dim"></div><img id="logo" src="${LOGO}"><div id="lab">Animation · not to scale</div><div id="tag">@parallaxprogress</div><div id="c"></div><div id="st"><b></b><i></i></div>${CARD ? `<div id="card"><div class="k">Goal</div><h1>${CARD.goal.replace(/ (from|of|for|to) /i, '<br>$1 ')}</h1><p><em>${CARD.solved} of ${CARD.total}</em> problems solved · as of ${CARD.asof}</p>${CARD.extra ? `<p class="x">${CARD.extra}</p>` : ''}<div class="by"><img src="${LOGO}">Tracked on Parallax · @parallaxprogress</div></div>` : ''}
+<script>const ST=${JSON.stringify(STAMPS)},K=${JSON.stringify(chunks)},E=${JSON.stringify(EMPH)},D=${DUR},S=${SCENE},CD=${CARD ? 1 : 0};
+window.setT=t=>{{const st=document.getElementById('st'),B=st.querySelector('b'),I=st.querySelector('i');const f=x=>Math.max(0,Math.min(1,(t-x[0])/0.2,(x[1]-t)/0.2));
+ let ob=0,os=0;for(const x of ST){if(t<x[0]||t>=x[1])continue;if(x[2]!==null){B.textContent=x[2];ob=f(x);}if(x[3]){I.textContent=x[3];os=f(x);}}
+ st.style.opacity=1;B.style.opacity=ob;I.style.opacity=os;}
+ const c=document.getElementById('c');const k=K.find(x=>t>=x.t0&&t<x.t1);
  if(!k){c.innerHTML='';}else{c.innerHTML=k.w.map(w=>E.includes(w)||E.includes(w.replace(/[.,?]$/,''))?'<em>'+w+'</em>':w).join(' ');const p=Math.min(1,(t-k.t0)/0.09);c.style.transform='scale('+(0.82+0.18*p+0.04*Math.sin(Math.min(1,(t-k.t0)/0.18)*Math.PI))+')';}
  if(CD){const q=Math.max(0,Math.min(1,(t-S)/0.35));document.getElementById('dim').style.opacity=0.8*q;const cd=document.getElementById('card');cd.style.opacity=q;cd.style.transform='translateY('+(24*(1-q))+'px)';
   for(const id of ['lab','logo'])document.getElementById(id).style.opacity=t>=S?0:(id=='logo'?.88:1);return;}
@@ -90,18 +100,18 @@ const N = Math.min(NF.length + Math.round(CARD_S * FPS), Math.round(DUR * FPS));
 }
 
 // ---------- 3. sound: narration over an original pad, a low hit at the impact ----------
-const HIT = 16.5;
-fs.writeFileSync(path.join(C, 'cues.json'), JSON.stringify({ dur: DUR, key: 45, seed: 9, chords: [[0, [0, 7, 12, 15]], [9.5, [-4, 3, 8, 12]], [HIT, [-2, 5, 10, 14]]], fx: TEST ? [] : [[HIT - 0.9, 'rise'], [HIT, 'hit']] }));
+const HIT = 18.2, HUSH = 0.4;   // the flash at HIT, a short silence, then the boom
+fs.writeFileSync(path.join(C, 'cues.json'), JSON.stringify({ dur: DUR, key: 45, seed: 9, chords: [[0, [0, 7, 12, 15]], [9.5, [-4, 3, 8, 12]], [11.9, [-5, 2, 7, 11]], [HIT + HUSH, [-2, 5, 10, 14]], [20.45, [0, 7, 12, 16]], [25.7, [-3, 4, 9, 12, 16]]], fx: TEST ? [] : [[HIT - 1.6, 'rise'], [HIT + HUSH, 'hit']] }));
 execFileSync('python3', [path.join(HERE, 'audio.py'), path.join(C, 'cues.json'), path.join(C, 'bed.wav')], { stdio: 'inherit' });
 const vIn = [], vMix = [];
 LINES.forEach((l, i) => { if (l.at < DUR) { vIn.push('-i', path.join(C, `w${i}.wav`)); const d = Math.round(l.at * 1000); vMix.push(`[${vMix.length + 1}:a]adelay=${d}|${d},apad[a${vMix.length}]`); } });
 ff(['-i', path.join(C, 'bed.wav'), ...vIn, '-filter_complex',
   `${vMix.join(';')};${vMix.map((_, k) => `[a${k}]`).join('')}amix=inputs=${vMix.length}:normalize=0,atrim=0:${DUR},asplit=2[vo][sc];` +
-  `[0:a]volume=0.9[mus];[mus][sc]sidechaincompress=threshold=0.03:ratio=5:attack=20:release=350[duck];[duck][vo]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[out]`,
+  `[0:a]volume=0.9,volume=0:enable='between(t,${HIT},${HIT + HUSH})'[mus];[mus][sc]sidechaincompress=threshold=0.03:ratio=5:attack=20:release=350[duck];[duck][vo]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9[out]`,
   '-map', '[out]', '-ar', '48000', '-t', String(DUR), path.join(C, 'sound.wav')]);
 
 // ---------- 4. the Reel ----------
-const out = path.join(OUT, TEST ? 'social-whatif-v7-test.mp4' : CARD ? 'social-whatif-v7.1.mp4' : 'social-whatif-v7.mp4');
+const out = path.join(OUT, TEST ? 'social-whatif-v8-test.mp4' : 'social-whatif-v8.mp4');
 ff(['-framerate', String(FPS), '-i', path.join(FR, 'f%04d.png'), '-framerate', String(FPS), '-i', path.join(tdir, 't%04d.png'), '-i', path.join(C, 'sound.wav'),
   '-filter_complex', `[0:v]${CARD ? `tpad=stop_mode=clone:stop_duration=${CARD_S},` : ''}noise=alls=2:allf=t[b];[b][1:v]overlay=0:0:format=auto,format=yuv420p[v]`, '-map', '[v]', '-map', '2:a', '-frames:v', String(N),
   '-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-r', String(FPS), '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out]);
