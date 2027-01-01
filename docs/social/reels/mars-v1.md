@@ -131,3 +131,18 @@ There are no volumes. The goal card re-uses the last frame (held and darkened), 
 - The globe is soft in the fast part of the rise: the 8k mosaic is about 2.6 km a pixel. Motion blur hides most of it.
 - The stakes-3 line plays during the dive, with no haze yet.
 - QA's verdict is pending. The beat sheet went to QA on Jan 1.
+
+## Full render (Jan 1, v1.3)
+
+- **Output:** `social-mars-v1.mp4`, 1080×1920, 24 fps, 29.79 s, 31 MB. Kept in the scratchpad, not in the repo; it goes to R2 if approved.
+- **Frame sheet:** `mars-v1-sheet.jpg` (15 frames, 1.0–28.6 s, taken from the finished MP4).
+- **Card numbers:** re-read live right before assembly (Jan 1, 20:05 UTC+1): Humans living on Mars, 0 of 25 solved. They match the card.
+- **Render time:** about 2.6 h of CPU over three runs. The first run stopped at the 2 h task limit and resumed from frame 563. The second run was stopped on purpose for the fix below.
+- **Fix found in the full render:**
+  - **The problem:** the old rise (21.9 s on) swung the camera to look straight down and slid it sideways low over the ground. 22.0–23.4 s was a motion-blurred brown smear, under the payoff line.
+  - **The fix:** the camera now pulls straight back from the rover (log-scale distance) and keeps the rover centred until it's a speck, then turns to the planet. The sky now fades 23.6–24.7 s instead of 22.6–23.8 s. Frames from 21.9 s on were re-rendered; frames 1–526 are unchanged.
+- **Still weak, seen in the final frames:**
+  - **Dive, 11.8–13.5 s:** motion-blurred and plain. "Dioxide." sits over a blank haze.
+  - **Jezero pin, about 24.4–25.0 s:** shows as a large white blob while the camera is still close.
+  - **MOXIE glow, 18.4–22 s:** a blue patch and a light on the rover's right side. It shows at full size but is faint on a phone. The label "MOXIE (inside the rover)" carries the point.
+  - **End frame:** Mars sits slightly left of centre.
