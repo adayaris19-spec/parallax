@@ -76,7 +76,7 @@ const page = `<!DOCTYPE html><html><head><meta charset="utf-8"><link href="https
  text-shadow:0 0 2px #000,0 4px 0 rgba(0,0,0,.55),0 8px 40px rgba(0,0,0,.7)}
 #c em{font-style:normal;color:${A}}
 #logo{position:absolute;left:60px;top:190px;width:52px;height:52px;opacity:.88}
-#lab{position:absolute;left:126px;top:203px;font-size:24px;font-weight:600;color:rgba(255,255,255,.72);text-shadow:0 1px 8px rgba(0,0,0,.8)}
+#lab{position:absolute;left:114px;top:197px;padding:5px 12px;border-radius:16px;background:rgba(0,0,0,.55);font-size:24px;font-weight:600;color:rgba(255,255,255,.8);text-shadow:0 1px 8px rgba(0,0,0,.8)}
 #tag{position:absolute;left:126px;top:199px;font-size:32px;font-weight:800;color:#fff;opacity:0;text-shadow:0 1px 10px rgba(0,0,0,.8)}
 #st{position:absolute;left:0;right:0;top:1230px;text-align:center;opacity:0;text-shadow:0 2px 20px rgba(0,0,0,.8)}#st b{display:block;font-size:84px;font-weight:900;color:${A};letter-spacing:-.02em}#st i{display:block;font-style:normal;font-size:38px;font-weight:700;color:rgba(255,255,255,.9);margin-top:14px;padding:0 70px}
 #wash{position:absolute;inset:0;opacity:0}
