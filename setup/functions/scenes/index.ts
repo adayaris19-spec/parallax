@@ -470,7 +470,7 @@ export function rotateAccents(st: Any) {
 }
 
 // ---- 4. checks (code)
-const JARGON_SRC = String.raw`\b(?!\d+-[a-z]+\b)(?=[A-Za-z-]*\d)(?=[\d-]*[A-Za-z])[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b|\b(infidelity|Clifford|Hadamard|OTOCs?|out-of-time-order|genotypes?|phenotyp\w*|isogenic|entanglement|T gates?|transversal|bivariate|bicycle codes?|colou?r codes?|surface codes?|syndromes?|magic states?|ancillas?|stabili[sz]ers?|lattice surgery|logical rotations?|Raman|code distances?|distance[- ]\d+)\b|\b\d+(?:\.\d+){2,}\b`;
+const JARGON_SRC = String.raw`\b(?!\d+-[a-z]+\b)(?=[A-Za-z-]*\d)(?=[\d-]*[A-Za-z])[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*\b|\b(infidelity|Clifford|Hadamard|OTOCs?|out-of-time-order|genotypes?|phenotyp\w*|isogenic|entanglement|T gates?|transversal|bivariate|bicycle codes?|colou?r codes?|surface codes?|syndromes?|magic states?|ancillas?|stabili[sz]ers?|lattice surgery|logical rotations?|Raman|code distances?|distance[- ]\d+|MEMS)\b|\b\d+(?:\.\d+){2,}\b`;
 // Lab codes and terms in a text, skipping ordinals, years and terms explained in the same sentence
 // ("the pfhrp2 gene", "R561H (a mutation)", "HRP2-based tests").
 const EXPLAINS = /^\s*(\(|genes?\b|mutations?\b|proteins?\b|drugs?\b|tests?\b|codes?\b|chips?\b|virus\b|strains?\b|vaccines?\b|deletions?\b)/i;
@@ -1079,7 +1079,9 @@ export const TENTATIVE = /\b(towards?|can|could|may|might)\b|\?/i;
 // a paper's own title as its line, in quotes, when it fits the screen and has at most 2 lab terms; else "" (written)
 // a title that states or hypes a result (a number, a banned word, a finding verb) is never quoted as the line: the subject is written instead
 const FINDING = /\b(reduces?|reduced|improves?|improved|increases?|increased|decreases?|decreased|prevents?|prevented|cures?|cured|reverses?|reversed|enables?|enabled|shows?|showed|reveals?|revealed|demonstrates?|demonstrated|boosts?|boosted|cuts?|bounds?|bounded|limits?|limited)\b/i;
-export const titleStates = (t: string) => /[0-9%]/.test(t) || ARCHIVE_BANNED.test(t) || FINDING.test(t);
+// a theory term as the subject ("Linear criterion for an upper bound on the BCS critical temperature", #84) needs plain words
+export const THEORY = /\b(criterion|criteria|theorems?|lemmas?|conjectures?|(?<!(?:upper|lower) )bounds?|inequalit(?:y|ies))\b/i; // "an upper bound on" is plain enough (QA's #84 title)
+export const titleStates = (t: string) => /[0-9%]/.test(t) || ARCHIVE_BANNED.test(t) || FINDING.test(t) || THEORY.test(t);
 export const titleLine = (t: unknown) => { const raw = String(t ?? "").trim().replace(/\.$/, ""), q = `“${raw}”`; return !titleStates(raw) && plainLen(q) <= 90 && labTerms(q).length <= 2 ? q : ""; };
 // a failed story's material gets another try, but not if it failed in the last 7 days or twice in the last 60 (no endless retries).
 // Only failures from this template version count: material that failed on the earlier, fixed templates gets one fresh try.
@@ -1199,6 +1201,7 @@ export function wordingIssues(w: { title: string; headlines: string[]; lines: st
   if (/\?/.test(w.title) || /^(can|could|may|might|will|is|are|does|do|how|why|what)\b/i.test(w.title.trim())) out.push(`title "${w.title}" is a question: write it as a statement`);
   if (plainLen(w.title) > titleMax) out.push(`title is ${plainLen(w.title)} characters: at most ${titleMax}`);
   const bt = w.title.match(ARCHIVE_BANNED); if (bt) out.push(`title uses "${bt[0]}": an archive story never does`);
+  const th = w.title.match(THEORY); if (th) out.push(`title uses the theory term "${th[0]}": say in plain words what the paper is about`);
   const lt = strictTerms(w.title); if (lt.length) out.push(`title uses lab terms (${lt.slice(0, 3).join(", ")}): say what they are in plain words`);
   for (let i = 0; i < n; i++) {
     const h = w.headlines[i] ?? "", l = w.lines[i] ?? "";
