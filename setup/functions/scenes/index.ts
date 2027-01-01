@@ -501,8 +501,9 @@ export function srcRecent(p: Any, evidence: string) {
 // a model result in the abstract itself ("we develop a model to simulate", "our model"), not "classical simulation"
 export const MODEL_ABS = /\b(develop(?:ed|s)? an? (?:\w+ )?model|our model|an? (?:\w+ )?model to (?:simulate|estimate|predict)|model simulations?|modell?ed (?:estimates?|scenarios?)|exposure-response functions?)\b/i;
 // Dec 31 (the owner): costs and funding are a Plus extra. Jan 1 (the Manager): "low-cost" describing a thing is not
-// money ("low-cost sensors"); "costs", "cost of", prices, spending and funding still are. "cheap" was never in the list.
-export const MONEY = /[$€£¥]\s?\d|\b\d[\d,.]*\s*(?:million|billion|bn|m)?\s*(?:dollars|euros|pounds|yuan|usd|eur|gbp|cny)\b|\b(funding|funded|funds?|budgets?|grants?|invest(?:ment|ments|ed|ors?)|financ(?:e|ed|ing)|subsid(?:y|ies|ised|ized)|(?<!low[- ])costs?|(?<!low[- ])costing|price[sd]?|pricing|revenues?|profits?|paid|pay|pays)\b|\b(?:spend(?:s|ing)?|spent)\s+(?:\$|€|£|\d[\d,.]*\s*(?:million|billion|bn)|(?:about|over|nearly|more than|up to)\s+\$)/i; // QA: not "spent nuclear fuel" or "spent a month in orbit"
+// money ("low-cost sensors"): only "low(-)cost" before a noun passes (QA); "the low cost of…", "low costs", "at low cost",
+// "costs", "cost of", prices, spending and funding are still money. "cheap" was never in the list.
+export const MONEY = /[$€£¥]\s?\d|\b\d[\d,.]*\s*(?:million|billion|bn|m)?\s*(?:dollars|euros|pounds|yuan|usd|eur|gbp|cny)\b|\b(funding|funded|funds?|budgets?|grants?|invest(?:ment|ments|ed|ors?)|financ(?:e|ed|ing)|subsid(?:y|ies|ised|ized)|costs|costing|(?<!low[- ])cost|(?<=\bat low )cost|(?<=low[- ])cost(?=\s+of\b|\s*[.,;:)]|\s*$)|price[sd]?|pricing|revenues?|profits?|paid|pay|pays)\b|\b(?:spend(?:s|ing)?|spent)\s+(?:\$|€|£|\d[\d,.]*\s*(?:million|billion|bn)|(?:about|over|nearly|more than|up to)\s+\$)/i; // QA: not "spent nuclear fuel" or "spent a month in orbit"
 export const END_POINTER = (handle: string) => `Follow @${handle} in Your Parallax to see each new post on it the day it’s published.`;
 export function plainChem(st: Any) {
   const f = (v: unknown) => typeof v === "string" ? v.replace(CO2, "carbon dioxide") : v;
