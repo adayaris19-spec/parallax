@@ -1067,6 +1067,10 @@ const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct
 const lastName = (a: unknown) => String(a ?? "").trim().split(/\s+/).pop() ?? "";
 const sentences = (t: string) => String(t ?? "").split(/(?<=[.!?])\s+/).map((x) => x.trim()).filter(Boolean);
 const nWords = (t: string) => String(t ?? "").split(/\s+/).filter(Boolean).length;
+// QA (Jan 1): a claim is cut to its first clause only when what follows isn't a condition or a limit
+export function firstClause(t: string) { const m = String(t).match(/^(.+?)[,;:]\s/); if (!m) return String(t); const rest = String(t).slice(m[0].length); return /^(if|unless|provided|assuming|only|but|except|as long as|so long as|when|once)\b/i.test(rest) ? String(t) : m[1]; }
+// a paper whose title hedges ("towards…", "can…", a question) is not used: its line would have to say what it found
+export const TENTATIVE = /\b(towards?|can|could|may|might)\b|\?/i;
 const STATUS_WORD: Record<string, string> = { solved: "solved", in_progress: "moving", blocked: "blocked", open: "open" };
 const Words = z.object({ title: z.string(), headlines: z.array(z.string()), lines: z.array(z.string()) });
 // What the wording model sees: the facts of each beat, and which line (if any) it may write.
@@ -1076,6 +1080,7 @@ For each beat you get its facts. Write:
 - headlines: one per beat, at most 55 characters, with the key 2-4 words in [[double brackets]].
 - lines: one per beat. If the beat says "LINE: keep", return its line exactly. If it says "LINE: write", write one sentence of at most 80 characters that says only what the facts say, reusing their own words (a shortened verdict keeps most of its words).
 - A percentage keeps what it is a share of ("50-100% of Australia's electricity"), as the facts say it.
+A line about a paper says what the paper was about, never what it found, showed or proved.
 Rules: use only words and numbers that appear in the facts; never add a number; never compute a difference or a gap; no lab terms or codes; never "new", "recent", "latest", "just", "today", "this week", "breakthrough", "record", "first"; past tense for the past.`;
 
 // the one wording call, swappable in tests
@@ -1093,7 +1098,7 @@ async function pickTemplate(kind: string, goals: Any[], used: Set<string>): Prom
     const srcs = [P.source, ...(P.verdict_sources || []).slice(0, 4)].filter((s: Any) => s?.url).map((s: Any) => ({ ...s, post_id: 0 })).filter((x: Any, i: number, a: Any[]) => a.findIndex((y: Any) => y.url === x.url) === i).slice(0, 5);
     const quoteFits = P.quote && nWords(P.quote) <= 20;
     // a long claim keeps its first clause on the card (the rest is Parallax's own summary of the same promise)
-    const claim = nWords(P.claim) > 16 ? (String(P.claim).match(/^(.+?)[,;:]\s/)?.[1] ?? String(P.claim)) : String(P.claim);
+    const claim = nWords(P.claim) > 16 ? firstClause(P.claim) : String(P.claim);
     const due = Number(P.due_year), made = Number(P.made_year);
     const nowYear = Math.max(due, ...[...String(P.verdict).matchAll(/\b(19|20)\d\d\b/g)].map((m) => Number(m[0])).filter((y) => y <= year));
     const beats = [
@@ -1112,16 +1117,18 @@ async function pickTemplate(kind: string, goals: Any[], used: Set<string>): Prom
     const n = nodes.find((x) => ready.has(Number(x.goal_id)) && !used.has(`solved:${x.goal_id}:${x.key}`) && (x.evidence || []).some((e: Any) => e?.url && e?.year) && (x.plain_why || x.why));
     if (!n) return null;
     const g = ready.get(Number(n.goal_id)), ev = [...(n.evidence || [])].filter((e: Any) => e?.url && e?.year).sort((a: Any, b: Any) => Number(a.year) - Number(b.year));
-    const first = ev[0], k = Number(n.independent_sources || ev.length);
+    const good = ev.filter((e: Any) => !TENTATIVE.test(String(e.title ?? "")));
+    if (!good.length) return null;
+    const first = good[0], indep = Number(n.independent_sources) > 0, k = indep ? Number(n.independent_sources) : ev.length;
     const srcs = ev.slice(0, 4).map((s: Any) => ({ ...s, post_id: 0 }));
-    const verdict = `Parallax's map marks this problem solved, with ${k} independent sources.`;
+    const verdict = `Parallax's map marks this problem solved, with ${k} ${indep ? "independent sources" : "sources on Parallax's map"}.`;
     const beats = [
       { date: "From the archive", kicker: "the problem", card: "problems", visual: n.key, line: n.plain_why || n.why, card_title: n.plain_title || n.title },
       { date: String(first.year), kicker: "early work", card: "text", card_title: `${lastName(first.first_author)} et al., ${first.year}`, card_label: first.venue || "", line: "", source_idx: 0 },
-      { date: "Now", kicker: "solved", card: "stat", card_value: String(k), card_title: "independent sources", card_label: "on Parallax's map", line: verdict },
+      { date: "Now", kicker: "solved", card: "stat", card_value: String(k), card_title: indep ? "independent sources" : "sources", card_label: "on Parallax's map", line: verdict },
     ];
     const st = { scene: "counter", length: "quick", title: "", beats, watch: [], tracker: [], archive: { kind: "solved", node_key: n.key } };
-    const facts = [`The problem: ${n.plain_title || n.title}. Why it was hard: ${n.plain_why || n.why}`, `Early work, ${first.year}: a paper titled "${first.title}" by ${lastName(first.first_author)} et al.${first.venue ? ` in ${first.venue}` : ""}. LINE must describe what the paper did, using only words from its title.`, `Now: ${verdict}`];
+    const facts = [`The problem: ${n.plain_title || n.title}. Why it was hard: ${n.plain_why || n.why}`, `Early work, ${first.year}: a paper titled "${first.title}" by ${lastName(first.first_author)} et al.${first.venue ? ` in ${first.venue}` : ""}. LINE says what the paper was about (its subject), using only words from its title; never what it found, showed or proved.`, `Now: ${verdict}`];
     return { kind, g, st, srcs, verdict, facts, write: [false, true, false], scene: "counter", ref: { node: n } };
   }
   if (kind === "thisweek") {
@@ -1133,7 +1140,7 @@ async function pickTemplate(kind: string, goals: Any[], used: Set<string>): Prom
     let best: Any = null;
     for (let i = 0; i < ids.length && !best; i += 150) {
       const ps = await db(`papers?id=in.(${ids.slice(i, i + 150).map((x) => `"${x}"`).join(",")})&date_precision=eq.day&select=id,title,venue,url,first_author,published_on,cites&order=cites.desc.nullslast`) as Any[];
-      best = ps.find((p) => p.published_on && days.includes(String(p.published_on).slice(5, 10)) && Number(String(p.published_on).slice(0, 4)) < year && !used.has(`thisweek:${p.id}`)) ?? null;
+      best = ps.find((p) => p.published_on && days.includes(String(p.published_on).slice(5, 10)) && Number(String(p.published_on).slice(0, 4)) < year && !used.has(`thisweek:${p.id}`) && !TENTATIVE.test(String(p.title ?? ""))) ?? null;
     }
     if (!best) return null;
     const n = nodes.find((x) => ready.has(Number(x.goal_id)) && (x.evidence || []).some((e: Any) => e?.id === best.id))!;
@@ -1146,7 +1153,7 @@ async function pickTemplate(kind: string, goals: Any[], used: Set<string>): Prom
       { date: "Now", kicker: status, card: "text", card_title: "On Parallax's map", card_label: status, line: verdict },
     ];
     const st = { scene: "counter", length: "quick", title: "", beats, watch: [], tracker: [], archive: { kind: "thisweek", paper_id: best.id, published_on: best.published_on, node_key: n.key } };
-    const facts = [`Published ${when}: a paper titled "${best.title}" by ${lastName(best.first_author)} et al.${best.venue ? ` in ${best.venue}` : ""}. LINE must describe what the paper did, using only words from its title.`, `The problem it belongs to: ${n.plain_title || n.title}. Why it is hard: ${n.plain_why || n.why}`, `Now: ${verdict}`];
+    const facts = [`Published ${when}: a paper titled "${best.title}" by ${lastName(best.first_author)} et al.${best.venue ? ` in ${best.venue}` : ""}. LINE says what the paper was about (its subject), using only words from its title; never what it found, showed or proved.`, `The problem it belongs to: ${n.plain_title || n.title}. Why it is hard: ${n.plain_why || n.why}`, `Now: ${verdict}`];
     return { kind, g, st, srcs, verdict, facts, write: [true, false, false], scene: "counter", ref: { paper: best, node: n, year: d.getUTCFullYear() } };
   }
   return null;
@@ -1166,10 +1173,12 @@ export async function makeTemplate(kind: string, hold = false, dry = false) {
   const { g, st, srcs } = t;
   // the material every check reads: the stored facts and the sources' abstracts
   const abs = await Promise.all(srcs.map((s: Any) => abstract(s.url)));
+  // a synthetic post, so the usual checks can read the facts as "the post": dated 30 days back on purpose, so no
+  // recency rule treats archive material as this week's news (the beats carry the real dates)
   const post = { id: 0, kind: "archive", created_at: new Date(Date.now() - 30 * DAY).toISOString(), headline: t.facts.join("\n"), body: t.verdict, sources: srcs, meta: t.ref.promise ? { made_year: t.ref.promise.made_year, due_year: t.ref.promise.due_year, quote: t.ref.promise.quote } : {} };
   const material = buildMaterial([post], srcs, abs), evidence = material;
   // a promise quote is shown as a quote only when a source's abstract has it word for word; otherwise the claim, as text
-  const b0 = st.beats[0]; if (b0?.card === "quote" && !abs.join(" ").toLowerCase().includes(String(b0.card_quote).toLowerCase().replace(/[“”"]/g, "").trim())) Object.assign(b0, { card: "text", card_quote: "", card_by: "", card_title: "The promise", card_label: nWords(t.ref.promise?.claim ?? "") > 16 ? (String(t.ref.promise?.claim).match(/^(.+?)[,;:]\s/)?.[1] ?? String(t.ref.promise?.claim)) : (t.ref.promise?.claim ?? "") });
+  const b0 = st.beats[0]; if (b0?.card === "quote" && !abs.join(" ").toLowerCase().includes(String(b0.card_quote).toLowerCase().replace(/[“”"]/g, "").trim())) Object.assign(b0, { card: "text", card_quote: "", card_by: "", card_title: "The promise", card_label: nWords(t.ref.promise?.claim ?? "") > 16 ? firstClause(t.ref.promise?.claim ?? "") : (t.ref.promise?.claim ?? "") });
   // the one wording call: headlines and the title; a line only where the beat says "write"
   const prompt = st.beats.map((b: Any, i: number) => `BEAT ${i + 1}\nFACTS: ${t.facts[i]}\nLINE: ${t.write[i] ? "write" : "keep"}${t.write[i] ? "" : `\n${b.line || "(none)"}`}`).join("\n\n");
   const w = await TPL.word(`GOAL: ${g.name} (@${g.handle})\n\n${prompt}`);
@@ -1178,12 +1187,18 @@ export async function makeTemplate(kind: string, hold = false, dry = false) {
   st.title = kind === "thisweek" ? `This week in ${t.ref.year}: ${w.title}`.slice(0, 70) : w.title;
   if (st.beats[0]) st.beats[0].kicker = `@${g.handle} · ${st.beats[0].kicker}`;
   const visuals = st.beats.some((b: Any) => b.card === "problems") ? await loadVisuals(g, [{ node_key: (t.ref.node || {}).key }]) : {};
-  // the variety rule (no scene three times in a row): a promise arc can also be told as a counter
+  // the variety rule (no scene three times in a row): a promise arc can also be told as a counter; a solved or
+  // thisweek story (always a counter) waits when the last 2 live stories were counters
   const lastLive = await db(`goal_stories?status=eq.live&ends_at=gt.${new Date().toISOString()}&select=scene&order=starts_at.desc.nullslast&limit=2`).catch(() => []) as Any[];
+  if (kind !== "promise" && lastLive.length === 2 && lastLive.every((x: Any) => x.scene === "counter")) return { kind, slug: g.slug, result: "not now: the last 2 live stories were counters", cost: Number(spent.toFixed(4)) };
   if (kind === "promise" && lastLive.length === 2 && lastLive.every((x: Any) => x.scene === "timeline")) {
     st.scene = "counter"; const P = t.ref.promise; Object.assign(st.beats[0], st.beats[0].card === "quote" ? {} : { card: "stat", card_value: String(P.made_year), card_title: "Promised in", card_label: `for ${P.due_year}`, card_quote: "" });
     st.beats[1].card = "text"; st.beats[1].card_title = "The deadline"; st.beats[1].card_label = `Due ${P.due_year}`; Object.assign(st.beats[2], { card: "stat", card_value: String(st.beats[2].focus_year), card_title: "Where it stands", card_label: PSTATUS[P.status] ?? P.status });
   }
+  // the Now beat says what Parallax's own map or promise check says: its chip is that, not a paper (QA, Jan 1)
+  const nowB = st.beats[st.beats.length - 1];
+  if (kind === "promise") { if (srcs.length > 1) nowB.source_idx = 1; }
+  else { srcs.push({ title: `Parallax map: ${g.name}`, venue: "Parallax", url: `${SITE}#/g/${encodeURIComponent(g.slug)}`, post_id: 0, parallax: true }); abs.push(""); nowB.source_idx = srcs.length - 1; }
   labelPreprints(st, srcs); pickSources(st, srcs, abs);
   let checks = checkStory(st, [post], evidence, st.scene, "quick", visuals, t.verdict, [], postTexts([post], srcs, abs));
   if (checks.some((c) => !c.ok && c.check === "text fits") && trimLong(st)) checks = checkStory(st, [post], evidence, st.scene, "quick", visuals, t.verdict, [], postTexts([post], srcs, abs));
@@ -1191,14 +1206,13 @@ export async function makeTemplate(kind: string, hold = false, dry = false) {
   const ok = checks.every((c) => c.ok);
   const keep: Any = {}; if (st.beats.some((b: Any) => b.card === "problems") && visuals.problems) keep.problems = visuals.problems;
   const spec = { ...st, visuals: keep, goal: { slug: g.slug, handle: g.handle, name: g.name }, posts: [{ id: 0, date: "From the archive", kind: "archive", media: null }],
-    sources: srcs.map((s: Any) => ({ title: s.title, meta: [s.first_author ? `${lastName(s.first_author)} et al.` : "", s.venue, s.year].filter(Boolean).join(" · "), url: s.url, post_id: 0 })) };
+    sources: srcs.map((s: Any) => ({ title: s.title, meta: s.parallax ? "Parallax map" : [s.first_author ? `${lastName(s.first_author)} et al.` : "", s.venue, s.year].filter(Boolean).join(" · "), url: s.url, post_id: 0 })) };
   const now = new Date();
   const row: Any = { goal_id: g.id, trigger: "archive", scene: st.scene, spec, post_ids: [], checks, cost_usd: Number(spent.toFixed(4)),
-    status: !ok ? "failed" : hold ? "draft" : RENDER ? "checking" : AUTO ? "live" : "pending" };
-  if (row.status === "live") Object.assign(row, { starts_at: now.toISOString(), ends_at: new Date(now.getTime() + LIFE_DAYS * DAY).toISOString() });
+    // held for QA (the Manager, Jan 1): never straight to live, even with SCENES_AUTO=1, until QA has cleared a batch
+    status: !ok ? "failed" : hold ? "draft" : "pending" };
   if (dry) return { kind, slug: g.slug, dry: true, would_be: row.status, cost: row.cost_usd, checks, spec };
   const [saved] = await db("goal_stories", { method: "POST", prefer: "return=representation", body: row });
-  if (row.status === "checking") await startGate();
   return { kind, slug: g.slug, id: saved.id, status: row.status, title: st.title, cost: row.cost_usd, failed: checks.filter((c) => !c.ok) };
 }
 
