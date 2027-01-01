@@ -8,7 +8,7 @@
 #        Frames are numbered on the Reel's own timeline (f0001 = t 0), so the segments overlap for the dissolves (moonbase.mjs).
 import bpy, math, sys, os
 import numpy as np
-from mathutils import Vector, noise
+from mathutils import Vector, Matrix, Euler, noise
 
 args = sys.argv[1:]
 TEX, OUTD = args[0], args[1]
@@ -65,12 +65,40 @@ def earth_globe(radius, loc, rot):
     L.new(mc.outputs['Value'], mix.inputs['Fac']); L.new(tr.outputs['BSDF'], mix.inputs[1]); L.new(em.outputs['Emission'], mix.inputs[2]); L.new(mix.outputs['Shader'], o.inputs['Surface'])
     a.data.materials.append(m); return e
 
-def moon_globe(radius, loc, rot):
-    """CGI Moon Kit: LROC colour, with LOLA elevation (ldem_16, km) as a bump."""
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=256, ring_count=128, radius=radius, location=loc)
-    mo = bpy.context.active_object; bpy.ops.object.shade_smooth()
+def moon_globe(radius, loc, rot, hi=False):
+    """CGI Moon Kit: LROC colour, LOLA elevation (ldem_16, km). hi: the 16k colour map, and the elevation as true-scale
+    displacement on a dense sphere (so the limb and the terminator show real relief), plus the same as fine bump."""
+    if hi:   # a dense lat-long sphere built in numpy (primitive_uv_sphere_add takes minutes at this size)
+        nu, nv = 1440, 720
+        lon = (np.arange(nu + 1) / nu) * 2 * np.pi - np.pi; lat = (np.arange(nv + 1) / nv) * np.pi - np.pi / 2
+        LO, LA = np.meshgrid(lon, lat)                                      # rows: south -> north; columns: lon -180 -> 180
+        XYZ = np.stack([np.cos(LA) * np.cos(LO), np.cos(LA) * np.sin(LO), np.sin(LA)], -1) * radius
+        UVg = np.stack([LO / (2 * np.pi) + 0.5, LA / np.pi + 0.5], -1)
+        me = bpy.data.meshes.new('moon'); ii = np.arange((nv + 1) * (nu + 1)).reshape(nv + 1, nu + 1)
+        q = np.stack([ii[:-1, :-1], ii[:-1, 1:], ii[1:, 1:], ii[1:, :-1]], -1).reshape(-1, 4)
+        me.vertices.add(XYZ.size // 3); me.vertices.foreach_set('co', XYZ.astype(np.float32).ravel())
+        me.loops.add(q.size); me.loops.foreach_set('vertex_index', q.astype(np.int32).ravel())
+        me.polygons.add(len(q)); me.polygons.foreach_set('loop_start', (np.arange(len(q)) * 4).astype(np.int32)); me.polygons.foreach_set('loop_total', np.full(len(q), 4, np.int32))
+        me.update(); me.validate(); me.polygons.foreach_set('use_smooth', np.ones(len(q), bool))
+        uvl = me.uv_layers.new(name='UVMap'); uvl.data.foreach_set('uv', UVg.reshape(-1, 2)[q.ravel()].astype(np.float32).ravel())
+        mo = bpy.data.objects.new('moon', me); sc.collection.objects.link(mo); mo.location = loc
+    else:
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=256, ring_count=128, radius=radius, location=loc)
+        mo = bpy.context.active_object; bpy.ops.object.shade_smooth()
+    if hi:   # displace each vertex along its normal by the LOLA height at its UV (numpy: a Displace modifier here takes minutes)
+        from PIL import Image
+        Hm = np.array(Image.open(os.path.join(TEX, 'ldem_16.tif')), dtype=np.float32)[::-1]     # km; rows from the south up, as UV v
+        me = mo.data; nv = len(me.vertices); nl = len(me.loops)
+        co = np.empty(nv * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+        uv = np.empty(nl * 2, np.float32); me.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+        vi = np.empty(nl, np.int32); me.loops.foreach_get('vertex_index', vi)
+        vuv = np.zeros((nv, 2), np.float32); vuv[vi] = uv
+        hh, ww = Hm.shape
+        hk = Hm[np.clip((vuv[:, 1] * hh).astype(int), 0, hh - 1), np.clip((vuv[:, 0] * ww).astype(int), 0, ww - 1)]
+        co *= (1 + hk / 1737.4)[:, None]                                    # true scale, not exaggerated
+        me.vertices.foreach_set('co', co.ravel()); me.update()
     m, n, L = mat('moon'); bs = n['Principled BSDF']; bs.inputs['Roughness'].default_value = 0.95
-    tx = n.new('ShaderNodeTexImage'); tx.image = img('moon_color.tif'); L.new(tx.outputs['Color'], bs.inputs['Base Color'])
+    tx = n.new('ShaderNodeTexImage'); tx.image = img('moon_color16k.tif' if hi else 'moon_color.tif'); L.new(tx.outputs['Color'], bs.inputs['Base Color'])
     hd = n.new('ShaderNodeTexImage'); hd.image = img('ldem_16.tif', data=True)
     bump = n.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.35; bump.inputs['Distance'].default_value = 0.004
     L.new(hd.outputs['Color'], bump.inputs['Height']); L.new(bump.outputs['Normal'], bs.inputs['Normal'])
@@ -78,47 +106,58 @@ def moon_globe(radius, loc, rot):
 
 # ---------- the Shackleton rim: real LOLA topography (5 m/px, 16 x 16 km), 1 unit = 100 m ----------
 U = 100.0
+def grid_mesh(name, X, Y, Z):
+    ny, nx = X.shape
+    me = bpy.data.meshes.new(name); v = np.stack([X / U, Y / U, Z / U], -1).reshape(-1, 3)
+    ii = np.arange(ny * nx).reshape(ny, nx)
+    q = np.stack([ii[:-1, :-1], ii[1:, :-1], ii[1:, 1:], ii[:-1, 1:]], -1).reshape(-1, 4)
+    if Y[1, 0] > Y[0, 0]: q = q[:, ::-1]                                     # keep the normals pointing up
+    me.vertices.add(len(v)); me.vertices.foreach_set('co', v.astype(np.float32).ravel())
+    me.loops.add(q.size); me.loops.foreach_set('vertex_index', q.astype(np.int32).ravel())
+    me.polygons.add(len(q)); me.polygons.foreach_set('loop_start', (np.arange(len(q)) * 4).astype(np.int32)); me.polygons.foreach_set('loop_total', np.full(len(q), 4, np.int32))
+    me.update(); me.validate(); me.polygons.foreach_set('use_smooth', np.ones(len(q), bool))
+    ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob); return ob
+
 def shackleton(step=4):
+    """All real NASA LOLA heights: the 5 m Site04 patch of the west rim (PGDA product 78) inside the 20 m south polar map
+    LDEM_875S_20M (PDS LOLA GDR, 87.5 S to the pole), which covers the whole crater and the land around it.
+    Both are polar stereographic metres; they agree to within a few metres where they overlap."""
     from PIL import Image
     d = np.array(Image.open(os.path.join(TEX, 'shackleton_5mpp.tif')), dtype=np.float32)[::step, ::step]     # rows: y from +1000 m down
     ny, nx = d.shape; px = 5.0 * step
-    x0, y0 = -9000.0, 1000.0                                                                                  # polar stereographic, metres (GeoTIFF tie point)
-    # far terrain beyond the patch: gentle procedural hills + the Moon's curvature, blended into the patch edges
-    # Beyond the 16 km patch the rest of Shackleton is modelled from its real size (about 21 km across, floor ~4 km below the rim),
-    # so its far rim casts the shadow that keeps the floor dark; gentle procedural hills + the Moon's curvature beyond that.
-    CX, CY = 7700.0, -6400.0                                                                                  # crater centre (approx.)
-    def far(X, Y):
-        r = np.hypot(X - CX, Y - CY)
-        bowl = np.interp(r, [0, 3300, 10300, 10800, 16000, 40000], [-2850, -2850, 1450, 1500, 700, 300])
-        fr = np.vectorize(lambda x, y: noise.fractal(Vector((x / 7000.0, y / 7000.0, 0.37)), 1.0, 2.0, 6), otypes=[np.float32])
-        h = fr(X, Y) * 420.0
-        return bowl + h * np.clip((r - 9000) / 3000, 0.25, 1) - ((X + 1000) ** 2 + (Y + 7000) ** 2) / (2 * 1737400.0)
+    x0, y0 = -9000.0, 1000.0                                                                                  # GeoTIFF tie point
+    G = np.fromfile(os.path.join(TEX, 'ldem_875s_20m.img'), dtype='<i2').reshape(7584, 7584).astype(np.float32) * 0.5
+    def far(X, Y):                                                           # bilinear in the 20 m map, minus the Moon's curvature
+        sx = X / 20.0 + 3791.5 - 0.5; ly = 3791.5 - Y / 20.0 - 0.5
+        i0 = np.clip(np.floor(ly).astype(int), 0, 7582); j0 = np.clip(np.floor(sx).astype(int), 0, 7582)
+        fy = np.clip(ly - i0, 0, 1); fx = np.clip(sx - j0, 0, 1)
+        z = (G[i0, j0] * (1 - fx) * (1 - fy) + G[i0, j0 + 1] * fx * (1 - fy) + G[i0 + 1, j0] * (1 - fx) * fy + G[i0 + 1, j0 + 1] * fx * fy)
+        return z - ((X + 1000) ** 2 + (Y + 7000) ** 2) / (2 * 1737400.0)
+    curv = lambda X, Y: ((X + 1000) ** 2 + (Y + 7000) ** 2) / (2 * 1737400.0)
     xs = x0 + px * (np.arange(nx) + 0.5); ys = y0 - px * (np.arange(ny) + 0.5)
     X, Y = np.meshgrid(xs, ys)
     e = np.minimum.reduce([np.arange(nx)[None, :].repeat(ny, 0), (nx - 1 - np.arange(nx))[None, :].repeat(ny, 0),
-                           np.arange(ny)[:, None].repeat(nx, 1), (ny - 1 - np.arange(ny))[:, None].repeat(nx, 1)]) / (0.08 * nx)
+                           np.arange(ny)[:, None].repeat(nx, 1), (ny - 1 - np.arange(ny))[:, None].repeat(nx, 1)]) / (0.05 * nx)
     wgt = np.clip(e, 0, 1); wgt = wgt * wgt * (3 - 2 * wgt)
-    base = far(X, Y)
-    Z = d * wgt + base * (1 - wgt)
-    me = bpy.data.meshes.new('rim'); verts = np.stack([X / U, Y / U, Z / U], -1).reshape(-1, 3)
-    ii = np.arange(ny * nx).reshape(ny, nx); q = np.stack([ii[:-1, :-1], ii[1:, :-1], ii[1:, 1:], ii[:-1, 1:]], -1).reshape(-1, 4)
-    me.vertices.add(len(verts)); me.vertices.foreach_set('co', verts.astype(np.float32).ravel())
-    me.loops.add(q.size); me.loops.foreach_set('vertex_index', q.astype(np.int32).ravel())
-    me.polygons.add(len(q)); me.polygons.foreach_set('loop_start', (np.arange(len(q)) * 4).astype(np.int32)); me.polygons.foreach_set('loop_total', np.full(len(q), 4, np.int32))
-    me.update(); me.validate()
-    me.polygons.foreach_set('use_smooth', np.ones(len(q), bool))
-    ob = bpy.data.objects.new('rim', me); sc.collection.objects.link(ob)
-    # an outer ring of far terrain to the horizon (hidden under the patch)
-    N = 700; R = 60000.0; g = np.linspace(-R, R, N); GX, GY = np.meshgrid(g + -1000, g + -7000)
-    inside = (GX > x0 + 800) & (GX < x0 + nx * px - 800) & (GY < y0 - 800) & (GY > y0 - ny * px + 800)
-    GZ = far(GX, GY) - inside * 900.0
-    me2 = bpy.data.meshes.new('far'); v2 = np.stack([GX / U, GY / U, GZ / U], -1).reshape(-1, 3)
-    i2 = np.arange(N * N).reshape(N, N); q2 = np.stack([i2[:-1, :-1], i2[:-1, 1:], i2[1:, 1:], i2[1:, :-1]], -1).reshape(-1, 4)
-    me2.vertices.add(len(v2)); me2.vertices.foreach_set('co', v2.astype(np.float32).ravel())
-    me2.loops.add(q2.size); me2.loops.foreach_set('vertex_index', q2.astype(np.int32).ravel())
-    me2.polygons.add(len(q2)); me2.polygons.foreach_set('loop_start', (np.arange(len(q2)) * 4).astype(np.int32)); me2.polygons.foreach_set('loop_total', np.full(len(q2), 4, np.int32))
-    me2.update(); me2.validate(); me2.polygons.foreach_set('use_smooth', np.ones(len(q2), bool))
-    ob2 = bpy.data.objects.new('far', me2); sc.collection.objects.link(ob2)
+    Z = (d - curv(X, Y)) * wgt + far(X, Y) * (1 - wgt)
+    ob = grid_mesh('rim', X, Y, Z)
+    PX0, PX1, PY0, PY1 = x0, x0 + nx * px, y0 - ny * px, y0
+    def sink(GX, GY, bx0, bx1, by0, by1):   # lower a coarser mesh under a finer one: a little in the overlap, a lot well inside it
+        inb = (GX > bx0) & (GX < bx1) & (GY > by0) & (GY < by1)
+        deep = (GX > bx0 + 800) & (GX < bx1 - 800) & (GY > by0 + 800) & (GY < by1 - 800)
+        return inb * 4.0 + deep * 900.0
+    # the whole crater at the map's own 20 m
+    CX, CY = 7700.0, -6400.0
+    M0 = 17000.0; gm = np.arange(-M0, M0, 20.0) + 10.0; MX, MY = np.meshgrid(gm + CX, gm[::-1] + CY)
+    ob_m = grid_mesh('crater', MX, MY, far(MX, MY) - sink(MX, MY, PX0, PX1, PY0, PY1))
+    # the land around it to the horizon, 100 m
+    R = 70000.0; g = np.arange(-R, R, 100.0) + 50.0; GX, GY = np.meshgrid(g + CX, g[::-1] + CY)
+    ob2 = grid_mesh('far', GX, GY, far(GX, GY) - sink(GX, GY, CX - M0, CX + M0, CY - M0, CY + M0))
+    def ground(x, y):                                                        # the true surface height (metres) at x, y
+        if PX0 < x < PX1 and PY0 < y < PY1:
+            return float(Z[int(np.clip((y0 - y) / px, 0, ny - 1)), int(np.clip((x - x0) / px, 0, nx - 1))])
+        return float(far(np.array([x]), np.array([y]))[0])
+    shackleton.ground = ground
     # regolith: grey, rough, with procedural small craters and grain as bump (LOLA has no detail under 5 m)
     m, n, L = mat('regolith'); bs = n['Principled BSDF']; bs.inputs['Roughness'].default_value = 1.0
     tc = n.new('ShaderNodeTexCoord')
@@ -134,8 +173,40 @@ def shackleton(step=4):
     add2 = n.new('ShaderNodeMath'); add2.operation = 'MULTIPLY_ADD'; add2.inputs[1].default_value = 0.08; L.new(g3.outputs['Fac'], add2.inputs[0]); L.new(add.outputs['Value'], add2.inputs[2])
     bump = n.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.5; bump.inputs['Distance'].default_value = 0.002
     L.new(add2.outputs['Value'], bump.inputs['Height']); L.new(bump.outputs['Normal'], bs.inputs['Normal'])
-    ob.data.materials.append(m); ob2.data.materials.append(m)
-    return lambda x, y: float(d[int(np.clip((y0 - y) / px, 0, ny - 1)), int(np.clip((x - x0) / px, 0, nx - 1))]) / U   # ground height (units) at metres x, y
+    for o in (ob, ob_m, ob2): o.data.materials.append(m)
+    return lambda x, y: ground(x, y) / U                                     # ground height (units) at metres x, y
+
+def rocks(cx, cy, r_min, r_max, count, s_min, s_max, seed=3):
+    """Boulders (procedural, not mapped: LOLA can't see objects this small). Six displaced base shapes, instanced, with
+    power-law sizes and denser near the centre; each sits partly buried on the LOLA surface."""
+    import random; rng = random.Random(seed)
+    m, n, L = mat('rock'); b = n['Principled BSDF']; b.inputs['Roughness'].default_value = 0.95
+    tc = n.new('ShaderNodeTexCoord'); nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 6; nz.inputs['Detail'].default_value = 10
+    L.new(tc.outputs['Object'], nz.inputs['Vector'])
+    ramp = n.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].color = (0.035, 0.034, 0.033, 1); ramp.color_ramp.elements[1].color = (0.11, 0.105, 0.1, 1)
+    L.new(nz.outputs['Fac'], ramp.inputs['Fac']); L.new(ramp.outputs['Color'], b.inputs['Base Color'])
+    bb = n.new('ShaderNodeBump'); bb.inputs['Strength'].default_value = 0.7; L.new(nz.outputs['Fac'], bb.inputs['Height']); L.new(bb.outputs['Normal'], b.inputs['Normal'])
+    bases = []
+    for k in range(6):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1.0, location=(0, 0, -500))
+        o = bpy.context.active_object
+        for j, (kind, nsz, st) in enumerate((('VORONOI', 0.7, -0.5), ('VORONOI', 0.3, -0.18), ('CLOUDS', 0.12, 0.05))):
+            t = bpy.data.textures.new(f'rk{k}{j}', kind); t.noise_scale = nsz
+            if kind == 'VORONOI': t.distance_metric = 'DISTANCE'
+            dm = o.modifiers.new(f'd{j}', 'DISPLACE'); dm.texture = t; dm.strength = st; dm.texture_coords = 'GLOBAL' if j else 'LOCAL'
+            o.location = (k * 7.3, k * 3.1, -500)
+        o.scale = (1.0, rng.uniform(0.55, 0.85), rng.uniform(0.35, 0.6))
+        for md in list(o.modifiers): bpy.ops.object.modifier_apply(modifier=md.name)
+        bpy.ops.object.shade_flat(); o.data.materials.append(m); o.hide_render = True; bases.append(o.data)   # faceted: angular, broken rock
+    placed = 0
+    while placed < count:
+        rr = r_min + (r_max - r_min) * rng.random() ** 2; a = rng.uniform(0, math.tau)
+        x, y = cx + rr * math.sin(a), cy + rr * math.cos(a)
+        size = s_min * (s_max / s_min) ** (rng.random() ** 3)                 # mostly small, a few big
+        o = bpy.data.objects.new('boulder', bases[placed % 6]); sc.collection.objects.link(o)
+        o.scale = (size / U,) * 3; o.rotation_euler = (rng.uniform(-0.4, 0.4), rng.uniform(-0.4, 0.4), rng.uniform(0, math.tau))
+        o.location = (x / U, y / U, (shackleton.ground(x, y) - 0.3 * size) / U)
+        placed += 1
 
 def camera(loc, look, lens, fstop=None, focus=None):
     c = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(c); sc.camera = c
@@ -149,7 +220,7 @@ def azel(az, el):   # a direction from the azimuth (degrees from +Y toward +X) a
     return Vector((math.sin(a) * math.cos(e), math.cos(a) * math.cos(e), math.sin(e)))
 
 def earthshine(energy=0.02):   # a faint shadowless fill (scattered light and earthshine): shadowed ground reads as very dark, not as a black screen
-    l = add_sun(azel(0, 35), energy); l.data.color = (0.6, 0.75, 1.0); l.data.angle = math.radians(2); l.data.use_shadow = False; return l
+    l = add_sun(azel(0, 35), energy); l.data.color = (0.6, 0.75, 1.0); l.data.angle = math.radians(25); return l   # soft shadows, so rocks in the dark still show their shape
 
 if SHOT == 'space':
     # Beat 1 (t ~ 1.5 s): just above Earth, the Moon hangs ahead. Distances and sizes compressed (not to scale).
@@ -160,7 +231,7 @@ if SHOT == 'space':
 elif SHOT == 'crater':
     # Beat 3 (t ~ 10.5 s): high over the inside of Shackleton (real LOLA heights), looking back at its rim. The sun is 1.5 degrees up
     # behind the rim: the crest glows, the crater's inner wall and floor stay in shadow.
-    add_sun(azel(70, 1.5), 60.0); earthshine(0.8)   # a grazing sun: strong, as a camera exposing for the lit ground would see it
+    add_sun(azel(70, 1.5), 60.0); earthshine(1.6)   # a grazing sun: strong, as a camera exposing for the lit ground would see it
     h = shackleton(2)
     camera((17500 / U, -11500 / U, 4200 / U), (1500 / U, -5200 / U, -1800 / U), 24)
 elif SHOT == 'rim':
@@ -254,32 +325,38 @@ if SEG:
     cam.data.clip_start = 0.002; cam.data.clip_end = 20000; cam.data.sensor_fit = 'VERTICAL'; cam.data.sensor_height = 36
 
 if SEG == 'A':
-    SUN = Vector((0.9, -0.43, 0.06)).normalized(); add_sun(SUN, 6.0)
-    earth_globe(10.0, (0, 0, 0), (math.radians(-60), 0, math.radians(170)))
+    # The sun lights Earth's day side under the camera at the start. The Moon is turned so that its south pole still sits on
+    # the terminator (as it really does), and the whole flyby path is turned with it.
+    SUN = Vector((0.55, -0.45, 0.70)).normalized(); add_sun(SUN, 6.0)
+    earth_globe(10.0, (0, 0, 0), (math.radians(-35), 0, math.radians(215)))
     M = Vector((-4, 38, 18.2)); RM = 2.73
-    moon_globe(RM, tuple(M), (0, 0, math.radians(95)))
-    def on(d, r): return M + Vector(d).normalized() * r
-    # day side -> terminator -> night side -> over the south pole (the pole sits on the terminator, as it really does)
+    SUN0 = Vector((0.9, -0.43, 0.06)).normalized()                          # the v1 frame the path was designed in
+    def frame(p_, s_):
+        e1 = p_.normalized(); e2 = (s_ - e1 * s_.dot(e1)).normalized(); return Matrix((e1, e2, e1.cross(e2))).transposed()
+    S_new = (Vector((0, 0, -1)) - SUN * Vector((0, 0, -1)).dot(SUN)).normalized()
+    Q = frame(S_new, SUN) @ frame(Vector((0, 0, -1)), SUN0).transposed()
+    mo = moon_globe(RM, tuple(M), (0, 0, math.radians(95)), hi=True)
+    mo.rotation_euler = (Q.to_4x4() @ Euler((0, 0, math.radians(95))).to_matrix().to_4x4()).to_euler()
+    def on(d, r): return M + (Q @ Vector(d)).normalized() * r
     K = [(0.0, Vector((0, 0, 11.2))), (2.2, Vector((-0.6, 10, 13.6))), (4.4, on((0.75, -0.62, 0.22), 6.2)),
          (6.2, on((0.3, -0.92, -0.05), 3.35)), (7.6, on((-0.28, -0.86, -0.42), 3.2)), (9.0, on((-0.04, -0.3, -0.95), 3.6))]
+    POLE = M + S_new * RM
     def look(t):
-        a = M + Vector((0, 0, 0)) if t < 4.4 else None
         if t < 4.4:
             return lerp(Vector((0, 30, 11.2 - 30 * math.tan(math.radians(6)))), M, smooth(t / 3.0))
         ahead = track(K, min(9.0, t + 0.7)); d = (ahead - M).normalized()
-        grd = M + d * RM                                                     # the ground ahead
-        pole = M + Vector((0, 0, -RM))
-        return lerp(grd, pole, smooth((t - 7.2) / 1.8))
+        return lerp(M + d * RM, POLE, smooth((t - 7.2) / 1.8))
     animate_camera(cam, T0, T1, lambda t: track(K, t), look, lens=lambda t: lerp(24, 30, smooth((t - 3) / 4)))
 
 elif SEG == 'B':
-    add_sun(azel(70, 1.5), 60.0); earthshine(0.8)
+    add_sun(azel(70, 1.5), 60.0); earthshine(1.6)
     h = shackleton(2)
+    rocks(7600, -6500, 0, 2200, 3000, 1.0, 12.0, seed=5)                    # the floor where segment B ends
     C0 = Vector((7700 / U, -6400 / U, 0))                                    # Shackleton's centre
     K = [(8.6, Vector((7000 / U, -16000 / U, 34000 / U))), (10.6, Vector((19000 / U, -14000 / U, 9000 / U))),
-         (12.4, Vector((16000 / U, -9500 / U, 3200 / U))), (14.5, Vector((9800 / U, -6800 / U, 200 / U)))]
+         (12.4, Vector((16000 / U, -9500 / U, 3200 / U))), (14.5, Vector((9000 / U, -6700 / U, (shackleton.ground(9000, -6700) + 170) / U)))]
     L = [(8.6, C0 + Vector((0, 8, -28))), (10.6, Vector((1500 / U, -5600 / U, -1800 / U))),
-         (12.4, Vector((1500 / U, -5200 / U, -1800 / U))), (14.5, Vector((5200 / U, -6300 / U, -2850 / U)))]
+         (12.4, Vector((1500 / U, -5200 / U, -1800 / U))), (14.5, Vector((6600 / U, -6400 / U, shackleton.ground(6600, -6400) / U)))]
     animate_camera(cam, T0, T1, lambda t: track(K, t), lambda t: track(L, t), lens=lambda t: 24)
 
 elif SEG == 'C':
@@ -290,16 +367,37 @@ elif SEG == 'C':
     def pbr(name, col, rough, metal=0.0, bump=0.0, scale=40.0):
         m, n, L = mat(name); b = n['Principled BSDF']; b.inputs['Base Color'].default_value = (*col, 1)
         b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
+        tc = n.new('ShaderNodeTexCoord')
+        gr = n.new('ShaderNodeTexNoise'); gr.inputs['Scale'].default_value = 7; gr.inputs['Detail'].default_value = 12; L.new(tc.outputs['Object'], gr.inputs['Vector'])
+        rr = n.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = rough * 0.7; rr.inputs['To Max'].default_value = min(1, rough * 1.5 + 0.1)
+        L.new(gr.outputs['Fac'], rr.inputs['Value']); L.new(rr.outputs['Result'], b.inputs['Roughness'])      # wear: uneven shine
+        dk = n.new('ShaderNodeMix'); dk.data_type = 'RGBA'; dk.blend_type = 'MULTIPLY'; dk.inputs['Factor'].default_value = 0.18
+        dk.inputs['A'].default_value = (*col, 1); L.new(gr.outputs['Fac'], dk.inputs['B']); L.new(dk.outputs['Result'], b.inputs['Base Color'])   # grime
+        h_ = None
         if bump:
-            tz = n.new('ShaderNodeTexNoise'); tz.inputs['Scale'].default_value = scale; tz.inputs['Detail'].default_value = 8
-            bb = n.new('ShaderNodeBump'); bb.inputs['Strength'].default_value = bump; bb.inputs['Distance'].default_value = 0.002
-            L.new(tz.outputs['Fac'], bb.inputs['Height']); L.new(bb.outputs['Normal'], b.inputs['Normal'])
+            tz = n.new('ShaderNodeTexNoise'); tz.inputs['Scale'].default_value = scale; tz.inputs['Detail'].default_value = 8; L.new(tc.outputs['Object'], tz.inputs['Vector']); h_ = tz.outputs['Fac']
+        if metal > 0.5:                                                     # fine scratches on metal
+            wv = n.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value = 60; wv.inputs['Distortion'].default_value = 12; wv.inputs['Detail'].default_value = 6
+            L.new(tc.outputs['Object'], wv.inputs['Vector'])
+            if h_ is not None:
+                ad = n.new('ShaderNodeMath'); ad.operation = 'MULTIPLY_ADD'; ad.inputs[1].default_value = 0.15; L.new(wv.outputs['Fac'], ad.inputs[0]); L.new(h_, ad.inputs[2]); h_ = ad.outputs['Value']
+            else: h_ = wv.outputs['Fac']
+        if h_ is not None:
+            bb = n.new('ShaderNodeBump'); bb.inputs['Strength'].default_value = max(bump, 0.08); bb.inputs['Distance'].default_value = 0.002
+            L.new(h_, bb.inputs['Height']); L.new(bb.outputs['Normal'], b.inputs['Normal'])
         return m
     steel = pbr('steel', (0.62, 0.63, 0.65), 0.28, 1.0, 0.05, 300)
     brushed = pbr('brushed', (0.5, 0.5, 0.52), 0.42, 1.0, 0.1, 900)
     bench = pbr('bench', (0.035, 0.037, 0.04), 0.6)
     regol = pbr('regolith-sim', (0.11, 0.105, 0.1), 0.95, 0.0, 0.9, 2200)
     block = pbr('printed', (0.085, 0.08, 0.076), 0.8, 0.0, 0.7, 1400)
+    bn_ = block.node_tree.nodes; bl_ = block.node_tree.links
+    lay = bn_.new('ShaderNodeTexWave'); lay.wave_type = 'BANDS'; lay.bands_direction = 'Z'; lay.inputs['Scale'].default_value = 90; lay.inputs['Distortion'].default_value = 1.5
+    tcb = bn_.new('ShaderNodeTexCoord'); bl_.new(tcb.outputs['Object'], lay.inputs['Vector'])
+    vo = bn_.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 400; bl_.new(tcb.outputs['Object'], vo.inputs['Vector'])
+    mx = bn_.new('ShaderNodeMath'); mx.operation = 'MULTIPLY_ADD'; mx.inputs[1].default_value = 0.6; bl_.new(lay.outputs['Fac'], mx.inputs[0]); bl_.new(vo.outputs['Distance'], mx.inputs[2])
+    bb2 = bn_.new('ShaderNodeBump'); bb2.inputs['Strength'].default_value = 0.8; bb2.inputs['Distance'].default_value = 0.0006
+    bl_.new(mx.outputs['Value'], bb2.inputs['Height']); bl_.new(bb2.outputs['Normal'], bn_['Principled BSDF'].inputs['Normal'])   # printed layers, sintered grain
     frost = pbr('frost', (0.75, 0.8, 0.86), 0.5, 0.0, 0.6, 3000)
     glass, gn, gl = mat('glass'); gn.remove(gn['Principled BSDF']); gg = gn.new('ShaderNodeBsdfGlass'); gg.inputs['Roughness'].default_value = 0.02
     gl.new(gg.outputs['BSDF'], gn['Material Output'].inputs['Surface'])
@@ -370,6 +468,52 @@ elif SEG == 'C':
     rim = bpy.data.objects.new('rimlight', bpy.data.lights.new('rimlight', 'AREA')); rim.data.energy = 25; rim.data.size = 1.0; rim.data.color = (0.6, 0.72, 1.0)
     rim.location = (0.3, 1.6, 0.9); rim.rotation_euler = (Vector((0, 0, 0.1)) - Vector(rim.location)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(rim)
     box((0, 0.9, 0.8), (3.5, 0.02, 1.8), bench, 0)                          # the dark back wall
+    # an optical breadboard top: dark anodised plate with a grid of tapped holes
+    bbm, bbn, bbl = mat('breadboard'); pb = bbn['Principled BSDF']; pb.inputs['Base Color'].default_value = (0.02, 0.021, 0.024, 1); pb.inputs['Roughness'].default_value = 0.35; pb.inputs['Metallic'].default_value = 0.8
+    vh = bbn.new('ShaderNodeTexVoronoi'); vh.feature = 'F1'; vh.inputs['Scale'].default_value = 40; vh.inputs['Randomness'].default_value = 0.0
+    tch = bbn.new('ShaderNodeTexCoord'); bbl.new(tch.outputs['Object'], vh.inputs['Vector'])
+    hs = bbn.new('ShaderNodeMapRange'); hs.inputs['From Min'].default_value = 0.08; hs.inputs['From Max'].default_value = 0.1; bbl.new(vh.outputs['Distance'], hs.inputs['Value'])
+    bh = bbn.new('ShaderNodeBump'); bh.inputs['Strength'].default_value = 1.0; bh.inputs['Distance'].default_value = 0.002
+    bbl.new(hs.outputs['Result'], bh.inputs['Height']); bbl.new(bh.outputs['Normal'], pb.inputs['Normal'])
+    box((0, -0.05, 0.002), (2.6, 0.95, 0.004), bbm, 0.001)
+    rub, _, _ = mat('cable'); rb = rub.node_tree.nodes['Principled BSDF']; rb.inputs['Base Color'].default_value = (0.015, 0.015, 0.017, 1); rb.inputs['Roughness'].default_value = 0.55
+    org, _, _ = mat('cable-o'); ob_ = org.node_tree.nodes['Principled BSDF']; ob_.inputs['Base Color'].default_value = (0.5, 0.18, 0.03, 1); ob_.inputs['Roughness'].default_value = 0.5
+    def cable(pts, r, m):
+        cu = bpy.data.curves.new('cable', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = r; cu.bevel_resolution = 4
+        sp = cu.splines.new('BEZIER'); sp.bezier_points.add(len(pts) - 1)
+        for bp, pt in zip(sp.bezier_points, pts): bp.co = pt; bp.handle_left_type = bp.handle_right_type = 'AUTO'
+        o = bpy.data.objects.new('cable', cu); sc.collection.objects.link(o); o.data.materials.append(m); return o
+    cable([(-0.55, 0.52, 0.24), (-0.5, 0.7, 0.1), (-0.2, 0.8, 0.01), (0.3, 0.85, 0.02)], 0.018, rub)       # the vacuum hose to the pump
+    cable([(HEAD.x, 0.15, 0.36), (HEAD.x - 0.05, 0.4, 0.5), (0.2, 0.7, 0.3), (-0.1, 0.85, 0.05)], 0.006, org)   # the laser's fibre
+    cable([(X0 + 0.27, 0.16, 0.05), (X0 + 0.4, 0.5, 0.01), (0.9, 0.8, 0.01)], 0.004, rub)
+    cable([(-0.78, 0.0, 0.08), (-0.95, 0.2, 0.01), (-1.1, 0.6, 0.01)], 0.004, rub)
+    # a vacuum gauge on the chamber's top port
+    cyl((-0.55, 0.05, 0.52), 0.012, 0.06, steel, v=24)
+    cyl((-0.55, 0.05, 0.575), 0.035, 0.03, brushed, (math.radians(70), 0, 0), v=48, bevel=0.002)
+    gface, gn_, gl_ = mat('gauge'); gb = gn_['Principled BSDF']; gb.inputs['Base Color'].default_value = (0.85, 0.85, 0.82, 1); gb.inputs['Roughness'].default_value = 0.3
+    cyl((-0.55, 0.036, 0.58), 0.029, 0.004, gface, (math.radians(70), 0, 0), v=48)
+    cyl((-0.55, 0.033, 0.58), 0.0015, 0.024, pbr('needle', (0.6, 0.05, 0.03), 0.4), (0, math.radians(90) + 0.6, 0), v=8)
+    cyl((-0.55, 0.031, 0.581), 0.03, 0.002, glass, (math.radians(70), 0, 0), v=48)
+    # frost creeping in from the rim of the port (inside the glass)
+    fr_, fn_, fl_ = mat('port-frost'); fn_.remove(fn_['Principled BSDF'])
+    tcf = fn_.new('ShaderNodeTexCoord'); gradf = fn_.new('ShaderNodeTexGradient'); gradf.gradient_type = 'SPHERICAL'
+    mp_ = fn_.new('ShaderNodeMapping'); mp_.inputs['Scale'].default_value = (7.7, 7.7, 7.7); fl_.new(tcf.outputs['Object'], mp_.inputs['Vector']); fl_.new(mp_.outputs['Vector'], gradf.inputs['Vector'])
+    nzf = fn_.new('ShaderNodeTexNoise'); nzf.inputs['Scale'].default_value = 60; nzf.inputs['Detail'].default_value = 10; fl_.new(tcf.outputs['Object'], nzf.inputs['Vector'])
+    mixf = fn_.new('ShaderNodeMath'); mixf.operation = 'SUBTRACT'; fl_.new(nzf.outputs['Fac'], mixf.inputs[0]); fl_.new(gradf.outputs['Fac'], mixf.inputs[1])
+    rmf = fn_.new('ShaderNodeMapRange'); rmf.inputs['From Min'].default_value = 0.05; rmf.inputs['From Max'].default_value = 0.35; fl_.new(mixf.outputs['Value'], rmf.inputs['Value'])
+    df = fn_.new('ShaderNodeBsdfDiffuse'); df.inputs['Color'].default_value = (0.85, 0.9, 0.95, 1); trf = fn_.new('ShaderNodeBsdfTransparent'); mxf = fn_.new('ShaderNodeMixShader')
+    fl_.new(rmf.outputs['Result'], mxf.inputs['Fac']); fl_.new(trf.outputs['BSDF'], mxf.inputs[1]); fl_.new(df.outputs['BSDF'], mxf.inputs[2]); fl_.new(mxf.outputs['Shader'], fn_['Material Output'].inputs['Surface'])
+    cyl((-0.55, -0.214, 0.24), 0.13, 0.002, fr_, (math.radians(90), 0, 0), v=64)
+    # a faint haze around the beam (an emissive volume: cheap, no scattering)
+    hz, hn, hl = mat('haze'); hn.remove(hn['Principled BSDF']); ev = hn.new('ShaderNodeEmission'); ev.inputs['Color'].default_value = (1.0, 0.5, 0.2, 1); ev.inputs['Strength'].default_value = 0.0
+    vb = hn.new('ShaderNodeVolumePrincipled'); vb.inputs['Density'].default_value = 0.0; vb.inputs['Emission Strength'].default_value = 6.0; vb.inputs['Emission Color'].default_value = (1.0, 0.5, 0.2, 1)
+    hl.new(vb.outputs['Volume'], hn['Material Output'].inputs['Volume'])
+    cyl(((HEAD.x + pool.x) / 2, 0.0, (HEAD.z - 0.03 + pool.z) / 2), 0.004, HEAD.z - 0.03 - pool.z, hz, v=16)
+    # practical lights far behind, out of focus (status LEDs, a monitor): the room beyond
+    for k, (x_, z_, col) in enumerate(((-1.2, 0.9, (0.2, 1.0, 0.4)), (-0.4, 1.1, (1.0, 0.5, 0.1)), (0.9, 0.7, (0.3, 0.6, 1.0)), (1.4, 1.0, (1.0, 1.0, 1.0)))):
+        lm, ln_, ll_ = mat(f'led{k}'); ln_.clear(); e3 = ln_.new('ShaderNodeEmission'); e3.inputs['Color'].default_value = (*col, 1); e3.inputs['Strength'].default_value = 30
+        o3 = ln_.new('ShaderNodeOutputMaterial'); ll_.new(e3.outputs['Emission'], o3.inputs['Surface'])
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.006, location=(x_, 0.88, z_)); bpy.context.active_object.data.materials.append(lm)
     cam.data.dof.use_dof = True; cam.data.dof.aperture_fstop = 2.8
     K = [(14.1, Vector((-1.2, -1.15, 0.58))), (17.2, Vector((-0.6, -0.7, 0.36))), (18.2, Vector((0.2, -0.72, 0.22))), (21.0, Vector((0.52, -0.4, 0.12)))]
     Lk = [(14.1, Vector((-0.55, -0.1, 0.2))), (17.2, Vector((-0.55, -0.03, 0.17))), (18.2, Vector((0.5, 0.0, 0.08))), (21.0, pool)]
@@ -381,27 +525,46 @@ elif SEG == 'D':
     add_sun(azel(165, 1.5), 15.0); earthshine(0.3)
     h = shackleton(2)
     px, py = -2560.0, -5502.0; gz = h(px, py)
+    rocks(px, py + 40, 10, 260, 3000, 0.08, 1.1, seed=8)                      # the rim around the camera
     EARTH_AZ, EARTH_EL = 4.0, 2.2
     EP = Vector((px / U, py / U, gz)) + azel(EARTH_AZ, EARTH_EL) * 3844.0
     earth_globe(63.71, tuple(EP), (math.radians(-10), 0, math.radians(150)))
-    # Orion (simplified): the crew module cone, the service module and four solar array wings in an X
+    # Orion (simplified, in metres): the crew module (about 5 m across) with its heat shield, the adapter, the European
+    # service module (about 4 m across) with its main engine, and four solar array wings of three panels each (about 19 m tip to tip)
     orion = bpy.data.objects.new('orion', None); sc.collection.objects.link(orion)
-    wh, _, _ = mat('o-white'); wh.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.8, 0.8, 0.78, 1)
-    sv, _, _ = mat('o-sm'); sv.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (0.75, 0.75, 0.75, 1); sv.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value = 0.6
-    pn, _, _ = mat('o-panel'); b = pn.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0.02, 0.025, 0.07, 1); b.inputs['Metallic'].default_value = 0.6; b.inputs['Roughness'].default_value = 0.2
-    def part(o, m):
-        o.parent = orion; o.data.materials.append(m); return o
-    bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=2.5, radius2=0.8, depth=3.3, location=(0, 0, 2.6)); part(bpy.context.active_object, wh)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=2.05, depth=4.0, location=(0, 0, -1.0)); part(bpy.context.active_object, sv)
-    bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=0.5, radius2=1.0, depth=1.2, location=(0, 0, -3.6)); part(bpy.context.active_object, sv)
+    def pbr2(name, col, rough, metal=0.0):
+        m, n, _ = mat(name); b = n['Principled BSDF']; b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal; return m
+    wh = pbr2('o-white', (0.82, 0.82, 0.8), 0.45); sil = pbr2('o-silver', (0.78, 0.78, 0.8), 0.3, 0.9); shield = pbr2('o-shield', (0.12, 0.1, 0.09), 0.8)
+    gold = pbr2('o-gold', (0.85, 0.6, 0.25), 0.35, 0.9); dark = pbr2('o-dark', (0.05, 0.05, 0.055), 0.5, 0.6)
+    pn, pnn, pnl = mat('o-panel'); b = pnn['Principled BSDF']; b.inputs['Metallic'].default_value = 0.5; b.inputs['Roughness'].default_value = 0.18
+    br = pnn.new('ShaderNodeTexBrick'); br.inputs['Color1'].default_value = (0.015, 0.02, 0.06, 1); br.inputs['Color2'].default_value = (0.02, 0.028, 0.08, 1)
+    br.inputs['Mortar'].default_value = (0.45, 0.45, 0.5, 1); br.inputs['Scale'].default_value = 9; br.inputs['Mortar Size'].default_value = 0.012
+    pnl.new(br.outputs['Color'], b.inputs['Base Color'])
+    def part(o, m, smooth_=True):
+        o.parent = orion; o.data.materials.append(m)
+        if smooth_: bpy.ops.object.shade_smooth()
+        return o
+    bpy.ops.mesh.primitive_cone_add(vertices=64, radius1=2.5, radius2=0.75, depth=3.3, location=(0, 0, 2.55)); part(bpy.context.active_object, wh)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=2.52, depth=0.25, location=(0, 0, 0.78)); part(bpy.context.active_object, shield)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.55, depth=0.5, location=(0, 0, 4.45)); part(bpy.context.active_object, dark)      # docking hatch
+    bpy.ops.mesh.primitive_cone_add(vertices=64, radius1=2.05, radius2=2.5, depth=0.5, location=(0, 0, 0.4)); part(bpy.context.active_object, sil)   # adapter
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=2.05, depth=4.0, location=(0, 0, -1.85)); part(bpy.context.active_object, sil)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=2.07, depth=1.2, location=(0, 0, -2.9)); part(bpy.context.active_object, gold)      # insulation band
+    bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.9, radius2=0.35, depth=1.6, location=(0, 0, -4.6)); part(bpy.context.active_object, dark)   # main engine bell
+    for k in range(8):
+        a_ = k * math.tau / 8; bpy.ops.mesh.primitive_cone_add(vertices=12, radius1=0.12, radius2=0.05, depth=0.35, location=(math.cos(a_) * 1.7, math.sin(a_) * 1.7, -4.0))
+        part(bpy.context.active_object, dark)                                                                                                     # auxiliary thrusters
     for k in range(4):
-        a = math.radians(45 + 90 * k)
-        bpy.ops.mesh.primitive_cube_add(size=1, location=(math.cos(a) * 5.4, math.sin(a) * 5.4, -1.0)); o = bpy.context.active_object
-        o.scale = (7.0, 2.0, 0.06); o.rotation_euler = (0, 0, a); part(o, pn)
-    orion.scale = (0.012, 0.012, 0.012)                                     # 1 unit = 100 m: about 19 m across the wings
+        a_ = math.radians(45 + 90 * k); ux, uy = math.cos(a_), math.sin(a_)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.08, depth=1.2, location=(ux * 2.6, uy * 2.6, -1.6), rotation=(0, math.radians(90), a_)); part(bpy.context.active_object, sil)
+        for j in range(3):                                                  # three panels per wing, with gaps
+            c = 3.4 + j * 2.45
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(ux * c, uy * c, -1.6)); o = bpy.context.active_object
+            o.scale = (2.3, 2.0, 0.05); o.rotation_euler = (math.radians(12), 0, a_); part(o, pn, False)
+    orion.scale = (1 / U, 1 / U, 1 / U)                                     # real size: 1 unit = 100 m
     base = Vector((px / U, py / U, gz + 0.018))
     # Orion crosses high in the sky (simplified: Artemis II's real flyby was far higher, over the far side)
-    O0 = base + azel(-40, 55) * 2.0; O1 = base + azel(40, 48) * 2.0
+    O0 = base + azel(-40, 55) * 0.55; O1 = base + azel(40, 48) * 0.55          # passes about 55 m away, so it's big in frame (not its real path)
     for f in range(F(T0), F(T1) + 1):
         t = (f - 1) / FPS; u = (t - 20.6) / 5.0
         orion.location = lerp(O0, O1, u); orion.keyframe_insert('location', frame=f)
