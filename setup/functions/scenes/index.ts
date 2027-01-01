@@ -1044,7 +1044,7 @@ async function pickArchive(slug?: string) {
   const lastAt = new Map<number, string>(); for (const x of last) if (!lastAt.has(x.goal_id)) lastAt.set(x.goal_id, x.created_at);
   const gById = new Map(goals.map((x) => [x.id, x]));
   const rank = { broken: 0, partly: 1, kept: 2 } as Record<string, number>, prio = (p: Any) => (PRIORITY_AREAS.includes(gById.get(p.goal_id)?.area) ? 0 : 1);
-  const cands = proms.filter((p) => gById.has(p.goal_id) && (slug || !busy.has(p.goal_id)) && !done.has(p.id) && (p.verdict_sources || []).length && p.verdict)
+  const cands = proms.filter((p) => gById.has(p.goal_id) && (slug || !busy.has(p.goal_id)) && !done.has(p.id) && (p.verdict_sources || []).length && p.verdict && !MONEY.test(`${p.claim} ${p.verdict}`))
     .sort((a, b) => prio(a) - prio(b) || String(lastAt.get(a.goal_id) ?? "").localeCompare(String(lastAt.get(b.goal_id) ?? "")) || rank[a.status] - rank[b.status] || Math.random() - .5);
   for (const pr of cands) {
     const posts = await db(`posts?goal_id=eq.${pr.goal_id}&kind=eq.promise&select=id,kind,node_key,headline,body,sources,media,meta,created_at`) as Any[];
@@ -1076,7 +1076,7 @@ const Words = z.object({ title: z.string(), headlines: z.array(z.string()), line
 // What the wording model sees: the facts of each beat, and which line (if any) it may write.
 const WORDING = `You write the headlines of a short story from Parallax's archive, in plain words a 14-year-old understands.
 For each beat you get its facts. Write:
-- title: at most 60 characters, what the whole story is about.
+- title: at most 60 characters, a statement (never a question) of what the whole story is about.
 - headlines: one per beat, at most 55 characters, with the key 2-4 words in [[double brackets]].
 - lines: one per beat. If the beat says "LINE: keep", return its line exactly. If it says "LINE: write", write one sentence of at most 80 characters that says only what the facts say, reusing their own words (a shortened verdict keeps most of its words).
 - A percentage keeps what it is a share of ("50-100% of Australia's electricity"), as the facts say it.
@@ -1123,7 +1123,7 @@ async function pickTemplate(kind: string, goals: Any[], used: Set<string>): Prom
     const srcs = ev.slice(0, 4).map((s: Any) => ({ ...s, post_id: 0 }));
     const verdict = `Parallax's map marks this problem solved, with ${k} ${indep ? "independent sources" : "sources on Parallax's map"}.`;
     const beats = [
-      { date: "From the archive", kicker: "the problem", card: "problems", visual: n.key, line: n.plain_why || n.why, card_title: n.plain_title || n.title },
+      { date: "From the archive", kicker: "the problem", card: "problems", visual: n.key, line: n.plain_why || n.why },
       { date: String(first.year), kicker: "early work", card: "text", card_title: `${lastName(first.first_author)} et al., ${first.year}`, card_label: first.venue || "", line: "", source_idx: 0 },
       { date: "Now", kicker: "solved", card: "stat", card_value: String(k), card_title: indep ? "independent sources" : "sources", card_label: "on Parallax's map", line: verdict },
     ];
@@ -1159,6 +1159,25 @@ async function pickTemplate(kind: string, goals: Any[], used: Set<string>): Prom
   return null;
 }
 
+// What the code can see is wrong in a wording answer: lengths, a question title, words an archive story can't use
+const ARCHIVE_BANNED = /\b(today|still|yet|just|new|newly|latest|recent|this week|yesterday|ever|breakthrough|record|first)\b/i;
+export function wordingIssues(w: { title: string; headlines: string[]; lines: string[] }, write: boolean[], n: number) {
+  const out: string[] = [];
+  if (/\?/.test(w.title) || /^(can|could|may|might|will|is|are|does|do|how|why|what)\b/i.test(w.title.trim())) out.push(`title "${w.title}" is a question: write it as a statement`);
+  if (plainLen(w.title) > 60) out.push(`title is ${plainLen(w.title)} characters: at most 60`);
+  const bt = w.title.match(ARCHIVE_BANNED); if (bt) out.push(`title uses "${bt[0]}": an archive story never does`);
+  const lt = strictTerms(w.title); if (lt.length) out.push(`title uses lab terms (${lt.slice(0, 3).join(", ")}): say what they are in plain words`);
+  for (let i = 0; i < n; i++) {
+    const h = w.headlines[i] ?? "", l = w.lines[i] ?? "";
+    if (!h) out.push(`beat ${i + 1} has no headline`);
+    if (plainLen(h) > 55) out.push(`beat ${i + 1} headline is ${plainLen(h)} characters: at most 55`);
+    const bh = h.match(ARCHIVE_BANNED); if (bh) out.push(`beat ${i + 1} headline uses "${bh[0]}": an archive story never does`);
+    if (/\?/.test(h)) out.push(`beat ${i + 1} headline is a question`);
+    const lh = strictTerms(h); if (lh.length) out.push(`beat ${i + 1} headline uses lab terms (${lh.slice(0, 3).join(", ")}): say what they are in plain words`);
+    if (write[i]) { if (plainLen(l) > 80) out.push(`beat ${i + 1} line is ${plainLen(l)} characters: at most 80`); const bl = l.match(ARCHIVE_BANNED); if (bl) out.push(`beat ${i + 1} line uses "${bl[0]}"`); }
+  }
+  return out;
+}
 // Build, word, check and save one template story. hold=true saves it as a draft (never shown).
 export async function makeTemplate(kind: string, hold = false, dry = false) {
   spent = 0;
@@ -1183,12 +1202,19 @@ export async function makeTemplate(kind: string, hold = false, dry = false) {
   // a promise quote is shown as a quote only when a source's abstract has it word for word; otherwise the claim, as text
   const b0 = st.beats[0]; if (b0?.card === "quote" && !abs.join(" ").toLowerCase().includes(String(b0.card_quote).toLowerCase().replace(/[“”"]/g, "").trim())) Object.assign(b0, { card: "text", card_quote: "", card_by: "", card_title: "The promise", card_label: nWords(t.ref.promise?.claim ?? "") > 16 ? firstClause(t.ref.promise?.claim ?? "") : (t.ref.promise?.claim ?? "") });
   // the one wording call: headlines and the title; a line only where the beat says "write"
+  st.beats.forEach((b: Any, i: number) => { if (!t.write[i] && (plainLen(b.line || "") > 85 || nWords(b.line || "") > 16)) t.write[i] = true; });
   const prompt = st.beats.map((b: Any, i: number) => `BEAT ${i + 1}\nFACTS: ${t.facts[i]}\nLINE: ${t.write[i] ? "write" : "keep"}${t.write[i] ? "" : `\n${b.line || "(none)"}`}`).join("\n\n");
-  const w = await TPL.word(`GOAL: ${g.name} (@${g.handle})\n\n${prompt}`);
+  const ask = `GOAL: ${g.name} (@${g.handle})\n\n${prompt}`;
+  let w = await TPL.word(ask);
   if (!w) return { kind, slug: g.slug, result: "wording returned nothing", cost: Number(spent.toFixed(4)) };
-  st.beats.forEach((b: Any, i: number) => { b.headline = w.headlines[i] ?? ""; if (t.write[i]) b.line = w.lines[i] ?? ""; b.post_id = 0; b.color = ["red", "a1", "a2"][i] ?? "a1"; for (const k of ["bars", "rows", "tracker_on"]) b[k] = b[k] ?? []; b.board_mode = "none"; });
+  const issues = wordingIssues(w, t.write, st.beats.length);
+  if (issues.length) { const again = await TPL.word(`${ask}\n\nYOUR LAST ANSWER BROKE THESE RULES. Fix only these and keep the rest:\n${issues.map((x) => `- ${x}`).join("\n")}\nLast answer: ${JSON.stringify(w)}`); if (again) w = again; }
+  st.beats.forEach((b: Any, i: number) => { b.headline = w!.headlines[i] ?? ""; if (t.write[i]) b.line = w!.lines[i] ?? ""; b.post_id = 0; b.color = ["red", "a1", "a2"][i] ?? "a1"; for (const k of ["bars", "rows", "tracker_on"]) b[k] = b[k] ?? []; b.board_mode = "none";
+    // every text field set, even empty: the word count reads a missing one as the word "undefined" (story 67)
+    for (const k of ["headline", "line", "kicker", "card_title", "card_value", "card_label", "card_quote", "card_by", "place", "board_title"]) b[k] = b[k] ?? ""; });
   st.title = kind === "thisweek" ? `This week in ${t.ref.year}: ${w.title}`.slice(0, 70) : w.title;
   if (st.beats[0]) st.beats[0].kicker = `@${g.handle} · ${st.beats[0].kicker}`;
+  plainChem(st); // "CO2" becomes "carbon dioxide" in the title, headlines and lines (story 65)
   const visuals = st.beats.some((b: Any) => b.card === "problems") ? await loadVisuals(g, [{ node_key: (t.ref.node || {}).key }]) : {};
   // the variety rule (no scene three times in a row): a promise arc is told as a counter after 2 live timelines
   if (kind === "promise" && lastLive.length === 2 && lastLive.every((x: Any) => x.scene === "timeline")) {
