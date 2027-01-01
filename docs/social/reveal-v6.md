@@ -40,7 +40,7 @@ Written Jan 1, 2027. The owner called the v5 fast-cut Reels "horrendous", so tha
 | Image | ESA/Webb **weic2209a** (NASA, ESA, CSA, STScI), "Webb's First Deep Field (NIRCam Image)", 4537×4630 |
 | Move | One continuous push over 11 s, from the whole 9:16 field into the lensed arcs around the cluster core. The window ends at 1990 px, just above 1:1 |
 | Edge credit | Image: NASA, ESA, CSA, STScI · James Webb Space Telescope |
-| Optional line | This patch of sky is the size of a grain of sand held at arm's length. |
+| Optional line | This patch of sky is about the size of a grain of sand held at arm's length. |
 | Caption | "Webb's First Deep Field. Thousands of galaxies, in a patch of sky about the size of a grain of sand held at arm's length. It shows the galaxy cluster SMACS 0723 as it appeared 4.6 billion years ago. Image: NASA, ESA, CSA, STScI. Sources: NASA (Jul 2022); ESA/Webb weic2209a." |
 | Sources | NASA's release "NASA's Webb Delivers Deepest Infrared Image of Universe Yet": "a patch of sky approximately the size of a grain of sand held at arm's length", "thousands of galaxies", "as it appeared 4.6 billion years ago". ESA/Webb weic2209a: "Thousands of galaxies flood this near-infrared image of galaxy cluster SMACS 0723." Release date 12 Jul 2022 |
 
@@ -51,9 +51,9 @@ Written Jan 1, 2027. The owner called the v5 fast-cut Reels "horrendous", so tha
 | Image | NASA **PIA24663**, "Mastcam-Z's 360-degree View of Van Zyl Overlook", 23265×5165 |
 | Move | One eased pan along the horizon and the crater rim over 11 s, with a very slight pull-back. The window is 2000–2160 px tall, so it's downscaled throughout |
 | Edge credit | Photo: NASA/JPL-Caltech/ASU/MSSS · Perseverance rover |
-| Optional line | This is a real photo of Mars. |
-| Caption | "A real photo of Mars. NASA's Perseverance rover stitched 992 images into this 2.4-billion-pixel panorama of 'Van Zyl Overlook', where it parked for 13 days while the Ingenuity helicopter made its first flights (15–26 April 2021). Photo: NASA/JPL-Caltech/ASU/MSSS (PIA24663)." |
-| Sources | NASA's description of PIA24663 (images.nasa.gov) |
+| Optional line | Real photos of Mars, stitched by NASA. |
+| Caption | "Real photos of Mars: a 2.4-billion-pixel mosaic of 992 images from NASA's Perseverance rover at 'Van Zyl Overlook', where it parked for 13 days while the Ingenuity helicopter made its first flights. The images were taken 15–26 April 2021. NASA smoothed and extended the sky. Photo: NASA/JPL-Caltech/ASU/MSSS (PIA24663)." |
+| Sources | NASA's description of PIA24663 (images.nasa.gov), including that the sky "has also been digitally smoothed and expanded". QA fixes of Jan 1 applied |
 
 **Note for QA:** the Deep Field and Mars facts come from NASA and ESA's own pages, which are not rows in our database. The Earthset's Artemis II fact is `posts` #28. Earlier QA passes accepted NASA image captions.
 

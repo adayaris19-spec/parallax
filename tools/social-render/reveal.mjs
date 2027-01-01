@@ -39,13 +39,13 @@ const REELS = {
     url: 'https://cdn.esawebb.org/archives/images/large/weic2209a.jpg', // 4537 x 4630, Webb's First Deep Field
     credit: 'Image: NASA, ESA, CSA, STScI · James Webb Space Telescope',
     keys: [{ t: 0, cx: 0.55, cy: 0.5, h: 4630 }, { t: 11, cx: 0.615, cy: 0.43, h: 1990 }],
-    line: 'This patch of sky is the size of a grain of sand held at arm’s length.', lineAt: [0.4, 4.4],
+    line: 'This patch of sky is about the size of a grain of sand held at arm’s length.', lineAt: [0.4, 4.4],
   },
   mars: {
     url: 'https://images-assets.nasa.gov/image/PIA24663/PIA24663~orig.jpg', // 23265 x 5165, Van Zyl Overlook
     credit: 'Photo: NASA/JPL-Caltech/ASU/MSSS · Perseverance rover',
     keys: [{ t: 0, cx: 0.40, cy: 0.2, h: 2000 }, { t: 11, cx: 0.525, cy: 0.21, h: 2160 }],
-    line: 'This is a real photo of Mars.', lineAt: [0.4, 3.8],
+    line: 'Real photos of Mars, stitched by NASA.', lineAt: [0.4, 3.8],
   },
 };
 const R = REELS[REEL]; if (!R) throw new Error('unknown reel ' + REEL);
