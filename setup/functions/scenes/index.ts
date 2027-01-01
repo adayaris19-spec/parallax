@@ -1078,7 +1078,7 @@ const Words = z.object({ title: z.string(), headlines: z.array(z.string()), line
 // What the wording model sees: the facts of each beat, and which line (if any) it may write.
 const WORDING = `You write the headlines of a short story from Parallax's archive, in plain words a 14-year-old understands.
 For each beat you get its facts. Write:
-- title: at most 60 characters, a statement (never a question) of what the whole story is about.
+- title: a statement (never a question) of what the whole story is about, within the LIMITS given.
 - headlines: one per beat, at most 55 characters, with the key 2-4 words in [[double brackets]].
 - lines: one per beat. If the beat says "LINE: keep", return its line exactly. If it says "LINE: write", write one sentence of at most 80 characters that says only what the facts say, reusing their own words (a shortened verdict keeps most of its words).
 - A percentage keeps what it is a share of ("50-100% of Australia's electricity"), as the facts say it.
@@ -1086,8 +1086,13 @@ A line about a paper says what the paper was about, never what it found, showed 
 Rules: use only words and numbers that appear in the facts; never add a number; never compute a difference or a gap; no lab terms or codes; never "new", "recent", "latest", "just", "today", "this week", "breakthrough", "record", "first"; past tense for the past.`;
 
 // the one wording call, swappable in tests
-export const TPL = { word: async (content: string) => (await claude.beta.messages.stream({ model: WORD_MODEL, max_tokens: 700, output_config: { effort: "low", format: betaZodOutputFormat(Words) },
-  system: WORDING, messages: [{ role: "user", content }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Words> | null };
+// Jan 1 (rerun of 6): 700 tokens cut an answer mid-string ("Unterminated string in JSON"), and a parse failure threw
+const WORD_FALLBACK = Deno.env.get("SCENES_WORD_FALLBACK") ?? MODEL;
+export const TPL = { word: async (content: string, model = WORD_MODEL) => { try { return (await claude.beta.messages.stream({ model, max_tokens: 1500, output_config: { effort: "low", format: betaZodOutputFormat(Words) },
+  system: WORDING, messages: [{ role: "user", content }] }).finalMessage().then(track)).parsed_output as z.infer<typeof Words> | null; } catch { return null; } } };
+// known lab terms said in plain words before the wording call (add more as QA finds them); plainChem does CO2
+export const PLAIN_TERMS: [RegExp, string][] = [[/\bAPOE4\b/g, "a gene variant linked to Alzheimer's"], [/\bAPOE\b/g, "a gene linked to Alzheimer's"]];
+const plainTerms = (t: string) => PLAIN_TERMS.reduce((x, [re, w]) => x.replace(re, w), String(t ?? ""));
 type Tpl = { kind: string; g: Any; st: Any; srcs: Any[]; verdict: string; facts: string[]; write: boolean[]; scene: string; ref: Any };
 
 async function pickTemplate(kind: string, goals: Any[], used: Set<string>): Promise<Tpl | null> {
@@ -1163,10 +1168,10 @@ async function pickTemplate(kind: string, goals: Any[], used: Set<string>): Prom
 
 // What the code can see is wrong in a wording answer: lengths, a question title, words an archive story can't use
 const ARCHIVE_BANNED = /\b(today|still|yet|just|new|newly|latest|recent|this week|yesterday|ever|breakthrough|record|first)\b/i;
-export function wordingIssues(w: { title: string; headlines: string[]; lines: string[] }, write: boolean[], n: number) {
+export function wordingIssues(w: { title: string; headlines: string[]; lines: string[] }, write: boolean[], n: number, titleMax = 60) {
   const out: string[] = [];
   if (/\?/.test(w.title) || /^(can|could|may|might|will|is|are|does|do|how|why|what)\b/i.test(w.title.trim())) out.push(`title "${w.title}" is a question: write it as a statement`);
-  if (plainLen(w.title) > 60) out.push(`title is ${plainLen(w.title)} characters: at most 60`);
+  if (plainLen(w.title) > titleMax) out.push(`title is ${plainLen(w.title)} characters: at most ${titleMax}`);
   const bt = w.title.match(ARCHIVE_BANNED); if (bt) out.push(`title uses "${bt[0]}": an archive story never does`);
   const lt = strictTerms(w.title); if (lt.length) out.push(`title uses lab terms (${lt.slice(0, 3).join(", ")}): say what they are in plain words`);
   for (let i = 0; i < n; i++) {
@@ -1205,14 +1210,21 @@ export async function makeTemplate(kind: string, hold = false, dry = false) {
   const b0 = st.beats[0]; if (b0?.card === "quote" && !abs.join(" ").toLowerCase().includes(String(b0.card_quote).toLowerCase().replace(/[“”"]/g, "").trim())) Object.assign(b0, { card: "text", card_quote: "", card_by: "", card_title: "The promise", card_label: nWords(t.ref.promise?.claim ?? "") > 16 ? firstClause(t.ref.promise?.claim ?? "") : (t.ref.promise?.claim ?? "") });
   // the one wording call: headlines and the title; a line only where the beat says "write"
   st.beats.forEach((b: Any, i: number) => { if (!t.write[i] && (plainLen(b.line || "") > 85 || nWords(b.line || "") > 16)) t.write[i] = true; });
-  const prompt = st.beats.map((b: Any, i: number) => `BEAT ${i + 1}\nFACTS: ${t.facts[i]}\nLINE: ${t.write[i] ? "write" : "keep"}${t.write[i] ? "" : `\n${b.line || "(none)"}`}`).join("\n\n");
-  const ask = `GOAL: ${g.name} (@${g.handle})\n\n${prompt}`;
-  let w = await TPL.word(ask);
-  if (!w) return { kind, slug: g.slug, result: "wording returned nothing", cost: Number(spent.toFixed(4)) };
-  const issues = wordingIssues(w, t.write, st.beats.length);
-  if (issues.length) { const again = await TPL.word(`${ask}\n\nYOUR LAST ANSWER BROKE THESE RULES. Fix only these and keep the rest:\n${issues.map((x) => `- ${x}`).join("\n")}\nLast answer: ${JSON.stringify(w)}`); if (again) w = again; }
-  // QA: what the fix-up didn't fix fails the story (no third call)
-  const left = issues.length ? wordingIssues(w, t.write, st.beats.length) : [];
+  const facts = t.facts.map(plainTerms);
+  const prompt = st.beats.map((b: Any, i: number) => `BEAT ${i + 1}\nFACTS: ${facts[i]}\nLINE: ${t.write[i] ? "write" : "keep"}${t.write[i] ? "" : `\n${b.line || "(none)"}`}`).join("\n\n");
+  const titleMax = kind === "thisweek" ? 60 - `This week in ${t.ref.year}: `.length : 60;
+  const terms = [...new Set(facts.flatMap((f) => strictTerms(f)))];
+  const ask = `GOAL: ${g.name} (@${g.handle})\n\n${prompt}\n\nLIMITS: title at most ${titleMax} characters; each headline at most 55; each written line at most 80. Count them.${terms.length ? `\nNEVER WRITE THESE LAB TERMS; say what they are in plain words: ${terms.join(", ")}` : ""}`;
+  let w: z.infer<typeof Words> | null = null, left: string[] = [];
+  const tries: string[] = [];
+  for (const model of [WORD_MODEL, WORD_MODEL, WORD_FALLBACK]) {
+    const r = await TPL.word(w && left.length ? `${ask}\n\nYOUR LAST ANSWER BROKE THESE RULES. Fix only these and keep the rest:\n${left.map((x) => `- ${x}`).join("\n")}\nLast answer: ${JSON.stringify(w)}` : ask, model);
+    tries.push(`${model}${r ? "" : " (empty)"}`);
+    if (!r) continue;
+    w = r; left = wordingIssues(w, t.write, st.beats.length, titleMax);
+    if (!left.length) break;
+  }
+  if (!w) return { kind, slug: g.slug, result: `wording returned nothing (${tries.join(", ")})`, cost: Number(spent.toFixed(4)) };
   st.beats.forEach((b: Any, i: number) => { b.headline = w!.headlines[i] ?? ""; if (t.write[i]) b.line = w!.lines[i] ?? ""; b.post_id = 0; b.color = ["red", "a1", "a2"][i] ?? "a1"; for (const k of ["bars", "rows", "tracker_on"]) b[k] = b[k] ?? []; b.board_mode = "none";
     // every text field set, even empty: the word count reads a missing one as the word "undefined" (story 67)
     for (const k of ["headline", "line", "kicker", "card_title", "card_value", "card_label", "card_quote", "card_by", "place", "board_title"]) b[k] = b[k] ?? ""; });
@@ -1233,7 +1245,7 @@ export async function makeTemplate(kind: string, hold = false, dry = false) {
   let checks = checkStory(st, [post], evidence, st.scene, "quick", visuals, t.verdict, [], postTexts([post], srcs, abs));
   if (checks.some((c) => !c.ok && c.check === "text fits") && trimLong(st)) checks = checkStory(st, [post], evidence, st.scene, "quick", visuals, t.verdict, [], postTexts([post], srcs, abs));
   if (left.length) checks.push({ check: "archive wording", ok: false, note: left.slice(0, 4).join("; ").slice(0, 300) });
-  checks.push({ check: "built from the archive template", ok: true, note: `${kind}; ${issues.length ? "two" : "one"} ${WORD_MODEL} call${issues.length ? "s" : ""}` });
+  checks.push({ check: "built from the archive template", ok: true, note: `${kind}; wording: ${tries.join(", ")}` });
   const ok = checks.every((c) => c.ok);
   const keep: Any = {}; if (st.beats.some((b: Any) => b.card === "problems") && visuals.problems) keep.problems = visuals.problems;
   const spec = { ...st, visuals: keep, goal: { slug: g.slug, handle: g.handle, name: g.name }, posts: [{ id: 0, date: "From the archive", kind: "archive", media: null }],
