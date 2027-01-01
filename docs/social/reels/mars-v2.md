@@ -29,7 +29,10 @@ The owner liked v1 and asked for more detail. The Manager approved five changes,
    - An 8k Blue Marble Earth (NASA SVS 3615) replaces the 2k one.
    - Ship detail: solar-cell grids on the wings, crinkled foil, equipment boxes and thrusters. It is still a generic ship, not a real design.
 
-## For QA
+## For QA (GO on all three, Jan 1, 22:17 UTC+1)
+
+QA confirmed the coordinates (NASA PIA24483, "Welcome to Octavia E. Butler Landing") and the data use. The caption now credits CTX as NASA/JPL-Caltech/MSSS and says "relief exaggerated" (`mars-v1.md`, draft caption).
+
 
 - **Rover position:** the rover and pin now sit at Perseverance's landing site, **18.4447°N, 77.4508°E** (Octavia E. Butler Landing, NASA/JPL), instead of a generic point inside Jezero at 18.38°N, 77.58°E. The narration and caption don't name the spot. Please confirm the coordinates against NASA's page.
 - **Data:** all served by NASA Mars Trek: Viking MDIM 2.1 (USGS/NASA), MRO CTX (NASA/JPL/MSSS; the Jezero mosaics were made for Mars 2020), MGS MOLA. Please confirm that the CTX mosaics are fine to use as public-domain NASA data.
