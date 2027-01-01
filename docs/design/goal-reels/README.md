@@ -1,12 +1,9 @@
-# Reels on a goal's page: mockup (Dec 31 / Jan 1)
+# Reels on a goal's page: mockup v2 (owner, Jan 1)
 
-This is a mockup only. It isn't built into the app. It's drawn on the live #340 goal page for @PlanetaryDefense, with live data.
+This is a mockup only. It isn't built into the app. It's drawn on the live #340 goal page for @PlanetaryDefense.
 
-- `one-*`: **A**, one film, placed right after "Why it matters". It has a vertical 9:16 poster, tap to play with sound, "Animation · not to scale" when animated, and a Sources link.
-- `arrive-*`: **B**, arriving from Instagram (`?from=reel`). It shows "From the Reel", the same film, then a "Where this stands today" strip, then the normal page. The strip uses live numbers:
-  - problems solved (1 of 22);
-  - the last post that moved (an advance, 28 Dec);
-  - one kept or broken promise (DART, kept).
-- `three-*`: **C**, a goal with 3 films: a row that scrolls. With none, nothing is shown; that's the page as it is today.
+- The goal card (the hero) always comes first, including when someone arrives from Instagram (`?from=reel`). There's no separate arrival view and no "Where this stands today" strip, because the goal card already says where the goal stands.
+- Directly below the goal card: "Films on this goal", a row of vertical 9:16 posters that scrolls. Each has a play button (tap to play, with sound), "Animation · not to scale" when the film is animated, its title, and a Sources link. One film is a row of one; with none, the row isn't shown.
+- `v2-one-*` shows one film and `v2-three-*` shows three, at 390 and 1024.
 
-The posters are the goal's own photos, marked "Mockup poster", because no Reel has been rendered yet. The first title is the planned Reel. The other two are real rows in `reels` (440 and 441) that haven't been rendered yet.
+The posters are the goal's own photos, marked "Mockup poster", because no Reel is rendered yet. Film 1 is the planned Reel; films 2 and 3 are the real rows `reels` #440 and #441.
