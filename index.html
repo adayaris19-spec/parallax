@@ -10025,7 +10025,8 @@ const FIELD_HELD = new Set(['clean-orbits:b1.3', 'clean-orbits:b3.1', 'earthquak
 // Reviewed Dec 31 (Manager, from Teams' check): genuinely large fields, on-topic results after anchoring.
 // Dec 31, second batch (Teams): bci b2.4 (low-latency decoding), space-solar-power b2.1 (microwave beaming), moon-base
 // b2.5 (lunar thermal control): held 3+ years, top 2025 results read and on topic.
-const FIELD_REVIEWED = new Set(['restore-coral-reefs:b6.3', 'clean-water:b4.2', 'clean-orbits:b1.1', 'brain-computer-interfaces:b2.4', 'space-solar-power:b2.1', 'moon-base:b2.5']);
+// Jan 1 2027 (owner's decision): planetary-defense b6.2 and clean-orbits b5.4 are shown.
+const FIELD_REVIEWED = new Set(['restore-coral-reefs:b6.3', 'clean-water:b4.2', 'clean-orbits:b1.1', 'brain-computer-interfaces:b2.4', 'space-solar-power:b2.1', 'moon-base:b2.5', 'planetary-defense:b6.2', 'clean-orbits:b5.4']);
 // The problems to hold back: any year from a to b above 10x the median of that year's non-zero counts
 // across the goal's problems. yrs = {node_key: {year: n}}.
 function fieldOutliers(slug, yrs, a, b) {
