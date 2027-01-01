@@ -52,7 +52,7 @@ Written Jan 1, 2027. The owner called the v5 fast-cut Reels "horrendous", so tha
 | Move | One eased pan along the horizon and the crater rim over 11 s, with a very slight pull-back. The window is 2000–2160 px tall, so it's downscaled throughout |
 | Edge credit | Photo: NASA/JPL-Caltech/ASU/MSSS · Perseverance rover |
 | Optional line | Real photos of Mars, stitched by NASA. |
-| Caption | "Real photos of Mars: a 2.4-billion-pixel mosaic of 992 images from NASA's Perseverance rover at 'Van Zyl Overlook', where it parked for 13 days while the Ingenuity helicopter made its first flights. The images were taken 15–26 April 2021. NASA smoothed and extended the sky. Photo: NASA/JPL-Caltech/ASU/MSSS (PIA24663)." |
+| Caption | "Real photos of Mars: NASA's Perseverance rover stitched 992 images into this 2.4-billion-pixel panorama of 'Van Zyl Overlook', where it parked for 13 days while the Ingenuity helicopter made its first flights. The images were taken 15–26 April 2021. NASA smoothed and extended the sky. Photo: NASA/JPL-Caltech/ASU/MSSS (PIA24663)." |
 | Sources | NASA's description of PIA24663 (images.nasa.gov), including that the sky "has also been digitally smoothed and expanded". QA fixes of Jan 1 applied |
 
 **Note for QA:** the Deep Field and Mars facts come from NASA and ESA's own pages, which are not rows in our database. The Earthset's Artemis II fact is `posts` #28. Earlier QA passes accepted NASA image captions.
