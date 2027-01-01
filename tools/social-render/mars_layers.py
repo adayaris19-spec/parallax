@@ -1,0 +1,44 @@
+# Builds mars.py's nested Jezero textures from the regional Mars Trek downloads (mars_region.py). All NASA public domain.
+# Usage: python3 mars_layers.py <tex dir>
+# In:  viking_z7.jpg (Viking MDIM 2.1 colour, z7), ctx_jez_z10.png (MRO CTX Jezero mosaic, z10),
+#      ctx6_z12.png (MRO CTX Jezero controlled 6 m mosaic, z12), mola_z5.png (MGS MOLA DEM, z5)
+# Out: L_viking.png, L_ctx.png, L_ctx6.png (RGBA colour; alpha feathers the edges and masks no-data), L_mola.png (RGBA)
+# CTX is greyscale, so its colour comes from the Viking mosaic underneath: brightness = CTX, colour (chroma) = the blurred layer beneath.
+import sys, os, json
+import numpy as np
+from PIL import Image, ImageFilter
+Image.MAX_IMAGE_PIXELS = None
+D = sys.argv[1]
+BOX = {  # lon0, lon1, lat0, lat1: the exact boxes the downloads were cropped to (README, mars_region.py)
+    'viking': (67.45, 87.45, 8.44, 28.44), 'ctx': (75.16, 78.87, 15.91, 19.44),
+    'ctx6': (77.161, 77.699, 18.212, 18.721), 'mola': (57.45, 97.45, -1.56, 38.44)}
+def feather(shape, frac):
+    h, w = shape; y = np.minimum(np.arange(h), np.arange(h)[::-1]) / (h * frac); x = np.minimum(np.arange(w), np.arange(w)[::-1]) / (w * frac)
+    return np.clip(np.minimum.outer(y, x), 0, 1)
+def resample(src, box_src, box_dst, size):
+    """The part of src (covering box_src) that covers box_dst, at size (w, h)."""
+    W, H = src.size; l0, l1, a0, a1 = box_src; m0, m1, b0, b1 = box_dst
+    crop = ((m0 - l0) / (l1 - l0) * W, (a1 - b1) / (a1 - a0) * H, (m1 - l0) / (l1 - l0) * W, (a1 - b0) / (a1 - a0) * H)
+    return src.transform(size, Image.EXTENT, crop, Image.BICUBIC)
+def save(name, rgb, alpha):
+    a = (np.clip(alpha, 0, 1) * 255).astype(np.uint8)[..., None]
+    Image.fromarray(np.concatenate([np.clip(rgb, 0, 255).astype(np.uint8), a], -1), 'RGBA').save(os.path.join(D, name)); print(name, rgb.shape[1], rgb.shape[0])
+vik = Image.open(os.path.join(D, 'viking_z7.jpg')).convert('RGB')
+save('L_viking.png', np.asarray(vik, np.float32), feather(vik.size[::-1], 0.12))
+def colourise(grey_file, box, base_img, base_box, sigma, name, frac):
+    """Brightness from CTX (one gain for the window, matched to the base's mean), colour (chroma only) from the base, blurred.
+    So the Viking mosaic's own bright/dark artefacts (its whitish crater rims) don't carry into the sharper layer."""
+    g = Image.open(os.path.join(D, grey_file)).convert('L'); ga = np.asarray(g, np.float32)
+    base = resample(base_img, base_box, box, g.size).filter(ImageFilter.GaussianBlur(sigma)); b = np.asarray(base, np.float32)
+    lum = b.mean(-1, keepdims=True) + 1e-3; chroma = np.clip(b / lum, 0.55, 1.6)
+    valid = ga > 0.5                                                 # (shadows clipped to 0 are filled back below; only large no-data areas are cut)
+    gain = lum[valid].mean() / max(ga[valid].mean(), 1e-3)
+    rgb = ga[..., None] * gain * chroma
+    nodata = np.asarray(Image.fromarray(valid.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(31)).filter(ImageFilter.MinFilter(41)).filter(ImageFilter.GaussianBlur(6)), np.float32) / 255
+    save(name, rgb, feather(ga.shape, frac) * nodata)
+    return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), 'RGB')
+ctx = colourise('ctx_jez_z10.png', BOX['ctx'], vik, BOX['viking'], 40, 'L_ctx.png', 0.15)
+colourise('ctx6_z12.png', BOX['ctx6'], ctx, BOX['ctx'], 40, 'L_ctx6.png', 0.2)
+m = np.asarray(Image.open(os.path.join(D, 'mola_z5.png')).convert('L').filter(ImageFilter.GaussianBlur(1.5)), np.float32)
+save('L_mola.png', np.repeat(m[..., None], 3, -1), feather(m.shape, 0.12))
+json.dump(BOX, open(os.path.join(D, 'L_boxes.json'), 'w'))

@@ -47,16 +47,21 @@ The narration lines, their sources and the caption are in `docs/social/whatif-v7
 **v7.1 end card.** Add `--card card.json` for a 2.2 s status card after the scene. This writes `social-whatif-v7.1.mp4`. The last frame holds and darkens under three lines: the goal name, "N of M problems solved · <extra>", and "Tracked on Parallax · @parallaxprogress". Pull N and M live at render time with a read-only query. M counts problems (nodes that have a parent) and N the solved ones:
 `select g.name, count(*) filter (where n.parent_key is not null) total, count(*) filter (where n.status='solved') solved from goals g join nodes n on n.goal_id=g.id where g.slug='<goal>' group by g.name`
 
-## Mars "what if" Reel (`mars.py`, v1, step 1: stills only)
+## Mars "what if" Reel (`mars.py`, v2)
 
-The Mars version of the v7 scene: a crew ship, cosmic rays, a dive to Jezero Crater, NASA's Perseverance rover, a rise back out. Its beats, lines and sources are in `docs/social/reels/mars-v1.md`.
+The Mars version of the v7 scene: a crew ship, cosmic rays, a dive to Jezero Crater, NASA's Perseverance rover, a rise back out. Its beats, lines and sources are in `docs/social/reels/mars-v1.md`; the v2 detail pass is in `mars-v2.md`.
 
 1. **Textures, in one folder (nothing is committed):**
    - `mars_8k.jpg`: `python3 mars_tiles.py Mars_Viking_MDIM21_ClrMosaic_global_232m 4 jpg mars_8k.jpg`
    - `mola_4k.png`: `python3 mars_tiles.py Mars_MGS_MOLA_DEM_mosaic_global_463m_8 3 png mola_4k.png`
    - `rover.blend`: NASA-3D-Resources `3D Models/Mars 2020 Perseverance Rover/Mars 2020 Perseverance Rover.blend`, from raw.githubusercontent.com. Use the `.blend`: the `.glb` is Draco-compressed, and the pip `bpy` can't import it.
-   - `earth.jpg`: NASA SVS 3615 `flat_earth03.jpg`.
+   - `earth_8k.jpg`: NASA SVS 3615 `flat_earth_Largest_still-0330.jpg` (8192×4096, from assets.science.nasa.gov; v2). v1 used `earth.jpg`, the 2048 px `flat_earth03.jpg`.
+   - **Jezero layers (v2):** run these in a scratch folder (each writes into `<tex dir>`), then `python3 mars_layers.py <tex dir>`. That script writes `L_viking.png`, `L_ctx.png`, `L_ctx6.png`, `L_mola.png` and `L_boxes.json`.
+     - `python3 mars_region.py Mars_Viking_MDIM21_ClrMosaic_global_232m 7 jpg 67.45 87.45 8.44 28.44 <tex>/viking_z7.jpg`
+     - `python3 mars_region.py Mars_MGS_MOLA_DEM_mosaic_global_463m_8 5 png 57.45 97.45 -1.56 38.44 <tex>/mola_z5.png`
+     - `python3 mars_region.py Jezero_CTX_BlockAdj_dd 10 png 75.16 78.87 15.91 19.44 <tex>/ctx_jez_z10.png`
+     - `python3 mars_region.py JEZ_ctx_B_soc_008_orthoMosaic_6m_Eqc_latTs0_lon0 12 png 77.161 77.699 18.212 18.721 <tex>/ctx6_z12.png`
    - `starmap_2020_4k.exr`: NASA SVS 4851.
 2. **Stills:** `python3 mars.py <tex dir> <out dir> --samples 16 --at 0.8,7.2,16.6`. Add `--preview` for a fast quarter-size check of the camera path.
-3. **Frames:** `python3 mars.py <tex dir> <frames dir>`. That's 653 frames at 4 samples, about 2.5–3 h on 4 cores. A re-run skips frames that are already on disk, so it can resume.
+3. **Frames:** `python3 mars.py <tex dir> <frames dir>`. That's 653 frames at 4 samples, about 3 h on 4 cores for v2. A re-run skips frames that are already on disk, so it can resume.
 4. **Assemble:** write `card.json` from the live query above (goal, solved, total, `asof`, `milestone`), then run `KOKORO_DIR=<dir> node mars.mjs <frames dir> <out dir> --card card.json`. This writes `social-mars-v1.mp4` (29.8 s). It needs `pip install kokoro-onnx soundfile scipy`.

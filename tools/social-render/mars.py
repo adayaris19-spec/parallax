@@ -2,7 +2,8 @@
 # One continuous camera: beside a crew ship leaving Earth -> through cosmic rays -> a dive to Jezero Crater -> NASA's
 # Perseverance rover (MOXIE) -> a rise back out to the whole planet. Beats, lines and sources: docs/social/reels/mars-v1.md.
 # Assets (public domain): Mars colour = NASA Mars Trek tiles of the USGS/NASA Viking MDIM 2.1 colour mosaic (mars_8k.jpg);
-# relief = NASA Mars Trek MGS MOLA DEM (mola_4k.png); Earth = NASA-3D-Resources "Earth (A)" (earth.jpg);
+# relief = NASA Mars Trek MGS MOLA DEM (mola_4k.png); around Jezero, sharper nested layers from Mars Trek (mars_region.py ->
+# mars_layers.py): Viking at z7, MRO CTX Jezero mosaics (z10, and the controlled 6 m mosaic at z12), MOLA at z5; Earth = NASA SVS 3615 Blue Marble, 8k (earth_8k.jpg);
 # rover = NASA-3D-Resources "Mars 2020 Perseverance Rover.blend" (rover.blend); stars = NASA SVS 4851 (starmap_2020_4k.exr).
 # The crew ship is a generic shape, not any real or planned vehicle. Everything is "Animation · not to scale".
 # Usage: python3 tools/social-render/mars.py <tex dir> <out frames dir> [--samples S] [--preview] [--start N --end M --step K]
@@ -63,7 +64,20 @@ SKY = wmix.inputs['Fac']
 
 # ---------- Mars: Viking colour mosaic + MOLA relief, Jezero Crater turned to face +Z ----------
 R_M = 200.0
-JEZ_LAT, JEZ_LON = math.radians(18.38), math.radians(77.58)
+JEZ_LAT, JEZ_LON = math.radians(18.4447), math.radians(77.4508)   # Perseverance's landing site in Jezero (Octavia E. Butler Landing, NASA/JPL); turned to +Z
+import json
+LBOX = json.load(open(os.path.join(TEX, 'L_boxes.json')))              # lon0, lon1, lat0, lat1 of each nested layer
+def layer(nt, uv, image, box):
+    """An equirectangular layer covering a lon/lat box, sampled from the globe's uv. Returns (colour, alpha); alpha is 0 outside."""
+    n, L = nt.nodes, nt.links; l0, l1, a0, a1 = box
+    mp_ = n.new('ShaderNodeMapping'); mp_.vector_type = 'POINT'; L.new(uv, mp_.inputs['Vector'])
+    mp_.inputs['Scale'].default_value = (360 / (l1 - l0), 180 / (a1 - a0), 1); mp_.inputs['Location'].default_value = (-(l0 + 180) / (l1 - l0), -(a0 + 90) / (a1 - a0), 0)
+    t = n.new('ShaderNodeTexImage'); t.image = image; t.extension = 'CLIP'; t.interpolation = 'Linear'; L.new(mp_.outputs['Vector'], t.inputs['Vector'])
+    return t.outputs['Color'], t.outputs['Alpha']
+def stack(nt, base, layers):
+    for c_, a_ in layers:
+        m_ = nt.nodes.new('ShaderNodeMix'); m_.data_type = 'RGBA'; nt.links.new(base, m_.inputs['A']); nt.links.new(c_, m_.inputs['B']); nt.links.new(a_, m_.inputs['Factor']); base = m_.outputs['Result']
+    return base
 def lonlat_mapping(nt, coord_out):
     """Equirectangular UV from a direction: u = 0.5 + lon/2pi (lon = atan2(y, x)), v = 0.5 + lat/pi."""
     n, L = nt.nodes, nt.links
@@ -80,16 +94,31 @@ mars = bpy.context.active_object; mars.name = 'mars'; bpy.ops.object.shade_smoot
 d_j = V(math.cos(JEZ_LAT) * math.cos(JEZ_LON), math.cos(JEZ_LAT) * math.sin(JEZ_LON), math.sin(JEZ_LAT))
 mars.rotation_mode = 'QUATERNION'; mars.rotation_quaternion = d_j.rotation_difference(V(0, 0, 1))
 MARS_IMG, MOLA_IMG = img('mars_8k.jpg'), img('mola_4k.png'); MOLA_IMG.colorspace_settings.name = 'Non-Color'
+L_IMG = {k: img(f'L_{k}.png') for k in ('viking', 'ctx', 'ctx6', 'mola')}; L_IMG['mola'].colorspace_settings.name = 'Non-Color'
+for im_ in L_IMG.values(): im_.alpha_mode = 'STRAIGHT'
+HAZE = []                                                               # the haze amount (Value node outputs), keyed with the sky
+def add_haze(m):
+    """Dust haze: camera rays fade toward the sky's horizon colour with distance (1 - exp(-d / 9 units)), only near the ground."""
+    nt = m.node_tree; n = nt.nodes; L = nt.links; out = [x for x in n if x.type == 'OUTPUT_MATERIAL'][0]; surf = out.inputs['Surface'].links[0].from_socket
+    lp_ = n.new('ShaderNodeLightPath'); ex = n.new('ShaderNodeMath'); ex.operation = 'MULTIPLY'; ex.inputs[1].default_value = -1 / 9.0; L.new(lp_.outputs['Ray Length'], ex.inputs[0])
+    e1 = n.new('ShaderNodeMath'); e1.operation = 'EXPONENT'; L.new(ex.outputs[0], e1.inputs[0])
+    f1 = n.new('ShaderNodeMath'); f1.operation = 'SUBTRACT'; f1.inputs[0].default_value = 1.0; L.new(e1.outputs[0], f1.inputs[1])
+    amt = n.new('ShaderNodeValue'); amt.outputs[0].default_value = 0.0; HAZE.append(amt.outputs[0])
+    f2 = n.new('ShaderNodeMath'); f2.operation = 'MULTIPLY'; L.new(f1.outputs[0], f2.inputs[0]); L.new(amt.outputs[0], f2.inputs[1])
+    f3 = n.new('ShaderNodeMath'); f3.operation = 'MULTIPLY'; L.new(f2.outputs[0], f3.inputs[0]); L.new(lp_.outputs['Is Camera Ray'], f3.inputs[1])
+    he_ = n.new('ShaderNodeEmission'); he_.inputs['Color'].default_value = (0.55, 0.33, 0.18, 1)
+    mx_ = n.new('ShaderNodeMixShader'); L.new(f3.outputs[0], mx_.inputs['Fac']); L.new(surf, mx_.inputs[1]); L.new(he_.outputs['Emission'], mx_.inputs[2]); L.new(mx_.outputs['Shader'], out.inputs['Surface'])
 def mars_surface(m, coord_obj, detail=False):
     nt = m.node_tree; n = nt.nodes; L = nt.links; bs = n['Principled BSDF']
     tcn = n.new('ShaderNodeTexCoord'); tcn.object = coord_obj
     uv = lonlat_mapping(nt, tcn.outputs['Object'])
     col = n.new('ShaderNodeTexImage'); col.image = MARS_IMG; col.interpolation = 'Cubic'; L.new(uv, col.inputs['Vector'])
-    hue0 = n.new('ShaderNodeHueSaturation'); hue0.inputs['Saturation'].default_value = 1.25; hue0.inputs['Value'].default_value = 1.05; L.new(col.outputs['Color'], hue0.inputs['Color'])
+    colr = stack(nt, col.outputs['Color'], [layer(nt, uv, L_IMG[k], LBOX[k]) for k in ('viking', 'ctx', 'ctx6')])   # sharper and sharper toward the landing site
+    hue0 = n.new('ShaderNodeHueSaturation'); hue0.inputs['Saturation'].default_value = 1.25; hue0.inputs['Value'].default_value = 1.05; L.new(colr, hue0.inputs['Color'])
     hue = n.new('ShaderNodeMix'); hue.data_type = 'RGBA'; hue.inputs['Factor'].default_value = 0.3; hue.inputs['B'].default_value = (0.42, 0.22, 0.12, 1); L.new(hue0.outputs['Color'], hue.inputs['A'])   # a little warmer than the Viking mosaic (animation)
     hgt = n.new('ShaderNodeTexImage'); hgt.image = MOLA_IMG; hgt.interpolation = 'Cubic'; L.new(uv, hgt.inputs['Vector'])
     bump = n.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.12 if not detail else 0.0; bump.inputs['Distance'].default_value = 0.6
-    L.new(hgt.outputs['Color'], bump.inputs['Height'])
+    L.new(stack(nt, hgt.outputs['Color'], [layer(nt, uv, L_IMG['mola'], LBOX['mola'])]), bump.inputs['Height'])
     bs.inputs['Roughness'].default_value = 0.95; bs.inputs['Specular IOR Level'].default_value = 0.2
     if not detail:
         L.new(hue.outputs['Result'], bs.inputs['Base Color']); L.new(bump.outputs['Normal'], bs.inputs['Normal']); return
@@ -102,53 +131,76 @@ def mars_surface(m, coord_obj, detail=False):
     # the dark Viking tone here, warmed toward the tan of rover photos near the rover, fading to the globe's colour at the edge
     gen = n.new('ShaderNodeTexCoord'); cen = n.new('ShaderNodeVectorMath'); cen.operation = 'DISTANCE'; cen.inputs[1].default_value = (0.5, 0.5, 0.5); L.new(gen.outputs['Generated'], cen.inputs[0])
     edge = n.new('ShaderNodeMapRange'); edge.inputs['From Min'].default_value = 0.5; edge.inputs['From Max'].default_value = 0.15; L.new(cen.outputs['Value'], edge.inputs['Value'])
-    wf = n.new('ShaderNodeMath'); wf.operation = 'MULTIPLY'; wf.inputs[1].default_value = 0.65; L.new(edge.outputs['Result'], wf.inputs[0])
+    wf = n.new('ShaderNodeMath'); wf.operation = 'MULTIPLY'; wf.inputs[1].default_value = 0.35; L.new(edge.outputs['Result'], wf.inputs[0])
     warm = n.new('ShaderNodeMix'); warm.data_type = 'RGBA'; warm.inputs['B'].default_value = (0.42, 0.22, 0.12, 1); L.new(wf.outputs[0], warm.inputs['Factor'])
     L.new(hue.outputs['Result'], warm.inputs['A'])
-    gm = n.new('ShaderNodeMix'); gm.data_type = 'FLOAT'; gm.inputs['A'].default_value = 1.0; L.new(edge.outputs['Result'], gm.inputs['Factor'])
+    # the fine grit only up close: seen from the dive it would read as giant blotches, so it fades out with camera distance
+    lpn = n.new('ShaderNodeLightPath'); near = n.new('ShaderNodeMapRange'); near.inputs['From Min'].default_value = 2.5; near.inputs['From Max'].default_value = 0.8; L.new(lpn.outputs['Ray Length'], near.inputs['Value'])
+    en = n.new('ShaderNodeMath'); en.operation = 'MULTIPLY'; L.new(edge.outputs['Result'], en.inputs[0]); L.new(near.outputs['Result'], en.inputs[1])
+    gm = n.new('ShaderNodeMix'); gm.data_type = 'FLOAT'; gm.inputs['A'].default_value = 1.0; L.new(en.outputs[0], gm.inputs['Factor'])
     L.new(warm.outputs['Result'], mul.inputs['A']); L.new(rr.outputs['Result'], gm.inputs['B']); L.new(gm.outputs['Result'], mul.inputs['B'])
     L.new(mul.outputs['Result'], bs.inputs['Base Color'])
     hb = n.new('ShaderNodeMath'); hb.operation = 'ADD'; L.new(no.outputs['Fac'], hb.inputs[0]); L.new(vo.outputs['Distance'], hb.inputs[1])
     b2 = n.new('ShaderNodeBump'); b2.inputs['Strength'].default_value = 0.6; b2.inputs['Distance'].default_value = 0.004; L.new(hb.outputs[0], b2.inputs['Height'])
+    L.new(near.outputs['Result'], b2.inputs['Strength']); b2.inputs['Strength'].default_value = 0.6
+    nb = n.new('ShaderNodeMath'); nb.operation = 'MULTIPLY'; nb.inputs[1].default_value = 0.6; L.new(near.outputs['Result'], nb.inputs[0]); L.new(nb.outputs[0], b2.inputs['Strength'])
     L.new(b2.outputs['Normal'], bs.inputs['Normal'])
-mm = bpy.data.materials.new('mars'); mm.use_nodes = True; mars_surface(mm, mars); mars.data.materials.append(mm)
+mm = bpy.data.materials.new('mars'); mm.use_nodes = True; mars_surface(mm, mars); add_haze(mm); mars.data.materials.append(mm)
 
 # a thin dusty limb glow (seen, doesn't light)
 bpy.ops.mesh.primitive_uv_sphere_add(segments=256, ring_count=128, radius=R_M * 1.012); atm = bpy.context.active_object; atm.name = 'mars_atm'; bpy.ops.object.shade_smooth()
 ma = bpy.data.materials.new('atm'); ma.use_nodes = True; nt = ma.node_tree; n = nt.nodes; L = nt.links; n.clear()
 lw = n.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.5
-pw = n.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 5.0; L.new(lw.outputs['Facing'], pw.inputs[0])
+pw = n.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 6.0; L.new(lw.outputs['Facing'], pw.inputs[0])
 geo = n.new('ShaderNodeNewGeometry'); dot = n.new('ShaderNodeVectorMath'); dot.operation = 'DOT_PRODUCT'; dot.inputs[1].default_value = tuple(SUN_DIR); L.new(geo.outputs['Normal'], dot.inputs[0])
 day = n.new('ShaderNodeMapRange'); day.inputs['From Min'].default_value = 0.0; day.inputs['From Max'].default_value = 0.5; L.new(dot.outputs['Value'], day.inputs['Value'])
 m1 = n.new('ShaderNodeMath'); m1.operation = 'MULTIPLY'; L.new(pw.outputs[0], m1.inputs[0]); L.new(day.outputs['Result'], m1.inputs[1])
 fr = n.new('ShaderNodeMath'); fr.operation = 'SUBTRACT'; fr.inputs[0].default_value = 1; L.new(geo.outputs['Backfacing'], fr.inputs[1])
 m2 = n.new('ShaderNodeMath'); m2.operation = 'MULTIPLY'; L.new(m1.outputs[0], m2.inputs[0]); L.new(fr.outputs[0], m2.inputs[1])
 m3 = n.new('ShaderNodeMath'); m3.operation = 'MULTIPLY'; L.new(m2.outputs[0], m3.inputs[0]); L.new(lp2 := n.new('ShaderNodeLightPath').outputs['Is Camera Ray'], m3.inputs[1])
-em = n.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (1.0, 0.62, 0.38, 1); em.inputs['Strength'].default_value = 1.6
+em = n.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (1.0, 0.62, 0.38, 1); em.inputs['Strength'].default_value = 2.6
 tr = n.new('ShaderNodeBsdfTransparent'); mx = n.new('ShaderNodeMixShader'); oo = n.new('ShaderNodeOutputMaterial')
 L.new(m3.outputs[0], mx.inputs['Fac']); L.new(tr.outputs['BSDF'], mx.inputs[1]); L.new(em.outputs['Emission'], mx.inputs[2]); L.new(mx.outputs['Shader'], oo.inputs['Surface'])
 atm.data.materials.append(ma)
 
 # ---------- the Jezero floor: a patch that follows the sphere, with the mosaic's colour and fine detail ----------
-PATCH = 9.0; NP = 360
+PATCH = 9.0; NP = 640
 import bmesh
+import numpy as np
 me = bpy.data.meshes.new('floor'); bm = bmesh.new()
-bmesh.ops.create_grid(bm, x_segments=NP, y_segments=NP, size=PATCH / 2)
+bmesh.ops.create_grid(bm, x_segments=NP, y_segments=NP, size=1.0)
 random.seed(3)
-smooth = smooth
 noise_tex = bpy.data.textures.new('floorn', 'CLOUDS'); noise_tex.noise_scale = 0.25
+noise2 = bpy.data.textures.new('floorn2', 'CLOUDS'); noise2.noise_scale = 0.05; noise2.noise_depth = 3
+# real relief: the MOLA layer (8-bit, smoothed), read at each vertex's lat/lon; exaggerated x3 so Jezero's rim shows (not to scale)
+_mola = np.asarray(L_IMG['mola'].pixels[:], np.float32).reshape(L_IMG['mola'].size[1], L_IMG['mola'].size[0], 4)[..., 0]
+_ml0, _ml1, _ma0, _ma1 = LBOX['mola']; _qi = mars.rotation_quaternion.inverted()
+def mola_at(x, y):
+    d = _qi @ V(x, y, R_M).normalized(); lon = math.degrees(math.atan2(d.y, d.x)); lat = math.degrees(math.asin(d.z))
+    fx = (lon - _ml0) / (_ml1 - _ml0) * (_mola.shape[1] - 1); fy = (lat - _ma0) / (_ma1 - _ma0) * (_mola.shape[0] - 1)   # pixels[] rows run bottom to top
+    i, j = int(fy), int(fx); u_, v_ = fy - i, fx - j
+    return (_mola[i, j] * (1 - u_) * (1 - v_) + _mola[i + 1, j] * u_ * (1 - v_) + _mola[i, j + 1] * (1 - u_) * v_ + _mola[i + 1, j + 1] * u_ * v_)
+MOLA_KM = 29.4                                                          # 8-bit MOLA layer: about 29.4 km of elevation range over 0..1 (approximate)
+KM_U = R_M / 3389.5                                                     # globe units per km
+_h0 = mola_at(0, 0)
+warp = lambda q: q * (0.15 + 0.85 * q * q)                             # grid spacing: dense near the rover (about 0.002 units), coarse at the edge
+tev = lambda t, x, y: t.evaluate((x, y, 0)).w if hasattr(t, 'evaluate') else 0.5
+def floor_z(x, y):
+    r = math.hypot(x, y)
+    z = math.sqrt(max(0, R_M * R_M - r * r)) + 0.004                     # hugs the sphere, a hair above it
+    edge = 1 - smooth((r - 3.4) / 1.0)                                  # fades to the sphere at the patch's edge
+    h = tev(noise_tex, x, y) - 0.5; h2 = tev(noise2, x, y) - 0.5
+    ripple = 0.006 * math.sin(x * 55 + 3 * math.sin(y * 9) + 2 * h2) * (0.6 + h2)   # wind ripples
+    flat = smooth((r - 0.18) / 0.5)                                     # level under the rover, so no wheel floats
+    relief = (mola_at(x, y) - _h0) * MOLA_KM * KM_U * 3.0 * smooth((r - 0.4) / 1.4)
+    near = 1 - smooth((r - 1.2) / 1.3)                                   # rover-scale bumps only near the rover (from the air they'd read as giant dunes)
+    return z + edge * (flat * near * (0.05 * h + 0.012 * h2 + ripple) + relief)
 for vtx in bm.verts:
-    x, y = vtx.co.x, vtx.co.y; r2 = x * x + y * y
-    z = math.sqrt(max(0, R_M * R_M - r2)) + 0.004                       # hugs the sphere, a hair above it
-    fall = max(0.0, 1 - math.sqrt(r2) / (PATCH / 2)) ** 0.5
-    h = noise_tex.evaluate((x, y, 0)).w if hasattr(noise_tex, 'evaluate') else 0.5
-    ripple = 0.004 * math.sin(x * 60 + 3 * math.sin(y * 9))           # wind ripples
-    flat = smooth((math.sqrt(r2) - 0.18) / 0.5)                      # level under the rover, so no wheel floats
-    vtx.co.z = z + fall * flat * (0.05 * (h - 0.5) + ripple)
+    x, y = warp(vtx.co.x) * PATCH / 2, warp(vtx.co.y) * PATCH / 2; vtx.co.x, vtx.co.y, vtx.co.z = x, y, floor_z(x, y)
 bm.to_mesh(me); bm.free()
 floor = bpy.data.objects.new('floor', me); sc.collection.objects.link(floor)
 for p in me.polygons: p.use_smooth = True
-mf = bpy.data.materials.new('floor'); mf.use_nodes = True; mars_surface(mf, mars, detail=True); floor.data.materials.append(mf)
+mf = bpy.data.materials.new('floor'); mf.use_nodes = True; mars_surface(mf, mars, detail=True); add_haze(mf); floor.data.materials.append(mf)
 P_J = V(0, 0, R_M)                                                       # the rover's spot on the floor
 # scattered rocks near the rover
 def rock(name, r, loc, seed):
@@ -156,12 +208,12 @@ def rock(name, r, loc, seed):
     t = bpy.data.textures.new(name, 'VORONOI'); t.noise_scale = r * 0.8; d = a.modifiers.new('d', 'DISPLACE'); d.texture = t; d.strength = r * 0.35
     a.scale = (1, random.uniform(0.6, 1), random.uniform(0.35, 0.6)); a.rotation_euler = (0, 0, random.uniform(0, 6)); bpy.ops.object.shade_smooth()
     a.data.materials.append(bpy.data.materials['rockmat']); return a
-rm = bpy.data.materials.new('rockmat'); rm.use_nodes = True; b = rm.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0.2, 0.11, 0.07, 1); b.inputs['Roughness'].default_value = 0.9
+rm = bpy.data.materials.new('rockmat'); rm.use_nodes = True; b = rm.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (0.2, 0.11, 0.07, 1); b.inputs['Roughness'].default_value = 0.9; add_haze(rm)
 random.seed(7)
 for i in range(160):
     rr_ = random.uniform(0.15, 3.5); th = random.uniform(0, 2 * math.pi); x, y = rr_ * math.cos(th), rr_ * math.sin(th)
     if abs(x) < 0.25 and abs(y) < 0.35: continue
-    rock(f'rk{i}', random.uniform(0.004, 0.03) * (1 + rr_ * 0.3), (x, y, math.sqrt(R_M ** 2 - x * x - y * y) + 0.002), i)
+    rock(f'rk{i}', random.uniform(0.004, 0.03) * (1 + rr_ * 0.3), (x, y, floor_z(x, y) - 0.002), i)
 
 # ---------- NASA's Perseverance rover (NASA-3D-Resources), real size 2.7 m wide; here 0.1 units per metre ----------
 RS = 0.1
@@ -180,19 +232,31 @@ bpy.ops.mesh.primitive_cube_add(size=1); mx_ = bpy.context.active_object; mx_.na
 mx_.location = (-0.66, -0.55, 0.98); mx_.scale = (0.02, 0.5, 0.26)
 mmx = bpy.data.materials.new('moxie'); mmx.use_nodes = True; nn = mmx.node_tree.nodes; nn.clear()
 mxe = nn.new('ShaderNodeEmission'); mxe.inputs['Color'].default_value = (0.05, 0.35, 1.0, 1); oo = nn.new('ShaderNodeOutputMaterial'); mmx.node_tree.links.new(mxe.outputs['Emission'], oo.inputs['Surface']); mx_.data.materials.append(mmx)
-for t_, e_ in ((17.9, 0.0), (18.7, 4.0), (21.0, 4.0), (22.8, 0.0)): keyv(mxe.inputs['Strength'], t_, e_)
+for t_, e_ in ((17.9, 0.0), (18.7, 7.0), (21.0, 7.0), (22.8, 0.0)): keyv(mxe.inputs['Strength'], t_, e_)
+bpy.ops.mesh.primitive_uv_sphere_add(radius=0.42, segments=32, ring_count=16); mh = bpy.context.active_object; mh.name = 'moxie_halo'; mh.parent = rover; mh.location = (-0.72, -0.55, 0.98); mh.scale = (0.45, 1.1, 0.7)
+mhm = bpy.data.materials.new('moxie_halo'); mhm.use_nodes = True; nn = mhm.node_tree.nodes; nn.clear(); HLm = mhm.node_tree.links
+hg = nn.new('ShaderNodeNewGeometry'); hd = nn.new('ShaderNodeVectorMath'); hd.operation = 'DOT_PRODUCT'; HLm.new(hg.outputs['Normal'], hd.inputs[0]); HLm.new(hg.outputs['Incoming'], hd.inputs[1])
+ha = nn.new('ShaderNodeMath'); ha.operation = 'ABSOLUTE'; HLm.new(hd.outputs['Value'], ha.inputs[0]); hpw = nn.new('ShaderNodeMath'); hpw.operation = 'POWER'; hpw.inputs[1].default_value = 3.0; HLm.new(ha.outputs[0], hpw.inputs[0])
+hem = nn.new('ShaderNodeEmission'); hem.inputs['Color'].default_value = (0.1, 0.42, 1.0, 1)
+hk = nn.new('ShaderNodeMath'); hk.operation = 'MULTIPLY'; HLm.new(hpw.outputs[0], hk.inputs[0]); HLm.new(hk.outputs[0], hem.inputs['Strength'])
+HALO_K = hk.inputs[1]
+htr = nn.new('ShaderNodeBsdfTransparent'); had = nn.new('ShaderNodeAddShader'); hou = nn.new('ShaderNodeOutputMaterial')      # added on top: fades to nothing, never to black
+HLm.new(htr.outputs['BSDF'], had.inputs[0]); HLm.new(hem.outputs['Emission'], had.inputs[1]); HLm.new(had.outputs['Shader'], hou.inputs['Surface']); mh.data.materials.append(mhm)
+mh.visible_shadow = False; mh.visible_diffuse = False; mh.visible_glossy = False
+for t_, e_ in ((17.9, 0.0), (18.7, 1.4), (19.4, 0.9), (20.1, 1.4), (20.8, 0.9), (21.0, 1.1), (22.8, 0.0)): keyv(HALO_K, t_, e_)   # a slow pulse
+mh.hide_render = True; mh.keyframe_insert('hide_render', frame=T(17.9) - 1); mh.hide_render = False; mh.keyframe_insert('hide_render', frame=T(17.9)); mh.hide_render = True; mh.keyframe_insert('hide_render', frame=T(22.8) + 1)
 glow = bpy.data.objects.new('moxie', bpy.data.lights.new('moxie', 'POINT')); sc.collection.objects.link(glow)
 glow.parent = rover; glow.location = MOXIE_LOCAL; glow.data.color = (0.55, 0.8, 1.0); glow.data.shadow_soft_size = 0.05
 def moxie_world():
     bpy.context.view_layer.update(); return rover.matrix_world @ MOXIE_LOCAL
-for t_, e_ in ((17.9, 0.0), (18.7, 1.5), (21.0, 1.5), (22.8, 0.0)):
+for t_, e_ in ((17.9, 0.0), (18.7, 4.0), (21.0, 4.0), (22.8, 0.0)):
     glow.data.energy = e_; glow.data.keyframe_insert('energy', frame=T(t_))
 
 # ---------- Earth, below and behind the ship's start, seen from its sunlit side (not to scale) ----------
 R_E = 70
 _D0 = (V(380, -900, 330) - V(-550, -2340, 340)).normalized(); E0 = V(-550, -2340, 340) - _D0 * 260 - V(0, 0, 1) * 150
 bpy.ops.mesh.primitive_uv_sphere_add(segments=192, ring_count=96, radius=R_E, location=tuple(E0)); earth = bpy.context.active_object; bpy.ops.object.shade_smooth()
-me_ = bpy.data.materials.new('earth'); me_.use_nodes = True; tx = me_.node_tree.nodes.new('ShaderNodeTexImage'); tx.image = img('earth.jpg')
+me_ = bpy.data.materials.new('earth'); me_.use_nodes = True; tx = me_.node_tree.nodes.new('ShaderNodeTexImage'); tx.image = img('earth_8k.jpg')
 me_.node_tree.links.new(tx.outputs['Color'], me_.node_tree.nodes['Principled BSDF'].inputs['Base Color']); earth.data.materials.append(me_)
 earth.rotation_euler = (math.radians(20), 0, math.radians(110))
 
@@ -224,6 +288,20 @@ for s_ in (-1, 1):                                                              
         spart(cube, m_foil, (0.12, 0.12, 0.12), (s_ * 0.62, y_ * 1.35, 0), size=1)
 spart(cyl, m_white, (0.02, 0.02, 0.5), (0.0, -1.6, 0.8), vertices=8)                                       # antenna mast
 spart(bpy.ops.mesh.primitive_uv_sphere_add, m_white, (0.42, 0.42, 0.12), (0.0, -1.6, 1.08), (math.radians(25), 0, 0), segments=32, ring_count=12)   # dish
+# surface detail: solar-cell grids on the wings, crinkled foil, a few equipment boxes on the service module
+_p = m_dark.node_tree; _pb = _p.nodes['Principled BSDF']; _cell = _p.nodes.new('ShaderNodeTexBrick'); _cell.inputs['Scale'].default_value = 28; _cell.inputs['Mortar Size'].default_value = 0.03; _cell.offset = 0.0
+_cell.inputs['Color1'].default_value = (0.015, 0.03, 0.11, 1); _cell.inputs['Color2'].default_value = (0.02, 0.04, 0.13, 1); _cell.inputs['Mortar'].default_value = (0.35, 0.36, 0.4, 1)
+_uvc = _p.nodes.new('ShaderNodeTexCoord'); _p.links.new(_uvc.outputs['Object'], _cell.inputs['Vector']); _p.links.new(_cell.outputs['Color'], _pb.inputs['Base Color'])
+_f = m_foil.node_tree; _fn = _f.nodes.new('ShaderNodeTexNoise'); _fn.inputs['Scale'].default_value = 22; _fn.inputs['Detail'].default_value = 6; _fn.inputs['Distortion'].default_value = 2.5
+_fb = _f.nodes.new('ShaderNodeBump'); _fb.inputs['Strength'].default_value = 0.35; _f.links.new(_fn.outputs['Fac'], _fb.inputs['Height']); _f.links.new(_fb.outputs['Normal'], _f.nodes['Principled BSDF'].inputs['Normal'])
+m_grey = mat('box', (0.32, 0.32, 0.34, 1), 0.6, 0.4)
+random.seed(11)
+for k in range(10):                                                                                        # equipment boxes round the service module
+    an = k / 10 * 2 * math.pi + 0.3; sz = random.uniform(0.08, 0.16)
+    spart(cube, m_grey if k % 2 else m_white, (sz, sz * random.uniform(1, 2), sz * 0.7), (math.cos(an) * 0.52, -2.0 + random.uniform(-0.3, 0.3), math.sin(an) * 0.52), (0, an, 0), size=1)
+for s_ in (-1, 1):                                                                                         # thruster quads on the capsule
+    spart(cyl, m_grey, (0.03, 0.03, 0.08), (s_ * 0.45, 1.7, 0.0), (0, math.radians(90), 0), vertices=12)
+    spart(cyl, m_grey, (0.03, 0.03, 0.08), (0.0, 1.7, s_ * 0.45), vertices=12)
 SH_S = 1.0
 # the ship's path: from near Earth toward Mars; the camera rides with it (the trip is compressed, not to scale)
 S0, S1 = V(-550, -2340, 340), V(380, -900, 330)
@@ -277,12 +355,14 @@ def cam_at(t):
         c = s + (DIR * math.cos(a) + side * math.sin(a)) * rad + up * lerp(1.6, 2.6, seg(t, 3.0, 7.0))   # rises above the hull so Mars shows past it
         l = lerp(s + (E0 - s).normalized() * 5.0, s + (V(0, 0, 0) - s).normalized() * 4.0, seg(t, 0.8, 5.5))   # Earth behind the ship first, then Mars ahead
         return c, l
-    if t < 13.6:                                              # B. the dive: from the ship down to Jezero's floor (log-scale altitude)
-        u = seg(t, 10.0, 13.6); start_c, _ = cam_at(9.999)
-        alt = math.exp(lerp(math.log((start_c - V(0, 0, 0)).length - R_M), math.log(0.35), u))
-        dirc = lerp(start_c.normalized(), V(0.25, -0.35, 1).normalized(), u ** 0.6).normalized()
+    if t < 13.6:                                              # B. the dive: from the ship down onto Jezero, arriving where C starts (log-scale altitude)
+        u = seg(t, 10.0, 13.6); start_c, _ = cam_at(9.999); end_c, end_l = cam_at(13.6)
+        a0, a1 = start_c.length - R_M, end_c.length - R_M
+        alt = math.exp(lerp(math.log(a0), math.log(a1), u))
+        w = ((alt - a1) / (a0 - a1)) ** 0.7                    # the ground track closes in on Jezero as the altitude drops
+        dirc = lerp(end_c.normalized(), start_c.normalized(), w).normalized()
         c = dirc * (R_M + alt)
-        l = lerp(V(0, 0, 0), RV + V(0, 0.2, 0.05), smooth(u * 1.6 - 0.35))
+        l = lerp(V(0, 0, 0), end_l, smooth(u * 1.6 - 0.35))
         return c, l
     if t < 21.9:                                              # C. low over the floor: push in on the rover, then orbit it
         u = seg(t, 13.6, 17.6); a = math.radians(lerp(-15, -100, seg(t, 13.6, 21.9)))   # from the front round to the right side (MOXIE's side)
@@ -303,13 +383,30 @@ for f in range(T(0), T(END) + 1):
     t = (f - 1) / FPS; c, l = cam_at(t)
     cam.location = c; cam.keyframe_insert('location', frame=f); look.location = l; look.keyframe_insert('location', frame=f)
 # the sky fades in on the way down and out on the way up
-for t_, v_ in ((12.2, 0.0), (13.2, 1.0), (23.6, 1.0), (24.7, 0.0)): keyv(SKY, t_, v_)
-# Jezero's pin: a soft dot that lights up as the camera rises (where the oxygen was made)
-bpy.ops.mesh.primitive_uv_sphere_add(radius=1, location=tuple(P_J)); pin = bpy.context.active_object
-mp = bpy.data.materials.new('pin'); mp.use_nodes = True; nn = mp.node_tree.nodes; nn.clear()
-pe = nn.new('ShaderNodeEmission'); pe.inputs['Color'].default_value = (0.55, 0.8, 1.0, 1); oo = nn.new('ShaderNodeOutputMaterial'); mp.node_tree.links.new(pe.outputs['Emission'], oo.inputs['Surface']); pin.data.materials.append(mp)
-for t_, s_, e_ in ((24.2, 0.001, 0), (25.1, 2.2, 12), (END, 2.6, 12)):
-    pin.scale = (s_,) * 3; pin.keyframe_insert('scale', frame=T(t_)); keyv(pe.inputs['Strength'], t_, e_)
+for t_, v_ in ((12.2, 0.0), (13.2, 1.0), (23.6, 1.0), (24.7, 0.0)):
+    keyv(SKY, t_, v_)
+for t_, v_ in ((12.8, 0.0), (13.8, 0.55), (22.6, 0.55), (23.8, 0.0)):
+    for h_ in HAZE: keyv(h_, t_, v_)
+# less motion blur where the camera moves fastest (the dive and the rise), so the new detail reads
+for t_, v_ in ((0, 0.35), (10.0, 0.35), (10.6, 0.12), (13.4, 0.12), (13.8, 0.35), (21.9, 0.35), (22.3, 0.12), (25.5, 0.12), (26.0, 0.3)):
+    sc.render.motion_blur_shutter = v_; sc.keyframe_insert('render.motion_blur_shutter', frame=T(t_))
+# Jezero's pin: a small dot and a thin ring on the landing site, kept the same size on screen as the camera rises
+def emit_mat(name, col):
+    m = bpy.data.materials.new(name); m.use_nodes = True; nn = m.node_tree.nodes; nn.clear()
+    e_ = nn.new('ShaderNodeEmission'); e_.inputs['Color'].default_value = col; o_ = nn.new('ShaderNodeOutputMaterial'); m.node_tree.links.new(e_.outputs['Emission'], o_.inputs['Surface']); return m, e_
+bpy.ops.mesh.primitive_uv_sphere_add(radius=1, segments=24, ring_count=12, location=tuple(P_J)); pin = bpy.context.active_object
+mp, pe = emit_mat('pin', (0.55, 0.8, 1.0, 1)); pin.data.materials.append(mp)
+bpy.ops.mesh.primitive_torus_add(major_radius=1, minor_radius=0.06, major_segments=64, minor_segments=8, location=tuple(P_J)); ring = bpy.context.active_object
+mr_, re_ = emit_mat('pinring', (0.55, 0.8, 1.0, 1)); ring.data.materials.append(mr_)
+for t_, e_ in ((24.2, 0.0), (25.0, 6.0), (END, 6.0)):
+    keyv(pe.inputs['Strength'], t_, e_); keyv(re_.inputs['Strength'], t_, e_ * 0.8)
+for f in range(T(24.0), T(END) + 1):
+    d_ = (cam_at((f - 1) / FPS)[0] - P_J).length
+    pin.scale = (0.0035 * d_,) * 3; pin.keyframe_insert('scale', frame=f)              # about 0.2 degrees across on screen
+    rg = 0.012 * d_ * (1 + 0.15 * math.sin((f - 1) / FPS * 5)); ring.scale = (rg, rg, rg); ring.keyframe_insert('scale', frame=f)
+for ob in (pin, ring):
+    ob.hide_render = True; ob.keyframe_insert('hide_render', frame=T(24.0) - 1); ob.hide_render = False; ob.keyframe_insert('hide_render', frame=T(24.0))
+    ob.visible_shadow = False; ob.visible_diffuse = False; ob.visible_glossy = False
 
 if '--preview' in args:
     sc.render.resolution_percentage = 25; sc.cycles.samples = 4; sc.cycles.use_denoising = False; sc.render.use_motion_blur = False
