@@ -8855,8 +8855,12 @@ function ypVisRipple(r, W, H, id) {
   for (const e of web.edges) { if (!P[e.a] || !P[e.b]) continue; const a = pr(P[e.a]), b = pr(P[e.b]); if (a.z > 0 && b.z > 0) s += `<line x1="${a.x.toFixed(1)}" y1="${a.y.toFixed(1)}" x2="${b.x.toFixed(1)}" y2="${b.y.toFixed(1)}" class="yv-e"/>`; }
   const hd = (x) => (goalsCache || []).find((g) => g.slug === x)?.handle || x;
   for (const [sl, v] of Object.entries(P)) { const q = pr(v); if (q.z > 0) s += `<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="2.4" class="yv-d" opacity="${(0.15 + 0.3 * q.z).toFixed(2)}" data-t="@${ypE(hd(sl))}"/>`; }
-  const arc = (a, b) => { const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24, v = nrm(a.map((x, k) => x * (1 - t) + b[k] * t)).map((x) => x * (1 + 0.15 * Math.sin(Math.PI * t))); pts.push(`${(cx + rad * dot(v, rx)).toFixed(1)},${(cy - rad * dot(v, ry)).toFixed(1)}`); } return pts.join(' '); };
-  for (const x of ends.slice(1)) { const pts = arc(P[ends[0]], P[x]); s += `<polyline points="${pts}" class="yv-halo" style="--ph:${hue(ends[0])}"/><polyline points="${pts}" class="yv-hot${rot ? '' : ' pop'}" style="--ph:${hue(ends[0])}"/>`; }
+  // The link in runs: the part behind the sphere (turned round by a drag) is drawn faint, like the back pins, not across
+  // the front face.
+  const arc = (a, b) => { const runs = []; let cur = null; for (let i = 0; i <= 24; i++) { const t = i / 24, v = nrm(a.map((x, k) => x * (1 - t) + b[k] * t)).map((x) => x * (1 + 0.15 * Math.sin(Math.PI * t))), back = dot(v, f) < 0, pt = `${(cx + rad * dot(v, rx)).toFixed(1)},${(cy - rad * dot(v, ry)).toFixed(1)}`;
+    if (!cur || cur.back !== back) { if (cur) cur.pts.push(pt); cur = { back, pts: cur ? [cur.pts[cur.pts.length - 1], pt] : [pt] }; runs.push(cur); } else cur.pts.push(pt); } return runs; };
+  for (const x of ends.slice(1)) for (const r of arc(P[ends[0]], P[x])) { const pts = r.pts.join(' ');
+    s += r.back ? `<polyline points="${pts}" class="yv-hot" style="--ph:${hue(ends[0])};opacity:.3"/>` : `<polyline points="${pts}" class="yv-halo" style="--ph:${hue(ends[0])}"/><polyline points="${pts}" class="yv-hot${rot ? '' : ' pop'}" style="--ph:${hue(ends[0])}"/>`; }
   s += '</g>';
   const c0 = pr(P[ends[0]]), pop = rot ? '' : ' pop', boxes = [];
   ends.forEach((x, i) => { const q = pr(P[x]), t = `@${hd(x)}`, tw = t.length * 13 * 0.64 + 6; // bold 13px: wider than ypTw's average
@@ -9165,9 +9169,12 @@ document.addEventListener('pointerdown', (e) => {
   const mv = (ev) => { const dx = ev.clientX - x0, dy = ev.clientY - y0; if (!moved && Math.hypot(dx, dy) < 6) return; moved = true;
     YP.rot = { ...(YP.rot || {}), [id]: { yaw: r0.yaw - dx * 0.012, pitch: Math.max(-1.3, Math.min(1.3, r0.pitch + dy * 0.012)) } };
     s.innerHTML = YPV[id](s.clientWidth, s.clientHeight); };
-  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (moved) v.addEventListener('click', (c) => { c.stopPropagation(); c.preventDefault(); }, { capture: true, once: true }); };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (moved) YP.dragEnd = Date.now(); };
   addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 });
+// The click a mouse sends right after a drag is not a tap. Touch often sends none, so only a click within 80 ms of the
+// drag's end is swallowed, never the member's next real tap.
+document.addEventListener('click', (c) => { if (YP.dragEnd && Date.now() - YP.dragEnd < 80 && c.target.closest?.('.yp-v[data-yv^="ripple:"]')) { YP.dragEnd = 0; c.stopPropagation(); c.preventDefault(); } }, true);
 // ---- widgets: small cards you place, all from live data
 function ypWidget(w, i) {
   // Widgets in the mock's style (owner, Dec 29): a hero figure in the goal's colour. A widget with nothing to show is
