@@ -117,3 +117,69 @@ The evidence is weakest here: mostly marketing blogs, not platforms or studies.
 4. **Recurring series** people recognise: "Promise check", "Then vs now", "This exists now", "Make your call".
 5. **Be first on launch days,** with a pre-checked card ready.
 6. **Collabs and sourced replies** are the free distribution. Ads come later and only if the owner chooses.
+
+## 7. The first test audience, and formats built for it (added Jan 1, 2027)
+
+Researched for the v5 test Reels (`fast-v5.md`) after the owner's note: Instagram shows a new Reel to a small test group and pushes it wider only if that group engages. The research drew only on pages, articles, transcripts and data listings; no videos were watched. Labels: **(platform)** = Instagram's or YouTube's own words; **(press)** = reported by the press; **(vendor/creator)** = a company's or creator's claim.
+
+### How the first test works
+
+- **Instagram (platform, 26 Feb 2025):** "When you post a reel on Instagram, it's shown to both followers and non-followers. Among non-followers, your reel is initially recommended and shown to a small audience of people we think will enjoy it… the best-performing reels are then shown to a slightly wider audience." The signals it names are "watch time, retention, shares, likes, and comments." [Instagram Creators](https://creators.instagram.com/blog/helping-creators-of-all-sizes-break-through). It described the same mechanism on 30 Apr 2024: [Instagram Creators, "Recommendations and originality"](https://creators.instagram.com/recommendations-and-originality).
+- **The "~1,000 viewers" test pool has no platform source.** Instagram and YouTube both say only "small audience" or "seed audience". The number circulates in vendor blogs and is easily confused with the 1,000-follower rule for Trial Reels.
+- **Trial Reels (platform, Dec 2024, updated Jun 2025):**
+  - They go to non-followers only, and metrics show after about 24 hours.
+  - A creator can auto-share one to followers if it performs well "within the first 72 hours".
+  - Access widened in Jul 2025 to public accounts with 1,000+ followers (press).
+  - Sources: [Meta Newsroom](https://about.fb.com/news/2024/12/trial-reels-try-content-non-followers-first/), [Social Samosa](https://www.socialsamosa.com/news-2/instagram-introduces-wider-access-trial-reels-9493132).
+- **YouTube Shorts (platform via press, 25 Aug 2023):** Shorts lead Todd Sherman: the algorithms "effectively find like a seed audience… And depending on how that goes, it may get a lot more traffic or it may taper off." [TechCrunch](https://techcrunch.com/2023/08/25/youtube-demystifies-the-shorts-algorithm-views-and-answers-other-creator-questions/)
+
+### The signals that decide expansion
+
+- **Instagram (platform, 31 May 2023):** "The most important predictions we make are how likely you are to reshare a reel, watch a reel all the way through, like it, and go to the audio page." [Instagram Ranking Explained](https://about.instagram.com/blog/announcements/instagram-ranking-explained/)
+- **Mosseri (press, Jan 2025):** "The top three signals… are watch time, likes and sends"; sends matter slightly more for reaching non-followers. He suggests tracking average watch time, likes per reach and sends per reach. [Social Media Today](https://www.socialmediatoday.com/news/instagram-shares-algorithm-insights-for-2025/738034/)
+- **Mosseri (press, Feb 2025):** "we look at not only the percentage of a video that was watched, but also the number of seconds." [Social Media Today](https://www.socialmediatoday.com/news/instagram-longer-video-watch-time-versus-completion-rate/740916/)
+- **The first 3 seconds:**
+  - Instagram Insights now shows "skip rate": "the percentage of views from people who decided to skip your reel during those first 3 seconds". It sits beside a retention chart. [Social Media Today, Aug 2025](https://www.socialmediatoday.com/news/instagram-adds-retention-insights-reels/758464/)
+  - YouTube shows "viewed vs swiped away". [YouTube Help](https://support.google.com/youtube/answer/12942217)
+- **Loops on YouTube (platform via press, from 31 Mar 2025):** a Shorts view counts every time a Short "starts to play or replay". "Engaged views", which exclude loops, are still used for pay. So loops raise the public count but not engaged views. [TechCrunch](https://techcrunch.com/2025/03/26/youtube-is-changing-how-youtube-shorts-views-are-counted)
+- **Saves and follows from a post** are not named as top signals in any platform source we found.
+
+### Real numbers from studies
+
+- **Paddy Galloway and Chris Gileta (creator, Apr 2023):** 5,400 Shorts across 33 channels. "Shorts with under 60% VVSA [viewed vs swiped away] rarely performed well. The best performing shorts were typically between 70 and 90%", though a high figure doesn't guarantee success. [Thread](https://threadreaderapp.com/thread/1646898356419981315.html)
+- **vidIQ (vendor, Jul 2026), 367,243 new Shorts channels:** median 30-day views were 1,362 for the first Short and 1,344 for the tenth, against 8,832 for the best of the first ten. A new account should expect a flat start and judge a format over about 10 posts. [vidIQ Research](https://vidiq.com/research/youtube-first-10-videos-study/)
+- **Virlo (vendor, Oct–Nov 2026), 70,787 videos:** measured as views relative to similar videos, "silent, no voice" faceless videos scored 1.59× on TikTok (n=741) and 1.06× on Reels, against 0.98× for faceless voiceover on Reels. It shows correlation only, with no split for new accounts. [Virlo](https://virlo.ai/data/faceless-content)
+
+### Length
+
+- Neither platform names an ideal length; both allow up to 3 minutes.
+- **The "7–12 s is best" idea is creator folklore.** The evidence we found points the other way:
+  - Galloway found longer, well-held Shorts did best.
+  - The top science Shorts we could verify run about 60–80 s (vidIQ listings, snapshot 31 Dec 2026):
+    - Kurzgesagt, "The Deadly Power of a Coin-Sized Black Hole", 20.41M views.
+    - Astrum, "The Gravity Illusion", 9.17M.
+  - Sources: [vidIQ Kurzgesagt](https://vidiq.com/youtube-stats/channel/@kurzgesagt/videos/), [vidIQ Astrum](https://vidiq.com/youtube-stats/channel/@astrumspace/videos/).
+- Going ≤12 s is a deliberate bet on completion and loops. It needs testing, and it isn't proven.
+
+### Formats (structures are our reading of breakdown posts, not measured)
+
+- **"Sounds fake, but it's real":** the claim in frame 1 opens a loop of disbelief; the proof closes it. We found no solid per-video view count for a space example. One general "facts" creator's claims were reported as not all holding up, which is a risk for this format.
+- **"POV: you're…":** the caption is the whole hook, over one immersive first-person view. NASA posted "POV: You're looking at the Moon outside of your window on the Orion spacecraft" (a visualisation). A mirror reported about 1.1M views, but we couldn't open it, so the figure is unverified.
+- **Scale comparisons:** each step promises a bigger thing, so the open loop renews every beat (see Kurzgesagt above).
+- **Rapid-fire lists:** the visible counter (1/3, 2/3, 3/3) works as a progress bar, with the strongest item last.
+- **Loop edits:**
+  - Practitioners describe these tricks:
+    - the last line reads into the first;
+    - the last frame matches the first;
+    - the sound joins cleanly at the restart.
+  - One guide advises ending "mid-momentum, not mid-sentence". [Virvid, Feb 2026](https://virvid.ai/blog/looping-structure-shorts-retention-2026); [vidIQ](https://vidiq.com/blog/post/double-youtube-watch-time-looping-shorts)
+- **Text-first edits on trending audio:** one short line per beat, no voice. Instagram names "go to the audio page" as a key prediction. No platform source says trending audio itself boosts reach.
+- **Safe zone (platform):** Meta's documentation says "keep the bottom 35% of your 9:16 creative free of text, logos, and other key elements." [Meta for Developers](https://developers.facebook.com/docs/marketing-api/creative/reels-ads)
+
+### What we take from this for v5 (our inference)
+
+1. Judge each test by skip rate (Instagram) and viewed vs swiped away (YouTube). Galloway's 70–90% is a rough guide, not a platform threshold.
+2. Sends drive reach to non-followers. End on one fact a viewer would DM to a friend, with its source on screen.
+3. Keep it original (our own edit, text and sequencing over NASA footage) with no other app's watermark.
+4. Test ≤12 s against a longer version later; the evidence doesn't settle it.
+5. Judge over about 10 posts, not one. Once the account has 1,000 followers, use Trial Reels to test hooks on non-followers.

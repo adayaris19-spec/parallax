@@ -16,3 +16,11 @@ Renders the audience-builder Reels in `docs/social/hooks.md` (47/47, DART, MOXIE
 - **Needs:** `pip install kokoro-onnx soundfile numpy scipy`. The Kokoro model files come from the kokoro-onnx GitHub release `model-files-v1.0`.
 - **Score:** `cine.mjs` uses `tools/watch-render/score3.py`. It adds `tools/watch-render` to Python's path itself, in both `sys.path` and `PYTHONPATH`, so it runs from any folder and any checkout path, including paths with spaces.
 - **Sources:** it fetches NASA originals (the Artemis II crew photos and a 40 s window of the 4K launch) and records the live site for the app Reels. About 3–4 min per Reel.
+
+## Fast test Reels (`fast.mjs`, v5)
+
+    node tools/social-render/fast.mjs <out dir> loop|fake3|pov
+
+- **Output:** `<out>/social-<reel>-v5-slot.mp4` (cut sounds only, ready for a trending sound added in Instagram) and `-preview.mp4` (with an original placeholder beat, for judging the pacing). Both are 1080×1920, 30 fps, ≤12 s.
+- **Needs:** Node with Playwright (Chromium), ffmpeg, and Python 3 with numpy and scipy. No narration model. About 50 s per Reel.
+- **Sources:** NASA media fetched at run time (Artemis II crew photos and the 4K launch, DART's camera and images, Perseverance's landing and selfie, the MOXIE photo). Each is credited on screen. Shots and lines are in `docs/social/fast-v5.md`.
