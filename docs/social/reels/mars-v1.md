@@ -88,20 +88,46 @@ None of these files is committed. `mars.py` reads them from a folder (`mars_8k.j
 - **MOXIE sits inside the rover's body,** so it can't be seen. The glow marks where it is, and the label says it's inside.
 - **The sky** is a simple butterscotch gradient, not a simulated Martian atmosphere.
 
-## Stills (low-sample: 16 samples, 1080×1920, denoised)
+## Stills (4 samples + OIDN, 1080×1920; v1.1, Jan 1)
 
 `docs/social/reels/mars-v1-stills.jpg` (all three side by side), plus each one on its own:
 
 1. `mars-v1-00_80s.jpg`, **the hook (0.8 s):** the crew ship leaving Earth.
-2. `mars-v1-07_20s.jpg`, **stakes 2 (7.2 s):** cosmic rays through the hull, with Mars ahead.
-3. `mars-v1-16_60s.jpg`, **the turning point (16.6 s):** Perseverance on the Jezero floor.
+2. `mars-v1-07_20s.jpg`, **stakes 2 (7.2 s):** blue cosmic-ray streaks through the hull, with Mars ahead.
+3. `mars-v1-18_50s.jpg`, **the turning point (18.5 s):** Perseverance from its front right, with MOXIE's blue glow on the body's side.
 
-Render time: about 20–70 s a frame on 4 cores at 16 samples. The rover shots are the slowest, at about 70 s. So the full 26 s (624 frames) would take roughly 6–8 h on this machine, more than v7's 2–3 h. Options: 12 samples, rendering in chunks (`--start/--end`), or more cores.
+### Fixes after the Manager's review (v1.1)
 
-### Weak spots I'd fix before the full render
+- **Ray streaks:** a thin blue core (strength 3.5, down from 30) plus a faint transparent halo, so they read as blue light, not white sticks.
+- **MOXIE glow:** a blue emissive patch on the body's front right, plus a small light spilling onto the deck. MOXIE is inside the body there: the rover faces −Y in NASA's model, so its right side is −X. The camera's orbit now comes round to that side (beats 5–6).
+- **Ship:** a docking ring, four habitat rings, radiator fins, RCS pods, an antenna dish, and faint panel lines on the hull. It's still a generic shape.
+- **Floor:** levelled under the rover, so no wheel floats.
 
-- **The ship is plain:** white cylinders. It needs panel lines, radiators and a docking ring to hold up in close shots.
-- **The cosmic-ray streaks blow out to white.** They should read as blue with a glow, not as sticks.
-- **The MOXIE glow doesn't show yet** (the light sits inside the body). It needs a visible emissive patch on the body's front right, plus the label.
-- **Stakes 3 happens during the dive.** The air line plays while we fall at Mars. A faint haze on the way in would make "the air" visible on screen.
-- **The stills haven't been through QA yet.**
+### Render time: now about 2.5 h for the full 26 s (it was 6–8 h)
+
+Measured per frame on 4 cores, in animation mode:
+
+| Part | Frames | s/frame | Total |
+|---|---|---|---|
+| Space, 0–10 s | 240 | ~5 | ~20 min |
+| Dive, 10–13 s | 72 | ~20 | ~24 min |
+| Rover, 13–20 s | 168 | ~18 | ~50 min |
+| Rise, 20–26 s | 144 | ~22 | ~53 min |
+| **All** | **624** | | **~2.5 h** |
+
+Where the time went: in a rover frame, about 3 s went to each sample, about 10 s to denoising, and about 4.5 s was fixed cost. The changes:
+- 4 samples instead of 16 (side by side with 8 samples, the difference was invisible);
+- adaptive sampling (threshold 0.04);
+- OIDN with albedo and normal passes and the **fast** prefilter, about 8 s less per frame;
+- fewer bounces (diffuse 2, glossy 2);
+- persistent data, so the scene isn't rebuilt every frame.
+
+There are no volumes. The goal card re-uses the last frame (held and darkened), so it costs no render.
+
+### Still weak
+
+- The radiator fins are flat white cards, and in stakes 2 one hides part of Mars. They should be narrower.
+- The MOXIE patch reads as a light-blue panel. The label ("MOXIE (inside the rover)") is what explains it. A gentle pulse may help.
+- The globe is soft in the fast part of the rise: the 8k mosaic is about 2.6 km a pixel. Motion blur hides most of it.
+- The stakes-3 line plays during the dive, with no haze yet.
+- QA's verdict is pending. The beat sheet went to QA on Jan 1.

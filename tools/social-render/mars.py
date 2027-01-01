@@ -14,7 +14,7 @@ args = sys.argv[1:]
 TEX, OUTD = args[0], args[1]
 def opt(k, d):
     return type(d)(args[args.index(k) + 1]) if k in args else d
-SAMPLES = opt('--samples', 16)
+SAMPLES = opt('--samples', 4)        # 4 + OIDN (fast prefilter) looked the same as 8 on the rover shots, at under half the time
 FPS = 24
 END = 26.0                                        # the 3D scene; the 2D goal card follows in assembly
 T = lambda t: 1 + round(t * FPS)
@@ -24,6 +24,9 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SAMPLES
 sc.cycles.use_denoising = True; sc.cycles.denoiser = 'OPENIMAGEDENOISE'; sc.cycles.max_bounces = 4
+sc.cycles.diffuse_bounces = 2; sc.cycles.glossy_bounces = 2; sc.cycles.transmission_bounces = 2; sc.cycles.transparent_max_bounces = 4; sc.cycles.volume_bounces = 0
+sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.04; sc.cycles.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; sc.cycles.denoising_prefilter = 'FAST'
+sc.render.use_persistent_data = True                      # keep the scene's BVH between frames (render time)
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1080, 1920, 100
 sc.render.fps = FPS; sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = 0.35
 sc.render.image_settings.file_format = 'PNG'
@@ -132,6 +135,7 @@ import bmesh
 me = bpy.data.meshes.new('floor'); bm = bmesh.new()
 bmesh.ops.create_grid(bm, x_segments=NP, y_segments=NP, size=PATCH / 2)
 random.seed(3)
+smooth = smooth
 noise_tex = bpy.data.textures.new('floorn', 'CLOUDS'); noise_tex.noise_scale = 0.25
 for vtx in bm.verts:
     x, y = vtx.co.x, vtx.co.y; r2 = x * x + y * y
@@ -139,7 +143,8 @@ for vtx in bm.verts:
     fall = max(0.0, 1 - math.sqrt(r2) / (PATCH / 2)) ** 0.5
     h = noise_tex.evaluate((x, y, 0)).w if hasattr(noise_tex, 'evaluate') else 0.5
     ripple = 0.004 * math.sin(x * 60 + 3 * math.sin(y * 9))           # wind ripples
-    vtx.co.z = z + fall * (0.05 * (h - 0.5) + ripple)
+    flat = smooth((math.sqrt(r2) - 0.18) / 0.5)                      # level under the rover, so no wheel floats
+    vtx.co.z = z + fall * flat * (0.05 * (h - 0.5) + ripple)
 bm.to_mesh(me); bm.free()
 floor = bpy.data.objects.new('floor', me); sc.collection.objects.link(floor)
 for p in me.polygons: p.use_smooth = True
@@ -170,12 +175,17 @@ for ob in dst.objects:
     if ob.parent is None: ob.parent = rover
 rover.scale = (RS, RS, RS); rover.location = P_J + V(0, 0, 0.003); rover.rotation_euler = (0, 0, math.radians(-35))
 # MOXIE sits inside the rover's body, front right. A soft glow at its place marks it (the label says it's inside).
-MOXIE_LOCAL = V(0.55, 0.9, 0.75)
+MOXIE_LOCAL = V(-0.95, -0.55, 0.98)                       # just outside the body's right side, front (the rover faces -Y; its right is -X)
+bpy.ops.mesh.primitive_cube_add(size=1); mx_ = bpy.context.active_object; mx_.name = 'moxie_patch'; mx_.parent = rover
+mx_.location = (-0.66, -0.55, 0.98); mx_.scale = (0.02, 0.5, 0.26)
+mmx = bpy.data.materials.new('moxie'); mmx.use_nodes = True; nn = mmx.node_tree.nodes; nn.clear()
+mxe = nn.new('ShaderNodeEmission'); mxe.inputs['Color'].default_value = (0.05, 0.35, 1.0, 1); oo = nn.new('ShaderNodeOutputMaterial'); mmx.node_tree.links.new(mxe.outputs['Emission'], oo.inputs['Surface']); mx_.data.materials.append(mmx)
+for t_, e_ in ((15.2, 0.0), (16.0, 4.0), (19.5, 4.0), (21.5, 0.0)): keyv(mxe.inputs['Strength'], t_, e_)
 glow = bpy.data.objects.new('moxie', bpy.data.lights.new('moxie', 'POINT')); sc.collection.objects.link(glow)
-glow.parent = rover; glow.location = MOXIE_LOCAL; glow.data.color = (0.55, 0.8, 1.0); glow.data.shadow_soft_size = 0.02
+glow.parent = rover; glow.location = MOXIE_LOCAL; glow.data.color = (0.55, 0.8, 1.0); glow.data.shadow_soft_size = 0.05
 def moxie_world():
     bpy.context.view_layer.update(); return rover.matrix_world @ MOXIE_LOCAL
-for t_, e_ in ((15.2, 0.0), (16.0, 2.5), (19.5, 2.5), (21.5, 0.0)):
+for t_, e_ in ((15.2, 0.0), (16.0, 1.5), (19.5, 1.5), (21.5, 0.0)):
     glow.data.energy = e_; glow.data.keyframe_insert('energy', frame=T(t_))
 
 # ---------- Earth, below and behind the ship's start, seen from its sunlit side (not to scale) ----------
@@ -204,6 +214,16 @@ spart(cone, m_dark, (0.35, 0.35, 0.3), (0, -2.7, 0), (math.radians(90), 0, 0), v
 for s in (-1, 1):
     spart(cube, m_dark, (2.4, 0.7, 0.03), (s * 2.0, -2.0, 0), size=1)
     spart(cyl, m_white, (0.03, 0.03, 0.4), (s * 0.7, -2.0, 0), (0, math.radians(90), 0), vertices=8)
+m_rad = mat('radiator', (0.9, 0.9, 0.92, 1), 0.0, 0.5)
+spart(bpy.ops.mesh.primitive_torus_add, m_white, (1, 1, 1), (0, 2.5, 0), (math.radians(90), 0, 0), major_radius=0.32, minor_radius=0.06)   # docking ring
+for k in range(4):                                                                                         # habitat rings
+    spart(bpy.ops.mesh.primitive_torus_add, m_foil, (1, 1, 1), (0, -1.2 + k * 0.8, 0), (math.radians(90), 0, 0), major_radius=0.605, minor_radius=0.025)
+for s_ in (-1, 1):                                                                                         # radiator fins, edge-on to the sun
+    spart(cube, m_rad, (0.04, 1.6, 0.9), (0, -0.4, s_ * 1.05), size=1)
+    for y_ in (-1.0, 1.0):                                                                                 # RCS pods
+        spart(cube, m_foil, (0.12, 0.12, 0.12), (s_ * 0.62, y_ * 1.35, 0), size=1)
+spart(cyl, m_white, (0.02, 0.02, 0.5), (0.0, -1.6, 0.8), vertices=8)                                       # antenna mast
+spart(bpy.ops.mesh.primitive_uv_sphere_add, m_white, (0.42, 0.42, 0.12), (0.0, -1.6, 1.08), (math.radians(25), 0, 0), segments=32, ring_count=12)   # dish
 SH_S = 1.0
 # the ship's path: from near Earth toward Mars; the camera rides with it (the trip is compressed, not to scale)
 S0, S1 = V(-550, -2340, 340), V(380, -900, 330)
@@ -218,13 +238,21 @@ for ob in [ship] + list(ship.children):
 
 # ---------- cosmic rays: fast thin streaks crossing the ship, 5.2-9.4 s ----------
 mray = bpy.data.materials.new('ray'); mray.use_nodes = True; nn = mray.node_tree.nodes; nn.clear()
-e = nn.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (0.55, 0.75, 1.0, 1); e.inputs['Strength'].default_value = 12
+e = nn.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (0.3, 0.55, 1.0, 1); e.inputs['Strength'].default_value = 3.5
 oo = nn.new('ShaderNodeOutputMaterial'); mray.node_tree.links.new(e.outputs['Emission'], oo.inputs['Surface'])
+mhalo = bpy.data.materials.new('halo'); mhalo.use_nodes = True; nn = mhalo.node_tree.nodes; nn.clear()
+hlw = nn.new('ShaderNodeLayerWeight'); hlw.inputs['Blend'].default_value = 0.2; hp = nn.new('ShaderNodeMath'); hp.operation = 'POWER'; hp.inputs[1].default_value = 2.5
+hm = nn.new('ShaderNodeMath'); hm.operation = 'SUBTRACT'; hm.inputs[0].default_value = 1.0
+he = nn.new('ShaderNodeEmission'); he.inputs['Color'].default_value = (0.2, 0.45, 1.0, 1); he.inputs['Strength'].default_value = 1.2
+ht = nn.new('ShaderNodeBsdfTransparent'); hx = nn.new('ShaderNodeMixShader'); ho = nn.new('ShaderNodeOutputMaterial'); HL = mhalo.node_tree.links
+HL.new(hlw.outputs['Facing'], hm.inputs[1]); HL.new(hm.outputs[0], hp.inputs[0]); HL.new(hp.outputs[0], hx.inputs['Fac']); HL.new(ht.outputs['BSDF'], hx.inputs[1]); HL.new(he.outputs['Emission'], hx.inputs[2]); HL.new(hx.outputs['Shader'], ho.inputs['Surface'])
 random.seed(21)
 for i in range(150):
     t0 = random.uniform(5.2, 9.6); d = V(random.gauss(0, 1), random.gauss(0, 1), random.gauss(0, 1)).normalized()
     off = V(random.gauss(0, 0.9), random.gauss(0, 1.6), random.gauss(0, 0.9))            # passes through or near the hull
-    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.02, depth=2.6); r = bpy.context.active_object; r.data.materials.append(mray)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.012, depth=2.6); r = bpy.context.active_object; r.data.materials.append(mray)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.07, depth=2.8); hh = bpy.context.active_object; hh.data.materials.append(mhalo); hh.parent = r
+    hh.visible_shadow = False; hh.visible_diffuse = False; hh.visible_glossy = False
     r.rotation_mode = 'QUATERNION'; r.rotation_quaternion = d.to_track_quat('Z', 'Y')
     for k, tt in enumerate((t0 - 0.2, t0 + 0.2)):
         r.location = ship_at(tt) + off + d * (-14 + 28 * k); r.keyframe_insert('location', frame=T(tt))
@@ -232,6 +260,7 @@ for i in range(150):
         for kp in fcv.keyframe_points: kp.interpolation = 'LINEAR'
     r.hide_render = True; r.keyframe_insert('hide_render', frame=max(1, T(t0 - 0.2) - 1)); r.hide_render = False; r.keyframe_insert('hide_render', frame=T(t0 - 0.2))
     r.hide_render = True; r.keyframe_insert('hide_render', frame=T(t0 + 0.2) + 1)
+    for fr_, v_ in ((max(1, T(t0 - 0.2) - 1), True), (T(t0 - 0.2), False), (T(t0 + 0.2) + 1, True)): hh.hide_render = v_; hh.keyframe_insert('hide_render', frame=fr_)
 
 # ---------- the camera: one continuous path, computed per frame ----------
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
@@ -256,10 +285,10 @@ def cam_at(t):
         l = lerp(V(0, 0, 0), RV + V(0, 0.2, 0.05), smooth(u * 1.6 - 0.35))
         return c, l
     if t < 20.0:                                              # C. low over the floor: push in on the rover, then orbit it
-        u = seg(t, 13.0, 16.2); a = math.radians(lerp(-55, 20, seg(t, 13.0, 20.0)))
-        rad = lerp(1.4, 0.42, u); h = lerp(0.25, 0.14, u)
+        u = seg(t, 13.0, 16.2); a = math.radians(lerp(-15, -100, seg(t, 13.0, 20.0)))   # from the front round to the right side (MOXIE's side)
+        rad = lerp(1.4, 0.55, u); h = lerp(0.25, 0.15, u)
         c = RV + V(math.sin(a) * rad, -math.cos(a) * rad, h)
-        l = lerp(RV + V(0, 0, 0.08), MW, seg(t, 14.5, 16.2))
+        l = lerp(RV + V(0, 0, 0.08), lerp(RV + V(0, 0, 0.08), MW, 0.45), seg(t, 14.5, 16.2))
         return c, l
     u = seg(t, 20.0, END)                                     # D. the rise: straight up and out until the whole planet shows
     c0, l0 = cam_at(19.999)
