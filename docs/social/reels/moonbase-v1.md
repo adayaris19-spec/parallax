@@ -4,6 +4,14 @@ Written Jan 1, 2027 (UTC+1) by the chat "Parallax · Social · Reel: Moon base".
 
 Style reference: astry.studios, "Could We Build A Bridge to Mars?". Pipeline: the v7 Blender pipeline (`tools/social-render/whatif.py` + `whatif.mjs`). The new scene is `tools/social-render/moonbase.py`.
 
+## Manager's calls (Jan 1, 2027)
+
+- **Printer:** don't show lab results as if they were on the Moon. Either put "Concept" on screen in beat 5, or show the real lab (blocks on a bench) and keep the Moon scene for the base idea only. To be settled with QA.
+- **Model:** fix the toy-looking printer or drop it.
+- **"Since 1972":** the Apollo 17 page is added (see the sources).
+- **The "0 of 26" card stays:** honest status is the point.
+- **Render:** under 3 hours (fewer samples plus denoise, reuse frames). The full render waits for the Manager's go.
+
 ## The story in one line
 
 Open on a question (Could we live on the Moon? Nobody has been there since 1972), stack up three problems that get harder (a 354-hour night, water nobody has measured, no building material), turn on "but": people are already solving them in the lab, then rise to the payoff that answers the opening: four astronauts flew around the Moon in April 2026, and the first landing since 1972 is planned for 2028. The loop closes twice: "since 1972" comes back in the last line, and the camera that started on Earth looking at the Moon ends on the Moon looking at Earth.
@@ -34,7 +42,7 @@ About 68 words of narration. If the spoken track runs long, cut beat 4 first (th
 - **Artemis II** (nasa.gov/mission/artemis-ii/): launched April 1, 2026, splashdown April 10, 2026; crew Reid Wiseman, Victor Glover, Christina Koch and CSA's Jeremy Hansen; the page title is "NASA's First Crewed Lunar Flyby in 50 Years". Supports beat 6.
 - **The 2028 landing** (nasa.gov/humans-in-space/artemis/): "NASA's first crewed Moon landing under the Artemis program will take place in 2028" (Artemis IV); Artemis III is a 2027 docking test in low Earth orbit. NASA writes "will"; we say "planned", per the rules. Supports beat 7.
 - **Ice in dark craters** (science.nasa.gov/moon/moon-water-and-ices/): "water ice could stick to the bottom of craters on the Moon that never receive light from the Sun"; an image caption places Shackleton "in a permanently shadowed region". Backs beat 3 and the choice of Shackleton.
-- **"Since 1972"** is from our `goals.why`; neither Artemis page names the year. Apollo 17 (December 1972) was the last crewed landing; QA may want a NASA Apollo 17 page added as the primary source.
+- **"Since 1972"** is from our `goals.why`, and backed by NASA's Apollo 17 page (nasa.gov/mission/apollo-17/): "The Apollo Program's last lunar landing mission"; launch "Dec. 7, 1972", splashdown "Dec. 19, 1972"; Cernan was "the last person to leave his footprints on the surface of the Moon".
 
 ## Scenes and the one continuous camera
 
