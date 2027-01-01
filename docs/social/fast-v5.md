@@ -1,5 +1,7 @@
 # v5: three fast test Reels (≤12 s) for the first small test audience
 
+> **Stopped (Jan 1, 2027):** the owner called the fast Reels "horrendous", so the fast-cut format is dropped. The reveal test, (d) below, continues as v6 in `reveal-v6.md`, rendered by `reveal.mjs`. Section (d) describes the earlier v5 render; `fast.mjs` still holds its config, but v6 replaces it.
+
 Written Jan 1, 2027. The owner's verdict on v4 was "not that bad, but still boring". They asked for videos built to win the first small test audience that Instagram shows a new Reel to. The research behind these is in `research.md` §7. Nothing has been posted.
 
 Rendered by `tools/social-render/fast.mjs` (`node tools/social-render/fast.mjs <out dir> loop|fake3|pov|reveal`, about 50 s each). Frame sheets: `reels/loop-v5-frames.jpg`, `reels/fake3-v5-frames.jpg`, `reels/pov-v5-frames.jpg`, `reels/reveal-v5-frames.jpg`. No MP4s are in the repo.

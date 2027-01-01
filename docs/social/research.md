@@ -249,3 +249,69 @@ Example URLs:
 1. Both references point away from frantic cutting. The viral reference is one continuous shot. Nat Geo holds shots for 2–4 s, with one idea per shot and the claim on screen at frame 0.
 2. Hence the fourth test, "reveal": one real photo and one slow move. The rapid-fire v5 tests stay, so the two styles can be compared.
 3. Use plain white sentence-case text, credits on screen, sources and "Photo by" in the caption, and a quiet brand mark over the last shot rather than a separate end card.
+
+## 9. National Geographic, deeper: what their most-viewed Shorts actually do (added Jan 1, 2027)
+
+**Method.**
+- Views were read at about 03:03 UTC+1 on 2027-01-01 from the public @NatGeo Shorts list: all 432 Shorts, from about Jul 2025 to Dec 2026.
+- The individual Shorts pages returned YouTube's "confirm you're not a bot" login wall. That block was respected, not worked around, so length and cuts could not be measured for the most-viewed group; its format notes come from public thumbnails.
+- Ten recent Shorts were measured from YouTube's storyboards at 1 frame per second; cuts under 1 s are missed.
+- No Instagram pages were fetched, and no public 2025–2026 @natgeo Reel view counts were found.
+- Music is unknown for all; no page carried a music credit.
+
+**The most-viewed editorial Shorts** (views measured; format from frame 0 and in-video thumbnails):
+
+| # | Short | Published | Views | What it is |
+|---|---|---|---|---|
+| 1 | [Flamingos courtship](https://www.youtube.com/shorts/I3gNr7UoIB4) | Aug 2025 | 2,185,846 | Pure footage, no caption or voice seen; vertical "Video: Tim Laman" credit on the left edge |
+| 2 | [Cheetah hunt](https://www.youtube.com/shorts/gp1QYwNi3oY) | Dec 2025 | 641,060 | Show footage, host's voice, small subtitles, show and streaming logos |
+| 3 | [Beaver kit eating](https://www.youtube.com/shorts/dqTO_5FVXE0) | Oct 2025 | 514,104 | Pure footage, no words; photographer credit |
+| 4 | [Lost in the Jungle](https://www.youtube.com/shorts/F69w8tQkR4o) | Sep 2025 | 338,629 | Interview, subtitles |
+| 5 | [Attenborough turns 100](https://www.youtube.com/shorts/mBgek078dxQ) | May 2026 | 328,583 | Several speakers, subtitles |
+| 6 | [Artemis II at 2,000 fps](https://www.youtube.com/shorts/p4m6LUgD_Hk) | Apr 2026 | 291,188 | Slow-motion launch, bold hook caption at frame 0 |
+| 7 | [Window washer, 9/11](https://www.youtube.com/shorts/56vdP2TNu18) | Aug 2026 | 269,334 | Title card, interviews |
+| 8 | [Pangolin feeding](https://www.youtube.com/shorts/hfzSVUaufjA) | Oct 2026 | 259,471 | Pure footage, no words (presented by Rolex) |
+| 9 | [Scarlet macaws](https://www.youtube.com/shorts/y0jkQW8rHBs) | Sep 2025 | 224,055 | Pure footage, no words |
+| 10 | [Pangolin drinking](https://www.youtube.com/shorts/XrdGM7gNvU8) | Oct 2026 | 222,304 | Pure footage, no words |
+| 11 | [Cheetah cubs](https://www.youtube.com/shorts/CL4JHCaUgLw) | Jan 2026 | 190,812 | Show footage, subtitles |
+| 12 | [Young pangolin](https://www.youtube.com/shorts/zqydcyabedo) | Oct 2026 | 186,361 | Pure footage, no words |
+| 13 | [9/11 Reunited](https://www.youtube.com/shorts/YIrAzTnDaPQ) | Aug 2026 | 165,314 | Fact card, then interviews |
+| 14 | [Jane Goodall chimp call](https://www.youtube.com/shorts/xxCWGWXtsEg) | Oct 2025 | 149,199 | Bold captions with yellow keywords |
+| 15 | [Remembering Jane](https://www.youtube.com/shorts/-fyUTV6vaXg) | Oct 2025 | 136,163 | Archive footage, no caption seen |
+
+The three most-viewed Shorts overall are PepsiCo paid content, with 2.4–4.2M views but only about 1K likes each. The flamingos Short has 15K likes on 2.2M views. So paid views aren't organic reach, and they're left out above.
+
+Channel-wide, the median Short has 28K views, and the 90th percentile is 65K.
+
+**Ten recent Shorts, measured at 1 frame per second:**
+- They run 22–61 s, with a median of 48 s.
+- The median shot lasts about 2.5 s.
+- 9/10 have text at frame 0.
+- 8/10 have a voice with subtitles.
+- 7 are one series, Neil deGrasse Tyson's "A Year of Space Facts", with a talking head and a book plug at the end.
+- The two without a voice are Rolex-branded nature films:
+  - "Arctic blue": about 7 shots of about 4.3 s each, with large on-screen sentences.
+  - "Mangroves": about 8 shots.
+- All 10 end on a branded card, a call to action or the logo.
+
+**The National Geographic rules** (counts from the tables above):
+1. **Let strong footage run with no words.** 3 of the top 4 editorial Shorts have no hook caption at frame 0.
+2. **Don't caption pure footage.** 6/15 of the top editorial Shorts carry nothing but a thin vertical photographer credit.
+3. **Credit the photographer by name, on screen.** 7/15 have a vertical edge credit.
+4. **An explainer opens on its question on screen.** 9/10 of the measured Shorts do.
+5. **Give explainers a recurring series card.** All 7 space explainers use the same card.
+6. **Burn in subtitles whenever someone speaks.** Every Short with a speaker had them (15/15).
+7. **Explainers are short-ish and cut every 2–3 s.** The median is 48 s, and the longest is 61 s. Pure-footage clips hold their shots longer.
+8. **End on a brand mark or a call to action, never a bare fade.** 10/10 of the measured Shorts do.
+9. **Don't read paid views as reach.** The top 3 by views are paid, with about 1K likes each.
+10. **Tie it to a person or a news moment when you can.** 6/15 of the top editorial Shorts are tied to one: Attenborough at 100, Jane Goodall, Artemis II, 9/11 at 25.
+
+Style note: yellow is their only caption highlight colour.
+
+**Instagram (reported).** Digiday (Oct 2023) says less-produced vertical video works better on Reels and TikTok, and that 200–300 contributing photographers feed the social team. The Shorty Awards entry for "30 Seconds of Baby Animals" describes 30 s packages cut from library footage. No Reel view counts were published. [Digiday](https://digiday.com/media/how-national-geographic-is-tapping-its-contributor-network-to-refresh-it-social-media-changes/), [Shorty Awards](https://shortyawards.com/18th/30-seconds-of-baby-animals)
+
+**What we take (our inference).** Their biggest unpaid Shorts are either:
+- a beautiful real clip with no words and a photographer credit; or
+- a person or moment people already care about.
+
+For Parallax with no presenter, that means the first: one stunning real image, no words on screen, a credit on the edge, the claim in the caption, a brand mark at the end. That is v6 (`reveal-v6.md`).

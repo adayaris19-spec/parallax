@@ -24,3 +24,12 @@ Renders the audience-builder Reels in `docs/social/hooks.md` (47/47, DART, MOXIE
 - **Output:** `<out>/social-<reel>-v5-slot.mp4` (cut sounds only, ready for a trending sound added in Instagram) and `-preview.mp4` (with an original placeholder beat, for judging the pacing). Both are 1080×1920, 30 fps, ≤12 s.
 - **Needs:** Node with Playwright (Chromium), ffmpeg, and Python 3 with numpy and scipy. No narration model. About 50 s per Reel.
 - **Sources:** NASA media fetched at run time (Artemis II crew photos and the 4K launch, DART's camera and images, Perseverance's landing and selfie, the MOXIE photo). Each is credited on screen. Shots and lines are in `docs/social/fast-v5.md`.
+
+## Reveal Reels (`reveal.mjs`, v6)
+
+    node tools/social-render/reveal.mjs <out dir> earthset|deepfield|mars [--line]
+
+- **Output:** `social-<reel>-v6-slot.mp4` (silent) and `-preview.mp4` (an original ambient pad from `audio.py`). Both are 1080×1920, 24 fps, 11 s. `--line` adds the one optional text line.
+- **Needs:** Node with Playwright, ffmpeg, and Python 3 with numpy, scipy and Pillow. About 1 min per Reel.
+- **Camera:** each frame is a sub-pixel crop of the full-resolution original (PIL resize with a float box), eased with smootherstep. It refuses any window under 1920 px tall, so nothing is ever enlarged.
+- **Sources:** NASA art002e021278 (Earthset), ESA/Webb weic2209a (Webb's First Deep Field) and NASA PIA24663 (Van Zyl Overlook). Shots, captions and sources are in `docs/social/reveal-v6.md`.
