@@ -33,3 +33,13 @@ Renders the audience-builder Reels in `docs/social/hooks.md` (47/47, DART, MOXIE
 - **Needs:** Node with Playwright, ffmpeg, and Python 3 with numpy, scipy and Pillow. About 1 min per Reel.
 - **Camera:** each frame is a sub-pixel crop of the full-resolution original (PIL resize with a float box), eased with smootherstep. It refuses any window under 1920 px tall, so nothing is ever enlarged.
 - **Sources:** NASA art002e021278 (Earthset), ESA/Webb weic2209a (Webb's First Deep Field) and NASA PIA24663 (Van Zyl Overlook). Shots, captions and sources are in `docs/social/reveal-v6.md`.
+
+## 3D "what if" Reel (`whatif.py` + `whatif.mjs`, v7)
+
+A Blender scene (Cycles, CPU) with one continuous camera move, then narration and pop captions.
+
+1. Install the `bpy` wheel (`pip install bpy`). Put three textures in one folder: `earth_cl.jpg` (NASA Blue Marble), `night8k.jpg` (NASA Black Marble) and `starmap_2020_4k.exr` (NASA SVS Deep Star Maps 2020).
+2. Render the frames: `python3 whatif.py <tex dir> <frames dir> --samples 16`. Use `--preview` for a fast low-res check, or `--start/--end/--step` for stills. A full render is 470 frames at about 10–25 s each on 4 CPU cores, so 2–2.5 h.
+3. Assemble: `KOKORO_DIR=<kokoro model dir> node whatif.mjs <frames dir> <out dir>`. This writes `social-whatif-v7.mp4` (1080×1920, 24 fps, about 19.6 s).
+
+The narration lines, their sources and the caption are in `docs/social/whatif-v7.md`. The Reel carries "Animation · not to scale" throughout.
