@@ -31,7 +31,7 @@ const MEDIA = {
   earthset: { url: NI('art002e021278'), credit: 'NASA · Artemis II crew, 6 Apr 2026' },      // Earthset from Orion
   crescent: { url: NI('art002e015231'), credit: 'NASA · Artemis II crew, 6 Apr 2026' },      // crescent Earth over the far side
   volcanic: { url: NI('art002e012228'), credit: 'NASA · Artemis II crew, 6 Apr 2026' },      // the lit horizon, near side to far side
-  eclipse: { url: NI('art002e016318'), credit: 'NASA · Orion camera, 6 Apr 2026' },         // Orion's solar array and the eclipsed Moon
+  eclipse: { url: NI('art002e016318'), credit: 'NASA · Orion camera, 6 Apr 2026' },         // a solar eclipse seen from Orion's solar-array camera
   launch: { url: 'https://images-assets.nasa.gov/video/KSC-04012026-C4829/KSC-04012026-C4829~orig.mp4', ss: 20, t: 40, credit: 'NASA · Artemis II launch, 1 Apr 2026' }, // 3840x2160, 60 fps
 };
 const local = (k) => {
