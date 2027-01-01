@@ -43,3 +43,6 @@ A Blender scene (Cycles, CPU) with one continuous camera move, then narration an
 3. Assemble: `KOKORO_DIR=<kokoro model dir> node whatif.mjs <frames dir> <out dir>`. This writes `social-whatif-v7.mp4` (1080×1920, 24 fps, about 19.6 s).
 
 The narration lines, their sources and the caption are in `docs/social/whatif-v7.md`. The Reel carries "Animation · not to scale" throughout.
+
+**v7.1 end card.** Add `--card card.json` for a 2.2 s status card after the scene. This writes `social-whatif-v7.1.mp4`. The last frame holds and darkens under three lines: the goal name, "N of M problems solved · <extra>", and "Tracked on Parallax · @parallaxprogress". Pull N and M live at render time with a read-only query. M counts problems (nodes that have a parent) and N the solved ones:
+`select g.name, count(*) filter (where n.parent_key is not null) total, count(*) filter (where n.status='solved') solved from goals g join nodes n on n.goal_id=g.id where g.slug='<goal>' group by g.name`

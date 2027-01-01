@@ -50,3 +50,11 @@ The line "But could we push one away?" was cut. The corrected lines 2 and 3 are 
 - Ours is procedural geometry with code-keyed camera moves, and a flash plus thrown rocks in place of a simulated ejecta plume.
 - It reads as a clean science animation, not at their level.
 - Render time limits samples and effects: roughly 2–3 hours per 20 s on this machine.
+
+## v7.1: status end card (2.2 s, 2D overlay only)
+
+"EARTH PROTECTED FROM ASTEROID IMPACTS" / "1 of 22 problems solved · DART test: 2022" / "Tracked on Parallax · @parallaxprogress".
+
+- The goal name and "1 of 22" come from a live read of `goals` and `nodes` for `planetary-defense` (goal 28) on 1 Jan 2027, UTC+1. 22 problems are mapped. The one solved problem is "Measure tiny forces like sunlight heating that shift orbits". The rest: 16 in progress, 5 open.
+- "DART test: 2022" comes from `posts` #428 (impact on 26 September 2022). DART isn't one of the solved problems: "Predict how much a spacecraft impact changes speed" is still in progress.
+- Still: docs/social/reels/whatif-v7.1-endcard.jpg.
