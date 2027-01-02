@@ -8,7 +8,7 @@ It's built on the Mars pipeline (`mars-v1.md`, `mars-v2.md`):
 
 ## The story in one line
 
-A dream (a rocket that flies again within hours), then the booster's fall, the relight, the legs and the touchdown. The payoff is that one company's boosters now land almost every time. Then the twist: that's only the first stage, and no upper stage has come home and flown again. It ends on the cliffhanger "Nobody has shown one yet", then the goal's real card.
+A dream (a rocket that flies again within hours), then the booster's fall, the relight, the legs and the touchdown. The payoff (v2) is that SpaceX's Falcon 9 boosters now land almost every time. Then the twist: that's only the first stage, and no upper stage has come back from orbit and landed on a pad or been caught, then flown again. It ends on "Nobody has done it. Yet.", then the goal's real card.
 
 ## Beats (about 31.4 s: 28.8 s of 3D, then a 2.6 s goal card)
 
