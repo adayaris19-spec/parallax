@@ -198,7 +198,7 @@ _br.inputs['Mortar'].default_value = (0.03, 0.03, 0.035, 1); _br.offset = 0.0; _
 _L.new(_mp.outputs['Vector'], _br.inputs['Vector']); _L.new(_br.outputs['Color'], _b.inputs['Base Color'])
 _nz = _n.new('ShaderNodeTexNoise'); _nz.inputs['Scale'].default_value = 1.2; _nz.inputs['Detail'].default_value = 6
 _L.new(_uv.outputs['Object'], _nz.inputs['Vector'])
-_mr = _n.new('ShaderNodeMapRange'); _mr.inputs['To Min'].default_value = 0.3; _mr.inputs['To Max'].default_value = 0.45
+_mr = _n.new('ShaderNodeMapRange'); _mr.inputs['To Min'].default_value = 0.33; _mr.inputs['To Max'].default_value = 0.41   # a narrow range: wider read as blotchy grain on the wall
 _L.new(_nz.outputs['Fac'], _mr.inputs['Value']); _L.new(_mr.outputs['Result'], _b.inputs['Roughness'])
 _bp = _n.new('ShaderNodeBump'); _bp.inputs['Strength'].default_value = 0.6; _bp.inputs['Distance'].default_value = 0.08; _bp.invert = True
 _L.new(_br.outputs['Fac'], _bp.inputs['Height']); _L.new(_bp.outputs['Normal'], _b.inputs['Normal'])
