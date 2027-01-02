@@ -12,7 +12,7 @@
 // except the webhook (see setup/README-feed.md).
 //
 // Secrets: STRIPE_SECRET_KEY (sk_test_... while testing, sk_live_... when live).
-// Optional: STRIPE_AUTOMATIC_TAX=on (collect tax at checkout, see AUTO_TAX), TERMINAL_PRICE_CENTS (default 1500 = $15/month; the one plan, shown as Parallax Plus), TERMINAL_YEAR_PRICE_CENTS (default 10 months), SITE_URL.
+// Optional: STRIPE_TAX_MODE=off|automatic|managed and STRIPE_TAX_CODE (see TAX_MODE), TERMINAL_PRICE_CENTS (default 1500 = $15/month; the one plan, shown as Parallax Plus), TERMINAL_YEAR_PRICE_CENTS (default 10 months), SITE_URL.
 
 import Stripe from "npm:stripe@22.6.2";
 
@@ -120,17 +120,34 @@ async function terminalPrice(plan: "month" | "year" = "month"): Promise<string> 
   });
   // The plan was renamed from Pro to Plus: keep the Stripe product's name (shown at checkout) in step.
   const pr = await stripeApi().prices.retrieve(id, { expand: ["product"] });
-  const prod = pr.product as { id: string; name?: string; description?: string | null };
-  if (prod?.id && (prod.name !== PRODUCT.name || (prod.description ?? "") !== PRODUCT.description)) await stripeApi().products.update(prod.id, PRODUCT);
+  const prod = pr.product as { id: string; name?: string; description?: string | null; tax_code?: string | { id: string } | null };
+  const code = typeof prod?.tax_code === "string" ? prod.tax_code : prod?.tax_code?.id ?? "";
+  if (prod?.id && (prod.name !== PRODUCT.name || (prod.description ?? "") !== PRODUCT.description || (TAX_CODE && code !== TAX_CODE))) {
+    await stripeApi().products.update(prod.id, { ...PRODUCT, ...(TAX_CODE ? { tax_code: TAX_CODE } : {}) });
+  }
   return id;
 }
 // Shown on Stripe's checkout page and invoices. Updated on the next checkout when it changes here.
 const PRODUCT = { name: "Parallax Plus", description: "Your Parallax: the feed, stories, crossovers and calendar shaped around the goals you pick, with alerts when they move." };
 
-// Tax: off until the owner has decided on VAT (Hungary, EU One-Stop Shop). Set the secret STRIPE_AUTOMATIC_TAX=on
-// to have Stripe work out and collect tax at checkout (Stripe Tax must be switched on in the dashboard first,
-// and it has its own fee) and to let business customers enter a tax ID. No code change is needed.
-const AUTO_TAX = (Deno.env.get("STRIPE_AUTOMATIC_TAX") ?? "").trim().toLowerCase() === "on";
+// Tax: off until the owner decides on VAT. The secret STRIPE_TAX_MODE picks one of three, with no code change:
+//   off        (default) no tax collected at checkout.
+//   automatic  Stripe Tax: Parallax is the seller and Stripe works out and collects the tax; business customers
+//              can enter a tax ID. Stripe Tax must be on in the dashboard (it has its own fee).
+//   managed    Managed Payments: Stripe is the merchant of record and handles tax, fraud and disputes (extra fee).
+//              Checkout then sends managed_payments.enabled and leaves out the parameters Managed Payments doesn't
+//              support (automatic_tax, tax_id_collection, customer_update, custom_text). The product needs a tax code
+//              marked "Eligible for Managed Payments": set it in the dashboard or in STRIPE_TAX_CODE.
+//              https://docs.stripe.com/payments/managed-payments/update-checkout
+// Either way, set "Include tax in prices" in Stripe's tax settings: prices here carry no tax_behavior, and EU consumer
+// prices must include VAT. The older STRIPE_AUTOMATIC_TAX=on still means "automatic".
+const TAX_MODE = ((Deno.env.get("STRIPE_TAX_MODE") ?? "").trim().toLowerCase() ||
+  ((Deno.env.get("STRIPE_AUTOMATIC_TAX") ?? "").trim().toLowerCase() === "on" ? "automatic" : "off")) as "off" | "automatic" | "managed";
+const TAX_CODE = (Deno.env.get("STRIPE_TAX_CODE") ?? "").trim();
+const taxParams = () =>
+  TAX_MODE === "automatic" ? { automatic_tax: { enabled: true }, tax_id_collection: { enabled: true }, billing_address_collection: "required" as const, customer_update: { address: "auto" as const, name: "auto" as const } }
+  : TAX_MODE === "managed" ? { managed_payments: { enabled: true } }
+  : {};
 
 async function customerFor(user: { id: string; email: string }): Promise<string> {
   const row = (await db(`subscriptions?user_id=eq.${user.id}&select=stripe_customer_id`))?.[0];
@@ -200,7 +217,8 @@ Deno.serve(async (req) => {
       // One Pro trial per person: only if they have never had a subscription (here or in Stripe).
       let trial = false;
       if (TRIAL_DAYS > 0 && !row?.stripe_subscription_id) trial = !(await stripeApi().subscriptions.list({ customer, status: "all", limit: 1 })).data.length;
-      const session = await stripeApi().checkout.sessions.create({
+      // deno-lint-ignore no-explicit-any
+      const session = await stripeApi().checkout.sessions.create(<any>{
         mode: "subscription",
         customer,
         client_reference_id: user.id,
@@ -208,8 +226,9 @@ Deno.serve(async (req) => {
         payment_method_collection: "always", // a card upfront, also for the trial
         subscription_data: { metadata: { user_id: user.id }, ...(trial ? { trial_period_days: TRIAL_DAYS, trial_settings: { end_behavior: { missing_payment_method: "cancel" } } } : {}) },
         allow_promotion_codes: true,
-        ...(AUTO_TAX ? { automatic_tax: { enabled: true }, tax_id_collection: { enabled: true }, billing_address_collection: "required" as const, customer_update: { address: "auto" as const, name: "auto" as const } } : {}),
-        custom_text: { submit: { message: `Renews automatically until you cancel; cancel any time from Manage billing. By subscribing you accept the Parallax terms (${SITE}#/terms) and privacy policy (${SITE}#/privacy).` } },
+        ...taxParams(),
+        // Managed Payments doesn't support custom_text; Stripe shows its own terms as the seller.
+        ...(TAX_MODE === "managed" ? {} : { custom_text: { submit: { message: `Renews automatically until you cancel; cancel any time from Manage billing. By subscribing you accept the Parallax terms (${SITE}#/terms) and privacy policy (${SITE}#/privacy).` } } }),
         success_url: `${SITE}#/plus/welcome`,
         cancel_url: `${SITE}#/plus`,
       });
