@@ -24,8 +24,9 @@
 //   GET/POST ?action=unsubscribe&t=<token>               the link in every visitor email: deletes the address
 // The public calls answer {"ok":true} whatever happened (the links answer with a page), so nobody can learn whether an
 // address is signed up. "hp" is a honeypot field people never see: if it's filled, nothing happens. At most
-// SIGNUPS_PER_HOUR calls an hour from one IP address, counted by a salted one-way hash of it (kept a day), and at most
-// CONFIRMS_PER_DAY confirmation emails a day in all, so Monday's email stays inside Resend's free 100 a day.
+// SIGNUPS_PER_HOUR calls an hour from one IP address, counted by a salted one-way hash of it (kept a day), at most
+// NEW_PER_HOUR new sign-ups an hour in all, and at most CONFIRMS_PER_DAY confirmation emails a day in all, so Monday's
+// email stays inside Resend's free 100 a day.
 // Deploy with verify_jwt false (the unsubscribe link is opened from an email).
 import { weeklyEmail, alertEmail, confirmEmail, numbersIn, backed, whyLine, type Post, type Update } from "./email.ts";
 
@@ -44,6 +45,9 @@ const DAY = 86_400_000;
 const PER_RUN = Number(Deno.env.get("EMAILS_PER_RUN") ?? "90"); // Resend free plan: 100 a day
 const ALERT_KINDS = ["solved", "bottleneck", "setback", "promise", "advance"];
 const allowed = (to: string) => !!DOMAIN || (!!OWNER && to.toLowerCase() === OWNER);
+// NEW_PER_HOUR: new pending sign-ups an hour in all, whoever sends them (QA, Jan 2): a script can't fill the day's
+// confirmations and push real sign-ups past their 7 days.
+const NEW_PER_HOUR = Number(Deno.env.get("SIGNUPS_NEW_PER_HOUR") ?? "50");
 const SIGNUPS_PER_HOUR = 5, CONFIRMS_PER_DAY = Number(Deno.env.get("CONFIRMS_PER_DAY") ?? "10");
 const EMAIL_RE = /^[^\s@<>()[\]\\,;:"]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
@@ -232,7 +236,10 @@ const confirmUrl = (token: string) => `${FN}?action=confirm&t=${token}`;
 const visitorUnsub = (token: string) => `${FN}?action=unsubscribe&t=${token}`;
 // The caller's IP address only as a salted one-way hash (the service key is the salt: secret, and never stored).
 async function ipHash(req: Request) {
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "unknown";
+  // The address the platform saw, not one the caller wrote (QA, Jan 2): proxies append to x-forwarded-for, so its FIRST
+  // entry can be set by anyone; the last one, or the platform's own headers, can't.
+  const xff = (req.headers.get("x-forwarded-for") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || xff[xff.length - 1] || "unknown";
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${SRK}|${ip}`));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -268,6 +275,7 @@ async function subscribe(body: any, req: Request) {
   let [row] = await db(sel);
   if (row?.status === "confirmed") return; // already gets it: nothing is sent, and the answer is the same
   if (row?.confirm_sent_at && Date.now() - new Date(row.confirm_sent_at).getTime() < DAY) return; // one confirmation a day
+  if (!row) { const lastHour: unknown[] = await db(`digest_subscribers?status=eq.pending&created_at=gte.${ago(3_600_000)}&select=email&limit=${NEW_PER_HOUR}`); if (lastHour.length >= NEW_PER_HOUR) return; }
   if (!row) [row] = (await db("digest_subscribers?on_conflict=email", { method: "POST", prefer: "resolution=ignore-duplicates,return=representation", body: { email, source } })) ?? [];
   if (!row) [row] = await db(sel);
   if (row?.status === "pending") await sendConfirm(email, row.token);
