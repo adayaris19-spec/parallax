@@ -267,7 +267,7 @@ def plume_material():
     with fine streaky structure, over a faint broad haze. Object space: x, y in units of 380 km; z = height in units of 100 km."""
     m = bpy.data.materials.new('plume'); m.use_nodes = True; nt = m.node_tree; n = nt.nodes; L = nt.links; n.clear()
     out = n.new('ShaderNodeOutputMaterial'); vs = n.new('ShaderNodeVolumeScatter'); vs.inputs['Color'].default_value = (0.92, 0.95, 1.0, 1)
-    try: vs.inputs['Anisotropy'].default_value = 0.85                     # fine ice grains scatter forward: plumes shine when backlit
+    try: vs.inputs['Anisotropy'].default_value = 0.9                     # fine ice grains scatter forward: plumes shine when backlit
     except Exception: pass
     tc = n.new('ShaderNodeTexCoord'); sx = n.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Object'], sx.inputs[0])
     def math_(op, a, b=None, c=None, clamp=False):
@@ -294,13 +294,13 @@ def plume_material():
     # streaky fine structure along the jets
     mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (9.0, 9.0, 0.7); L.new(tc.outputs['Object'], mp.inputs['Vector'])
     nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.5; nz.inputs['Detail'].default_value = 6; L.new(mp.outputs['Vector'], nz.inputs['Vector'])
-    nr = n.new('ShaderNodeMapRange'); L.new(nz.outputs['Fac'], nr.inputs['Value']); nr.inputs[1].default_value = 0.25; nr.inputs[2].default_value = 0.7
+    nr = n.new('ShaderNodeMapRange'); L.new(nz.outputs['Fac'], nr.inputs['Value']); nr.inputs[1].default_value = 0.3; nr.inputs[2].default_value = 0.65
     jets = math_('MULTIPLY', math_('MULTIPLY', total, nr.outputs[0]), hze)
     # faint broad haze (the wide plume)
     rr = math_('ADD', math_('MULTIPLY', sx.outputs['X'], sx.outputs['X']), math_('MULTIPLY', sx.outputs['Y'], sx.outputs['Y']))
     ew = math_('MULTIPLY_ADD', sx.outputs['Z'], 0.35, 0.25)
     env = math_('MULTIPLY', math_('EXPONENT', math_('MULTIPLY', math_('DIVIDE', rr, math_('MULTIPLY', ew, ew)), -1.0)), hze)
-    dens = math_('MULTIPLY', math_('MULTIPLY_ADD', env, 0.05, jets), 0.004)
+    dens = math_('MULTIPLY', math_('MULTIPLY_ADD', env, 0.02, jets), 0.0065)
     PLUME_D.append(n.new('ShaderNodeValue')); PLUME_D[-1].outputs[0].default_value = 1.0
     dens = math_('MULTIPLY', dens, PLUME_D[-1].outputs[0])
     L.new(dens, vs.inputs['Density']); L.new(vs.outputs[0], out.inputs['Volume'])
@@ -420,7 +420,7 @@ def shot_enceladus(sc, t0, t1):
     dom.scale = (380, 380, 100); dom.location = (0, 0, -R_N + 15); dom.rotation_euler = (math.pi, 0, 0)   # local +z (height) points out of the south pole
     # sun almost behind Enceladus (high phase), so the plume is backlit and the moon is a thin crescent
     sun_d = V(-0.32, 0.93, 0.12).normalized()
-    add_sun(sc, sun_d, 6.0, (1.0, 0.98, 0.95), 0.05)
+    add_sun(sc, sun_d, 8.0, (1.0, 0.98, 0.95), 0.05)
     # Saturn low in the corner, nearly night-side; rings nearly edge-on (Enceladus orbits in the ring plane)
     sat_dir = V(0.243, 0.749, -0.616).normalized()
     sat_pole = (V(0, 0, 1) - sat_dir * sat_dir.z).normalized()
@@ -488,7 +488,7 @@ def shot_dive(sc, t0, t1):
     iv = bpy.context.active_object; iv.scale = (8, 8, DEPTH - 0.1); iv.rotation_mode = 'QUATERNION'; iv.rotation_quaternion = V(0, 0, 1).rotation_difference(up)
     ivm = bpy.data.materials.new('icevol'); ivm.use_nodes = True; nt = ivm.node_tree; n = nt.nodes; L = nt.links; n.clear()
     ivo = n.new('ShaderNodeOutputMaterial'); ivs = n.new('ShaderNodeVolumeScatter'); ivs.inputs['Color'].default_value = (0.55, 0.8, 1.0, 1); ivs.inputs['Density'].default_value = 1.0
-    iva = n.new('ShaderNodeVolumeAbsorption'); iva.inputs['Color'].default_value = (0.35, 0.7, 0.95, 1); iva.inputs['Density'].default_value = 0.35
+    iva = n.new('ShaderNodeVolumeAbsorption'); iva.inputs['Color'].default_value = (0.35, 0.7, 0.95, 1); iva.inputs['Density'].default_value = 0.22
     itc = n.new('ShaderNodeTexCoord'); iw = n.new('ShaderNodeTexWave'); iw.bands_direction = 'Z'; iw.inputs['Scale'].default_value = 5.0; iw.inputs['Distortion'].default_value = 3.0; iw.inputs['Detail'].default_value = 4
     L.new(itc.outputs['Object'], iw.inputs['Vector']); iwr = n.new('ShaderNodeMapRange'); L.new(iw.outputs['Fac'], iwr.inputs['Value']); iwr.inputs[3].default_value = 0.25; iwr.inputs[4].default_value = 1.6
     L.new(iwr.outputs[0], ivs.inputs['Density'])                              # layers in the ice (density bands with depth)
@@ -585,7 +585,7 @@ def shot_dive(sc, t0, t1):
         sun.data.energy = 5.0 if t < 17.4 else 0.0; sun.data.keyframe_insert('energy', frame=f)
         for pl in SHEETS + [ICEVOL] + (BUBS if f in (T(t0) - 1, T(16.85) - 1, T(16.85), T(19.4), T(19.4) + 1, T(t1) + 1) else []):
             pl.hide_render = t < 16.85 or t > 19.4; pl.keyframe_insert('hide_render', frame=f)
-        icel.data.energy = 0 if (t < 16.85 or t > 19.4) else 1500.0 * (1 - 0.9 * seg(t, 17.2, 19.0)); icel.data.keyframe_insert('energy', frame=f)
+        icel.data.energy = 0 if (t < 16.85 or t > 19.4) else 4500.0 * (1 - 0.85 * seg(t, 17.0, 19.2)); icel.data.keyframe_insert('energy', frame=f)
         bg.inputs['Strength'].default_value = 0.2 if t < 17.2 else 0.0; bg.inputs['Strength'].keyframe_insert('default_value', frame=f)
     # motes: scattered in a column round the camera's underwater path
     rr = random.Random(3)
@@ -603,8 +603,10 @@ def shot_dive(sc, t0, t1):
 def shot_flyby(sc, t0, t1):
     world_stars(sc, 0.3)
     mosaic = img('europa_16k.png')
-    globe(sc, 'europa', R_E, europa_material('eu_g', mosaic, False), 768)
+    globe(sc, 'europa', R_E - 0.6, europa_material('eu_g', mosaic, False), 768)
     site = dirv(5.0, 160.0); up, e, nn = tangent_frame(site)
+    # the detailed ice below the flight: the USGS mosaic's lineae plus close-range ridges (as in shot 1)
+    ice_patch(sc, R_E, site, math.radians(90), -60, 520, 800 if not PREVIEW else 250, 700 if not PREVIEW else 250, (25, 0.8), europa_material('eu_p', mosaic), Ridges(seed=21), near=0)
     jd = (e * 0.975 + up * 0.2 + nn * 0.09).normalized()                    # Jupiter ahead along the flight, above the horizon
     jupiter(sc, site * R_E + jd * 540000, 71492, (nn * 0.95 + up * 0.2).normalized())
     sd = (nn * 0.85 + up * 0.3 - e * 0.25).normalized()
