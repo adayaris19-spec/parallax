@@ -288,6 +288,23 @@ details.leaf[open] summary,details.leaf.target summary{background:var(--accent-s
 .modal .wide{width:100%;height:42px;font-size:15px;margin-top:8px}
 .modal .fine{font-size:12.5px;color:var(--muted);margin:14px 0 0}
 .field{display:block;margin:16px 0}
+/* The weekly email sign-up (visitors) */
+.es-slot:empty{display:none}
+.es{margin:22px 0;padding:18px 18px 14px;border:1px solid var(--line2);border-radius:18px;background:var(--card);text-align:left}
+.es-k{font:600 12px/1.3 var(--f);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.es-t{margin:6px 0 12px;font-size:15px;line-height:1.45;color:var(--ink2)}
+.es-t b{color:var(--ink)}
+.es-done .es-t{margin-bottom:2px}
+.es-row{display:flex;gap:8px;flex-wrap:wrap}
+.es-l{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.es-row input{flex:1 1 150px;min-width:0;min-height:44px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:10px 13px;outline:none}
+.es-row input:focus{border-color:var(--accent-line);box-shadow:0 0 0 4px var(--accent-soft)}
+.es-row .btn{min-height:44px;flex:0 0 auto}
+.es-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.es-f{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+.es-f a{color:inherit}
+.es-f.err{color:var(--blocked)}
+.hm-end .es{max-width:520px;margin:28px auto 0}
 .field > span{display:block;font-weight:500;font-size:14px;margin-bottom:6px}
 .field small{display:block;color:var(--muted);font-size:12.5px;margin-top:5px}
 .field input,.field textarea{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:10px 13px;outline:none;transition:border-color .15s,box-shadow .15s}
@@ -5135,7 +5152,7 @@ async function homeView() {
       </div></section>
     <section class="hm-sec"><div class="hm-k">Goals</div><h2 id="hmGoalsH">Pick a goal. Watch it move.</h2><div class="hm-goals" id="hmGoals"></div></section>
     <section class="hm-end"><h2>See what moved today.</h2><p>Follow the goals you care about and get the breakthroughs and setbacks as they happen.</p>
-      <div class="hm-cta"><a class="btn primary" href="#/" data-home-go>Start exploring</a><a class="btn" href="#/how" data-home-go>How Parallax works</a></div></section></div>`;
+      <div class="hm-cta"><a class="btn primary" href="#/" data-home-go>Start exploring</a><a class="btn" href="#/how" data-home-go>How Parallax works</a></div>${signupSlot('home')}</section></div>`;
   let list = [];
   try { list = (await goals()).filter((g) => g.status === 'ready'); } catch { return; }
   if (!document.body.classList.contains('home')) return;
@@ -5664,7 +5681,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
     body = list.length ? `${filter}${postStrip(list)}${top ? `<div class="gp-top" data-gpk-g="${esc(top.kind)}"><div class="prom-h">The one to read</div>${goalPostCard(top, g, leaves, true)}</div>` : ''}${groups}` : note('No posts yet', 'New research on this goal will appear here.');
   } else {
     // The problem map sits above Support (owner, Dec 31): what it would take, then where to give.
-    body = why + now + take + field + give + news + more;
+    body = why + now + take + field + give + signupSlot(`goal-${g.slug}`) + news + more;
   }
 
   document.body.classList.add('goalpage');
@@ -10095,6 +10112,53 @@ function costBlock(c, l) {
 // Support a goal by donating to registered US nonprofits working on it, through Every.org (it takes the
 // gift, pays the nonprofit and sends the receipt; Parallax never holds money and takes no cut).
 // The community goal grows in steps, so the bar always shows real progress.
+// ------------------------------------------------------------ the weekly email, without an account
+// A visitor leaves an address and gets a confirm link (double opt-in, the digest function, action "subscribe").
+// Hidden until the owner turns it on (site_config email_signup = 'on', after the EMAIL_DOMAIN step: until then no
+// confirmation emails go out). ?signup=1 shows it on this device for a preview; ?signup=0 hides it again.
+// Signed-in people manage the email in Settings, so they don't see it. The function always answers ok, so the form
+// never says whether an address was already signed up.
+(() => { const q = /[?&]signup=([01])\b/.exec(location.search); if (q) try { q[1] === '1' ? localStorage.setItem('px-signup', '1') : localStorage.removeItem('px-signup'); } catch {} })();
+const signupPreview = () => { try { return localStorage.getItem('px-signup') === '1'; } catch { return false; } };
+const signupSlot = (source) => `<div class="es-slot" data-signup="${esc(source)}"></div>`;
+function signupForm(source) {
+  const id = `es-${Math.random().toString(36).slice(2, 8)}`;
+  return `<form class="es" data-signup-form="${esc(source)}" novalidate>
+    <div class="es-k">The weekly email</div>
+    <p class="es-t">Every Monday: what moved on humanity’s biggest goals that week, each item linked to its source.</p>
+    <div class="es-row"><label class="es-l" for="${id}">Email address</label><input id="${id}" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="you@example.com"><button class="btn primary" type="submit">Sign up</button></div>
+    <input class="es-hp" type="text" name="website_url2" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="es-f" aria-live="polite">Free. Unsubscribing deletes your address. <a href="#/privacy/collect">Privacy</a></p>
+  </form>`;
+}
+async function mountSignups(root = document) {
+  const slots = [...root.querySelectorAll('.es-slot:not([data-m])')];
+  if (!slots.length) return;
+  slots.forEach((el) => el.setAttribute('data-m', '1'));
+  const on = signupPreview() || (await siteConfig().catch(() => ({}))).email_signup === 'on';
+  if (!on || me) return;
+  for (const el of slots) if (el.isConnected) el.innerHTML = signupForm(el.dataset.signup);
+}
+// Whole subtree: some views fill their sections after the first render (a slot can arrive inside a later insert); each
+// run is one querySelectorAll for slots not yet mounted.
+new MutationObserver(() => mountSignups()).observe(document.getElementById('view') || document.body, { childList: true, subtree: true });
+document.addEventListener('submit', async (e) => {
+  const f = e.target.closest?.('[data-signup-form]');
+  if (!f) return;
+  e.preventDefault();
+  const email = f.email.value.trim(), note = f.querySelector('.es-f'), btn = f.querySelector('button');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { note.textContent = 'That email address doesn’t look right.'; note.classList.add('err'); f.email.focus(); return; }
+  btn.disabled = true; btn.textContent = 'Sending…';
+  try {
+    const r = await fetch(`${SUPA_URL}/functions/v1/digest`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'subscribe', email, source: f.dataset.signupForm, hp: f.website_url2.value }) });
+    if (!r.ok) throw new Error(String(r.status));
+    f.outerHTML = `<div class="es es-done" role="status"><div class="es-k">The weekly email</div><p class="es-t"><b>Check your inbox to confirm.</b> If ${esc(email)} isn’t signed up yet, a confirm link is on its way. It expires in 7 days.</p></div>`;
+  } catch {
+    btn.disabled = false; btn.textContent = 'Sign up';
+    note.textContent = 'Couldn’t reach Parallax. Check your connection and try again.'; note.classList.add('err');
+  }
+});
+
 let siteCfg = null;
 async function siteConfig() {
   if (siteCfg) return siteCfg;
