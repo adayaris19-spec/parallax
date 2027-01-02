@@ -874,9 +874,9 @@ async function makeFor(g: Any, force = false, retry = false, hold = false, dry =
     system: "You plan how a short update story could be shown. Use ONLY the material; snippets must be copied exactly. A board compares rivals on ONE measure; if the material has no such comparison, leave its rows empty." + (arc ? " This is a past promise. Plan every view the material supports: a timeline (the promise year and the deadline); a counter (the one number that tells how it turned out, e.g. the year it was met, or what was delivered against what was promised); a board with two rows on one measure, 'Promised' and 'Delivered', only when the material gives both numbers." : ""),
     messages: [{ role: "user", content: `PLACES list: ${Object.keys(PLACES).join(", ")}\n\nMATERIAL:\n${material}` }] }).finalMessage().then(track)).parsed_output as PlanT | null;
   if (!plan) return mark("planner returned nothing");
-  // scene variety: the last 2 live stories site-wide and this goal's own last live story (refreshes keep theirs)
+  // scene variety: the last 2 stories site-wide (queued or live) and this goal's own last live story (refreshes keep theirs)
   const [lastLive, lastMine] = ref ? [[], []] : await Promise.all([
-    db(`goal_stories?status=eq.live&ends_at=gt.${new Date().toISOString()}&select=scene&order=starts_at.desc.nullslast&limit=2`).catch(() => []),
+    lastTwo(),
     db(`goal_stories?goal_id=eq.${g.id}&status=eq.live&ends_at=gt.${new Date().toISOString()}&select=scene&order=starts_at.desc.nullslast&limit=1`).catch(() => []),
   ]) as Any[][];
   const later = [...new Set([...lastLive, ...lastMine].map((x: Any) => x.scene).filter(Boolean))] as string[];
@@ -1113,6 +1113,20 @@ export const PLAIN_TERMS: [RegExp, string][] = [[/\bAPOE4\b/g, "a gene variant l
 const plainTerms = (t: string) => PLAIN_TERMS.reduce((x, [re, w]) => x.replace(re, w), String(t ?? ""));
 type Tpl = { kind: string; g: Any; st: Any; srcs: Any[]; verdict: string; facts: string[]; write: boolean[]; scene: string; ref: Any };
 
+// the last 2 stories in the queue, for the variety rule: stories waiting to go live (draft, pending, checking; newest first) come
+// after the live ones, so a batch approved at once can't put 3 of one scene in a row (Jan 2: #62, #81, #82, #83 were all counters)
+async function lastTwo(): Promise<Any[]> {
+  const [queued, live] = await Promise.all([
+    db("goal_stories?status=in.(draft,pending,checking)&select=scene&order=created_at.desc&limit=2").catch(() => []),
+    db(`goal_stories?status=eq.live&ends_at=gt.${new Date().toISOString()}&select=scene&order=starts_at.desc.nullslast&limit=2`).catch(() => []),
+  ]) as Any[][];
+  return [...queued, ...live].slice(0, 2);
+}
+// goals with a live story, or one waiting to go live: archive stories skip them (one story per goal at a time)
+async function busyGoals() {
+  const rows = await db(`goal_stories?or=(status.in.(pending,checking,draft),and(status.eq.live,ends_at.gt.${new Date().toISOString()}))&select=goal_id`).catch(() => []) as Any[];
+  return new Set(rows.map((x) => Number(x.goal_id)));
+}
 async function pickTemplate(kind: string, goals: Any[], used: Set<string>): Promise<Tpl | null> {
   const ready = new Map(goals.map((g) => [Number(g.id), g]));
   const now = new Date(), year = now.getUTCFullYear();
@@ -1236,12 +1250,13 @@ export async function makeTemplate(kind: string, hold = false, dry = false, skip
   // at most one archive story per goal a week (a failed or rejected one doesn't count)
   const weekAgo = new Date(Date.now() - 7 * DAY).toISOString();
   const recentGoals = new Set(past.filter((x: Any) => x.created_at >= weekAgo && !["failed", "rejected"].includes(x.status)).map((x: Any) => Number(x.goal_id)));
-  const t = await pickTemplate(kind, goals.filter((g) => !recentGoals.has(Number(g.id))), used);
+  const busy = kind === "promise" ? new Set<number>() : await busyGoals(); // the promise picker already skips these
+  const t = await pickTemplate(kind, goals.filter((g) => !recentGoals.has(Number(g.id)) && !busy.has(Number(g.id))), used);
   if (!t) return { kind, result: `archive ${kind}: nothing to tell` };
   const { g, st, srcs } = t;
-  // the variety rule, before any AI: a solved or thisweek story (always a counter) waits when the last 2 live stories were counters
-  const lastLive = await db(`goal_stories?status=eq.live&ends_at=gt.${new Date().toISOString()}&select=scene&order=starts_at.desc.nullslast&limit=2`).catch(() => []) as Any[];
-  if (kind !== "promise" && lastLive.length === 2 && lastLive.every((x: Any) => x.scene === "counter")) return { kind, slug: g.slug, result: "not now: the last 2 live stories were counters", cost: 0 };
+  // the variety rule, before any AI: a solved or thisweek story (always a counter) waits when the last 2 stories (queued or live) were counters
+  const lastLive = await lastTwo() as Any[];
+  if (kind !== "promise" && lastLive.length === 2 && lastLive.every((x: Any) => x.scene === "counter")) return { kind, slug: g.slug, result: "not now: the last 2 stories (queued or live) were counters", cost: 0 };
   // the material every check reads: the stored facts and the sources' abstracts
   const abs = await Promise.all(srcs.map((s: Any) => abstract(s.url)));
   // a synthetic post, so the usual checks can read the facts as "the post": dated 30 days back on purpose, so no
