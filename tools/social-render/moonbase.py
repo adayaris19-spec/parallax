@@ -28,6 +28,23 @@ sc.render.image_settings.file_format = 'PNG'
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy'
 img = lambda name, data=False: (lambda i: (setattr(i.colorspace_settings, 'name', 'Non-Color') if data else None, i)[1])(bpy.data.images.load(os.path.join(TEX, name)))
 
+# ---------- the final look (compositor): bloom on bright highlights, a touch of lens dispersion, a gentle cinematic grade ----------
+def grade(bloom=0.5, disp=0.012, warm=True):
+    sc.render.compositor_device = 'CPU'                                     # headless: no GPU context
+    ng = bpy.data.node_groups.new('grade', 'CompositorNodeTree'); sc.compositing_node_group = ng
+    ng.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor')
+    N, Lk = ng.nodes, ng.links
+    rl = N.new('CompositorNodeRLayers')
+    gl = N.new('CompositorNodeGlare'); gl.inputs['Type'].default_value = 'Bloom'; gl.inputs['Quality'].default_value = 'High'
+    gl.inputs['Threshold'].default_value = 0.9; gl.inputs['Strength'].default_value = bloom; gl.inputs['Size'].default_value = 0.6
+    ld = N.new('CompositorNodeLensdist'); ld.inputs['Dispersion'].default_value = disp; ld.inputs['Distortion'].default_value = 0.0
+    cb = N.new('CompositorNodeColorBalance')
+    cb.inputs[6].default_value = (0.99, 1.0, 1.015, 1) if warm else (1, 1, 1, 1)      # gamma: slightly cool mids (lift untouched: space stays black)
+    cb.inputs[8].default_value = (1.03, 1.0, 0.965, 1) if warm else (1, 1, 1, 1)      # gain: warm highlights
+    out = N.new('NodeGroupOutput')
+    Lk.new(rl.outputs['Image'], gl.inputs['Image']); Lk.new(gl.outputs['Image'], ld.inputs['Image'])
+    Lk.new(ld.outputs['Image'], cb.inputs['Image']); Lk.new(cb.outputs['Image'], out.inputs[0])
+
 # ---------- world: NASA Deep Star Map (seen by the camera, barely lights the scene) ----------
 w = bpy.data.worlds.new('stars'); sc.world = w; w.use_nodes = True; nt = w.node_tree; nt.nodes.clear()
 env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = img('starmap_2020_4k.exr')
@@ -163,7 +180,13 @@ def shackleton(step=4):
     tc = n.new('ShaderNodeTexCoord')
     nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 0.6; nz.inputs['Detail'].default_value = 8; L.new(tc.outputs['Object'], nz.inputs['Vector'])
     ramp = n.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].color = (0.075, 0.072, 0.068, 1); ramp.color_ramp.elements[1].color = (0.2, 0.195, 0.185, 1)
-    L.new(nz.outputs['Fac'], ramp.inputs['Fac']); L.new(ramp.outputs['Color'], bs.inputs['Base Color'])
+    L.new(nz.outputs['Fac'], ramp.inputs['Fac'])
+    # steeper slopes show fresher, brighter regolith (as in LRO images of crater walls); flats are darker and more weathered
+    gn_ = n.new('ShaderNodeNewGeometry'); sz = n.new('ShaderNodeSeparateXYZ'); L.new(gn_.outputs['Normal'], sz.inputs['Vector'])
+    sl_ = n.new('ShaderNodeMapRange'); sl_.inputs['From Min'].default_value = 0.98; sl_.inputs['From Max'].default_value = 0.8; L.new(sz.outputs['Z'], sl_.inputs['Value'])
+    fresh = n.new('ShaderNodeMix'); fresh.data_type = 'RGBA'; fresh.inputs['B'].default_value = (0.26, 0.25, 0.24, 1)
+    fm = n.new('ShaderNodeMath'); fm.operation = 'MULTIPLY'; fm.inputs[1].default_value = 0.55; L.new(sl_.outputs['Result'], fm.inputs[0]); L.new(fm.outputs['Value'], fresh.inputs['Factor'])
+    L.new(ramp.outputs['Color'], fresh.inputs['A']); L.new(fresh.outputs['Result'], bs.inputs['Base Color'])
     vor = n.new('ShaderNodeTexVoronoi'); vor.inputs['Scale'].default_value = 3.0; L.new(tc.outputs['Object'], vor.inputs['Vector'])
     vr = n.new('ShaderNodeMapRange'); vr.inputs['From Min'].default_value = 0.0; vr.inputs['From Max'].default_value = 0.35; L.new(vor.outputs['Distance'], vr.inputs['Value'])
     g2 = n.new('ShaderNodeTexNoise'); g2.inputs['Scale'].default_value = 90; g2.inputs['Detail'].default_value = 6; L.new(tc.outputs['Object'], g2.inputs['Vector'])
@@ -317,6 +340,7 @@ def animate_camera(cam, t0, t1, pos, look, lens=None, roll=None):
 def lerp(a, b, u): return a + (b - a) * u
 
 if SEG:
+    grade(bloom=0.8 if SEG == 'C' else 0.45)
     sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = 0.3
     sc.render.use_persistent_data = True            # the heavy terrain is built once and kept between frames
     sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.03
@@ -400,6 +424,12 @@ elif SEG == 'C':
     bl_.new(mx.outputs['Value'], bb2.inputs['Height']); bl_.new(bb2.outputs['Normal'], bn_['Principled BSDF'].inputs['Normal'])   # printed layers, sintered grain
     frost = pbr('frost', (0.75, 0.8, 0.86), 0.5, 0.0, 0.6, 3000)
     glass, gn, gl = mat('glass'); gn.remove(gn['Principled BSDF']); gg = gn.new('ShaderNodeBsdfGlass'); gg.inputs['Roughness'].default_value = 0.02
+    tcg = gn.new('ShaderNodeTexCoord'); smg = gn.new('ShaderNodeTexVoronoi'); smg.feature = 'SMOOTH_F1'; smg.inputs['Scale'].default_value = 45; smg.inputs['Smoothness'].default_value = 1.0
+    gl.new(tcg.outputs['Object'], smg.inputs['Vector']); swl = gn.new('ShaderNodeTexWave'); swl.wave_type = 'RINGS'; swl.inputs['Scale'].default_value = 900; gl.new(tcg.outputs['Object'], swl.inputs['Vector'])
+    fpm = gn.new('ShaderNodeMapRange'); fpm.inputs['From Min'].default_value = 0.25; fpm.inputs['From Max'].default_value = 0.1; gl.new(smg.outputs['Distance'], fpm.inputs['Value'])
+    fpx = gn.new('ShaderNodeMath'); fpx.operation = 'MULTIPLY'; gl.new(fpm.outputs['Result'], fpx.inputs[0]); gl.new(swl.outputs['Fac'], fpx.inputs[1])
+    fpr = gn.new('ShaderNodeMapRange'); fpr.inputs['To Min'].default_value = 0.01; fpr.inputs['To Max'].default_value = 0.22; gl.new(fpx.outputs['Value'], fpr.inputs['Value'])
+    gl.new(fpr.outputs['Result'], gg.inputs['Roughness'])                  # fingerprints and smudges: ridged blobs of rougher glass
     gl.new(gg.outputs['BSDF'], gn['Material Output'].inputs['Surface'])
     def box(loc, size, m, bevel=0.002, rot=(0, 0, 0)):
         bpy.ops.mesh.primitive_cube_add(size=1, location=loc); o = bpy.context.active_object; o.scale = size; o.rotation_euler = rot
@@ -412,7 +442,22 @@ elif SEG == 'C':
     box((0, 0, -0.03), (3.0, 1.2, 0.06), bench, 0.004)
     # the vacuum chamber (left): a steel drum on its side, a round glass port, frost on a tray of icy simulant inside
     bpy.ops.mesh.primitive_cylinder_add(vertices=96, radius=0.24, depth=0.5, end_fill_type='NOTHING', location=(-0.55, 0.05, 0.24), rotation=(math.radians(90), 0, 0))
-    dr = bpy.context.active_object; sol = dr.modifiers.new('s', 'SOLIDIFY'); sol.thickness = 0.012; bpy.ops.object.shade_smooth(); dr.data.materials.append(steel)
+    dr = bpy.context.active_object; sol = dr.modifiers.new('s', 'SOLIDIFY'); sol.thickness = 0.012; bpy.ops.object.shade_smooth()
+    ss_, sn3, sl3 = mat('stainless'); sb = sn3['Principled BSDF']; sb.inputs['Metallic'].default_value = 1.0; sb.inputs['Base Color'].default_value = (0.58, 0.58, 0.6, 1)
+    sb.inputs['Anisotropic'].default_value = 0.75; sb.inputs['Anisotropic Rotation'].default_value = 0.25   # brushed around the drum
+    tcs = sn3.new('ShaderNodeTexCoord'); mps = sn3.new('ShaderNodeMapping'); mps.inputs['Scale'].default_value = (3, 600, 3); sl3.new(tcs.outputs['Object'], mps.inputs['Vector'])
+    nzs = sn3.new('ShaderNodeTexNoise'); nzs.inputs['Scale'].default_value = 1; nzs.inputs['Detail'].default_value = 8; sl3.new(mps.outputs['Vector'], nzs.inputs['Vector'])
+    gs_ = sn3.new('ShaderNodeTexNoise'); gs_.inputs['Scale'].default_value = 9; gs_.inputs['Detail'].default_value = 10; sl3.new(tcs.outputs['Object'], gs_.inputs['Vector'])
+    ads = sn3.new('ShaderNodeMath'); ads.operation = 'MULTIPLY_ADD'; ads.inputs[1].default_value = 0.12; sl3.new(nzs.outputs['Fac'], ads.inputs[0]); sl3.new(gs_.outputs['Fac'], ads.inputs[2])
+    rms = sn3.new('ShaderNodeMapRange'); rms.inputs['To Min'].default_value = 0.12; rms.inputs['To Max'].default_value = 0.4; sl3.new(ads.outputs['Value'], rms.inputs['Value']); sl3.new(rms.outputs['Result'], sb.inputs['Roughness'])
+    dr.data.materials.append(ss_)
+    for yy in (-0.15, 0.08, 0.27):                                          # weld seams
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.246, minor_radius=0.004, major_segments=96, minor_segments=8, location=(-0.55, yy, 0.24), rotation=(math.radians(90), 0, 0))
+        bpy.context.active_object.data.materials.append(ss_); bpy.ops.object.shade_smooth()
+    for ang, yy in ((0.0, 0.0), (math.radians(150), 0.15), (math.radians(210), -0.05)):    # KF side ports with clamps
+        ux, uz = math.cos(ang), math.sin(ang); pp = Vector((-0.55 + ux * 0.27, yy, 0.24 + uz * 0.27))
+        cyl(tuple(pp), 0.025, 0.06, ss_, (0, math.radians(90), 0) if abs(ux) > 0.5 else (0, 0, 0), v=32)
+        cyl(tuple(pp + Vector((ux * 0.035, 0, uz * 0.035))), 0.036, 0.012, steel, (0, math.radians(90), 0) if abs(ux) > 0.5 else (0, 0, 0), v=32, bevel=0.002)
     cyl((-0.55, 0.3, 0.24), 0.245, 0.01, steel, (math.radians(90), 0, 0))                # the back cap
     bpy.ops.mesh.primitive_torus_add(major_radius=0.2, minor_radius=0.05, major_segments=96, minor_segments=16, location=(-0.55, -0.205, 0.24), rotation=(math.radians(90), 0, 0))
     fl = bpy.context.active_object; fl.scale = (1, 1, 0.35); bpy.ops.object.shade_smooth(); fl.data.materials.append(brushed)   # the front flange
@@ -440,7 +485,18 @@ elif SEG == 'C':
     box((X0, 0.15, 0.44), (0.58, 0.035, 0.035), steel, 0.003)
     BL, BW, BH = 0.06, 0.03, 0.02
     HEAD = Vector((X0 - 0.17 + 3 * (BL + 0.004) - 0.01, 0.0, 0.27))   # over the 4th block of the top course, the one being printed
-    box(tuple(HEAD + Vector((0, 0, 0.05))), (0.07, 0.09, 0.11), brushed, 0.006)
+    ano, an_, al_ = mat('anodised'); ab = an_['Principled BSDF']; ab.inputs['Metallic'].default_value = 1.0
+    tca = an_.new('ShaderNodeTexCoord'); mpa = an_.new('ShaderNodeMapping'); mpa.inputs['Scale'].default_value = (400, 400, 6); al_.new(tca.outputs['Object'], mpa.inputs['Vector'])
+    bru = an_.new('ShaderNodeTexNoise'); bru.inputs['Scale'].default_value = 1.0; bru.inputs['Detail'].default_value = 6; al_.new(mpa.outputs['Vector'], bru.inputs['Vector'])
+    bro = an_.new('ShaderNodeMapRange'); bro.inputs['To Min'].default_value = 0.22; bro.inputs['To Max'].default_value = 0.34; al_.new(bru.outputs['Fac'], bro.inputs['Value']); al_.new(bro.outputs['Result'], ab.inputs['Roughness'])
+    ab.inputs['Anisotropic'].default_value = 0.6                            # brushed along its height
+    geo = an_.new('ShaderNodeNewGeometry'); pe = an_.new('ShaderNodeMapRange'); pe.inputs['From Min'].default_value = 0.52; pe.inputs['From Max'].default_value = 0.6
+    al_.new(geo.outputs['Pointiness'], pe.inputs['Value'])
+    cm = an_.new('ShaderNodeMix'); cm.data_type = 'RGBA'; cm.inputs['A'].default_value = (0.045, 0.047, 0.052, 1); cm.inputs['B'].default_value = (0.62, 0.62, 0.64, 1)
+    al_.new(pe.outputs['Result'], cm.inputs['Factor']); al_.new(cm.outputs['Result'], ab.inputs['Base Color'])   # dark anodising, bare metal on the worn edges
+    box(tuple(HEAD + Vector((0, 0, 0.05))), (0.07, 0.09, 0.11), ano, 0.006)
+    for k in range(5):                                                      # cooling fins
+        box((HEAD.x - 0.036, HEAD.y - 0.03 + k * 0.015, HEAD.z + 0.05), (0.006, 0.006, 0.09), ano, 0.001)
     box((HEAD.x, 0.08, 0.36), (0.02, 0.14, 0.02), steel, 0.002)
     cyl(tuple(HEAD + Vector((0, 0, -0.015))), 0.016, 0.03, steel, v=32)
     for row in range(3):
@@ -465,7 +521,7 @@ elif SEG == 'C':
     # the lab light: a soft key from above-left, a cold rim from behind, darkness beyond
     key = bpy.data.objects.new('key', bpy.data.lights.new('key', 'AREA')); key.data.energy = 35; key.data.size = 0.6; key.data.color = (1.0, 0.95, 0.9)
     key.location = (-0.6, -1.0, 1.6); key.rotation_euler = (Vector((0, 0, 0.1)) - Vector(key.location)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(key)
-    rim = bpy.data.objects.new('rimlight', bpy.data.lights.new('rimlight', 'AREA')); rim.data.energy = 25; rim.data.size = 1.0; rim.data.color = (0.6, 0.72, 1.0)
+    rim = bpy.data.objects.new('rimlight', bpy.data.lights.new('rimlight', 'AREA')); rim.data.energy = 25; rim.data.size = 1.0; rim.data.color = (0.75, 0.82, 1.0)
     rim.location = (0.3, 1.6, 0.9); rim.rotation_euler = (Vector((0, 0, 0.1)) - Vector(rim.location)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(rim)
     box((0, 0.9, 0.8), (3.5, 0.02, 1.8), bench, 0)                          # the dark back wall
     # an optical breadboard top: dark anodised plate with a grid of tapped holes
@@ -514,6 +570,46 @@ elif SEG == 'C':
         lm, ln_, ll_ = mat(f'led{k}'); ln_.clear(); e3 = ln_.new('ShaderNodeEmission'); e3.inputs['Color'].default_value = (*col, 1); e3.inputs['Strength'].default_value = 30
         o3 = ln_.new('ShaderNodeOutputMaterial'); ll_.new(e3.outputs['Emission'], o3.inputs['Surface'])
         bpy.ops.mesh.primitive_uv_sphere_add(radius=0.006, location=(x_, 0.88, z_)); bpy.context.active_object.data.materials.append(lm)
+    # --- clutter, so it reads as a working lab (no text or logos anywhere) ---
+    import random; rng = random.Random(21)
+    tool = pbr('tool-steel', (0.32, 0.32, 0.34), 0.35, 1.0, 0.05, 500)
+    for k in range(4):                                                      # hex keys lying on the breadboard
+        x_, y_ = -0.15 + k * 0.035, -0.32 + rng.uniform(-0.02, 0.02); a_ = rng.uniform(-0.5, 0.5); ln = 0.05 + k * 0.012
+        cyl((x_ + math.cos(a_) * ln / 2, y_ + math.sin(a_) * ln / 2, 0.007), 0.0022 + k * 0.0004, ln, tool, (0, math.radians(90), a_), v=6)
+        cyl((x_, y_, 0.007 + 0.009), 0.0022 + k * 0.0004, 0.018, tool, v=6)
+    for k in range(14):                                                     # screws and washers near the printer
+        x_, y_ = X0 + rng.uniform(-0.25, 0.1), rng.uniform(-0.3, -0.18)
+        if k % 2: bpy.ops.mesh.primitive_torus_add(major_radius=0.004, minor_radius=0.0012, location=(x_, y_, 0.0052)); bpy.context.active_object.data.materials.append(steel)
+        else: cyl((x_, y_, 0.006), 0.0016, 0.012, steel, (math.radians(90), 0, rng.uniform(0, 6)), v=12)
+    bag, bn2, bl2 = mat('bag'); bn2.remove(bn2['Principled BSDF']); bg2 = bn2.new('ShaderNodeBsdfPrincipled'); bg2.inputs['Transmission Weight'].default_value = 0.85
+    bg2.inputs['Roughness'].default_value = 0.25; bg2.inputs['Base Color'].default_value = (0.9, 0.9, 0.9, 1); bl2.new(bg2.outputs['BSDF'], bn2['Material Output'].inputs['Surface'])
+    for k, (x_, y_) in enumerate(((-1.05, -0.2), (-0.98, 0.05))):          # bags of grey simulant powder
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(x_, y_, 0.02)); o = bpy.context.active_object; o.scale = (0.12, 0.18, 0.035); o.rotation_euler = (0, 0, 0.3 * k - 0.2)
+        sub = o.modifiers.new('s', 'SUBSURF'); sub.levels = 2; dm = o.modifiers.new('d', 'DISPLACE'); t2 = bpy.data.textures.new(f'bag{k}', 'CLOUDS'); t2.noise_scale = 0.04; dm.texture = t2; dm.strength = 0.008
+        o.data.materials.append(bag); bpy.ops.object.shade_smooth()
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(x_, y_, 0.016)); o2 = bpy.context.active_object; o2.scale = (0.105, 0.16, 0.022); o2.rotation_euler = o.rotation_euler
+        sub2 = o2.modifiers.new('s', 'SUBSURF'); sub2.levels = 2; o2.data.materials.append(regol); bpy.ops.object.shade_smooth()
+    # a laptop at the back, its screen a soft dark-blue glow (no text)
+    box((0.15, 0.55, 0.012), (0.34, 0.23, 0.014), pbr('laptop', (0.08, 0.08, 0.085), 0.4, 0.8), 0.004)
+    scr, sn_, sl_ = mat('screen'); sn_.clear(); se = sn_.new('ShaderNodeEmission'); gsc = sn_.new('ShaderNodeTexGradient'); rsc = sn_.new('ShaderNodeValToRGB')
+    rsc.color_ramp.elements[0].color = (0.02, 0.05, 0.12, 1); rsc.color_ramp.elements[1].color = (0.1, 0.22, 0.4, 1); sl_.new(gsc.outputs['Fac'], rsc.inputs['Fac']); sl_.new(rsc.outputs['Color'], se.inputs['Color'])
+    se.inputs['Strength'].default_value = 3.0; so_ = sn_.new('ShaderNodeOutputMaterial'); sl_.new(se.outputs['Emission'], so_.inputs['Surface'])
+    box((0.15, 0.67, 0.13), (0.34, 0.012, 0.22), pbr('lid', (0.08, 0.08, 0.085), 0.4, 0.8), 0.004, rot=(math.radians(-12), 0, 0))
+    box((0.15, 0.662, 0.13), (0.31, 0.002, 0.19), scr, 0, rot=(math.radians(-12), 0, 0))
+    # a lab stand by the chamber, and a roll of tape
+    cyl((-0.95, 0.3, 0.3), 0.007, 0.6, steel, v=16); box((-0.95, 0.3, 0.003), (0.14, 0.2, 0.01), bench, 0.002)
+    cyl((-0.85, 0.3, 0.46), 0.005, 0.2, steel, (0, math.radians(90), 0), v=16)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.03, minor_radius=0.012, location=(0.95, -0.25, 0.012)); tp = bpy.context.active_object; tp.scale = (1, 1, 0.9)
+    tp.data.materials.append(pbr('tape', (0.55, 0.42, 0.12), 0.5))
+    # practical lights: a warm desk lamp at the left and cold strip lights overhead (reflections on the steel), plus a light room haze
+    lamp = bpy.data.objects.new('lamp', bpy.data.lights.new('lamp', 'SPOT')); lamp.data.energy = 30; lamp.data.color = (1.0, 0.82, 0.6); lamp.data.spot_size = math.radians(60); lamp.data.shadow_soft_size = 0.05
+    lamp.location = (-1.3, -0.3, 0.9); lamp.rotation_euler = (Vector((-0.6, 0, 0.1)) - Vector(lamp.location)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(lamp)
+    tube, tn_, tl_ = mat('tube'); tn_.clear(); te = tn_.new('ShaderNodeEmission'); te.inputs['Color'].default_value = (1.0, 0.97, 0.92, 1); te.inputs['Strength'].default_value = 4
+    to_ = tn_.new('ShaderNodeOutputMaterial'); tl_.new(te.outputs['Emission'], to_.inputs['Surface'])
+    for x_ in (-0.9, 0.9): cyl((x_, 0.2, 1.8), 0.015, 1.2, tube, (0, math.radians(90), 0), v=12)
+    hzm, hzn, hzl = mat('room-haze'); hzn.remove(hzn['Principled BSDF']); pv = hzn.new('ShaderNodeVolumePrincipled'); pv.inputs['Density'].default_value = float(os.environ.get('HAZE', '0.02'))
+    pv.inputs['Anisotropy'].default_value = 0.4; hzl.new(pv.outputs['Volume'], hzn['Material Output'].inputs['Volume'])
+    box((0, 0.0, 0.7), (3.4, 1.9, 1.5), hzm, 0)
     cam.data.dof.use_dof = True; cam.data.dof.aperture_fstop = 2.8
     K = [(14.1, Vector((-1.2, -1.15, 0.58))), (17.2, Vector((-0.6, -0.7, 0.36))), (18.2, Vector((0.2, -0.72, 0.22))), (21.0, Vector((0.52, -0.4, 0.12)))]
     Lk = [(14.1, Vector((-0.55, -0.1, 0.2))), (17.2, Vector((-0.55, -0.03, 0.17))), (18.2, Vector((0.5, 0.0, 0.08))), (21.0, pool)]
@@ -534,7 +630,7 @@ elif SEG == 'D':
     orion = bpy.data.objects.new('orion', None); sc.collection.objects.link(orion)
     def pbr2(name, col, rough, metal=0.0):
         m, n, _ = mat(name); b = n['Principled BSDF']; b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal; return m
-    wh = pbr2('o-white', (0.82, 0.82, 0.8), 0.45); sil = pbr2('o-silver', (0.78, 0.78, 0.8), 0.3, 0.9); shield = pbr2('o-shield', (0.12, 0.1, 0.09), 0.8)
+    wh = pbr2('o-white', (0.82, 0.82, 0.8), 0.45); sil = pbr2('o-silver', (0.6, 0.6, 0.62), 0.6, 0.9); shield = pbr2('o-shield', (0.12, 0.1, 0.09), 0.8)
     gold = pbr2('o-gold', (0.85, 0.6, 0.25), 0.35, 0.9); dark = pbr2('o-dark', (0.05, 0.05, 0.055), 0.5, 0.6)
     pn, pnn, pnl = mat('o-panel'); b = pnn['Principled BSDF']; b.inputs['Metallic'].default_value = 0.5; b.inputs['Roughness'].default_value = 0.18
     br = pnn.new('ShaderNodeTexBrick'); br.inputs['Color1'].default_value = (0.015, 0.02, 0.06, 1); br.inputs['Color2'].default_value = (0.02, 0.028, 0.08, 1)
@@ -544,7 +640,31 @@ elif SEG == 'D':
         o.parent = orion; o.data.materials.append(m)
         if smooth_: bpy.ops.object.shade_smooth()
         return o
-    bpy.ops.mesh.primitive_cone_add(vertices=64, radius1=2.5, radius2=0.75, depth=3.3, location=(0, 0, 2.55)); part(bpy.context.active_object, wh)
+    # the crew module's back shell: a grid of thermal tiles (light, each a slightly different shade) with dark gaps, mapped round the cone
+    tl, tn, tlk = mat('o-tiles'); tb = tn['Principled BSDF']; tb.inputs['Roughness'].default_value = 0.55
+    tco = tn.new('ShaderNodeTexCoord'); sep = tn.new('ShaderNodeSeparateXYZ'); tlk.new(tco.outputs['Object'], sep.inputs['Vector'])
+    at = tn.new('ShaderNodeMath'); at.operation = 'ARCTAN2'; tlk.new(sep.outputs['Y'], at.inputs[0]); tlk.new(sep.outputs['X'], at.inputs[1])
+    cmb = tn.new('ShaderNodeCombineXYZ'); mu = tn.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'; mu.inputs[1].default_value = 1.6; tlk.new(at.outputs['Value'], mu.inputs[0])
+    tlk.new(mu.outputs['Value'], cmb.inputs['X']); tlk.new(sep.outputs['Z'], cmb.inputs['Y'])
+    brk = tn.new('ShaderNodeTexBrick'); brk.inputs['Scale'].default_value = 2.6; brk.inputs['Mortar Size'].default_value = 0.03; brk.offset = 0.0
+    brk.inputs['Color1'].default_value = (0.62, 0.62, 0.6, 1); brk.inputs['Color2'].default_value = (0.5, 0.5, 0.49, 1); brk.inputs['Mortar'].default_value = (0.04, 0.04, 0.04, 1)
+    tlk.new(cmb.outputs['Vector'], brk.inputs['Vector']); tlk.new(brk.outputs['Color'], tb.inputs['Base Color'])
+    tbmp = tn.new('ShaderNodeBump'); tbmp.inputs['Strength'].default_value = 0.5; tlk.new(brk.outputs['Fac'], tbmp.inputs['Height']); tlk.new(tbmp.outputs['Normal'], tb.inputs['Normal'])
+    bpy.ops.mesh.primitive_cone_add(vertices=96, radius1=2.5, radius2=0.75, depth=3.3, location=(0, 0, 2.55)); part(bpy.context.active_object, tl)
+    glassw = pbr2('o-window', (0.01, 0.012, 0.02), 0.05, 0.0)
+    slope = math.atan2(2.5 - 0.75, 3.3)                                     # the cone's side angle
+    for k in range(4):                                                      # four crew windows, near the top of the cone
+        a_ = math.radians(-50 + k * 33); rr = 1.35
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(math.cos(a_) * rr, math.sin(a_) * rr, 3.2)); w_ = bpy.context.active_object
+        w_.scale = (0.05, 0.42, 0.34); w_.rotation_euler = (0, slope, a_); part(w_, glassw, False)
+    for k in range(6):                                                      # RCS thruster ports in pairs round the lower cone
+        a_ = k * math.tau / 6 + 0.3
+        for d_ in (-0.12, 0.12):
+            rr = 2.05; bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.07, depth=0.12, location=(math.cos(a_ + d_ / rr) * rr, math.sin(a_ + d_ / rr) * rr, 1.6))
+            o_ = bpy.context.active_object; o_.rotation_euler = (0, math.radians(90) - slope, a_ + d_ / rr); part(o_, dark)
+    for zz in (1.3, 2.3, 3.6):                                              # panel seams round the cone
+        rr = 2.5 - (zz - 0.9) / 3.3 * 1.75
+        bpy.ops.mesh.primitive_torus_add(major_radius=rr + 0.01, minor_radius=0.015, major_segments=96, minor_segments=6, location=(0, 0, zz)); part(bpy.context.active_object, dark)
     bpy.ops.mesh.primitive_cylinder_add(vertices=64, radius=2.52, depth=0.25, location=(0, 0, 0.78)); part(bpy.context.active_object, shield)
     bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.55, depth=0.5, location=(0, 0, 4.45)); part(bpy.context.active_object, dark)      # docking hatch
     bpy.ops.mesh.primitive_cone_add(vertices=64, radius1=2.05, radius2=2.5, depth=0.5, location=(0, 0, 0.4)); part(bpy.context.active_object, sil)   # adapter
