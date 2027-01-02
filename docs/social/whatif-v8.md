@@ -43,3 +43,16 @@ In 2022, NASA's DART spacecraft hit Dimorphos, a small moon of the asteroid Didy
 Goal: Earth protected from asteroid impacts. 1 of 22 problems solved, as of Jan 2027. Tracked on Parallax.
 
 Animation, not to scale. Earth imagery: NASA Blue Marble and Black Marble.
+
+## Final look pass (2 Jan 2027, test stills)
+
+Only the look changes. Story, voice, captions, timing and card are as QA approved.
+
+- **Didymos and Dimorphos:** the DART team's SPC shape models from the NASA PDS Small Bodies Node (`dart_shapemodel` v1.0: `didymos_g_4657mm_spc_obj` v003 and `dimorphos_g_0972mm_spc_obj` v004), scaled to the scene's sizes (not to scale). Boulders are scattered over them.
+- **Impact:** a volumetric dust plume and instanced rock ejecta replace the white chunks. The plume trails away as a tail in the reveal shots.
+- **Earth:** oceans now glint in the low sun (the mask comes from the Blue Marble colours).
+- **DART:** crinkled insulation foil, a black blanket band, framed solar arrays and thrusters.
+- **Rocks:** darker regolith, craters and grit.
+- **Lighting and finish:** a harder key, a soft cool fill on the rocks and DART only, bloom, slight chromatic dispersion, a cool-shadow/warm-highlight grade and a vignette. Denoising uses albedo and normal passes.
+- **Render time:** about +40% a frame (+2.6 to +11 s). The whole Reel takes about 4 h, run in chunks under 2 h.
+- **Data credits:** NASA Blue Marble and Black Marble, NASA SVS Deep Star Maps 2020, and the NASA/JHUAPL DART shape models via the PDS Small Bodies Node.
