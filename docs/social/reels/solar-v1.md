@@ -122,3 +122,9 @@ None of the texture files is committed.
 - Output: `social-solar-v1.mp4`, 32.0 s (29.8 s scene + 2.2 s card), H.264 + AAC. Not in git.
 - Frame sheet: `solar-v1-sheet.jpg` (16 frames from the MP4, 0.5 s to 30.8 s).
 - v1b (re-voice, QA's request): line 2 is now "Down here, solar panels stop at night, and make less under cloud." (softened from the DB wording, because panels make less power under cloud rather than stopping). It starts at 2.95 s and line 3 moves to 6.75 s so they don't overlap. Same frames, no re-render. Strip: `solar-v1-line2.jpg`.
+
+## FINAL pass (Jan 2 2027)
+
+- Look only: the story, narration (v1.1), captions and card are unchanged. Test stills: `solar-final-stills.jpg`.
+- Label timing: "Illustrated: microwaves are invisible" is now fully on from 12.8 s, when the beam starts to appear, until 15.4 s, when it is gone. It fades in over 12.5–12.8 s and out over 15.4–15.7 s. Before, it was on from 13.0 to 15.3 s, which left both ends of the beam uncovered.
+- Data credits are unchanged: NASA Blue Marble (SVS 3615), Black Marble 2016 (NASA Earth Observatory), Deep Star Maps 2020 (SVS 4851).
