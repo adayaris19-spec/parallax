@@ -230,12 +230,23 @@ eme = an_.new('ShaderNodeEmission'); eme.inputs['Color'].default_value = (0.35, 
 tre = an_.new('ShaderNodeBsdfTransparent'); mxe = an_.new('ShaderNodeMixShader'); ooe = an_.new('ShaderNodeOutputMaterial')
 al_.new(m3_.outputs[0], mxe.inputs['Fac']); al_.new(tre.outputs['BSDF'], mxe.inputs[1]); al_.new(eme.outputs['Emission'], mxe.inputs[2]); al_.new(mxe.outputs['Shader'], ooe.inputs['Surface'])
 atm.data.materials.append(ma); atm.visible_shadow = False; atm.visible_diffuse = False
+# a thin procedural cloud shell over the ocean (illustrative weather, not real data), 4 km up
+bpy.ops.mesh.primitive_uv_sphere_add(segments=512, ring_count=256, radius=R_E + 4000, location=earth.location); cld = bpy.context.active_object; bpy.ops.object.shade_smooth()
+mcl = bpy.data.materials.new('clouds'); mcl.use_nodes = True; kn = mcl.node_tree.nodes; kl = mcl.node_tree.links; kpb = kn['Principled BSDF']
+ktc = kn.new('ShaderNodeTexCoord'); kno = kn.new('ShaderNodeTexNoise'); kno.inputs['Scale'].default_value = 1.6e-4; kno.inputs['Detail'].default_value = 12; kno.inputs['Roughness'].default_value = 0.62; kno.inputs['Distortion'].default_value = 0.4
+kl.new(ktc.outputs['Object'], kno.inputs['Vector'])
+kbig = kn.new('ShaderNodeTexNoise'); kbig.inputs['Scale'].default_value = 1.2e-5; kbig.inputs['Detail'].default_value = 3; kl.new(ktc.outputs['Object'], kbig.inputs['Vector'])
+kbr = kn.new('ShaderNodeMapRange'); kbr.inputs['From Min'].default_value = 0.45; kbr.inputs['From Max'].default_value = 0.62; kl.new(kbig.outputs['Fac'], kbr.inputs['Value'])
+kr = kn.new('ShaderNodeMapRange'); kr.inputs['From Min'].default_value = 0.46; kr.inputs['From Max'].default_value = 0.64; kl.new(kno.outputs['Fac'], kr.inputs['Value'])
+kpb.inputs['Base Color'].default_value = (0.9, 0.9, 0.92, 1); kpb.inputs['Roughness'].default_value = 1.0; kpb.inputs['Specular IOR Level'].default_value = 0.0
+kmul = kn.new('ShaderNodeMath'); kmul.operation = 'MULTIPLY'; kl.new(kr.outputs['Result'], kmul.inputs[0]); kl.new(kbr.outputs['Result'], kmul.inputs[1]); kl.new(kmul.outputs[0], kpb.inputs['Alpha']); cld.data.materials.append(mcl); cld.visible_shadow = False
 def alt_at(t): return math.exp(lerp(math.log(ALT0), math.log(ALT1), seg(t, 0.0, CUT) * 0.6 + (t / CUT) * 0.4))
 for f in range(1, T(CUT) + 2):
     t = (f - 1) / FPS; a = alt_at(t)
-    for ob in (earth, atm): ob.location = (0, 0, -R_E - a); ob.keyframe_insert('location', frame=f)
+    for ob in (earth, atm, cld): ob.location = (0, 0, -R_E - a); ob.keyframe_insert('location', frame=f)
     sky.altitude = a; w.node_tree.keyframe_insert(f'nodes["{sky.name}"].altitude', frame=f)
-vis(earth, [(0, CUT)]); vis(atm, [(0, CUT)])
+sky.altitude = 30.0; w.node_tree.keyframe_insert(f'nodes["{sky.name}"].altitude', frame=T(CUT) + 1)   # ground level in the landing set
+vis(earth, [(0, CUT)]); vis(atm, [(0, CUT)]); vis(cld, [(0, CUT)])
 # speed streaks: thin faint lines rushing up past the booster (the fall)
 mst = bpy.data.materials.new('streak'); mst.use_nodes = True; sn = mst.node_tree.nodes; sn.clear(); sl = mst.node_tree.links
 se = sn.new('ShaderNodeEmission'); se.inputs['Color'].default_value = (1.0, 0.8, 0.6, 1); se.inputs['Strength'].default_value = 0.6
@@ -279,6 +290,7 @@ scrub.color_ramp.elements[1].position = 0.65; scrub.color_ramp.elements[1].color
 seac = gn_.new('ShaderNodeMix'); seac.data_type = 'RGBA'; gl_.new(sea.outputs['Result'], seac.inputs['Factor']); gl_.new(scrub.outputs['Color'], seac.inputs['A']); seac.inputs['B'].default_value = (0.01, 0.025, 0.04, 1)
 gl_.new(seac.outputs['Result'], gpb_.inputs['Base Color'])
 rgh = gn_.new('ShaderNodeMix'); rgh.data_type = 'FLOAT'; gl_.new(sea.outputs['Result'], rgh.inputs['Factor']); rgh.inputs['A'].default_value = 0.95; rgh.inputs['B'].default_value = 0.08; gl_.new(rgh.outputs['Result'], gpb_.inputs['Roughness'])
+spc = gn_.new('ShaderNodeMix'); spc.data_type = 'FLOAT'; gl_.new(sea.outputs['Result'], spc.inputs['Factor']); spc.inputs['A'].default_value = 0.05; spc.inputs['B'].default_value = 0.5; gl_.new(spc.outputs['Result'], gpb_.inputs['Specular IOR Level'])
 wv = gn_.new('ShaderNodeTexNoise'); wv.inputs['Scale'].default_value = 0.4; wv.inputs['Detail'].default_value = 4
 wmp = gn_.new('ShaderNodeMapping'); wmp.inputs['Scale'].default_value = (1, 4, 1); gl_.new(gtc.outputs['Object'], wmp.inputs['Vector']); gl_.new(wmp.outputs['Vector'], wv.inputs['Vector'])
 wb = gn_.new('ShaderNodeBump'); wb.inputs['Strength'].default_value = 0.25; gl_.new(wv.outputs['Fac'], wb.inputs['Height']); gl_.new(wb.outputs['Normal'], gpb_.inputs['Normal'])
@@ -305,10 +317,10 @@ ppaint = pn.new('ShaderNodeMix'); ppaint.data_type = 'RGBA'; plk.new(pm.outputs[
 plk.new(ppaint.outputs['Result'], ppb.inputs['Base Color']); ppb.inputs['Roughness'].default_value = 0.85
 pad.data.materials.append(mpd)
 # small amber edge lights round the pad (dusk)
-mlt = bpy.data.materials.new('padlight'); mlt.use_nodes = True; ln_ = mlt.node_tree.nodes; ln_.clear(); lte = ln_.new('ShaderNodeEmission'); lte.inputs['Color'].default_value = (1.0, 0.55, 0.2, 1); lte.inputs['Strength'].default_value = 25
+mlt = bpy.data.materials.new('padlight'); mlt.use_nodes = True; ln_ = mlt.node_tree.nodes; ln_.clear(); lte = ln_.new('ShaderNodeEmission'); lte.inputs['Color'].default_value = (1.0, 0.55, 0.2, 1); lte.inputs['Strength'].default_value = 60
 lto = ln_.new('ShaderNodeOutputMaterial'); mlt.node_tree.links.new(lte.outputs['Emission'], lto.inputs['Surface'])
 for k in range(24):
-    an = k / 24 * 2 * math.pi; bpy.ops.mesh.primitive_uv_sphere_add(radius=0.35, segments=12, ring_count=6, location=(46.5 * math.cos(an), 46.5 * math.sin(an), 0.4))
+    an = k / 24 * 2 * math.pi; bpy.ops.mesh.primitive_uv_sphere_add(radius=0.16, segments=12, ring_count=6, location=(46.5 * math.cos(an), 46.5 * math.sin(an), 0.4))
     lo_ = bpy.context.active_object; lo_.data.materials.append(mlt); lo_.visible_shadow = False; ground.append(lo_)
 # a few generic low buildings and lights far off, for scale
 random.seed(9)
@@ -351,7 +363,7 @@ mm1 = mn.new('ShaderNodeMath'); mm1.operation = 'MULTIPLY'; mk.new(mfr.outputs['
 mm2 = mn.new('ShaderNodeMath'); mm2.operation = 'MULTIPLY'; mk.new(mm1.outputs[0], mm2.inputs[0]); mk.new(mden.outputs['Result'], mm2.inputs[1])
 mamt = mn.new('ShaderNodeValue'); mamt.outputs[0].default_value = 0.0; SMOKE_AMT = mamt.outputs[0]
 mm3 = mn.new('ShaderNodeMath'); mm3.operation = 'MULTIPLY'; mk.new(mm2.outputs[0], mm3.inputs[0]); mk.new(mamt.outputs[0], mm3.inputs[1])
-mvol = mn.new('ShaderNodeVolumePrincipled'); mvol.inputs['Color'].default_value = (0.62, 0.55, 0.48, 1); mvol.inputs['Anisotropy'].default_value = 0.3
+mvol = mn.new('ShaderNodeVolumePrincipled'); mvol.inputs['Color'].default_value = (0.85, 0.74, 0.62, 1); mvol.inputs['Anisotropy'].default_value = 0.3
 mk.new(mm3.outputs[0], mvol.inputs['Density'])
 # the engine glow lights the smoke from inside while the engines burn
 mvem = mn.new('ShaderNodeValue'); mvem.outputs[0].default_value = 0.0; SMOKE_EM = mvem.outputs[0]
@@ -381,7 +393,7 @@ ual = un.new('ShaderNodeMath'); ual.operation = 'POWER'; ual.inputs[1].default_v
 um = un.new('ShaderNodeMath'); um.operation = 'MULTIPLY'; uk.new(ufa.outputs[0], um.inputs[0]); uk.new(ual.outputs[0], um.inputs[1])
 uamt = un.new('ShaderNodeValue'); uamt.outputs[0].default_value = 0; US_AMT = uamt.outputs[0]
 um2 = un.new('ShaderNodeMath'); um2.operation = 'MULTIPLY'; uk.new(um.outputs[0], um2.inputs[0]); uk.new(uamt.outputs[0], um2.inputs[1])
-uem = un.new('ShaderNodeEmission'); uem.inputs['Color'].default_value = (1.0, 0.5, 0.35, 1); uk.new(um2.outputs[0], uem.inputs['Strength'])
+uem = un.new('ShaderNodeEmission'); uem.inputs['Color'].default_value = (1.0, 0.42, 0.22, 1); uk.new(um2.outputs[0], uem.inputs['Strength'])
 utr = un.new('ShaderNodeBsdfTransparent'); uad = un.new('ShaderNodeAddShader'); uou = un.new('ShaderNodeOutputMaterial')
 uk.new(utr.outputs['BSDF'], uad.inputs[0]); uk.new(uem.outputs['Emission'], uad.inputs[1]); uk.new(uad.outputs['Shader'], uou.inputs['Surface'])
 us = bpy.data.objects.new('upper', None); sc.collection.objects.link(us)
@@ -389,15 +401,15 @@ bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=260, radius2=30, depth=6000
 trail.location = (0, 0, -3000); trail.data.materials.append(mus); trail.visible_shadow = False; trail.visible_diffuse = False
 bpy.ops.mesh.primitive_uv_sphere_add(radius=55, segments=24, ring_count=12); head = bpy.context.active_object; head.parent = us
 mhd, hd_e = None, None
-mhd = bpy.data.materials.new('ushead'); mhd.use_nodes = True; hn = mhd.node_tree.nodes; hn.clear(); he = hn.new('ShaderNodeEmission'); he.inputs['Color'].default_value = (1.0, 0.75, 0.55, 1)
+mhd = bpy.data.materials.new('ushead'); mhd.use_nodes = True; hn = mhd.node_tree.nodes; hn.clear(); he = hn.new('ShaderNodeEmission'); he.inputs['Color'].default_value = (1.0, 0.62, 0.4, 1)
 ho = hn.new('ShaderNodeOutputMaterial'); mhd.node_tree.links.new(he.outputs['Emission'], ho.inputs['Surface']); head.data.materials.append(mhd); head.visible_shadow = False; head.visible_diffuse = False
 US_A, US_B = V(-10500, 6500, 6000), V(-3200, 9800, 4200)      # far overhead, crossing the sky (illustrative)
 us.rotation_mode = 'QUATERNION'; us.rotation_quaternion = (US_B - US_A).normalized().to_track_quat('Z', 'Y')
 for f in range(T(US_T0), T(END) + 2):
     t = (f - 1) / FPS; u = (t - US_T0) / (END - US_T0)
     us.location = lerp(US_A, US_B, u); us.keyframe_insert('location', frame=f)
-    US_AMT.default_value = 14.0 * seg(t, US_T0, US_T0 + 1.2); US_AMT.keyframe_insert('default_value', frame=f)
-    he.inputs['Strength'].default_value = 120.0 * seg(t, US_T0, US_T0 + 1.2); he.inputs['Strength'].keyframe_insert('default_value', frame=f)
+    US_AMT.default_value = 6.0 * seg(t, US_T0, US_T0 + 1.2); US_AMT.keyframe_insert('default_value', frame=f)
+    he.inputs['Strength'].default_value = 22.0 * seg(t, US_T0, US_T0 + 1.2); he.inputs['Strength'].keyframe_insert('default_value', frame=f)
 for ob in (trail, head): vis(ob, [(US_T0, END + 1)])
 
 # ---------- the camera: one continuous move ----------
@@ -417,9 +429,9 @@ def cam_at(t):
     if t < TD + 0.5:                                 # B. under the cloud: low and wide, the booster descends onto the pad against the dusk
         u = seg(t, CUT, TD)
         a = math.radians(lerp(292, 308, u))
-        rad = lerp(95, 84, u); h = lerp(30, 4, seg(t, CUT, TD - 0.4))
+        rad = lerp(190, 95, u); h = lerp(14, 3.5, seg(t, CUT, TD - 0.4))
         c = V(math.cos(a) * rad, math.sin(a) * rad, h)
-        l = V(0, 0, bz + lerp(14, 16, u))
+        l = V(0, 0, lerp(bz * 0.55, bz, u) + lerp(4, 16, u))
         return c, l
     if t < 18.8:                                     # C. touchdown; a slow low orbit toward the sun, the smoke lit from behind
         a = math.radians(lerp(308, 335, seg(t, TD + 0.5, 18.8)))
@@ -444,11 +456,13 @@ for t_, v_ in ((0, -0.8), (CUT, -0.8), (CUT + 0.6, -1.0), (END, -1.0)):
 # the sun sinks between the sets (dusk at the pad)
 for t_, e_ in ((CUT - 0.1, SUN_EL), (CUT + 0.1, SUN_EL_B)):
     sky.sun_elevation = e_; w.node_tree.keyframe_insert(f'nodes["{sky.name}"].sun_elevation', frame=T(t_))
+    hiA = e_ == SUN_EL; sky.air_density = 1.0 if hiA else 2.0; sky.aerosol_density = 1.6 if hiA else 3.0
+    for p_ in ('air_density', 'aerosol_density'): w.node_tree.keyframe_insert(f'nodes["{sky.name}"].{p_}', frame=T(t_))
     d_ = V(math.cos(e_) * math.sin(SUN_AZ), math.cos(e_) * math.cos(SUN_AZ), math.sin(e_))
     sun.rotation_euler = (-d_).to_track_quat('-Z', 'Y').to_euler(); sun.keyframe_insert('rotation_euler', frame=T(t_))
     sun.data.color = (1.0, 0.7, 0.45) if e_ == SUN_EL else (1.0, 0.5, 0.25); sun.data.keyframe_insert('color', frame=T(t_))
 # lens: a little longer at the end, so the streak reads
-for t_, v_ in ((0, 26), (20.0, 26), (24.0, 34), (END, 34)):
+for t_, v_ in ((0, 26), (CUT, 26), (CUT + 0.1, 30), (TD, 26), (20.0, 26), (24.0, 34), (END, 34)):
     cam.data.lens = v_; cam.data.keyframe_insert('lens', frame=T(t_))
 # bloom is added in assembly (rockets.mjs), not here: the pip bpy compositor needs a GPU context
 for t_, v_ in ((0, 1.0), (CUT, 1.0), (CUT + 0.5, 1.0), (END, 1.0)):

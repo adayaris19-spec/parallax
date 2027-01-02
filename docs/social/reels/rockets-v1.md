@@ -68,9 +68,13 @@ There's no money or cost talk: branch b5 isn't used.
 
 `rockets-v1-stills.jpg` shows 1.0 s (the hook), 8.6 s (the relight), 11.6 s (the legs), 14.5 s (touchdown in smoke) and 23.5 s (the upper-stage streak).
 
-Still weak, to fix before the full render:
-- The Earth in the hook is a flat blue, with little cloud detail.
-- The dusk sky is mostly blue: the orange band near the sun is out of frame in the landing shots.
+**v1.1 (Jan 2):**
+- The landing set's sky is now ground-level dusk, pink and orange. In v1 it stayed at the 14 km sky by mistake.
+- A procedural cloud shell over the Blue Marble ocean (illustrative weather, not real data).
+- Smaller pad lights, lighter smoke, and a warmer upper-stage streak.
+
+Still weak:
 - The grid fins read as flat tabs.
-- The pad lights are too big.
-- There's no bloom yet on the plume and the streak. It will be added in assembly.
+- The booster is mostly a silhouette at dusk.
+- No bloom yet: it will be added in assembly.
+- The streak's trail is still pale.
