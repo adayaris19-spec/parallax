@@ -68,6 +68,7 @@ bpy.ops.mesh.primitive_uv_sphere_add(segments=256, ring_count=128, radius=R_E, l
 earth = bpy.context.active_object; earth.name = 'earth'
 bpy.ops.object.shade_smooth()
 m = bpy.data.materials.new('earth'); m.use_nodes = True; nt = m.node_tree; n = nt.nodes; L = nt.links
+CLOUDS = os.path.exists(os.path.join(TEX, 'clouds_mask.png'))                        # made by tools/social-render/clouds.py from earth_cl
 bs = n['Principled BSDF']; tx = n.new('ShaderNodeTexImage'); tx.image = img('earth_cl.jpg')
 L.new(tx.outputs['Color'], bs.inputs['Base Color'])
 sep = n.new('ShaderNodeSeparateColor'); L.new(tx.outputs['Color'], sep.inputs['Color'])
@@ -85,6 +86,15 @@ ms = n.new('ShaderNodeMath'); ms.operation = 'MULTIPLY'; ms.inputs[1].default_va
 L.new(iso.outputs['Color'], bs.inputs['Emission Color']); L.new(ms.outputs['Value'], bs.inputs['Emission Strength'])
 earth.data.materials.append(m)
 earth.rotation_euler = (math.radians(23), 0, math.radians(200))
+if CLOUDS:   # a shadow-only cloud deck just above the Blue Marble clouds: they cast soft shadows, which gives Earth depth
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=256, ring_count=128, radius=R_E * 1.003, location=(0, 0, 0))
+    cl = bpy.context.active_object; cl.name = 'clouds'; bpy.ops.object.shade_smooth(); cl.parent = earth; cl.matrix_parent_inverse = earth.matrix_world.inverted()
+    mc_ = bpy.data.materials.new('clouds'); mc_.use_nodes = True; nt = mc_.node_tree; n = nt.nodes; L = nt.links
+    b_ = n['Principled BSDF']; b_.inputs['Base Color'].default_value = (0.92, 0.93, 0.95, 1); b_.inputs['Roughness'].default_value = 1.0
+    ct_ = n.new('ShaderNodeTexImage'); ct_.image = img('clouds_mask.png'); ct_.image.colorspace_settings.name = 'Non-Color'
+    ca = n.new('ShaderNodeMath'); ca.operation = 'MULTIPLY'; ca.inputs[1].default_value = 0.35; L.new(ct_.outputs['Color'], ca.inputs[0])   # thin, soft shadows
+    L.new(ca.outputs[0], b_.inputs['Alpha']); cl.data.materials.append(mc_)
+    cl.visible_camera = False; cl.visible_glossy = False; cl.visible_diffuse = False; cl.visible_transmission = False   # seen only as shadow
 
 bpy.ops.mesh.primitive_uv_sphere_add(segments=192, ring_count=96, radius=R_E * 1.016, location=(0, 0, 0))
 atm = bpy.context.active_object; atm.name = 'atmosphere'; bpy.ops.object.shade_smooth()
@@ -181,17 +191,24 @@ def shape_model(name, fname, radius, loc):
     bpy.ops.wm.obj_import(filepath=os.path.join(SHAPES, fname), forward_axis='Y', up_axis='Z')
     a = bpy.context.selected_objects[0]; a.name = name
     half = max(a.dimensions) / 2; a.data.transform(Matrix.Scale(radius / half, 4)); a.scale = (1, 1, 1)
+    sub_ = a.modifiers.new('sub', 'SUBSURF'); sub_.subdivision_type = 'SIMPLE'; sub_.levels = sub_.render_levels = 1
+    for k, (kind, sc_, st_) in enumerate((('VORONOI', 0.1, -0.022), ('VORONOI', 0.035, -0.009), ('CLOUDS', 0.05, 0.012))):   # craters and rubble on the SPC shape
+        t = bpy.data.textures.new(f'{name}x{k}', kind); t.noise_scale = sc_ * radius
+        if kind == 'VORONOI': t.distance_metric = 'DISTANCE'
+        d = a.modifiers.new(f'x{k}', 'DISPLACE'); d.texture = t; d.strength = st_ * radius; d.texture_coords = 'LOCAL'
     a.location = loc; bpy.ops.object.shade_smooth(); a.data.materials.clear(); m_ = rock_mat(name, radius); a.data.materials.append(m_); FILLRX.append(a)
     rp = m_.node_tree.nodes['Color Ramp'].color_ramp.elements; rp[0].color = (0.03, 0.028, 0.026, 1); rp[1].color = (0.2, 0.185, 0.17, 1)   # darker: the real bodies' albedo is low
-    m_.node_tree.nodes['Bump'].inputs['Strength'].default_value = 1.0
+    m_.node_tree.nodes['Bump'].inputs['Strength'].default_value = 1.0; RAKERX.append(a)
     return a
 
 # ---------- a cratered rubble-pile asteroid (procedural) ----------
-FILLRX = []
-def asteroid(name, radius, loc, seed, sub=7):
+FILLRX = []; RAKERX = []
+def asteroid(name, radius, loc, seed, sub=7, fine=False):
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=sub, radius=radius, location=loc)
     a = bpy.context.active_object; a.name = name
-    for k, (kind, sc_, st_) in enumerate((('CLOUDS', 0.9, 0.26), ('VORONOI', 0.34, -0.28), ('VORONOI', 0.12, -0.09), ('CLOUDS', 0.06, 0.035))):
+    layers = (('CLOUDS', 0.9, 0.26), ('VORONOI', 0.34, -0.28), ('VORONOI', 0.12, -0.09), ('CLOUDS', 0.06, 0.035))
+    if fine: layers += (('VORONOI', 0.05, -0.035), ('VORONOI', 0.022, -0.014))           # small sharp-rimmed craters
+    for k, (kind, sc_, st_) in enumerate(layers):
         t = bpy.data.textures.new(f'{name}{k}', kind); t.noise_scale = sc_ * radius
         if kind == 'VORONOI': t.distance_metric = 'DISTANCE'; t.noise_intensity = 1.0
         d = a.modifiers.new(f'd{k}', 'DISPLACE'); d.texture = t; d.strength = st_ * radius; d.texture_coords = 'LOCAL'
@@ -236,20 +253,20 @@ else:
                 for kp in fc.keyframe_points: kp.interpolation = 'LINEAR'
     V = lambda *a: Vector(a)
     # A. an asteroid sails past Earth (a near miss)
-    rock = asteroid('rock', 1.3, (26, -70, 9), 1); boulders(rock, 70, 0.01, 0.07, 5)
+    rock = asteroid('rock', 1.3, (26, -70, 9), 1, sub=8, fine=True); boulders(rock, 70, 0.01, 0.07, 5)
     key(rock, 0, (26, -70, 9), (0, 0, 0)); key(rock, 10.5, (10, 14, 1), (1.4, 2.2, 0.8)); linear(rock)
     key(earth, 0, rot=(math.radians(23), 0, math.radians(200))); key(earth, 11, rot=(math.radians(23), 0, math.radians(212))); linear(earth)
     # the Didymos system, far from Earth (not to scale)
     D0 = V(-90, -175, -14)
     didy = shape_model('didymos', 'didymos_g_4657mm_spc_obj_0000n00000_v003.obj', 6.0, tuple(D0)) if SHAPES else asteroid('didymos', 6.0, tuple(D0), 2)
-    boulders(didy, 10, 0.06, 0.9, 7)
+    boulders(didy, 26, 0.05, 0.8, 7)
     key(didy, 0, rot=(0, 0, 0)); key(didy, END, rot=(0, 0, 2.2 * END / R0)); linear(didy)
     orb = bpy.data.objects.new('orbit', None); sc.collection.objects.link(orb); orb.location = D0
     R_O, W_O, T_HIT = 17.0, 0.22, 18.2
     T_RING, T_SHRINK = 20.6, (21.4, 23.0)   # 'Its orbit got shorter by 33 minutes' (whatif.mjs)
     key(orb, 0, rot=(0, 0, -W_O * T_HIT)); key(orb, END, rot=(0, 0, W_O * (END - T_HIT))); linear(orb)
     dimo = shape_model('dimorphos', 'dimorphos_g_0972mm_spc_obj_0000n00000_v004.obj', 1.8, (0, 0, 0)) if SHAPES else asteroid('dimorphos', 1.8, (0, 0, 0), 3)
-    dimo.parent = orb; dimo.location = (R_O, 0, 0); boulders(dimo, 110, 0.015, 0.26, 9)
+    dimo.parent = orb; dimo.location = (R_O, 0, 0); boulders(dimo, 160, 0.015, 0.26, 9)
     key(orb, T_SHRINK[0], loc=tuple(D0)); orb.scale = (1, 1, 1); orb.keyframe_insert('scale', frame=T(T_SHRINK[0]))
     orb.scale = (0.9, 0.9, 0.9); orb.keyframe_insert('scale', frame=T(T_SHRINK[1]))           # the shorter orbit (exaggerated, labelled)
     if not SHAPES: dimo.scale = (1.0, 0.85, 0.75)
@@ -396,6 +413,15 @@ rx = bpy.data.collections.new('fillrx')
 for o in FILLRX: rx.objects.link(o)
 fill.light_linking.receiver_collection = rx
 sun.data.energy = 9.0                                                                  # a harder key for more contrast
+if RAKERX:   # a low, grazing light on Didymos and Dimorphos only, so the rubble throws long shadows
+    rk = bpy.data.objects.new('rake', bpy.data.lights.new('rake', 'SUN')); sc.collection.objects.link(rk)
+    rk.data.energy = 11.0; rk.data.angle = math.radians(0.5)
+    rk.rotation_euler = (-Vector((-0.8, -0.45, 0.3)).normalized()).to_track_quat('-Z', 'Y').to_euler()
+    rrx = bpy.data.collections.new('rakerx'); krx = bpy.data.collections.new('keyrx')
+    for o in RAKERX: rrx.objects.link(o); krx.objects.link(o)
+    rk.light_linking.receiver_collection = rrx
+    sun.light_linking.receiver_collection = krx
+    for co in krx.collection_objects: co.light_linking.link_state = 'EXCLUDE'
 
 # compositor: bloom, a touch of chromatic dispersion, a cool-shadow / warm-highlight grade, vignette
 ct = bpy.data.node_groups.new('grade', 'CompositorNodeTree'); sc.compositing_node_group = ct; sc.render.use_compositing = True; sc.render.compositor_device = 'CPU'
@@ -429,4 +455,5 @@ if '--preview' in args:
     sc.render.resolution_percentage = 25; sc.cycles.samples = 4; sc.cycles.use_denoising = False; sc.render.use_motion_blur = False
 sc.frame_start = opt('--start', sc.frame_start); sc.frame_end = opt('--end', sc.frame_end); sc.frame_step = opt('--step', 1)
 sc.render.filepath = os.path.join(OUTD, 'f')
+sc.render.use_overwrite = False; sc.render.use_placeholder = True   # resumable: frames already on disk are skipped
 bpy.ops.render.render(animation=True)
