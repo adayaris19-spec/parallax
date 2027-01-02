@@ -71,12 +71,12 @@ U0 = sat_a(0).normalized(); F0 = V(math.cos(A0), 0, -math.sin(A0)); C0 = F0.cros
 def dirn(f, c, u): return (F0 * f + C0 * c + U0 * u).normalized()
 # keys: (time, target, direction from target to camera, distance, up vector)
 KEYS = [
-    (0.0,  lambda t: sat_a(t) + F0 * 0.4 - U0 * 0.3, dirn(-0.55, -0.72, 0.42), 7.0),
-    (2.6,  lambda t: sat_a(t) + F0 * 0.5 - U0 * 0.4, dirn(-0.42, -0.8, 0.43), 6.2),
-    (4.6,  lambda t: sat_a(t) + F0 * 1.5 - U0 * 0.8, dirn(-0.45, -0.7, 0.55), 9.5),
+    (0.0,  lambda t: sat_a(t) + F0 * 0.4 - U0 * 0.3, dirn(0.5, -0.66, 0.42), 7.0),
+    (2.6,  lambda t: sat_a(t) + F0 * 0.5 - U0 * 0.4, dirn(0.38, -0.78, 0.45), 6.2),
+    (4.6,  lambda t: sat_a(t) + F0 * 1.5 - U0 * 0.8, dirn(0.2, -0.75, 0.6), 9.5),
     (7.4,  lambda t: sat_a(t) + F0 * 5.0 - U0 * 1.2, dirn(-0.45, -0.55, 0.7), 17.0),
-    (9.3,  lambda t: P_HIT - F_H * 1.0, dirn(-0.3, -0.5, 0.81), 22.0),
-    (10.6, lambda t: P_HIT, dirn(-0.28, -0.52, 0.8), 20.0),
+    (9.3,  lambda t: P_HIT - F_H * 1.0, dirn(-0.2, -0.55, 0.8), 14.0),
+    (10.6, lambda t: P_HIT, dirn(-0.2, -0.55, 0.8), 14.5),
     (13.4, lambda t: P_HIT + F_H * 4.0, dirn(-0.25, -0.6, 0.76), 42.0),
     (16.6, lambda t: P_HIT * 0.5, dirn(-0.1, -0.8, 0.6), 260.0),
     (20.4, lambda t: V(0, 0, 0), V(-0.3, 0.85, 0.43).normalized(), 340.0),
@@ -171,7 +171,7 @@ hm = n.new('ShaderNodeMath'); hm.operation = 'MAXIMUM'; L.new(hh.outputs[0], hm.
 hs = n.new('ShaderNodeMath'); hs.operation = 'MULTIPLY'; L.new(hm.outputs[0], hs.inputs[0]); hs.inputs[1].default_value = -1.0 / float(opt('--atmh', 0.09))
 ex_ = n.new('ShaderNodeMath'); ex_.operation = 'EXPONENT'; L.new(hs.outputs[0], ex_.inputs[0])
 ong = n.new('ShaderNodeMath'); ong.operation = 'LESS_THAN'; L.new(hh.outputs[0], ong.inputs[0]); ong.inputs[1].default_value = 0.0        # rays that hit Earth: a faint haze only
-gsub = n.new('ShaderNodeMath'); gsub.operation = 'MULTIPLY_ADD'; L.new(ong.outputs[0], gsub.inputs[0]); gsub.inputs[1].default_value = -0.985; gsub.inputs[2].default_value = 1.0
+gsub = n.new('ShaderNodeMath'); gsub.operation = 'MULTIPLY_ADD'; L.new(ong.outputs[0], gsub.inputs[0]); gsub.inputs[1].default_value = -1.0; gsub.inputs[2].default_value = 1.0
 glow = n.new('ShaderNodeMath'); glow.operation = 'MULTIPLY'; L.new(ex_.outputs[0], glow.inputs[0]); L.new(gsub.outputs[0], glow.inputs[1])
 dl = sun_dot(nt, -0.2, 0.3, pos=True)
 cr = n.new('ShaderNodeValToRGB'); L.new(dl, cr.inputs['Fac'])
@@ -223,7 +223,7 @@ def crinkle(m, scale, strength):
 def cells(m, scale):
     nt = m.node_tree; b = nt.nodes['Principled BSDF']; br = nt.nodes.new('ShaderNodeTexBrick')
     br.inputs['Scale'].default_value = scale; br.inputs['Mortar Size'].default_value = 0.03; br.offset = 0.0
-    br.inputs['Color1'].default_value = (0.012, 0.022, 0.085, 1); br.inputs['Color2'].default_value = (0.018, 0.03, 0.11, 1); br.inputs['Mortar'].default_value = (0.42, 0.43, 0.46, 1)
+    br.inputs['Color1'].default_value = (0.03, 0.05, 0.17, 1); br.inputs['Color2'].default_value = (0.04, 0.065, 0.22, 1); br.inputs['Mortar'].default_value = (0.42, 0.43, 0.46, 1)
     nt.links.new(oc(nt), br.inputs['Vector']); nt.links.new(br.outputs['Color'], b.inputs['Base Color']); return m
 def panels(m, scale):
     """Panel seams (darker, slightly bumped) on object coordinates."""
@@ -238,7 +238,7 @@ M = {
     'silver': crinkle(mat('silver', (0.8, 0.8, 0.82, 1), 1.0, 0.22), 13.0, 0.5),
     'white': wear(panels(mat('white', (0.74, 0.74, 0.72, 1), 0.0, 0.45), 2.2), 9.0, 0.3, 0.62),
     'grey': wear(mat('grey', (0.3, 0.3, 0.32, 1), 0.85, 0.38), 16.0, 0.25, 0.55),
-    'cell': cells(mat('cell', (0.02, 0.03, 0.1, 1), 0.6, 0.12, coat=0.5), 34.0),
+    'cell': cells(mat('cell', (0.03, 0.05, 0.16, 1), 0.35, 0.18, coat=1.0), 34.0),
     'frame': wear(mat('frame', (0.5, 0.5, 0.52, 1), 0.9, 0.32), 20.0, 0.22, 0.5),
     'dark': wear(mat('dark', (0.04, 0.04, 0.045, 1), 0.3, 0.5), 12.0, 0.35, 0.7),
     'stage': wear(panels(mat('stage', (0.68, 0.67, 0.63, 1), 0.0, 0.5), 0.9), 3.0, 0.35, 0.75, grime=0.62),
@@ -256,12 +256,15 @@ def satellite(name, seed, wings=2.6):
     part(root, cube, 'gold', (0.42, 0.55, 0.42), (0, 0, 0), size=1)                              # bus (+Y forward)
     part(root, cube, 'silver', (0.43, 0.2, 0.43), (0, 0.2, 0), size=1)
     part(root, cube, 'white', (0.44, 0.03, 0.44), (0, -0.28, 0), size=1)
+    root['pivots'] = []
     for s in (-1, 1):
         part(root, cyl, 'frame', (0.012, 0.012, 0.18), (s * 0.38, 0, 0), (0, math.radians(90), 0), vertices=10)
-        cx = s * (0.47 + wings / 2)
-        part(root, cube, 'cell', (wings, 0.5, 0.012), (cx, 0, 0), size=1)
-        for y_ in (-0.25, 0.25): part(root, cube, 'frame', (wings + 0.02, 0.015, 0.02), (cx, y_, 0), size=1)
-        for k in range(5): part(root, cube, 'frame', (0.015, 0.5, 0.02), (cx - wings / 2 + k * wings / 4, 0, 0), size=1)
+        pv = bpy.data.objects.new(f'{name}_wing{s}', None); sc.collection.objects.link(pv); pv.parent = root; pv.location = (s * (0.47 + wings / 2), 0, 0)
+        part(pv, cube, 'cell', (wings, 0.5, 0.012), (0, 0, 0), size=1)
+        part(pv, cube, 'white', (wings * 0.99, 0.49, 0.006), (0, 0, -0.009), size=1)                  # the wing's pale back
+        for y_ in (-0.25, 0.25): part(pv, cube, 'frame', (wings + 0.02, 0.015, 0.02), (0, y_, 0), size=1)
+        for k in range(5): part(pv, cube, 'frame', (0.015, 0.5, 0.02), (-wings / 2 + k * wings / 4, 0, 0), size=1)
+        root['pivots'] = list(root['pivots']) + [pv.name]
     part(root, cyl, 'frame', (0.012, 0.012, 0.2), (0, 0.05, 0.31), vertices=8)
     part(root, sph, 'white', (0.26, 0.26, 0.07), (0, 0.05, 0.43), (math.radians(20), 0, 0), segments=32, ring_count=12)   # dish
     part(root, cyl, 'grey', (0.05, 0.05, 0.06), (0.1, 0.29, 0.1), (math.radians(90), 0, 0), vertices=16)              # star tracker
@@ -345,7 +348,7 @@ for s_, d_, up_ in ((satB, DB, U_H), (satC, DC, U_H)):
     aim(s_, d_, up_)
     s_.location = P_HIT - d_ * VS * (T_HIT - 7.2); s_.keyframe_insert('location', frame=T(7.2))
     s_.location = P_HIT - d_ * 0.25; s_.keyframe_insert('location', frame=T(T_HIT)); linear(s_)
-    for ob in [s_] + list(s_.children):
+    for ob in [s_] + list(s_.children_recursive):
         ob.hide_render = True; ob.keyframe_insert('hide_render', frame=T(6.8)); ob.hide_render = False; ob.keyframe_insert('hide_render', frame=T(6.8) + 1)
         ob.keyframe_insert('hide_render', frame=T(T_HIT)); ob.hide_render = True; ob.keyframe_insert('hide_render', frame=T(T_HIT) + 1)
 # the flash: a white-hot core and a point light
@@ -367,6 +370,8 @@ for pr in proto: pr.hide_render = True; pr.hide_viewport = True
 for i in range(int(opt('--cloud', 1400))):
     d_ = DB if i % 2 else DC
     v = d_ * VS * random.uniform(0.35, 0.85) + V(random.gauss(0, 1), random.gauss(0, 1), random.gauss(0, 1)) * random.uniform(0.6, 2.6)
+    _tt = np.arange(T(T_HIT), T(END) + 1, 3); _pp = np.array(tuple(P_HIT), np.float32) + np.outer((_tt - T(T_HIT)) / FPS, np.array(tuple(v), np.float32))
+    if (((_pp - CAMPTS[_tt - 1]) ** 2).sum(1) < 3.5 ** 2).any(): continue          # never through the lens
     ob = bpy.data.objects.new(f'c{i}', proto[i % 8].data); sc.collection.objects.link(ob); s_ = random.uniform(0.02, 0.07) * (1 + 3 * random.random() ** 8)
     ob.scale = (0.0001,) * 3; ob.location = P_HIT; ob.keyframe_insert('scale', frame=T(T_HIT)); ob.keyframe_insert('location', frame=T(T_HIT))
     ob.scale = (s_,) * 3; ob.keyframe_insert('scale', frame=T(T_HIT) + 1)
@@ -378,11 +383,11 @@ for i in range(int(opt('--cloud', 1400))):
 random.seed(21); SHELLS = []
 for k, (inc, spin) in enumerate(((0.0, 0.9), (0.9, -0.6), (1.7, 0.7), (2.5, -0.8))):
     items = []
-    for i in range(int(opt('--shell', 16000))):
+    for i in range(int(opt('--shell', 24000))):
         z = random.uniform(-1, 1); ph = random.uniform(0, 2 * math.pi); rr_ = R_E + 3 + abs(random.gauss(0, 1)) * 11 + random.uniform(0, 4)
         dvec = V(math.sqrt(1 - z * z) * math.cos(ph), math.sqrt(1 - z * z) * math.sin(ph), z) * rr_
         if (dvec - P_ST).length < 6 or (dvec - sat_a(0)).length < 30 or (dvec - P_HIT).length < 20: continue     # keep the close shots clear
-        items.append((random.uniform(0.09, 0.22), tuple(dvec), 5000 * k + i))
+        items.append((random.uniform(0.05, 0.13), tuple(dvec), 5000 * k + i))
     items = keep_off(items, 9.0, lambda t, inc=inc, spin=spin: Euler((inc, 0, math.radians(spin * t)), 'XYZ').to_matrix())
     ob = frag_obj(f'shell{k}', items); ob.rotation_mode = 'XYZ'
     ob.rotation_euler = (inc, 0, 0); ob.keyframe_insert('rotation_euler', frame=T(0)); ob.rotation_euler = (inc, 0, math.radians(spin * END)); ob.keyframe_insert('rotation_euler', frame=T(END)); linear(ob)
@@ -423,7 +428,7 @@ for z_ in (-2.6, -0.2, 2.2): part(stage, tor, 'frame', (1, 1, 1), (0, 0, z_), ma
 stage.rotation_mode = 'QUATERNION'; TUMBLE = V(0.4, 0.75, 0.52).normalized()
 for f in range(T(17.0), T(END) + 1):
     t = (f - 1) / FPS; stage.rotation_quaternion = Quaternion(TUMBLE, math.radians(14.0) * t) @ Quaternion((1, 0, 0), math.radians(70)); stage.keyframe_insert('rotation_quaternion', frame=f)
-chaser = satellite('chaser', 9, wings=1.6)
+chaser = satellite('chaser', 9, wings=1.6); chaser.scale = (1.5, 1.5, 1.5)
 part(chaser, cyl, 'grey', (0.12, 0.12, 0.3), (0, 0.46, 0), (math.radians(90), 0, 0), vertices=24)          # capture-mechanism housing
 for s in (-1, 1):
     part(chaser, cyl, 'frame', (0.02, 0.02, 0.35), (s * 0.12, 0.5, 0.18), (math.radians(70), 0, s * math.radians(20)), vertices=8)   # a small arm pair
@@ -440,13 +445,19 @@ for ej in jets:
     for t0 in (22.2, 24.6, 27.1):
         keyv(ej.inputs['Strength'], t0 - 0.02, 0.0); keyv(ej.inputs['Strength'], t0 + 0.05, 4.0); keyv(ej.inputs['Strength'], t0 + 0.35, 0.0)
 
+# the wings turn to face the sun about their long axis, as real arrays track it
+def face_sun(root):
+    R = root.rotation_quaternion.to_matrix() if root.rotation_mode == 'QUATERNION' else root.rotation_euler.to_matrix()
+    l = R.transposed() @ SUN_DIR; th = math.atan2(-l.y, l.z)
+    for nm in root['pivots']: bpy.data.objects[nm].rotation_euler = (th, 0, 0)
+for r_ in (satA, satB, satC, chaser): face_sun(r_)
 # ---------- cinematic light: a cool rim on the hero objects (light linking), a faint Earthshine fill ----------
 def rim_light(name, objs, col, energy, keys):
     li = bpy.data.objects.new(name, bpy.data.lights.new(name, 'SUN')); sc.collection.objects.link(li); li.data.angle = math.radians(3); li.data.color = col
     rx = bpy.data.collections.new(name + '_rx')
     for o in objs: rx.objects.link(o)
     li.light_linking.receiver_collection = rx; li.data.energy = energy; return li
-def kids(o): return [c for c in o.children if c.type == 'MESH']
+def kids(o): return [c for c in o.children_recursive if c.type == 'MESH']
 rimA = rim_light('rimA', kids(satA) + kids(satB) + kids(satC), (0.62, 0.8, 1.0), 6.0, None)
 rimS = rim_light('rimS', kids(stage) + kids(chaser), (0.66, 0.82, 1.0), 5.0, None)
 es = bpy.data.objects.new('earthshine', bpy.data.lights.new('earthshine', 'SUN')); sc.collection.objects.link(es); es.data.angle = math.radians(40); es.data.color = (0.5, 0.66, 1.0)
@@ -476,7 +487,7 @@ for t_, e_ in ((0, 0.25), (14, 0.25), (16, 0.0), (22, 0.0), (24, 0.35)):
     es.data.energy = e_; es.data.keyframe_insert('energy', frame=T(t_))
 # hide what is far away and finished, so it costs nothing (and isn't seen through the shell)
 for ob in [satA] + kids(satA):
-    ob.hide_render = False; ob.keyframe_insert('hide_render', frame=T(14.0)); ob.hide_render = True; ob.keyframe_insert('hide_render', frame=T(14.0) + 1)
+    ob.hide_render = False; ob.keyframe_insert('hide_render', frame=T(8.4)); ob.hide_render = True; ob.keyframe_insert('hide_render', frame=T(8.4) + 1)
 for ob in [stage, chaser] + kids(stage) + kids(chaser):
     ob.hide_render = True; ob.keyframe_insert('hide_render', frame=T(17.0)); ob.hide_render = False; ob.keyframe_insert('hide_render', frame=T(17.0) + 1)
 for ob in CLOUD + [field]:
