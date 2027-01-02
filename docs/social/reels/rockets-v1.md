@@ -113,3 +113,25 @@ Still weak:
 - The streak is pale white.
 
 **Render cost:** about 30–100 s per frame at 8 samples. The high set is slowest, because of the volumes. At 4 samples the full 681 frames should take about 4–5 h, rendered in chunks of under 2 h.
+
+## v2.1 full render (Jan 2 2027)
+
+The v2.1 fixes came from QA and the Manager: darker soot, a bigger booster at 11.6 s, a warm key light on the deck, and a brighter streak.
+
+**Render:**
+- 706 frames at 24 fps, 1080×1920, 4 samples with the OIDN denoiser, rendered in 3 chunks of under 2 h.
+- 5.4–9.5 s took about 100 s per frame. That's the entry glow and relight high over Earth.
+- The sea and deck set took about 8–16 s per frame.
+- Faster volume settings were tested: step rate 12, max steps 48, transparent bounces 4, indirect clamp 10, and a looser adaptive threshold. They took 190 s against 197 s for the same two stills, so they weren't used.
+
+**Live card check:** 09:34 UTC+1, Jan 2 2027, read from the DB just before assembly.
+- `reusable-rockets` has 20 problems, 2 of them solved.
+- The latest milestone is post #473: NASA, the first Florida Super Heavy booster moved to the Kennedy launch pad.
+- Card: "2 of 20 problems solved · as of Jan 2027" and "Latest: first Super Heavy booster in Florida moved to its pad · Dec 2026".
+
+**Assembly fix:** the card's milestone line was clipped at the right edge. It now wraps, centred, at most 900 px wide.
+
+**Output:**
+- `social-rockets-v1.mp4`: 32.0 s, H.264 and AAC, −14.5 LUFS integrated.
+- Not committed and not posted.
+- Frame sheet: `rockets-v2-sheet.jpg`, 15 frames taken from the MP4.

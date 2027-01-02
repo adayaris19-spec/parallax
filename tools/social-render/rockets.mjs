@@ -71,7 +71,7 @@ const page = `<!DOCTYPE html><html><head><meta charset="utf-8"><link href="https
 #dim{position:absolute;inset:0;background:#05060a;opacity:0}
 #card{position:absolute;left:40px;right:40px;top:780px;text-align:center;opacity:0}
 #card .k{font-size:34px;font-weight:800;letter-spacing:.18em;color:${A};margin-bottom:22px}
-#card .m{margin-top:22px;font-size:36px;font-weight:600;color:rgba(255,255,255,.85);white-space:nowrap}
+#card .m{margin-top:22px;font-size:36px;font-weight:600;color:rgba(255,255,255,.85);max-width:900px;margin-left:auto;margin-right:auto;line-height:1.3;text-wrap:balance}
 #card h1{font-size:68px;font-weight:900;letter-spacing:-.03em;line-height:1.02;text-transform:uppercase}
 #card p{margin-top:40px;font-size:42px;font-weight:800;color:#fff;white-space:nowrap}#card p em{font-style:normal;color:${A}}
 #card .by{margin-top:70px;display:flex;align-items:center;justify-content:center;gap:18px;font-size:34px;font-weight:600;color:rgba(255,255,255,.8)}#card .by img{width:46px;height:46px}
