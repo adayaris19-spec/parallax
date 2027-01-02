@@ -42,7 +42,7 @@ In 2022, NASA's DART spacecraft hit Dimorphos, a small moon of the asteroid Didy
 
 Goal: Earth protected from asteroid impacts. 1 of 22 problems solved, as of Jan 2027. Tracked on Parallax.
 
-Animation, not to scale. Earth imagery: NASA Blue Marble and Black Marble.
+Animation, not to scale. Earth: NASA Blue Marble and Black Marble. Stars: NASA SVS Deep Star Maps 2020. Didymos and Dimorphos shapes: NASA/Johns Hopkins APL DART team shape models (NASA PDS Small Bodies Node).
 
 ## Final look pass (2 Jan 2027, test stills)
 
