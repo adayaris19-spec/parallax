@@ -170,25 +170,19 @@ async function nasa(q: string): Promise<Cand[]> {
 async function commons(q: string): Promise<Cand[]> {
   const p = new URLSearchParams({ action: "query", format: "json", generator: "search", gsrsearch: `${q} filetype:bitmap`, gsrnamespace: "6", gsrlimit: "30", prop: "imageinfo", iiprop: "url|size|extmetadata|mime", iiurlwidth: "1280" });  // wider than the file returns the original (no thumbnail); 1280 keeps files of 1280 px and up
   const d = await getJson(`https://commons.wikimedia.org/w/api.php?${p}`, 20000);
-  const ENT: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
-  const decode = (t: string) => t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => e[0] === "#" ? String.fromCodePoint(parseInt(e[1] === "x" || e[1] === "X" ? e.slice(2) : e.slice(1), e[1] === "x" || e[1] === "X" ? 16 : 10)) : ENT[e.toLowerCase()] ?? m);
-  // tags out, entities decoded (some Artist fields are escaped HTML), then tags out again
-  const strip = (h: unknown) => decode(String(h ?? "").replace(/<[^>]+>/g, " ")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-  // a real author name, or "": Commons fills Artist or Credit with placeholders when the author is unknown
-  const who = (h: unknown) => { const t = strip(h).replace(/^(photo|image|author|by)\s*:\s*/i, "").replace(/[\s,;.]+$/, ""); return /^(own work|unknown( author| photographer)?|anonymous|not provided|see (below|source|description)|n\/?a|-+|\?+)?$/i.test(t) ? "" : t; };
   // deno-lint-ignore no-explicit-any
   return Object.values(d.query?.pages ?? {}).sort((a: any, b: any) => (a.index ?? 0) - (b.index ?? 0)).map((pg: any) => {
     const ii = pg.imageinfo?.[0], md = ii?.extmetadata ?? {};
-    const lic = strip(md.LicenseShortName?.value);
+    const lic = cleanText(md.LicenseShortName?.value);
     const ok = /^(cc0|public domain|pd|cc by(-sa)? \d)/i.test(lic) && !/\bnc\b|\bnd\b|-nc|-nd/i.test(lic);
     if (!ii || !ok || Math.max(ii.width ?? 0, ii.height ?? 0) < MIN_LONG_SIDE || !/^image\/(jpeg|png)/.test(ii.mime ?? "")) return null;
     // Thumbnails come from thumb.wikimedia.org: upload.wikimedia.org rate-limits shared servers.
     const big = String(ii.thumburl ?? "").split("?")[0].replace("//upload.wikimedia.org/wikipedia/commons/thumb/", "//thumb.wikimedia.org/wikipedia/commons/thumb/");
     if (!big.includes("/thumb/")) return null;
     // the credit names the author: Artist, else Credit; with neither, the picture is not used (no blank or "Unknown author" credits)
-    const author = who(md.Artist?.value) || who(md.Credit?.value);
+    const author = authorName(md.Artist?.value) || authorName(md.Credit?.value);
     if (!author) return null;
-    return { url: big, preview: big.replace(/\/\d+px-/, "/500px-"), credit: `${author.length > 60 ? author.slice(0, 59).replace(/\s+\S*$/, "") + "…" : author} via Wikimedia Commons`, license: lic, source_url: ii.descriptionurl ?? ii.url, source: "commons", rehost: true };
+    return { url: big, preview: big.replace(/\/\d+px-/, "/500px-"), credit: `${fitName(author)} via Wikimedia Commons`, license: lic, source_url: ii.descriptionurl ?? ii.url, source: "commons", rehost: true };
   }).filter(Boolean).slice(0, 5) as Cand[];
 }
 
@@ -212,14 +206,26 @@ async function unsplash(q: string): Promise<Cand[]> {
   }));
 }
 
+const ENT: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+const decode = (t: string) => t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => e[0] === "#" ? String.fromCodePoint(parseInt(e[1] === "x" || e[1] === "X" ? e.slice(2) : e.slice(1), e[1] === "x" || e[1] === "X" ? 16 : 10)) : ENT[e.toLowerCase()] ?? m);
+// tags out, entities decoded (some Artist fields are escaped HTML), then tags out again
+const cleanText = (h: unknown) => decode(String(h ?? "").replace(/<[^>]+>/g, " ")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+// a real author name, or "": Commons fills Artist or Credit with placeholders when the author is unknown
+const authorName = (h: unknown) => { const t = cleanText(h).replace(/^(photo|image|author|by)\s*:\s*/i, "").replace(/[\s,;.]+$/, ""); return /^(own work|unknown( author| photographer)?|anonymous|not provided|see (below|source|description)|n\/?a|-+|\?+)?$/i.test(t) ? "" : t; };
+// at most 60 characters, cut at a word, without a trailing comma or semicolon before the "…" (QA)
+const fitName = (t: string) => t.length > 60 ? t.slice(0, 59).replace(/\s+\S*$/, "").replace(/[\s,;]+$/, "") + "…" : t;
+
 // Openverse (WordPress's open search across Flickr, museums and agencies): CC0, public domain,
 // CC BY, CC BY-SA only. Anonymous use; a 429 just means fewer candidates this run.
 async function openverse(q: string): Promise<Cand[]> {
   const d = await getJson(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&license=cc0,pdm,by,by-sa&size=large&mature=false&page_size=10`, 15000);
   const lic = (x: { license?: string; license_version?: string }) => x.license === "pdm" ? "Public domain" : x.license === "cc0" ? "CC0" : `CC ${String(x.license ?? "").toUpperCase()}${x.license_version ? ` ${x.license_version}` : ""}`;
+  // the credit names the creator; with none (or a placeholder) the picture is not used. Until Jan 2 the credit sat inside a
+  // comment here, so 9 Openverse pictures were stored with no credit at all (QA).
   // deno-lint-ignore no-explicit-any
-  return (d.results ?? []).filter((x: any) => x.url && Math.max(x.width ?? 0, x.height ?? 0) >= MIN_LONG_SIDE && /\.(jpe?g|png)(\?|$)/i.test(x.url)).slice(0, 3).map((x: any) => ({
-    url: https(x.url), preview: https(x.url),  // Openverse's own thumbnail service refuses shared servers credit: `${String(x.creator || "Unknown author").slice(0, 50)} via ${String(x.source || x.provider || "Openverse").replace(/_/g, " ")}`,
+  return (d.results ?? []).filter((x: any) => x.url && Math.max(x.width ?? 0, x.height ?? 0) >= MIN_LONG_SIDE && /\.(jpe?g|png)(\?|$)/i.test(x.url) && authorName(x.creator)).slice(0, 3).map((x: any) => ({
+    url: https(x.url), preview: https(x.url),  // Openverse's own thumbnail service refuses shared servers
+    credit: `${fitName(authorName(x.creator))} via ${String(x.source || x.provider || "Openverse").replace(/_/g, " ")}`,
     license: lic(x), source_url: x.foreign_landing_url || x.url, source: "openverse", rehost: true,
   }));
 }
@@ -434,6 +440,8 @@ async function run(slug?: string) {
   // Fetch, size-check and store one accepted candidate; null if it fails the gate.
   const keep = async (c: Cand, v: z.infer<typeof Pick>) => {
     if (taken.has(c.source_url)) return null;
+    // never store a picture without a credit, whatever its source
+    if (!String(c.credit ?? "").replace(/\b(via|on)\b.*$/i, "").trim()) { errors.push(`no credit ${c.source}: ${c.url.slice(0, 80)}`); return null; }
     const full = (await load(c.url)) ?? (c.source === "nasa" ? await load(c.url.replace("~large.", "~orig."), 12_000_000) : null);
     const wh = full && size(full.buf);
     if (!full || !wh || Math.max(...wh) < (c.figure ? MIN_FIGURE_SIDE : MIN_LONG_SIDE)) { errors.push(`gate ${c.source}: ${!full ? "did not load" : !wh ? "unknown size" : `${wh[0]}x${wh[1]}`} ${c.url.slice(0, 80)}`); return null; }
