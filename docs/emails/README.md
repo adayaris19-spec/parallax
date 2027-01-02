@@ -102,3 +102,10 @@ Plus is a waitlist until the business is registered (the owner).
 - **Signing up:** the waitlist form sends `subscribe` with `source: "plus-waitlist"`, plus `weekly: true` if its box is ticked. It's the same row, double opt-in, limits and delete-on-unsubscribe as the weekly email.
 - **What an address gets:** two flags, `weekly` and `plus_waitlist`, each turned on only by confirming. Asking for something new on a confirmed address sends a new confirmation that names only the new thing, so nobody can add someone else's address to a list. An unconfirmed request is dropped after 7 days.
 - **Monday:** the weekly email goes only to `weekly` addresses.
+
+## Deliverability (Jan 2 2027)
+
+- **Every email** has an HTML part and a plain-text part (`textOf`), plus `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`, which point at the digest function so mail clients can POST to it directly.
+- **The links in the email body** all point at parallaxprogress.com. Confirm and unsubscribe links open `#/email/<action>/<token>` on the site, and that page's button posts to the function. There are no link shorteners and no click tracking. Images are the posts' own checked photos, at most about 5 an email.
+- **Reply-To** is sent only if `REPLY_TO` is set to a mailbox that really receives mail. It isn't set today.
+- **Owner's side:** DMARC and the DNS for the sending domain. The postal address (`DIGEST_ADDRESS`) is known to be missing.

@@ -30,7 +30,7 @@
 // NEW_PER_HOUR new sign-ups an hour in all, and at most CONFIRMS_PER_DAY confirmation emails a day in all, so Monday's
 // email stays inside Resend's free 100 a day.
 // Deploy with verify_jwt false (the unsubscribe link is opened from an email).
-import { weeklyEmail, alertEmail, confirmEmail, numbersIn, backed, whyLine, type Post, type Update } from "./email.ts";
+import { weeklyEmail, alertEmail, confirmEmail, textOf, numbersIn, backed, whyLine, type Post, type Update } from "./email.ts";
 
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -39,7 +39,8 @@ const RESEND = Deno.env.get("RESEND_API_KEY") ?? "";
 const DOMAIN = (Deno.env.get("EMAIL_DOMAIN") ?? "").trim();
 const FROM = DOMAIN ? `Parallax <hello@${DOMAIN}>` : (Deno.env.get("DIGEST_FROM") ?? "Parallax <onboarding@resend.dev>");
 const OWNER = (Deno.env.get("REVIEW_EMAIL") ?? Deno.env.get("CONTACT_EMAIL") ?? "").trim().toLowerCase();
-const ADDRESS = Deno.env.get("DIGEST_ADDRESS") ?? ""; // postal address for the footer (US anti-spam law)
+const ADDRESS = Deno.env.get("DIGEST_ADDRESS") ?? "";
+const REPLY_TO = /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test((Deno.env.get("REPLY_TO") ?? "").trim()) ? (Deno.env.get("REPLY_TO") ?? "").trim() : ""; // postal address for the footer (US anti-spam law)
 const SITE = (Deno.env.get("SITE_URL") ?? "https://parallaxprogress.com/").replace(/\/?$/, "/");
 const FN = `${SB}/functions/v1/digest`;
 const PAID = ["active", "trialing", "past_due", "comp"]; // past_due: a grace period while Stripe retries a failed payment
@@ -134,7 +135,10 @@ async function mail(to: string, m: { subject: string; html: string }, unsub: str
   if (!allowed(to)) throw new Error("held: no sending domain yet");
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST", headers: { Authorization: `Bearer ${RESEND}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: FROM, to: [to], subject: m.subject, html: m.html, headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }),
+    // A plain-text part next to the HTML, and a Reply-To only if REPLY_TO names a mailbox that exists (Jan 2,
+    // deliverability). The List-Unsubscribe address is the function itself (mail clients POST to it directly).
+    body: JSON.stringify({ from: FROM, to: [to], subject: m.subject, html: m.html, text: textOf(m.html), ...(REPLY_TO ? { reply_to: REPLY_TO } : {}),
+      headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }),
   });
   if (!r.ok) throw new Error(`resend ${r.status}: ${(await r.text()).slice(0, 200)}`);
   await new Promise((ok) => setTimeout(ok, 150)); // Resend allows 10 requests a second
@@ -189,6 +193,9 @@ async function weeklyContent(force?: string) {
   };
 }
 
+// The links shown in an email's body open on the site's own address (index.html emailLinkView), whose button posts here
+// (Jan 2, deliverability). The List-Unsubscribe header keeps this function's own address, for one-click POSTs.
+const siteLink = (action: "confirm" | "unsubscribe" | "unsub", token: string, what = "") => `${SITE}#/email/${action}/${token}${what ? `/${what}` : ""}`;
 const unsubUrl = (token: string, what = "") => `${FN}?action=unsub&t=${token}${what ? `&what=${what}` : ""}`;
 
 async function sendWeekly(onlyOwner = false, mode?: string) {
@@ -201,7 +208,7 @@ async function sendWeekly(onlyOwner = false, mode?: string) {
     try {
       const pr = await prefsFor(p.user_id);
       if (!onlyOwner && (!pr.weekly || (pr.last_sent_at && Date.now() - new Date(pr.last_sent_at).getTime() < 6 * DAY))) { out.skipped++; continue; }
-      const m = weeklyEmail({ ...content, site: SITE, plus: p.plus, unsub: unsubUrl(pr.unsub_token), settings: `${SITE}#/settings`, address: ADDRESS } as Any);
+      const m = weeklyEmail({ ...content, site: SITE, plus: p.plus, unsub: siteLink("unsub", pr.unsub_token), settings: `${SITE}#/settings`, address: ADDRESS } as Any);
       await mail(p.email, m, unsubUrl(pr.unsub_token));
       if (!onlyOwner) await db(`email_prefs?user_id=eq.${p.user_id}`, { method: "PATCH", prefer: "return=minimal", body: { last_sent_at: new Date().toISOString() } });
       out.sent++;
@@ -219,7 +226,7 @@ async function sendWeekly(onlyOwner = false, mode?: string) {
       if (out.sent >= PER_RUN) { out.skipped++; continue; } // the catch-up run sends the rest
       try {
         const u = visitorUnsub(s.token);
-        await mail(s.email, weeklyEmail({ ...content, site: SITE, plus: false, visitor: true, unsub: u, settings: SITE, address: ADDRESS } as Any), u);
+        await mail(s.email, weeklyEmail({ ...content, site: SITE, plus: false, visitor: true, unsub: siteLink("unsubscribe", s.token), settings: SITE, address: ADDRESS } as Any), u);
         await db(`digest_subscribers?token=eq.${s.token}`, { method: "PATCH", prefer: "return=minimal", body: { last_sent_at: new Date().toISOString() } });
         out.sent++; out.visitors++;
       } catch (e) { out.failed++; console.error("weekly visitor:", e instanceof Error ? e.message.slice(0, 160) : e); }
@@ -274,7 +281,7 @@ async function sendConfirm(r: Sub) {
   if (today.length >= CONFIRMS_PER_DAY) return false;
   // A confirmed address is asked only about what's new; a new one about everything it asked for.
   const ask = r.status === "confirmed" ? { weekly: r.add_weekly, waitlist: r.add_waitlist } : wants(r);
-  await mail(r.email, confirmEmail({ site: SITE, confirm: confirmUrl(r.token), address: ADDRESS, ...ask }), visitorUnsub(r.token));
+  await mail(r.email, confirmEmail({ site: SITE, confirm: siteLink("confirm", r.token), address: ADDRESS, ...ask }), visitorUnsub(r.token));
   await db(`digest_subscribers?token=eq.${r.token}`, { method: "PATCH", prefer: "return=minimal", body: { confirm_sent_at: new Date().toISOString() } });
   return true;
 }
@@ -389,7 +396,7 @@ async function sendAlerts(onlyOwner = false) {
       const { updates } = await alertFor(p.user_id, since);
       if (!updates.length) { out.quiet++; continue; }
       const unsub = unsubUrl(pr.unsub_token, "alerts");
-      await mail(p.email, alertEmail({ site: SITE, date, updates, unsub, settings: `${SITE}#/settings`, address: ADDRESS }), unsub);
+      await mail(p.email, alertEmail({ site: SITE, date, updates, unsub: siteLink("unsub", pr.unsub_token, "alerts"), settings: `${SITE}#/settings`, address: ADDRESS }), unsub);
       if (!onlyOwner) await db(`email_prefs?user_id=eq.${p.user_id}`, { method: "PATCH", prefer: "return=minimal", body: { alerts_sent_at: new Date().toISOString() } });
       out.sent++;
     } catch (e) { out.failed++; console.error("alerts:", e instanceof Error ? e.message.slice(0, 160) : e); }

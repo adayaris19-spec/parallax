@@ -146,3 +146,16 @@ export function confirmEmail(c: { site: string; confirm: string; address?: strin
   const footer = `Parallax · <a href="${esc(c.site)}#/privacy" class="px-muted" style="color:${C.muted}">Privacy</a>${c.address ? `<br>Parallax · ${esc(c.address)}` : ""}`;
   return { subject, html: shell({ title: subject, pre: waitlist ? "One tap to join the Plus waitlist." : "One tap to get Parallax every Monday.", label: waitlist ? "Plus waitlist" : "Weekly email", body: body.join(""), footer }) };
 }
+
+// The plain-text part sent with every email (Jan 2, deliverability: HTML-only mail scores worse). Links are kept as
+// "text (address)", rows and paragraphs become lines, the hidden preheader and the styles are left out.
+export function textOf(html: string) {
+  const ent: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", nbsp: " " };
+  return String(html)
+    .replace(/<style[\s\S]*?<\/style>/gi, "").replace(/<head[\s\S]*?<\/head>/gi, "")
+    .replace(/<div style="display:none[^"]*">[\s\S]*?<\/div>/i, "")
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_m, u, t) => { const label = t.replace(/<[^>]+>/g, "").trim(); return label && label !== u ? `${label} (${u})` : u; })
+    .replace(/<\/td>/gi, "  ").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|tr|h\d|li|table)>/gi, "\n")
+    .replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_m, k) => ent[k])
+    .split("\n").map((l) => l.replace(/[ \t]+/g, " ").trim()).filter((l, i, a) => l || (a[i - 1] ?? "") !== "").join("\n").trim() + "\n";
+}

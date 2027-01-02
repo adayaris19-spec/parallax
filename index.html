@@ -5324,6 +5324,21 @@ function medNote(cls = '') {
 function legalContact() {
   return LEGAL.email ? `<a href="mailto:${esc(LEGAL.email)}">${esc(LEGAL.email)}</a>` : 'the <a href="#/how/mistake">contact form</a>';
 }
+// The confirm and unsubscribe links in Parallax emails open here, on the site's own address (Jan 2, deliverability:
+// links to another domain in an email look less trustworthy to spam filters). The button posts to the digest function,
+// which does it and shows the result; opening the link alone changes nothing (mail scanners open links by themselves).
+//   #/email/confirm/<token>        confirm a weekly email or Plus waitlist sign-up
+//   #/email/unsubscribe/<token>    leave (deletes a sign-up without an account)
+//   #/email/unsub/<token>[/alerts] an account's weekly email (or alert emails) off
+function emailLinkView(action, token, what) {
+  const A = { confirm: ['Confirm your email', 'Tap the button to confirm your sign-up.', 'Confirm my email'],
+    unsubscribe: ['Unsubscribe from Parallax', 'You’ll stop getting Parallax emails, and your address is deleted.', 'Unsubscribe'],
+    unsub: what === 'alerts' ? ['Turn off alert emails', 'You’ll stop getting emails about the goals you follow. You can turn them back on in Settings.', 'Turn off alert emails'] : ['Unsubscribe from the weekly email', 'You’ll stop getting the weekly Parallax email. You can turn it back on in Settings.', 'Unsubscribe'] }[action];
+  if (!A || !/^[0-9a-f-]{36}$/i.test(String(token || ''))) { view.innerHTML = note('That link doesn’t look right', 'Open the link from your latest Parallax email.'); return; }
+  document.title = `${A[0]} · Parallax`;
+  const url = `${SUPA_URL}/functions/v1/digest?action=${action}&t=${encodeURIComponent(token)}${action === 'unsub' && what === 'alerts' ? '&what=alerts' : ''}`;
+  view.innerHTML = note(A[0], esc(A[1]), `<form method="post" action="${esc(url)}"><button class="btn primary" type="submit">${esc(A[2])}</button></form>`);
+}
 function legalView(kind, section) {
   const terms = kind !== 'privacy';
   document.title = terms ? 'Terms of use · Parallax' : 'Privacy policy · Parallax';
@@ -11995,6 +12010,7 @@ function route() {
   if (parts[0] === 'following') return feedView('following');
   if (parts[0] === 'explore') { location.replace('#/'); return; } // Explore was folded into the feed and search
   if (parts[0] === 'how') return howView(parts[1]);
+  if (parts[0] === 'email') return emailLinkView(parts[1], parts[2], parts[3]);
   if (parts[0] === 'terms' || parts[0] === 'privacy') return legalView(parts[0], parts[1]);
   if (parts[0] === 'g' && parts[1]) howState.from = `#/g/${parts[1]}`;
   if (parts[0] === 'u' && parts[1]) return profileView(parts[1], parts[2] === 'impact');
