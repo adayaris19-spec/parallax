@@ -101,3 +101,14 @@ None is committed. Draft post credit: "Animation, not to scale; relief exaggerat
 ### Render cost (measured on these stills, 16 samples)
 
 About 1.5–2 min a frame for Europa, Enceladus and the flyby. The dive and ocean take about 4 min a frame. The full render will run at 6–8 samples with adaptive sampling: about 5–7 h in chunks of under 2 h, resumable.
+
+## v2 stills (Jan 2, 15:25 UTC+1): the Manager's notes and QA's fixes
+
+`life-v2-stills.jpg`: 1080×1920, 16 samples, ungraded, at 2.0, 10.0, 15.8, 18.0, 22.2 and 25.0 s.
+
+- **2.0 s, the poster opener:** kept and pushed. The ice is whiter, the ridge pairs are real geometry in long low-sun shadows, with a frost sparkle, and Jupiter is half-lit.
+- **10.0 s, Enceladus, the second poster:** 32 fine jets from four parallel "tiger stripe" lines fan out from the south pole, strongly backlit under the thin crescent. Saturn is in the corner. The probe is small, for scale, and flies away into the plume.
+- **15.8 s, the dive:** whiter, blue-tinted ice with real ridge pairs rushing up.
+- **18.0 s, inside the ice:** a layered blue volume lit from above and fading to black, with fracture sheets and bubbles. **Still the weakest frame:** it reads dark and abstract.
+- **22.2 s, the ocean:** dark, with drifting particles and only a faint hint of rock below. The shimmer is removed: nothing suggests vents or life.
+- **25.0 s, the flyby:** the generic craft's detail pass: foil and silver MLI, seam rings, a radiator, thrusters, a boom, cell grids on long wings and a cool rim light. Jupiter stays big behind it.
