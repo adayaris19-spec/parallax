@@ -284,14 +284,18 @@ def floor_extra(m):
     rm_ = n.new('ShaderNodeMapRange'); rm_.inputs['From Min'].default_value = 4.0; rm_.inputs['From Max'].default_value = 2.5; L.new(rxy.outputs['Value'], rm_.inputs['Value'])
     f1 = n.new('ShaderNodeMath'); f1.operation = 'MULTIPLY'; L.new(fr_.outputs['Result'], f1.inputs[0]); L.new(rm_.outputs['Result'], f1.inputs[1])
     f2 = n.new('ShaderNodeMath'); f2.operation = 'MULTIPLY'; L.new(f1.outputs[0], f2.inputs[0]); L.new(ht.outputs['Alpha'], f2.inputs[1])
+    f3 = n.new('ShaderNodeMath'); f3.operation = 'MULTIPLY'; f3.inputs[1].default_value = float(opt('--h25', 1.0)); L.new(f2.outputs[0], f3.inputs[0]); f2 = f3
     mu = n.new('ShaderNodeMix'); mu.data_type = 'RGBA'; mu.blend_type = 'MULTIPLY'; L.new(f2.outputs[0], mu.inputs['Factor']); L.new(base, mu.inputs['A']); L.new(ht.outputs['Color'], mu.inputs['B'])
     L.new(mu.outputs['Result'], bs.inputs['Base Color'])
     # CTX 20 m DTM as a bump, so the delta's scarps and channels read from the air (x3, like the geometry)
     uvg = lonlat_mapping(nt, [x for x in n if x.type == 'TEX_COORD' and x.object == mars][0].outputs['Object'])
     cc, ca = layer(nt, uvg, CTX_IMG, _cb)
+    [x for x in n if x.type == 'TEX_IMAGE' and x.image == CTX_IMG][0].interpolation = 'Cubic'   # final: smooth, not faceted 20 m cells
     hm_ = n.new('ShaderNodeMix'); hm_.data_type = 'FLOAT'; hm_.inputs['A'].default_value = 0.5; L.new(ca, hm_.inputs['Factor']); L.new(cc, hm_.inputs['B'])
     bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 1.0; bp.inputs['Distance'].default_value = (CTX_HI - CTX_LO) / 1000.0 * KM_U * 3.0
     L.new(hm_.outputs['Result'], bp.inputs['Height']); L.new(bp.outputs['Normal'], nrm_in.inputs['Normal'])
+    bs_ = n.new('ShaderNodeMapRange'); bs_.inputs['From Min'].default_value = 1.5; bs_.inputs['From Max'].default_value = 4.0; bs_.inputs['To Min'].default_value = 0.15   # final: fades near the rover,
+    L.new(rxy.outputs['Value'], bs_.inputs['Value']); L.new(bs_.outputs['Result'], bp.inputs['Strength'])                                                    # where the 1 m DTM's relief takes over
 floor_extra(mf); add_haze(mf); floor.data.materials.append(mf)
 P_J = V(0, 0, R_M)                                                       # the rover's spot on the floor
 # scattered rocks near the rover
