@@ -2,7 +2,7 @@
 // 1-3-word pop captions + "Animation · not to scale" + an original pad and effects (audio.py), then the 2D goal card.
 // Lines and sources: docs/social/reels/orbits-v1.md.
 // Usage: KOKORO_DIR=<dir> node tools/social-render/orbits.mjs <frames dir> <out dir> --card <card.json>
-// card.json (read live from the DB right before assembly): {"goal":"Orbits cleared of dangerous space debris","solved":0,"total":19,"asof":"Jan 2027","milestone":"Latest: ground telescopes read a lost probe's spin (2026)"}
+// card.json (read live from the DB right before assembly): {"goal":"Orbits cleared of dangerous space debris","solved":0,"total":19,"asof":"Jan 2027","milestone":"Latest: ground telescopes estimated a lost probe's spin (2026)"}
 // LINES[i].at are what orbits.py's camera keys are built around (measured Kokoro lengths): keep them in step.
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -18,7 +18,7 @@ const REPO = path.resolve(HERE, '../..');
 const FR = path.resolve(process.argv[2]); const OUT = path.resolve(process.argv[3] || 'out');
 const TEST = process.argv.includes('--test');
 const ci = process.argv.indexOf('--card'); const CARD = ci > 0 ? JSON.parse(fs.readFileSync(process.argv[ci + 1], 'utf8')) : null;
-const CARD_S = CARD ? 2.6 : 0;
+const CARD_S = CARD ? 2.2 : 0;
 const C = path.join(OUT, 'orbits'); fs.mkdirSync(C, { recursive: true });
 const W = 1080, H = 1920, FPS = 24, A = '#8B95FF';
 const ff = (args) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { stdio: 'inherit' });
@@ -27,15 +27,15 @@ const LOGO = 'data:image/svg+xml;base64,' + Buffer.from(fs.readFileSync(path.joi
 // say: what Kokoro reads; show: the caption words (numbers as digits). Sources in docs/social/whatif-v7.md.
 const LINES = [
   { at: 0.30, say: 'A fragment one centimetre wide can cause catastrophic damage.', show: 'A fragment 1 centimetre wide can cause catastrophic damage.' },
-  { at: 4.50, say: 'ESA estimates over one point two million are up there.', show: 'ESA estimates over 1.2 million are up there.' },
-  { at: 8.20, say: 'In two thousand nine, two satellites collided at eleven point seven kilometres a second.', show: 'In 2009, two satellites collided at 11.7 kilometres a second.' },
-  { at: 13.60, say: 'More than two thousand three hundred trackable fragments.', show: 'More than 2,300 trackable fragments.' },
-  { at: 17.00, say: 'Even without new launches, ESA says debris would keep growing.', show: 'Even without new launches, ESA says debris would keep growing.' },
-  { at: 21.50, say: 'Nets and harpoons have been tried in orbit, only on targets they brought along.', show: 'Nets and harpoons have been tried in orbit, only on targets they brought along.' },
-  { at: 26.20, say: 'No real debris has been captured yet.', show: 'No real debris has been captured yet.' },
+  { at: 4.35, say: 'ESA estimates about one point five million pieces from one to ten centimetres.', show: 'ESA estimates about 1.5 million pieces from 1 to 10 centimetres.' },
+  { at: 9.80, say: 'In two thousand nine, two satellites collided at eleven point seven kilometres a second.', show: 'In 2009, two satellites collided at 11.7 kilometres a second.' },
+  { at: 15.15, say: 'Over two thousand three hundred trackable fragments.', show: 'Over 2,300 trackable fragments.' },
+  { at: 18.05, say: 'Even without new launches, ESA says debris would keep growing.', show: 'Even without new launches, ESA says debris would keep growing.' },
+  { at: 22.35, say: 'Nets and harpoons have been tried in orbit, only on targets they brought along.', show: 'Nets and harpoons have been tried in orbit, only on targets they brought along.' },
+  { at: 26.85, say: 'No robot has yet caught a tumbling piece of debris.', show: 'No robot has yet caught a tumbling piece of debris.' },
 ];
-const EMPH = ['1', 'centimetre', 'catastrophic', '1.2', 'million', '2009,', 'collided', '11.7', '2,300', 'growing.', 'Nets', 'harpoons', 'brought', 'along.', 'No', 'captured'];
-const SCENE = TEST ? 3.0 : 28.8; const DUR = SCENE + CARD_S;
+const EMPH = ['1', 'centimetre', 'catastrophic', '1.5', 'million', '2009,', 'collided', '11.7', '2,300', 'growing.', 'Nets', 'harpoons', 'brought', 'along.', 'robot', 'tumbling'];
+const SCENE = TEST ? 3.0 : 30.2; const DUR = SCENE + CARD_S;
 const NF = fs.readdirSync(FR).filter((f) => /^f\d{4}\.png$/.test(f)).sort();
 if (!NF.length) throw new Error('no frames in ' + FR);
 
@@ -93,12 +93,12 @@ const N = Math.min(NF.length + Math.round(CARD_S * FPS), Math.round(DUR * FPS));
 }
 
 // ---------- 3. sound: narration over an original pad, a low hit at the impact ----------
-const HIT = 10.15;  // the collision ("collided"; orbits.py T_HIT)
-const ticks = [2.55, 14.0, 14.5, 15.2, 15.7, 16.3].map((t) => [t, 'tick']);
+const HIT = 12.1;   // the collision ("collided"; orbits.py W(T_HIT))
+const ticks = [2.55, 15.5, 16.0, 16.7, 17.2, 17.8].map((t) => [t, 'tick']);
 fs.writeFileSync(path.join(C, 'cues.json'), JSON.stringify({ dur: DUR, key: 45, seed: 9,
-  chords: [[0, [0, 7, 12, 15]], [4.5, [-4, 3, 8, 12]], [8.2, [-2, 1, 5, 10]], [HIT, [-5, 2, 7, 10]], [17.0, [-4, 0, 3, 8]], [21.5, [0, 3, 7, 10]], [26.2, [-2, 2, 5, 9]]],
-  silence: [[HIT - 0.45, HIT - 0.02], [20.8, 21.35]],
-  fx: TEST ? [] : [[2.45, 'whoosh'], ...ticks, [7.6, 'rise'], [HIT, 'hit'], [17.0, 'rise'], [21.1, 'whoosh'], [SCENE + 0.1, 'chime']] }));
+  chords: [[0, [0, 7, 12, 15]], [4.35, [-4, 3, 8, 12]], [9.8, [-2, 1, 5, 10]], [HIT, [-5, 2, 7, 10]], [18.05, [-4, 0, 3, 8]], [22.35, [0, 3, 7, 10]], [26.85, [-2, 2, 5, 9]]],
+  silence: [[HIT - 0.45, HIT - 0.02], [21.75, 22.3]],
+  fx: TEST ? [] : [[2.45, 'whoosh'], ...ticks, [9.0, 'rise'], [HIT, 'hit'], [18.05, 'rise'], [21.9, 'whoosh'], [SCENE + 0.1, 'chime']] }));
 execFileSync('python3', [path.join(HERE, 'audio.py'), path.join(C, 'cues.json'), path.join(C, 'bed.wav')], { stdio: 'inherit' });
 const vIn = [], vMix = [];
 LINES.forEach((l, i) => { if (l.at < DUR) { vIn.push('-i', path.join(C, `w${i}.wav`)); const d = Math.round(l.at * 1000); vMix.push(`[${vMix.length + 1}:a]adelay=${d}|${d},apad[a${vMix.length}]`); } });

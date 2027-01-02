@@ -16,7 +16,18 @@ def opt(k, d):
 SAMPLES = opt('--samples', 8)
 FPS = 24
 END = 28.8                                          # the 3D scene; the goal card follows in assembly (orbits.mjs)
-T = lambda t: 1 + round(t * FPS)
+# v1.1: the scene is authored in story time (the v1 narration) and warped onto the measured v1.1 narration (QA's fixed lines):
+# every keyframe goes through T(), and per-frame code maps a frame's real time back to story time with TO().
+WARP = [(0.0, 0.0), (4.1, 4.12), (4.5, 4.35), (7.7, 9.53), (8.2, 9.8), (10.15, 12.1), (13.6, 15.15), (17.0, 18.05), (20.7, 21.71),
+        (21.5, 22.35), (26.2, 26.85), (28.8, 30.2)]
+def _pl(x, pts):
+    if x <= pts[0][0]: return pts[0][1] + (x - pts[0][0])
+    for (a0, b0), (a1, b1) in zip(pts, pts[1:]):
+        if x <= a1: return b0 + (b1 - b0) * (x - a0) / (a1 - a0)
+    return pts[-1][1] + (x - pts[-1][0])
+W = lambda t: _pl(t, WARP)                             # story time -> real time
+TO = lambda t: _pl(t, [(b, a) for a, b in WARP])       # real time -> story time
+T = lambda t: 1 + round(W(t) * FPS)
 V = lambda *a: Vector(a)
 smooth = lambda x: (lambda u: u * u * (3 - 2 * u))(min(1.0, max(0.0, x)))
 def seg(t, a, b): return smooth((t - a) / (b - a))
@@ -80,9 +91,9 @@ KEYS = [
     (13.4, lambda t: P_HIT + F_H * 4.0, dirn(-0.25, -0.6, 0.76), 42.0),
     (16.6, lambda t: P_HIT * 0.5, dirn(-0.1, -0.8, 0.6), 260.0),
     (20.4, lambda t: V(0, 0, 0), V(-0.3, 0.85, 0.43).normalized(), 340.0),
-    (23.6, lambda t: P_ST + U_S * 0.5, (F_S.cross(U_S) * 0.75 + U_S * 0.5 - F_S * 0.45).normalized(), 30.0),
-    (26.0, lambda t: P_ST - F_S * 2.5 + U_S * 0.6, (F_S.cross(U_S) * 0.6 + U_S * 0.35 - F_S * 0.72).normalized(), 17.0),
-    (END,  lambda t: P_ST - F_S * 2.8 + U_S * 0.6, (F_S.cross(U_S) * 0.45 + U_S * 0.33 - F_S * 0.83).normalized(), 15.5),
+    (23.6, lambda t: P_ST + U_S * 0.5, (F_S.cross(U_S) * 0.75 + U_S * 0.5 - F_S * 0.45).normalized(), 24.0),
+    (26.0, lambda t: P_ST - F_S * 2.8 + U_S * 0.6, (F_S.cross(U_S) * 0.85 + U_S * 0.35 - F_S * 0.4).normalized(), 15.0),
+    (END,  lambda t: P_ST - F_S * 3.2 + U_S * 0.6, (F_S.cross(U_S) * 0.8 + U_S * 0.3 - F_S * 0.5).normalized(), 13.0),
 ]
 def cam_at(t):
     ts = [k[0] for k in KEYS]
@@ -93,11 +104,11 @@ def cam_at(t):
 def up_at(t, c):
     return c.normalized()                              # "up" on screen is away from Earth's centre
 import numpy as np
-CAMPTS = np.array([tuple(cam_at((f - 1) / FPS)[0]) for f in range(T(0), T(END) + 1)], np.float32)
+CAMPTS = np.array([tuple(cam_at(TO((f - 1) / FPS))[0]) for f in range(T(0), T(END) + 1)], np.float32)
 def keep_off(items, rad, rot_at=None):
     """Drops fragments that come within rad of the camera (in the fragments' own moving frame)."""
     if not items: return items
-    P = np.array([i[1] for i in items], np.float32); ts = (np.arange(len(CAMPTS))) / FPS
+    P = np.array([i[1] for i in items], np.float32); ts = [TO(x / FPS) for x in range(len(CAMPTS))]
     C = CAMPTS if rot_at is None else np.einsum('nji,nj->ni', np.array([np.array(rot_at(t)) for t in ts], np.float32), CAMPTS)
     keep = np.ones(len(P), bool)
     for c in C[::2]: keep &= ((P - c) ** 2).sum(1) > rad * rad
@@ -139,14 +150,14 @@ bpy.ops.mesh.primitive_uv_sphere_add(segments=512, ring_count=256, radius=R_E); 
 m = bpy.data.materials.new('earth'); m.use_nodes = True; nt = m.node_tree; n = nt.nodes; L = nt.links; bs = n['Principled BSDF']
 uv = lonlat(nt)
 day = n.new('ShaderNodeTexImage'); day.image = img('earth_8k.jpg'); day.interpolation = 'Cubic'; L.new(uv, day.inputs['Vector'])
-nig = n.new('ShaderNodeTexImage'); nig.image = img('night_8k.jpg'); nig.interpolation = 'Cubic'; L.new(uv, nig.inputs['Vector'])
+nig = n.new('ShaderNodeTexImage'); nig.image = img(opt('--night', 'night_3km.jpg')); nig.interpolation = 'Cubic'; L.new(uv, nig.inputs['Vector'])
 L.new(day.outputs['Color'], bs.inputs['Base Color'])
 sep = n.new('ShaderNodeSeparateColor'); L.new(day.outputs['Color'], sep.inputs[0])       # water: blue above red, and dark
 wb = n.new('ShaderNodeMath'); wb.operation = 'SUBTRACT'; L.new(sep.outputs[2], wb.inputs[0]); L.new(sep.outputs[0], wb.inputs[1])
 wr = n.new('ShaderNodeMapRange'); wr.inputs['From Min'].default_value = 0.02; wr.inputs['From Max'].default_value = 0.08; wr.inputs['To Min'].default_value = 0.85; wr.inputs['To Max'].default_value = 0.32
 L.new(wb.outputs[0], wr.inputs['Value']); L.new(wr.outputs['Result'], bs.inputs['Roughness'])
 bs.inputs['Specular IOR Level'].default_value = 0.6
-iso = n.new('ShaderNodeValToRGB'); iso.color_ramp.elements[0].position = 0.08; iso.color_ramp.elements[0].color = (0, 0, 0, 1)
+iso = n.new('ShaderNodeValToRGB'); iso.color_ramp.elements[0].position = 0.04; iso.color_ramp.elements[0].color = (0, 0, 0, 1); iso.color_ramp.interpolation = 'EASE'
 iso.color_ramp.elements[1].position = 1.0; iso.color_ramp.elements[1].color = (1.0, 0.66, 0.32, 1); L.new(nig.outputs['Color'], iso.inputs['Fac'])
 night = sun_dot(nt, 0.02, -0.16)
 ms = n.new('ShaderNodeMath'); ms.operation = 'MULTIPLY'; ms.inputs[1].default_value = float(opt('--lights', 3.2)); L.new(night, ms.inputs[0])
@@ -244,6 +255,20 @@ M = {
     'stage': wear(panels(mat('stage', (0.68, 0.67, 0.63, 1), 0.0, 0.5), 0.9), 3.0, 0.35, 0.75, grime=0.62),
     'nozzle': wear(mat('nozzle', (0.16, 0.12, 0.1, 1), 1.0, 0.42), 6.0, 0.3, 0.65, grime=0.55),
 }
+
+def scorch(m, z0, z1, col=(0.045, 0.036, 0.03, 1)):
+    """Soot and heat staining toward the engine end (object Z from z0, full, to z1, none), in streaks along the body."""
+    nt = m.node_tree; n = nt.nodes; L = nt.links; b = n['Principled BSDF']; src = b.inputs['Base Color'].links[0].from_socket
+    tc = n.new('ShaderNodeTexCoord'); sz = n.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Object'], sz.inputs[0])
+    gr = n.new('ShaderNodeMapRange'); gr.inputs['From Min'].default_value = z0; gr.inputs['From Max'].default_value = z1; L.new(sz.outputs['Z'], gr.inputs['Value'])
+    mp = n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (6.0, 6.0, 0.35); L.new(tc.outputs['Object'], mp.inputs['Vector'])
+    nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3.0; nz.inputs['Detail'].default_value = 8; L.new(mp.outputs['Vector'], nz.inputs['Vector'])
+    nr = n.new('ShaderNodeMapRange'); nr.inputs['From Min'].default_value = 0.35; nr.inputs['From Max'].default_value = 0.65; L.new(nz.outputs['Fac'], nr.inputs['Value'])
+    f = n.new('ShaderNodeMath'); f.operation = 'MULTIPLY'; f.use_clamp = True; L.new(gr.outputs['Result'], f.inputs[0]); L.new(nr.outputs['Result'], f.inputs[1])
+    f2 = n.new('ShaderNodeMath'); f2.operation = 'MAXIMUM'; L.new(f.outputs[0], f2.inputs[0]); f2.inputs[1].default_value = 0.0
+    mx = n.new('ShaderNodeMix'); mx.data_type = 'RGBA'; L.new(src, mx.inputs['A']); mx.inputs['B'].default_value = col; L.new(f2.outputs[0], mx.inputs['Factor']); L.new(mx.outputs['Result'], b.inputs['Base Color'])
+    return m
+scorch(M['stage'], -1.0, 4.0)      # unit cylinder coordinates (the body is scaled by 3.2): the lower part is sooted
 def part(parent, op, m, scale, loc, rot=(0, 0, 0), **kw):
     op(**kw); o = bpy.context.active_object; o.scale = scale; o.location = loc; o.rotation_euler = rot; o.parent = parent
     o.data.materials.append(M[m]); bpy.ops.object.shade_smooth(); return o
@@ -283,7 +308,7 @@ def aim(o, fwd, up):
 # satellite A (the hook): flying along the orbit, wings across the track, lit by the low sun
 satA = satellite('satA', 1)
 for f in range(T(0), T(14.0) + 1):
-    t = (f - 1) / FPS; p = sat_a(t); satA.location = p; satA.keyframe_insert('location', frame=f)
+    t = TO((f - 1) / FPS); p = sat_a(t); satA.location = p; satA.keyframe_insert('location', frame=f)
 aim(satA, V(math.cos(A0), 0, -math.sin(A0)), sat_a(0).normalized()); satA.rotation_quaternion = Quaternion(satA.rotation_quaternion) @ Quaternion((0, 1, 0), math.radians(-18))
 satA.keyframe_insert('rotation_quaternion', frame=T(0)); satA.rotation_quaternion = Quaternion(satA.rotation_quaternion) @ Quaternion((0, 1, 0), math.radians(4)); satA.keyframe_insert('rotation_quaternion', frame=T(14))
 
@@ -367,12 +392,31 @@ for t_, e_ in ((T_HIT - 0.01, 0), (T_HIT + 0.05, 9000), (T_HIT + 1.0, 0)):
 random.seed(9); CLOUD = []
 proto = [frag_obj(f'cproto{k}', [(1.0, (0, 0, 0), 100 + k)], attr=False) for k in range(8)]
 for pr in proto: pr.hide_render = True; pr.hide_viewport = True
+M['hot'] = M['fgrey'].copy(); _hb = M['hot'].node_tree.nodes['Principled BSDF']
+_hb.inputs['Emission Color'].default_value = (1.0, 0.42, 0.1, 1); HOT = _hb.inputs['Emission Strength']
+for t_, e_ in ((T_HIT - 0.01, 0.0), (T_HIT + 0.02, 40.0), (T_HIT + 0.5, 10.0), (T_HIT + 1.6, 1.2), (T_HIT + 3.0, 0.0)): keyv(HOT, t_, e_)
+hot_proto = [frag_obj(f'hproto{k}', [(1.0, (0, 0, 0), 300 + k)], attr=False) for k in range(3)]
+for pr in hot_proto:
+    pr.hide_render = True; pr.hide_viewport = True
+    for k in range(len(pr.data.materials)): pr.data.materials[k] = M['hot']
+sph(radius=1, segments=48, ring_count=24, location=tuple(P_HIT)); shock = bpy.context.active_object
+ms_ = bpy.data.materials.new('shock'); ms_.use_nodes = True; nt = ms_.node_tree; n = nt.nodes; L = nt.links; n.clear()
+lw_ = n.new('ShaderNodeLayerWeight'); lw_.inputs['Blend'].default_value = 0.35
+se_ = n.new('ShaderNodeEmission'); se_.inputs['Color'].default_value = (1.0, 0.72, 0.45, 1); SHOCK = se_.inputs['Strength']
+sm_ = n.new('ShaderNodeMath'); sm_.operation = 'POWER'; sm_.inputs[1].default_value = 3.0; L.new(lw_.outputs['Facing'], sm_.inputs[0])
+tr_ = n.new('ShaderNodeBsdfTransparent'); mx_ = n.new('ShaderNodeMixShader'); L.new(sm_.outputs[0], mx_.inputs['Fac']); L.new(tr_.outputs['BSDF'], mx_.inputs[1]); L.new(se_.outputs['Emission'], mx_.inputs[2])
+o_ = n.new('ShaderNodeOutputMaterial'); L.new(mx_.outputs['Shader'], o_.inputs['Surface']); shock.data.materials.append(ms_); shock.visible_shadow = False
+shock.hide_render = True                                                                  # v1.1: read as a solid ball; the flash, hot shards and bloom carry it
+for t_, sc_, e_ in ((T_HIT - 0.01, 0.001, 0.0), (T_HIT + 0.03, 0.3, 0.0), (T_HIT + 1.1, 3.4, 0.0)):
+    shock.scale = (sc_,) * 3; shock.keyframe_insert('scale', frame=T(t_)); keyv(SHOCK, t_, e_)
+for t_, v_ in ((0, 0.4), (T_HIT - 0.3, 0.4), (T_HIT - 0.05, 1.0), (T_HIT + 1.4, 1.0), (T_HIT + 2.0, 0.4)):
+    sc.render.motion_blur_shutter = v_; sc.render.keyframe_insert('motion_blur_shutter', frame=T(t_))
 for i in range(int(opt('--cloud', 1400))):
     d_ = DB if i % 2 else DC
     v = d_ * VS * random.uniform(0.35, 0.85) + V(random.gauss(0, 1), random.gauss(0, 1), random.gauss(0, 1)) * random.uniform(0.6, 2.6)
     _tt = np.arange(T(T_HIT), T(END) + 1, 3); _pp = np.array(tuple(P_HIT), np.float32) + np.outer((_tt - T(T_HIT)) / FPS, np.array(tuple(v), np.float32))
     if (((_pp - CAMPTS[_tt - 1]) ** 2).sum(1) < 3.5 ** 2).any(): continue          # never through the lens
-    ob = bpy.data.objects.new(f'c{i}', proto[i % 8].data); sc.collection.objects.link(ob); s_ = random.uniform(0.02, 0.07) * (1 + 3 * random.random() ** 8)
+    ob = bpy.data.objects.new(f'c{i}', (hot_proto[i % 3] if i % 6 == 0 else proto[i % 8]).data); sc.collection.objects.link(ob); s_ = random.uniform(0.02, 0.07) * (1 + 3 * random.random() ** 8)
     ob.scale = (0.0001,) * 3; ob.location = P_HIT; ob.keyframe_insert('scale', frame=T(T_HIT)); ob.keyframe_insert('location', frame=T(T_HIT))
     ob.scale = (s_,) * 3; ob.keyframe_insert('scale', frame=T(T_HIT) + 1)
     ob.location = P_HIT + v * (END - T_HIT); ob.keyframe_insert('location', frame=T(END))
@@ -427,14 +471,24 @@ for k in range(4):
 for z_ in (-2.6, -0.2, 2.2): part(stage, tor, 'frame', (1, 1, 1), (0, 0, z_), major_radius=1.205, minor_radius=0.03, major_segments=96, minor_segments=8)
 stage.rotation_mode = 'QUATERNION'; TUMBLE = V(0.4, 0.75, 0.52).normalized()
 for f in range(T(17.0), T(END) + 1):
-    t = (f - 1) / FPS; stage.rotation_quaternion = Quaternion(TUMBLE, math.radians(14.0) * t) @ Quaternion((1, 0, 0), math.radians(70)); stage.keyframe_insert('rotation_quaternion', frame=f)
-chaser = satellite('chaser', 9, wings=1.6); chaser.scale = (1.5, 1.5, 1.5)
+    t = TO((f - 1) / FPS); stage.rotation_quaternion = Quaternion(TUMBLE, math.radians(float(opt('--tumble', 24.0))) * t) @ Quaternion((1, 0, 0), math.radians(70)); stage.keyframe_insert('rotation_quaternion', frame=f)
+chaser = satellite('chaser', 9, wings=1.6); chaser.scale = (1.8, 1.8, 1.8)
 part(chaser, cyl, 'grey', (0.12, 0.12, 0.3), (0, 0.46, 0), (math.radians(90), 0, 0), vertices=24)          # capture-mechanism housing
-for s in (-1, 1):
-    part(chaser, cyl, 'frame', (0.02, 0.02, 0.35), (s * 0.12, 0.5, 0.18), (math.radians(70), 0, s * math.radians(20)), vertices=8)   # a small arm pair
-def chaser_at(t): return P_ST - F_S * lerp(14.0, 7.5, seg(t, 20.5, 28.8)) + U_S * 1.6 + F_S.cross(U_S) * 1.2
+# a robotic capture arm (shoulder, two booms, wrist, three-finger gripper) reaching forward, and a net canister beside it
+part(chaser, sph, 'grey', (0.07, 0.07, 0.07), (0.12, 0.3, 0.24), segments=16, ring_count=8)
+part(chaser, cyl, 'white', (0.028, 0.028, 0.26), (0.14, 0.42, 0.42), (math.radians(-45), 0, 0), vertices=16)
+part(chaser, sph, 'grey', (0.05, 0.05, 0.05), (0.15, 0.6, 0.6), segments=16, ring_count=8)
+part(chaser, cyl, 'white', (0.024, 0.024, 0.24), (0.15, 0.82, 0.56), (math.radians(-100), 0, 0), vertices=16)
+part(chaser, cyl, 'grey', (0.04, 0.04, 0.05), (0.15, 1.05, 0.52), (math.radians(-100), 0, 0), vertices=16)
+for k in range(3):
+    a_ = k * 2 * math.pi / 3
+    part(chaser, cube, 'frame', (0.012, 0.09, 0.012), (0.15 + 0.035 * math.cos(a_), 1.12, 0.52 + 0.035 * math.sin(a_)), (0, 0, 0), size=1)
+part(chaser, cyl, 'silver', (0.09, 0.09, 0.16), (-0.14, 0.38, 0.2), (math.radians(90), 0, 0), vertices=24)         # net canister
+part(chaser, cyl, 'dark', (0.075, 0.075, 0.01), (-0.14, 0.54, 0.2), (math.radians(90), 0, 0), vertices=24)
+part(chaser, tor, 'frame', (1, 1, 1), (-0.14, 0.54, 0.2), (math.radians(90), 0, 0), major_radius=0.085, minor_radius=0.008, major_segments=24, minor_segments=6)
+def chaser_at(t): return P_ST - F_S * lerp(13.0, 6.8, seg(t, 20.5, 28.8)) + U_S * 1.0 - F_S.cross(U_S) * 0.6
 for f in range(T(17.0), T(END) + 1):
-    t = (f - 1) / FPS; chaser.location = chaser_at(t); chaser.keyframe_insert('location', frame=f)
+    t = TO((f - 1) / FPS); chaser.location = chaser_at(t); chaser.keyframe_insert('location', frame=f)
 aim(chaser, (P_ST - chaser_at(24)).normalized(), U_S)
 # thruster pulses: short faint blue-white jets (stylised)
 jets = []
@@ -466,7 +520,7 @@ es = bpy.data.objects.new('earthshine', bpy.data.lights.new('earthshine', 'SUN')
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
 cam.data.lens = 26; cam.data.clip_start = 0.01; cam.data.clip_end = 6000; cam.data.sensor_fit = 'VERTICAL'; cam.data.sensor_height = 36
 for f in range(T(0), T(END) + 1):
-    t = (f - 1) / FPS; c, l = cam_at(t); cam.location = c
+    t = TO((f - 1) / FPS); c, l = cam_at(t); cam.location = c
     fwd = (l - c).normalized(); up = up_at(t, c); x = fwd.cross(up).normalized(); y = x.cross(fwd)
     cam.rotation_mode = 'QUATERNION'; cam.rotation_quaternion = Matrix((x, y, -fwd)).transposed().to_quaternion()
     cam.keyframe_insert('location', frame=f); cam.keyframe_insert('rotation_quaternion', frame=f)
@@ -500,7 +554,7 @@ sc.render.use_overwrite = False
 sc.render.filepath = os.path.join(OUTD, 'f')
 if '--at' in args:
     for t in [float(x) for x in opt('--at', '').split(',')]:
-        sc.frame_set(T(t)); sc.render.filepath = os.path.join(OUTD, f'still_{t:05.2f}s.png'); bpy.ops.render.render(write_still=True)
+        sc.frame_set(1 + round(t * FPS)); sc.render.filepath = os.path.join(OUTD, f'still_{t:05.2f}s.png'); bpy.ops.render.render(write_still=True)
 else:
     sc.frame_start = opt('--start', sc.frame_start); sc.frame_end = opt('--end', sc.frame_end); sc.frame_step = opt('--step', 1)
     bpy.ops.render.render(animation=True)
