@@ -176,7 +176,9 @@ async function weeklyContent(force?: string) {
     backed(`${h.value} ${h.line} ${h.catch ?? ""} ${h.subject}`, mainText) &&
     backed(h.preview, mainText, ...more.map((p: Any) => `${p.headline} ${p.body}`));
   if ((okA && force !== "scoreboard") || (okA && force === "number")) {
-    return { mode: "number" as const, weekOf, value: h.value, line: h.line, catch: h.catch ?? null, subject: h.subject, preview: h.preview, post: main, more };
+    // A calm subject the same every week, numbers in the body (Jan 2, deliverability: Gmail put a numbers-in-the-subject
+    // test in spam). The brief's hook opens the preview line instead.
+    return { mode: "number" as const, weekOf, value: h.value, line: h.line, catch: h.catch ?? null, subject: WEEKLY_SUBJECT, preview: [h.subject, h.preview].filter(Boolean).join(". "), post: main, more };
   }
   const pick = (id: number | null | undefined, kind: string) => (id && byId.get(id)?.kind === kind ? byId.get(id) : undefined);
   const S = c.scoreboard ?? {};
@@ -188,11 +190,12 @@ async function weeklyContent(force?: string) {
   const notable = (S.more_ids ?? []).map((id: number) => byId.get(id)).filter((p: Any) => p && !used.has(p.id)).slice(0, 2);
   return {
     mode: "scoreboard" as const, weekOf, counts, win, flop, wrong, more: notable, why: okA ? "forced" : h ? "hook failed the number check" : "no hook this week",
-    subject: `This week: ${counts.advance} step${counts.advance === 1 ? "" : "s"} forward, ${counts.setback} setback${counts.setback === 1 ? "" : "s"}`,
+    subject: WEEKLY_SUBJECT,
     preview: win ? `Best: ${win.headline}` : "The week in progress on Parallax.",
   };
 }
 
+const WEEKLY_SUBJECT = "Your week on Parallax: what moved";
 // The links shown in an email's body open on the site's own address (index.html emailLinkView), whose button posts here
 // (Jan 2, deliverability). The List-Unsubscribe header keeps this function's own address, for one-click POSTs.
 const siteLink = (action: "confirm" | "unsubscribe" | "unsub", token: string, what = "") => `${SITE}#/email/${action}/${token}${what ? `/${what}` : ""}`;
