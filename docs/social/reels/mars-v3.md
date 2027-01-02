@@ -1,0 +1,41 @@
+# Mars Reel v3: detail and look (test stills, Jan 2)
+
+Story, narration, captions and timing are unchanged from the QA-approved v1/v2. This pass changes only the visuals.
+
+Stills: `mars-v3-stills.jpg` (v2 left, v3 right, at 12.6, 15.0, 19.5, 21.3, 23.2 and 24.7 s). v3 is graded with `mars_post.py`; v2 is as it shipped.
+
+## What changed
+
+1. **Real Jezero ground (USGS Astrogeology, Mars 2020 landing-site data, free GeoTIFFs; `mars_hirise.py`).**
+   - **CTX DTM, 20 m:** the relief seen from the air, inside its 30 km box (MOLA stays outside it). It also feeds a bump map, so the delta's scarps and channels read in the dive and rise. Relief is still ×3.
+   - **HiRISE, 25 cm image and 1 m DTM:** 200 m round the landing site. They're used at the rover's scale, not to scale with the globe. The image's brightness pattern modulates the ground colour near the rover. The DTM's real bumps, with the local tilt removed, shape the ground near the rover. The site is flat: ±0.35 m within 25 m, so this is subtle.
+2. **Low sun.** About 14° above the horizon in the ground shots, so shadows are long. The sun is keyed back to its v2 height for space and the globe.
+   - **Blue glow round the sun:** the sky near the sun turns blue, as Mars's does (NASA PIA19400, Curiosity's sunset).
+   - **Ground set turned:** the rover and the ground camera path are turned 157° about the site, so the light comes from the side and behind. The rover's heading was never a claim.
+   - **Fill light:** a soft fill stands in for the dusty sky, so shadows aren't black.
+3. **Dust in the air.**
+   - A thin volume round the rover gives light shafts, only while the camera is low (13.4–22.6 s).
+   - About 300 drifting motes in a light wind.
+4. **Depth of field** on the rover shots: f/4, focused on what the camera looks at.
+5. **Grade and lens, in post (`mars_post.py`):** cool shadows and warm highlights, kept subtle; soft bloom; about 1 px of chromatic aberration at the corners; a light vignette.
+6. **Clean-up.**
+   - **Viking colour:** its blue-violet basalt is pulled toward grey-brown (`mars_layers.py`, `unblue`). This fixes the patch east of Jezero in the rise.
+   - **CTX strips:** brightness steps are flattened. They're softer but still faintly visible from high up.
+   - **More rocks:** 420, most of them small and near the rover.
+   - **Earth:** hidden after 10.6 s, so it can't show in the Mars sky.
+
+## Not done, for accuracy
+
+- **Wheel dust:** the rover is parked while MOXIE runs.
+- **Sample tubes or drill marks:** the first abrasion was Aug 2021 and the first core Sept 2021, neither at the landing site. The tube depot was at Three Forks in Dec 2022.
+- **Heat glow on the dive:** the camera is not an entry vehicle.
+
+## For QA
+
+- **New data credits, for the post caption:** HiRISE: NASA/JPL/University of Arizona. DTMs: USGS Astrogeology (Mars 2020 landing-site data). CTX: NASA/JPL-Caltech/MSSS, as in v2.
+- **Stylised, covered by "Animation · not to scale":** the low sun, the sky glow, the dust, the grade, and HiRISE used at rover scale.
+
+## Render cost (measured on the stills)
+
+- **Per frame:** ground frames take about 44–50 s, against about 25 s in v2. Dive and rise frames are about the same as v2.
+- **Full v3:** about 4–4.5 h in 3 chunks, plus about 20 min for the post grade.
