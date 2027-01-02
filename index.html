@@ -3,6 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+// Feed speed (Jan 2): a phone landing on #/feed starts the feed's first reads here, before the rest of the page (about
+// 1.2 MB) has arrived and been parsed. rest() takes each one (same address, once) instead of asking again. The columns
+// and page size live here and the main script reads them from PX0; the project address and key are repeated in the main
+// script (scripts/health.mjs, build-share.mjs and watch-news.yml read it there), and rest() uses these reads only when both match.
+var PX0 = { url: 'https://zfmjjazkmolvywvayjzj.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpmbWpqYXprbW9sdnl3dmF5anpqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYwMzQ2NjEsImV4cCI6MjEwMTYxMDY2MX0.NA72AfuZ7axlxGBfKJwR4aNKyufjUz--fm3CG1_dCY8',
+  goalCols: 'id,slug,handle,name,summary,tagline,plain_summary,why,papers_count,media,status,stage,progress,horizon_low,horizon_high,horizon_note,bottleneck_key,error,created_at,mapped_at,pulsed_at',
+  postCols: 'id,goal_id,node_key,kind,headline,body,plain_headline,plain_body,media,sources,independent_sources,expert_reviewed,reviewer,created_at,meta',
+  page: 30, pre: {} };
+(function () { try {
+  if (!/^#\/feed\/?$/.test(location.hash) || localStorage.getItem('px.sort') === 'popular') return;
+  var get = function (p) { var f = PX0.pre[p] = fetch(PX0.url + '/rest/v1/' + p + '&apikey=' + encodeURIComponent(PX0.key)); f.catch(function () {}); };
+  // The same reads, in the same words, as feedView's first page and goals() (restAll's first page of 1,000).
+  get('posts?select=' + PX0.postCols + '&order=created_at.desc&limit=' + PX0.page);
+  get('goals?select=' + PX0.goalCols + '&status=neq.failed&order=name.asc,id.asc&limit=1000');
+  get('goal_pictures?select=goal_id,pics');
+  get('crossovers?source=neq.rejected&select=goal_a,key_a,goal_b,key_b,why&order=goal_a.asc,key_a.asc,goal_b.asc,key_b.asc&limit=1000');
+} catch (e) {} })();
+</script>
 <meta name="robots" content="noindex, nofollow">
 <title>Parallax</title>
 <meta name="description" content="Follow humanity's goals. See what is really blocking them, and what moved today.">
@@ -4416,10 +4435,10 @@ body.goalpage{--gc:hsl(var(--gh,230) 58% 38%);--gcs:hsl(var(--gh,230) 70% 50% / 
 // ------------------------------------------------------------ config
 const SUPA_URL = 'https://zfmjjazkmolvywvayjzj.supabase.co';
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpmbWpqYXprbW9sdnl3dmF5anpqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYwMzQ2NjEsImV4cCI6MjEwMTYxMDY2MX0.NA72AfuZ7axlxGBfKJwR4aNKyufjUz--fm3CG1_dCY8';
-const GOAL_COLS = 'id,slug,handle,name,summary,tagline,plain_summary,why,papers_count,media,status,stage,progress,horizon_low,horizon_high,horizon_note,bottleneck_key,error,created_at,mapped_at,pulsed_at';
-const POST_COLS = 'id,goal_id,node_key,kind,headline,body,plain_headline,plain_body,media,sources,independent_sources,expert_reviewed,reviewer,created_at,meta';
+const GOAL_COLS = PX0.goalCols;
+const POST_COLS = PX0.postCols;
 const PROMISE_COLS = 'id,node_key,claim,quote,made_year,due_year,source,status,verdict,verdict_sources,independent_sources,checked_at';
-const PAGE = 30;
+const PAGE = PX0.page;
 
 // ------------------------------------------------------------ helpers
 const $ = (s, el = document) => el.querySelector(s);
@@ -4429,9 +4448,14 @@ const view = $('#view');
 
 async function rest(path) {
   // Phones drop connections: a failed read (network error or server busy) is tried once more.
-  const get = () => fetch(`${SUPA_URL}/rest/v1/${path}`, { headers: { apikey: SUPA_KEY, Authorization: `Bearer ${SUPA_KEY}` } });
+  // The public key goes in the address, not in headers (Jan 2, feed speed): a read with no custom headers needs no
+  // CORS preflight, which cost every request an extra round trip on a phone. Same key, same rows (anon role).
+  const url = `${SUPA_URL}/rest/v1/${path}${path.includes('?') ? '&' : '?'}apikey=${encodeURIComponent(SUPA_KEY)}`;
+  const get = () => fetch(url);
+  // A read the page's first script already started (PX0, #/feed) is used once; if it failed, it's asked again below.
+  const pre = PX0.url === SUPA_URL && PX0.key === SUPA_KEY ? PX0.pre[path] : null; if (pre) delete PX0.pre[path];
   let r;
-  try { r = await get(); if (r.status >= 500 || r.status === 429) throw new Error('busy'); }
+  try { r = pre ? await pre : await get(); if (r.status >= 500 || r.status === 429) throw new Error('busy'); }
   catch { await new Promise((ok) => setTimeout(ok, 700)); r = await get(); }
   if (!r.ok) throw new Error(`Parallax's data answered ${r.status}`);
   const rows = await r.json();
@@ -4761,8 +4785,16 @@ async function share(path, title) {
 // ------------------------------------------------------------ data
 let goalsCache = null;
 let crossIdx = new Map(); // "goalId/key" -> problems in other goals it also moves
-async function goals(force = false) {
-  if (!goalsCache || force) {
+// One goal list at a time (Jan 2, feed speed): the feed, its strips and the header all ask for it while the page
+// loads, and each used to start its own three reads before the first had come back.
+let goalsLoading = null;
+function goals(force = false) {
+  if (goalsCache && !force) return Promise.resolve(goalsCache);
+  if (!goalsLoading || force) goalsLoading = goalsLoad().finally(() => { goalsLoading = null; });
+  return goalsLoading;
+}
+async function goalsLoad() {
+  {
     const [list, pics, cross] = await Promise.all([
       restAll(`goals?select=${GOAL_COLS}&status=neq.failed&order=name.asc,id.asc&limit=2000`),
       rest('goal_pictures?select=goal_id,pics').catch(() => []),
@@ -4998,11 +5030,13 @@ new MutationObserver(() => { for (const t of document.querySelectorAll('.pc-img[
 // was a fixed 3 columns that hid the rest). Up to 10 tiles; when it has fewer new posts than a row shows (3), its most
 // recent older ones fill in, each marked "Earlier"; the last tile opens all of the goal's posts.
 const ROW_MAX = 10, ROW_MIN = 3;
-function goalRow(g, posts, older = []) {
+// grow: a row whose older posts are still loading (the feed shows first and fills in after): it keeps the row's shape
+// with one tile, so the page doesn't jump when the older ones arrive, and carries a mark to find it by.
+function goalRow(g, posts, older = [], grow = '') {
   const fill = older.slice(0, Math.max(0, ROW_MIN - posts.length)), tiles = [...posts.slice(0, ROW_MAX), ...fill];
-  if (tiles.length === 1) return postCard(tiles[0], g);
+  if (tiles.length === 1 && !grow) return postCard(tiles[0], g);
   const id = `row-${g.id}-${Math.random().toString(36).slice(2, 7)}`, n = posts.length;
-  return `<section class="gstack" aria-label="@${esc(g.handle)}">
+  return `<section class="gstack" aria-label="@${esc(g.handle)}"${grow ? ` data-grow="${grow}"` : ''}>
     <div class="gstack-h">${avatar(g)}<div class="who"><a class="h" href="#/g/${encodeURIComponent(g.slug)}">@${esc(g.handle)}</a><span class="n"><b class="gs-num">${n}</b> new · ${esc(g.name)}</span></div>
       <span class="spacer"></span>
       <button class="btn icon sbtn" type="button" data-slide="${id}" data-dir="-1" aria-label="Previous">‹</button><button class="btn icon sbtn" type="button" data-slide="${id}" data-dir="1" aria-label="Next">›</button>
@@ -5175,12 +5209,17 @@ async function feedView(tab) {
       groups.get(g.id).posts.push(p);
     }
     // A row with fewer new posts than it shows gets the goal's most recent older ones (owner, Dec 31: an empty column).
+    // They show at once and the older ones fill in after (Jan 2, feed speed: waiting for them cost about a second on a
+    // phone); `later` resolves to the finished rows.
     const oldest = page.length ? page[page.length - 1].created_at : null, short = [...groups.values()].filter((x) => x.posts.length > 0 && x.posts.length < ROW_MIN);
-    const fills = oldest ? await Promise.all(short.map(({ g, posts }) => rest(`posts?select=${POST_COLS}&goal_id=eq.${g.id}&kind=neq.mapped&created_at=lt.${encodeURIComponent(oldest)}&order=created_at.desc&limit=${ROW_MIN - posts.length + 2}`).catch(() => []))) : [];
-    short.forEach((x, k) => { x.older = (fills[k] || []).filter((p) => !shownP.has(p.id)); });
-    const parts = [...groups.values()].map(({ g, posts, older }) => { const row = goalRow(g, posts, older || []); for (const p of [...posts, ...(older || []).slice(0, Math.max(0, ROW_MIN - posts.length))]) shownP.add(p.id); return row; }), html = parts.join('');
+    const tag = Math.random().toString(36).slice(2, 7);
+    for (const { posts } of groups.values()) for (const p of posts) shownP.add(p.id);
+    const parts = [...groups.values()].map(({ g, posts }) => goalRow(g, posts, [], short.some((x) => x.g === g) && oldest ? `${g.id}-${tag}` : '')), html = parts.join('');
+    const later = oldest && short.length ? Promise.all(short.map(({ g, posts }) => rest(`posts?select=${POST_COLS}&goal_id=eq.${g.id}&kind=neq.mapped&created_at=lt.${encodeURIComponent(oldest)}&order=created_at.desc&limit=${ROW_MIN - posts.length + 2}`).catch(() => [])))
+      .then((fills) => short.map(({ g, posts }, k) => { const older = (fills[k] || []).filter((p) => !shownP.has(p.id)); for (const p of older.slice(0, Math.max(0, ROW_MIN - posts.length))) shownP.add(p.id);
+        return { grow: `${g.id}-${tag}`, html: goalRow(g, posts, older) }; })) : null;
     before = page.length ? page[page.length - 1].created_at : before;
-    return { html, parts, more: page.length === PAGE };
+    return { html, parts, more: page.length === PAGE, later };
   };
   try {
     const first = await load();
@@ -5190,6 +5229,10 @@ async function feedView(tab) {
     }
     // Posts show at once; the story rings and the idea of the day fill in when they're ready.
     box.innerHTML = (tab === 'all' ? storiesRow(list, []) : '') + first.html + (first.more ? '<button class="btn more" id="more">Load more</button>' : '');
+    // Rows waiting for their older posts get them in place; "Load more" waits for that, so no post shows twice.
+    let growing = null;
+    const grow = (res) => { growing = res.later ? res.later.then((rows) => { for (const r of rows) { const el = box.querySelector(`[data-grow="${r.grow}"]`); if (el) el.outerHTML = r.html; } }).catch(() => {}) : null; };
+    grow(first);
     if (tab === 'all') {
       goalStories().then((stories) => { const row = box.querySelector('.stories'); if (row && stories.length) { row.outerHTML = storiesRow(list, stories); const sn2 = $('#storyNew'); if (sn2) sn2.onclick = () => { qInput.focus(); toast('Type any goal, like "cure malaria"'); }; } }).catch(() => {});
       // The idea of the day sits after the first goal's row, so the feed still opens on news.
@@ -5203,8 +5246,10 @@ async function feedView(tab) {
       m.onclick = async () => {
         m.disabled = true;
         try {
+          if (growing) await growing;
           const next = await load();
           m.insertAdjacentHTML('beforebegin', next.html);
+          grow(next);
           if (!next.more) m.remove(); else m.disabled = false;
         } catch (e) { m.disabled = false; toast(e.message); }
       };
