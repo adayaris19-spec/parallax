@@ -37,7 +37,7 @@ sc = bpy.context.scene
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SAMPLES
 sc.cycles.use_denoising = True; sc.cycles.denoiser = 'OPENIMAGEDENOISE'; sc.cycles.max_bounces = 4
 sc.cycles.diffuse_bounces = 2; sc.cycles.glossy_bounces = 2; sc.cycles.transmission_bounces = 2; sc.cycles.transparent_max_bounces = 8; sc.cycles.volume_bounces = 0
-sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.04; sc.cycles.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; sc.cycles.denoising_prefilter = 'FAST'
+sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.04; sc.cycles.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; sc.cycles.denoising_prefilter = 'ACCURATE'
 sc.cycles.volume_step_rate = 5.0; sc.cycles.volume_max_steps = 128
 sc.render.use_persistent_data = True
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1080, 1920, 100
@@ -116,7 +116,11 @@ set_sun(CUT + 0.05, SUN_EL_B, 1.6, 2.6, (1.0, 0.55, 0.28))
 B_R, B_H, B_Z0 = 1.85, 42.0, 2.2                          # radius, body length, body bottom (the engine bells hang below)
 booster = bpy.data.objects.new('booster', None); sc.collection.objects.link(booster)
 def part(op, m, scale, loc, rot=(0, 0, 0), parent=None, smooth_=True, **kw):
-    op(**kw); ob = bpy.context.active_object; ob.scale = scale; ob.location = loc; ob.rotation_euler = rot; ob.parent = parent or booster
+    op(**kw); ob = bpy.context.active_object; ob.location = loc; ob.rotation_euler = rot; ob.parent = parent or booster
+    if op is cube:                                       # boxes: size baked into the mesh (object coords in metres), flat, with a chamfer that catches light
+        ob.data.transform(Matrix.Diagonal((*scale, 1.0))); smooth_ = False
+        bv = ob.modifiers.new('bevel', 'BEVEL'); bv.width = min(0.05, 0.25 * min(scale)); bv.segments = 2; bv.limit_method = 'ANGLE'
+    else: ob.scale = scale
     if m: ob.data.materials.append(m)
     if smooth_: bpy.ops.object.shade_smooth()
     return ob
@@ -133,12 +137,17 @@ fine = B.node('ShaderNodeTexNoise', Vector=tc.outputs['Object'], Scale=9.0, Deta
 hgt = B.rng(sx.outputs['Z'], 3.0, 36.0)                   # 0 at the base, 1 near the top
 # clean where (height + streak + blot) is high: soot reaches far up in streaks, the base is almost all soot
 cl = B.math('ADD', B.math('MULTIPLY', hgt, 1.25), B.math('MULTIPLY_ADD', streak.outputs['Fac'], 1.4, B.math('MULTIPLY', blot.outputs['Fac'], 0.3)))
-clean = B.rng(cl, 1.45, 1.9)
+clean = B.rng(cl, 1.15, 1.65)                              # final: the top half mostly paint, the base almost all soot
 soot = B.n.new('ShaderNodeMix'); soot.data_type = 'RGBA'; soot.clamp_factor = True
 B.link(B.math('MULTIPLY_ADD', fine.outputs['Fac'], 0.18, B.math('SUBTRACT', clean, 0.09)), soot.inputs['Factor'])
-soot.inputs['A'].default_value = (0.03, 0.02, 0.013, 1); soot.inputs['B'].default_value = (0.82, 0.82, 0.8, 1)
+soot.inputs['A'].default_value = (0.032, 0.025, 0.019, 1)
+pgr = B.node('ShaderNodeTexNoise', Vector=tc.outputs['Object'], Scale=1.2, Detail=10.0, Roughness=0.65)
+pcol = B.node('ShaderNodeValToRGB', Fac=pgr.outputs['Fac']); pcol.color_ramp.elements[0].color = (0.56, 0.54, 0.5, 1); pcol.color_ramp.elements[1].color = (0.76, 0.75, 0.72, 1)
+B.link(pcol.outputs['Color'], soot.inputs['B'])
+sspec = B.n.new('ShaderNodeMix'); sspec.data_type = 'FLOAT'; B.link(clean, sspec.inputs['Factor']); sspec.inputs['A'].default_value = 0.08; sspec.inputs['B'].default_value = 0.5
+B.link(sspec.outputs['Result'], pb.inputs['Specular IOR Level'])
 B.link(soot.outputs['Result'], pb.inputs['Base Color'])
-rgh = B.n.new('ShaderNodeMix'); rgh.data_type = 'FLOAT'; B.link(clean, rgh.inputs['Factor']); rgh.inputs['A'].default_value = 0.8; rgh.inputs['B'].default_value = 0.42; B.link(rgh.outputs['Result'], pb.inputs['Roughness'])
+rgh = B.n.new('ShaderNodeMix'); rgh.data_type = 'FLOAT'; B.link(clean, rgh.inputs['Factor']); rgh.inputs['A'].default_value = 0.93; rgh.inputs['B'].default_value = 0.4; B.link(rgh.outputs['Result'], pb.inputs['Roughness'])
 pb.inputs['Metallic'].default_value = 0.05
 # seams: a ring every 3.5 m, 16 vertical panel seams, and a grid of fine rivet lines
 ring = B.math('ABSOLUTE', B.math('SINE', B.math('MULTIPLY', sx.outputs['Z'], math.pi / 3.5)))
@@ -188,7 +197,7 @@ def gridfin_mesh():
         z = -Hf / 2 + Hf * j / 6; box(0, z, Wf, tb)
     box(-Wf / 2, 0, 0.09, Hf + 0.09); box(Wf / 2, 0, 0.09, Hf + 0.09); box(0, -Hf / 2, Wf + 0.09, 0.09); box(0, Hf / 2, Wf + 0.09, 0.09)
     me = bpy.data.meshes.new('gridfin'); bm.to_mesh(me); bm.free(); return me
-GF = gridfin_mesh(); m_fin = mat('fin', (0.16, 0.15, 0.14, 1), 0.9, 0.35); GF.materials.append(m_fin)
+GF = gridfin_mesh(); m_fin = mat('fin', (0.11, 0.1, 0.095, 1), 0.9, 0.42); GF.materials.append(m_fin)
 for k in range(4):
     an = k * math.pi / 2 + math.pi / 4
     f = bpy.data.objects.new(f'fin{k}', GF); sc.collection.objects.link(f); f.parent = booster
@@ -359,35 +368,137 @@ vis(deck, [(8.4, CUT + 0.7)])
 
 # ---------- set B: a generic drone ship at sea at sunset (the DB: heavier missions land on ships at sea) ----------
 seaset = []
-bpy.ops.mesh.primitive_plane_add(size=1); sea = bpy.context.active_object; sea.scale = (40000, 40000, 1); sea.location.z = -3.2; seaset.append(sea)   # the deck stands about 3 m above the water
-msea = bpy.data.materials.new('sea'); S_ = NB(msea.node_tree); spb = S_.n['Principled BSDF']
-spb.inputs['Base Color'].default_value = (0.005, 0.02, 0.03, 1); spb.inputs['Roughness'].default_value = 0.12; spb.inputs['Specular IOR Level'].default_value = 0.6
-stc = S_.node('ShaderNodeTexCoord')
-w1 = S_.node('ShaderNodeTexNoise', Scale=0.06, Detail=6.0, Roughness=0.6); w1.noise_dimensions = '4D'
-wm1 = S_.node('ShaderNodeMapping', Vector=stc.outputs['Object']); wm1.inputs['Scale'].default_value = (1.0, 2.6, 1.0); S_.link(wm1.outputs['Vector'], w1.inputs['Vector'])
-w2 = S_.node('ShaderNodeTexNoise', Vector=stc.outputs['Object'], Scale=0.35, Detail=5.0); w2.noise_dimensions = '4D'
-SEA_W = [w1.inputs['W'], w2.inputs['W']]
-sh = S_.math('MULTIPLY_ADD', w2.outputs['Fac'], 0.5, w1.outputs['Fac'])
-S_.link(S_.node('ShaderNodeBump', Strength=1.0, Distance=1.2, Height=sh).outputs['Normal'], spb.inputs['Normal'])
-sea.data.materials.append(msea)
+# the near sea: Blender's Ocean modifier (a JONSWAP wind-sea spectrum: real displaced waves, choppy crests, a foam layer),
+# 1.6 km square round the ship, its waves fading flat toward the edge where it meets the far sea (a flat plane with ripples)
+OC_HALF = 800.0
+bpy.ops.mesh.primitive_plane_add(size=1); ocean = bpy.context.active_object; ocean.name = 'ocean'; seaset.append(ocean)
+ocm = ocean.modifiers.new('ocean', 'OCEAN'); ocm.geometry_mode = 'GENERATE'; ocm.size = 1.0; ocm.spatial_size = 200; ocm.repeat_x = ocm.repeat_y = 8
+ocm.resolution = int(os.environ.get('RK_OCRES', 14)); ocm.viewport_resolution = 4; ocm.spectrum = 'JONSWAP'; ocm.wind_velocity = 9.0; ocm.wave_alignment = 0.35
+ocm.wave_direction = SUN_XY + math.radians(150); ocm.wave_scale = 1.1; ocm.choppiness = 1.15; ocm.use_normals = True
+ocm.use_foam = True; ocm.foam_layer_name = 'foam'; ocm.foam_coverage = 0.25; ocm.random_seed = 7
+ng = bpy.data.node_groups.new('ocean_fit', 'GeometryNodeTree')
+ng.interface.new_socket('Geometry', in_out='INPUT', socket_type='NodeSocketGeometry'); ng.interface.new_socket('Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
+Q_ = NB(ng); gi = Q_.n.new('NodeGroupInput'); go = Q_.n.new('NodeGroupOutput')
+qp = Q_.n.new('GeometryNodeInputPosition'); qs = Q_.node('ShaderNodeSeparateXYZ', Vector=qp.outputs['Position'])
+qx = Q_.math('SUBTRACT', qs.outputs['X'], OC_HALF - 100.0); qy = Q_.math('SUBTRACT', qs.outputs['Y'], OC_HALF - 100.0)   # centre the patch on the ship
+qr = Q_.math('SQRT', Q_.math('ADD', Q_.math('MULTIPLY', qx, qx), Q_.math('MULTIPLY', qy, qy)))
+qf = Q_.rng(qr, 480.0, 760.0, 1.0, 0.0)
+qsp = Q_.n.new('GeometryNodeSetPosition'); Q_.link(gi.outputs[0], qsp.inputs['Geometry'])
+Q_.link(Q_.node('ShaderNodeCombineXYZ', X=qx, Y=qy, Z=Q_.math('MULTIPLY', qs.outputs['Z'], qf)).outputs[0], qsp.inputs['Position'])
+Q_.link(qsp.outputs['Geometry'], go.inputs[0])
+ocean.modifiers.new('fit', 'NODES').node_group = ng
+ocean.location.z = -3.2                                                                  # the deck stands about 3 m above the water
+# the far sea: a flat plane (with a square hole where the ocean patch is) and the old ripple bump
+bm_ = bmesh.new(); H_ = OC_HALF - 10.0; F_ = 40000.0
+for x0, y0, x1, y1 in ((-F_, -F_, F_, -H_), (-F_, H_, F_, F_), (-F_, -H_, -H_, H_), (H_, -H_, F_, H_)):
+    vs_ = [bm_.verts.new((x0, y0, 0)), bm_.verts.new((x1, y0, 0)), bm_.verts.new((x1, y1, 0)), bm_.verts.new((x0, y1, 0))]; bm_.faces.new(vs_)
+me_far = bpy.data.meshes.new('farsea'); bm_.to_mesh(me_far); bm_.free()
+sea = bpy.data.objects.new('farsea', me_far); sc.collection.objects.link(sea); sea.location.z = -3.22; seaset.append(sea)
+def sea_material(name, near):
+    m = bpy.data.materials.new(name); S_ = NB(m.node_tree); spb = S_.n['Principled BSDF']
+    spb.inputs['Roughness'].default_value = 0.06; spb.inputs['Specular IOR Level'].default_value = 0.5; spb.inputs['IOR'].default_value = 1.333
+    stc = S_.node('ShaderNodeTexCoord')
+    w1 = S_.node('ShaderNodeTexNoise', Scale=0.06, Detail=6.0, Roughness=0.6); w1.noise_dimensions = '4D'
+    wm1 = S_.node('ShaderNodeMapping', Vector=stc.outputs['Object']); wm1.inputs['Scale'].default_value = (1.0, 2.6, 1.0); S_.link(wm1.outputs['Vector'], w1.inputs['Vector'])
+    w2 = S_.node('ShaderNodeTexNoise', Vector=stc.outputs['Object'], Scale=0.35 if not near else 1.6, Detail=5.0); w2.noise_dimensions = '4D'
+    ws = [w1.inputs['W'], w2.inputs['W']]
+    sh = S_.math('MULTIPLY_ADD', w2.outputs['Fac'], 0.5, w1.outputs['Fac']) if not near else w2.outputs['Fac']
+    S_.link(S_.node('ShaderNodeBump', Strength=1.0 if not near else 0.25, Distance=1.2 if not near else 0.15, Height=sh).outputs['Normal'], spb.inputs['Normal'])
+    water = (0.004, 0.018, 0.026, 1)
+    if not near:
+        spb.inputs['Base Color'].default_value = water; return m, ws, None
+    # foam: the ocean's whitecap layer (broken up), plus a band of churned water round the hull that the landing burn spreads out
+    fat = S_.node('ShaderNodeAttribute'); fat.attribute_type = 'GEOMETRY'; fat.attribute_name = 'foam'
+    fbr = S_.node('ShaderNodeTexNoise', Vector=stc.outputs['Object'], Scale=0.45, Detail=8.0, Roughness=0.7)
+    fcap = S_.math('MULTIPLY', S_.rng(fat.outputs['Fac'], 0.25, 0.9), S_.rng(fbr.outputs['Fac'], 0.42, 0.62))
+    sx_ = S_.node('ShaderNodeSeparateXYZ', Vector=stc.outputs['Object']); ca, sa = math.cos(math.radians(35)), math.sin(math.radians(35))
+    hu = S_.math('SUBTRACT', S_.math('ABSOLUTE', S_.math('MULTIPLY_ADD', sx_.outputs['X'], ca, S_.math('MULTIPLY', sx_.outputs['Y'], sa))), 25.6)
+    hv = S_.math('SUBTRACT', S_.math('ABSOLUTE', S_.math('MULTIPLY_ADD', sx_.outputs['X'], -sa, S_.math('MULTIPLY', sx_.outputs['Y'], ca))), 45.6)
+    hd = S_.math('SQRT', S_.math('ADD', S_.math('POWER', S_.math('MAXIMUM', hu, 0.0), 2.0), S_.math('POWER', S_.math('MAXIMUM', hv, 0.0), 2.0)))
+    HW = S_.value(5.0); HK = S_.value(0.55)
+    fhull = S_.math('MULTIPLY', S_.math('MULTIPLY', S_.math('SUBTRACT', 1.0, S_.math('DIVIDE', hd, HW), True), S_.rng(fbr.outputs['Fac'], 0.35, 0.6)), HK)
+    foam = S_.math('MAXIMUM', fcap, fhull, True)
+    fmx = S_.n.new('ShaderNodeMix'); fmx.data_type = 'RGBA'; S_.link(foam, fmx.inputs['Factor']); fmx.inputs['A'].default_value = water; fmx.inputs['B'].default_value = (0.75, 0.78, 0.8, 1)
+    S_.link(fmx.outputs['Result'], spb.inputs['Base Color'])
+    frg = S_.n.new('ShaderNodeMix'); frg.data_type = 'FLOAT'; S_.link(foam, frg.inputs['Factor']); frg.inputs['A'].default_value = 0.05; frg.inputs['B'].default_value = 0.7
+    S_.link(frg.outputs['Result'], spb.inputs['Roughness'])
+    spb.inputs['Subsurface Weight'].default_value = 0.0
+    return m, ws, (HW, HK)
+msea, SEA_W, _ = sea_material('farsea', False); sea.data.materials.append(msea)
+mocean, OC_W, (HULL_W, HULL_K) = sea_material('ocean', True); ocean.data.materials.append(mocean)
 for f in range(T(CUT) - 1, T(END) + 2):
     t = (f - 1) / FPS
-    for k_, s_ in enumerate(SEA_W): s_.default_value = t * (0.12 + 0.2 * k_); s_.keyframe_insert('default_value', frame=f)
-# the ship: a flat steel barge (about 90 x 50 m deck), low blast walls, two stern deckhouses; generic, no markings but a worn ring
+    for k_, s_ in enumerate(SEA_W + OC_W): s_.default_value = t * (0.12 + 0.2 * (k_ % 2)); s_.keyframe_insert('default_value', frame=f)
+    ocm.time = 40.0 + t; ocean.keyframe_insert('modifiers["ocean"].time', frame=f)
+    HULL_W.default_value = 5.0 + 26.0 * seg(t, TD - 1.0, TD + 2.5); HULL_W.keyframe_insert('default_value', frame=f)        # the landing burn spreads churned water out from the hull
+    HULL_K.default_value = 0.5 + 0.35 * seg(t, TD - 1.0, TD) * (1 - 0.6 * seg(t, TD + 1.0, TD + 8.0)); HULL_K.keyframe_insert('default_value', frame=f)
+# the ship: a flat steel barge (about 90 x 50 m deck), low blast walls, two stern deckhouses. Generic: worn paint, rust, grime,
+# plain safety markings (a worn ring, hazard stripes along the edges, tie-down points); no name, logo or company livery
 SHIP = bpy.data.objects.new('ship', None); sc.collection.objects.link(SHIP); seaset.append(SHIP)
+def worn_steel(name, paint, rust_amt=0.5, streaks=True, scale=1.0, top=None):
+    """Painted steel with grime, rust (running down in streaks), scratches and chipped edges. Object coords are metres."""
+    m = bpy.data.materials.new(name); R_ = NB(m.node_tree); rp = R_.n['Principled BSDF']
+    tc_ = R_.node('ShaderNodeTexCoord'); p_ = tc_.outputs['Object']
+    big = R_.node('ShaderNodeTexNoise', Vector=p_, Scale=0.18 * scale, Detail=8.0, Roughness=0.62)
+    mid = R_.node('ShaderNodeTexNoise', Vector=p_, Scale=1.3 * scale, Detail=10.0, Roughness=0.66)
+    rmap = R_.node('ShaderNodeMapping', Vector=p_); rmap.inputs['Scale'].default_value = (3.0, 3.0, 0.12) if streaks else (1, 1, 1)
+    rst = R_.node('ShaderNodeTexNoise', Vector=rmap.outputs['Vector'], Scale=0.9 * scale, Detail=9.0, Roughness=0.7)
+    bev = R_.node('ShaderNodeBevel', Radius=0.05); bev.samples = 4
+    gn = R_.node('ShaderNodeNewGeometry')
+    edg = R_.node('ShaderNodeVectorMath', Vector=bev.outputs['Normal']); edg.operation = 'DOT_PRODUCT'; R_.link(gn.outputs['Normal'], edg.inputs[1])
+    edge = R_.math('MULTIPLY', R_.rng(edg.outputs['Value'], 0.995, 0.93), R_.rng(mid.outputs['Fac'], 0.4, 0.6))     # chipped paint on the edges
+    rust = R_.math('MULTIPLY', R_.rng(rst.outputs['Fac'], 0.52, 0.7), R_.rng(big.outputs['Fac'], 0.35, 0.6, 0.3, 1.0 * rust_amt * 2))
+    if top is not None:                                  # rust runs down from the top edge (scuppers, fittings) and fades out below
+        zs = R_.node('ShaderNodeSeparateXYZ', Vector=p_)
+        rust = R_.math('MULTIPLY', rust, R_.rng(R_.math('ADD', zs.outputs['Z'], R_.math('MULTIPLY', rst.outputs['Fac'], 2.0)), top - 3.5, top + 0.5, 0.15, 1.0))
+    grime = R_.rng(big.outputs['Fac'], 0.3, 0.7, 0.55, 1.0)
+    pc = R_.n.new('ShaderNodeMix'); pc.data_type = 'RGBA'; pc.blend_type = 'MULTIPLY'; pc.inputs['Factor'].default_value = 1.0
+    pc.inputs['A'].default_value = paint; R_.link(R_.node('ShaderNodeCombineXYZ', X=grime, Y=grime, Z=grime).outputs[0], pc.inputs['B'])
+    rc = R_.node('ShaderNodeValToRGB', Fac=mid.outputs['Fac']); rc.color_ramp.elements[0].color = (0.07, 0.03, 0.014, 1); rc.color_ramp.elements[1].color = (0.2, 0.085, 0.035, 1)
+    c1 = R_.n.new('ShaderNodeMix'); c1.data_type = 'RGBA'; R_.link(R_.math('MINIMUM', rust, 1.0), c1.inputs['Factor']); R_.link(pc.outputs['Result'], c1.inputs['A']); R_.link(rc.outputs['Color'], c1.inputs['B'])
+    c2 = R_.n.new('ShaderNodeMix'); c2.data_type = 'RGBA'; R_.link(edge, c2.inputs['Factor']); R_.link(c1.outputs['Result'], c2.inputs['A']); c2.inputs['B'].default_value = (0.42, 0.41, 0.4, 1)
+    R_.link(c2.outputs['Result'], rp.inputs['Base Color'])
+    R_.link(R_.math('MINIMUM', R_.math('ADD', R_.math('MULTIPLY', rust, 0.5), R_.rng(mid.outputs['Fac'], 0.3, 0.7, 0.45, 0.7)), 0.95), rp.inputs['Roughness'])
+    R_.link(R_.math('MULTIPLY', edge, 0.9), rp.inputs['Metallic'])
+    R_.link(R_.node('ShaderNodeBump', Strength=0.35, Distance=0.01, Height=R_.math('ADD', R_.math('MULTIPLY', rust, 0.6), R_.math('MULTIPLY', mid.outputs['Fac'], 0.2))).outputs['Normal'], bev.inputs['Normal'])
+    R_.link(bev.outputs['Normal'], rp.inputs['Normal'])
+    return m
+# the deck: steel plates, dark grey non-slip paint; scorch in the middle; a worn white ring; hazard stripes; tie-down points; oil stains
 mdeck = bpy.data.materials.new('deck'); G_ = NB(mdeck.node_tree); gpb_ = G_.n['Principled BSDF']
-gtc = G_.node('ShaderNodeTexCoord'); gsx = G_.node('ShaderNodeSeparateXYZ', Vector=gtc.outputs['Object'])
-grr = G_.node('ShaderNodeVectorMath', Vector=G_.node('ShaderNodeCombineXYZ', X=gsx.outputs['X'], Y=gsx.outputs['Y']).outputs[0]); grr.operation = 'LENGTH'
-gno = G_.node('ShaderNodeTexNoise', Vector=gtc.outputs['Object'], Scale=0.25, Detail=10.0, Roughness=0.65)
-gplate = G_.node('ShaderNodeTexBrick', Vector=gtc.outputs['Object'], Scale=0.12, **{'Mortar Size': 0.01}); gplate.inputs['Bias'].default_value = 0.0
-gbase = G_.node('ShaderNodeValToRGB', Fac=gno.outputs['Fac']); gbase.color_ramp.elements[0].color = (0.07, 0.07, 0.075, 1); gbase.color_ramp.elements[1].color = (0.2, 0.2, 0.2, 1)
-gsc = G_.math('MULTIPLY', G_.rng(grr.outputs['Value'], 20.0, 4.0), G_.rng(gno.outputs['Fac'], 0.3, 0.55, 0.6, 1.0))    # burn scorch in the middle
-gring = G_.math('MULTIPLY', G_.rng(G_.math('ABSOLUTE', G_.math('SUBTRACT', grr.outputs['Value'], 17.0)), 0.9, 0.6), G_.rng(gno.outputs['Fac'], 0.3, 0.6, 0.35, 0.8))   # a worn painted ring
-gm1 = G_.n.new('ShaderNodeMix'); gm1.data_type = 'RGBA'; G_.link(gsc, gm1.inputs['Factor']); G_.link(gbase.outputs['Color'], gm1.inputs['A']); gm1.inputs['B'].default_value = (0.012, 0.01, 0.009, 1)
-gm2 = G_.n.new('ShaderNodeMix'); gm2.data_type = 'RGBA'; G_.link(gring, gm2.inputs['Factor']); G_.link(gm1.outputs['Result'], gm2.inputs['A']); gm2.inputs['B'].default_value = (0.55, 0.53, 0.48, 1)
-G_.link(gm2.outputs['Result'], gpb_.inputs['Base Color']); gpb_.inputs['Metallic'].default_value = 0.6; gpb_.inputs['Roughness'].default_value = 0.55
-G_.link(G_.node('ShaderNodeBump', Strength=0.25, Height=gplate.outputs['Fac']).outputs['Normal'], gpb_.inputs['Normal'])
-m_hull = mat('hull', (0.03, 0.035, 0.04, 1), 0.5, 0.5); m_wall = mat('wall', (0.12, 0.12, 0.12, 1), 0.5, 0.5); m_house = mat('house', (0.5, 0.48, 0.44, 1), 0.2, 0.6)
+gtc = G_.node('ShaderNodeTexCoord'); gp = gtc.outputs['Object']; gsx = G_.node('ShaderNodeSeparateXYZ', Vector=gp)      # metres (the mesh is in metres)
+grr = G_.math('SQRT', G_.math('ADD', G_.math('MULTIPLY', gsx.outputs['X'], gsx.outputs['X']), G_.math('MULTIPLY', gsx.outputs['Y'], gsx.outputs['Y'])))
+gno = G_.node('ShaderNodeTexNoise', Vector=gp, Scale=0.09, Detail=10.0, Roughness=0.65)
+gmid = G_.node('ShaderNodeTexNoise', Vector=gp, Scale=0.8, Detail=10.0, Roughness=0.7)
+gfine = G_.node('ShaderNodeTexNoise', Vector=gp, Scale=9.0, Detail=6.0)
+gplate = G_.node('ShaderNodeTexBrick', Vector=gp, Scale=0.16, **{'Mortar Size': 0.012, 'Mortar Smooth': 0.2}); gplate.offset = 0.5; gplate.squash = 0.5
+gang = G_.math('ARCTAN2', gsx.outputs['Y'], gsx.outputs['X'])
+gray = G_.node('ShaderNodeTexNoise', Vector=G_.node('ShaderNodeCombineXYZ', X=G_.math('MULTIPLY', gang, 9.0), Y=G_.math('MULTIPLY', grr, 0.08)).outputs[0], Scale=1.0, Detail=6.0)   # radial burn rays
+gsc = G_.math('MULTIPLY', G_.rng(G_.math('ADD', grr, G_.math('MULTIPLY', gray.outputs['Fac'], 9.0)), 22.0, 6.0), G_.rng(gno.outputs['Fac'], 0.3, 0.55, 0.7, 1.0), True)
+gring = G_.math('MULTIPLY', G_.rng(G_.math('ABSOLUTE', G_.math('SUBTRACT', grr, 17.0)), 0.75, 0.45), G_.rng(gmid.outputs['Fac'], 0.32, 0.55, 0.15, 0.85))
+gax = G_.math('ABSOLUTE', gsx.outputs['X'])
+gstripe = G_.math('MULTIPLY', G_.math('MULTIPLY', G_.rng(gax, 21.2, 21.3), G_.rng(gax, 22.7, 22.6)), G_.rng(gmid.outputs['Fac'], 0.3, 0.5, 0.2, 0.9))
+gdiag = G_.math('GREATER_THAN', G_.math('FRACT', G_.math('MULTIPLY', G_.math('ADD', gsx.outputs['Y'], gax), 0.45)), 0.5)
+gtx = G_.math('SUBTRACT', G_.math('FRACT', G_.math('MULTIPLY', gsx.outputs['X'], 0.2)), 0.5); gty = G_.math('SUBTRACT', G_.math('FRACT', G_.math('MULTIPLY', gsx.outputs['Y'], 0.2)), 0.5)
+gtie = G_.math('LESS_THAN', G_.math('SQRT', G_.math('ADD', G_.math('MULTIPLY', gtx, gtx), G_.math('MULTIPLY', gty, gty))), 0.035)   # tie-down points every 5 m
+goil = G_.math('MULTIPLY', G_.rng(G_.node('ShaderNodeTexNoise', Vector=gp, Scale=0.25, Detail=4.0).outputs['Fac'], 0.62, 0.68), 0.8)
+grust = G_.math('MULTIPLY', G_.rng(gplate.outputs['Fac'], 0.6, 1.0), G_.rng(gmid.outputs['Fac'], 0.35, 0.6, 0.2, 1.0))     # rust along the plate seams
+gbase = G_.node('ShaderNodeValToRGB', Fac=G_.math('MULTIPLY_ADD', gfine.outputs['Fac'], 0.3, G_.math('MULTIPLY', gno.outputs['Fac'], 0.7)))
+gbase.color_ramp.elements[0].color = (0.05, 0.052, 0.055, 1); gbase.color_ramp.elements[1].color = (0.16, 0.16, 0.155, 1)
+def gmix(fac, a, b):
+    x = G_.n.new('ShaderNodeMix'); x.data_type = 'RGBA'; G_.link(fac, x.inputs['Factor']); G_.link(a, x.inputs['A'])
+    if isinstance(b, bpy.types.NodeSocket): G_.link(b, x.inputs['B'])
+    else: x.inputs['B'].default_value = b
+    return x.outputs['Result']
+hz = gmix(gdiag, G_.node('ShaderNodeCombineXYZ', X=0.55, Y=0.38, Z=0.02).outputs[0], (0.02, 0.02, 0.02, 1))
+cc = gmix(grust, gbase.outputs['Color'], (0.2, 0.075, 0.025, 1))
+cc = gmix(gstripe, cc, hz); cc = gmix(gring, cc, (0.6, 0.58, 0.53, 1)); cc = gmix(gtie, cc, (0.3, 0.29, 0.27, 1))
+cc = gmix(goil, cc, (0.012, 0.011, 0.01, 1)); cc = gmix(gsc, cc, (0.01, 0.008, 0.007, 1))
+G_.link(cc, gpb_.inputs['Base Color'])
+grg = G_.math('MULTIPLY_ADD', goil, -0.45, G_.math('ADD', G_.rng(gmid.outputs['Fac'], 0.3, 0.7, 0.5, 0.8), G_.math('MULTIPLY', grust, 0.15)))
+G_.link(grg, gpb_.inputs['Roughness']); gpb_.inputs['Metallic'].default_value = 0.15
+G_.link(G_.node('ShaderNodeBump', Strength=0.3, Distance=0.01, Height=G_.math('ADD', G_.math('MULTIPLY', gplate.outputs['Fac'], -1.0), G_.math('MULTIPLY', gfine.outputs['Fac'], 0.3))).outputs['Normal'], gpb_.inputs['Normal'])
+m_hull = worn_steel('hull', (0.05, 0.065, 0.08, 1), 0.7, True, 0.6, top=3.0); m_wall = worn_steel('wall', (0.2, 0.2, 0.19, 1), 0.5, True, top=1.2)
+m_house = worn_steel('house', (0.55, 0.53, 0.49, 1), 0.45, True, top=2.75); m_rail = worn_steel('rail', (0.5, 0.36, 0.05, 1), 0.4, False, 2.0)
 part(cube, mdeck, (50, 90, 0.6), (0, 0, -0.3), parent=SHIP, size=1)
 part(cube, m_hull, (50.5, 90.5, 6.0), (0, 0, -3.6), parent=SHIP, size=1)
 for s in (-1, 1):
@@ -395,6 +506,17 @@ for s in (-1, 1):
     part(cube, m_house, (9, 7, 5.5), (s * 16, -41, 2.75), parent=SHIP, size=1)                            # stern deckhouses
     part(cube, m_wall, (10, 8, 0.4), (s * 16, -41, 5.7), parent=SHIP, size=1)
     part(cyl, m_steel, (0.15, 0.15, 4.0), (s * 14, -39, 7.5), parent=SHIP, vertices=10)                   # masts
+    for k in range(3):                                                                                     # deckhouse windows (dark glass) and a door
+        part(cube, m_dark, (0.1, 1.4, 0.9), (s * 16 - s * 4.55, -43 + k * 2.2, 3.6), parent=SHIP, size=1)
+    part(cube, m_dark, (1.1, 0.1, 2.1), (s * 14, -37.45, 1.05), parent=SHIP, size=1)
+    for k in range(13):                                                                                    # railing posts and rails on the walls
+        part(cyl, m_rail, (0.04, 0.04, 0.5), (s * 24.2, -41 + k * 6.5, 2.65), parent=SHIP, vertices=8)
+    part(cyl, m_rail, (0.035, 0.035, 39.0), (s * 24.2, -2, 2.9), (math.radians(90), 0, 0), parent=SHIP, vertices=8)
+    for k in range(6):                                                                                     # bollards and a pipe run inside the walls
+        part(cyl, m_wall, (0.35, 0.35, 0.45), (s * 22.6, -36 + k * 13, 0.22), parent=SHIP, vertices=20)
+    part(cyl, m_hull, (0.22, 0.22, 38.0), (s * 23.1, -2, 0.3), (math.radians(90), 0, 0), parent=SHIP, vertices=16)
+for k, (x_, y_) in enumerate(((-6, 30), (7, 33), (-9, -28), (10, -25))):                                  # flush hatch covers
+    part(cube, m_wall, (2.4, 2.4, 0.08), (x_, y_, 0.03), parent=SHIP, size=1)
 mlt, lte = emit_mat('shiplight', (1.0, 0.55, 0.22, 1), 40.0)
 for k in range(12):
     for s in (-1, 1):
@@ -520,7 +642,7 @@ for t_, e_ in ((CUT, 0.0), (TD, 0.0), (TD + 0.6, 90000.0), (END, 90000.0)):
 # a warm key from the camera's side on the deck shots, so the booster isn't only a silhouette
 key = bpy.data.objects.new('key', bpy.data.lights.new('key', 'AREA')); sc.collection.objects.link(key)
 key.data.size = 10; key.data.color = (1.0, 0.68, 0.42); key.location = polar(SA + 180 - 110, 45, 18); key.rotation_euler = (V(0, 0, 16) - key.location).to_track_quat('-Z', 'Y').to_euler()
-for t_, e_ in ((CUT, 0.0), (TD, 0.0), (TD + 0.8, 60000.0), (END, 60000.0)):
+for t_, e_ in ((CUT, 0.0), (TD, 0.0), (TD + 0.8, 140000.0), (END, 140000.0)):
     key.data.energy = e_; key.data.keyframe_insert('energy', frame=T(t_))
 if os.environ.get('RK_EXEC'): exec(open(os.environ['RK_EXEC']).read())
 if '--preview' in args:
