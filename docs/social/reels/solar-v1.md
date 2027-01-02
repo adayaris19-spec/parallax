@@ -114,3 +114,10 @@ None of the texture files is committed.
 - **Beam:** a faint heat-haze column (a slight refraction plus a very faint drifting glow), fading out at both ends. On screen it carries the label "Illustrated: microwaves are invisible". The receiver is a round field of tilted antenna panels with service lights round the edge, seen from altitude.
 - **Prototype:** foil body, a strut frame, two wings of small thin-film tiles, an antenna panel with a patch grid underneath, and small equipment boxes. It is still generic. The thread to Pasadena is fainter.
 - **Grade (`grade.py`):** bloom on highlights, cool shadows and warm highlights, a gentle S-curve, a vignette, and a faint lens flare when the Sun's disc is on screen (from the Sun position `solar.py` writes per frame).
+
+## Full render (Jan 2 2027)
+
+- 715 frames at 24 fps, 1080×1920, Cycles CPU at 4 samples with OIDN; rendered in two chunks (03:34–05:32 and 05:32–06:20 UTC+1), then graded with `grade.py`.
+- Live card query re-run just before assembly: "Solar power beamed to Earth from space", 0 of 21 solved. Milestone from post #418 (node b6.1), still live.
+- Output: `social-solar-v1.mp4`, 32.0 s (29.8 s scene + 2.2 s card), H.264 + AAC. Not in git.
+- Frame sheet: `solar-v1-sheet.jpg` (16 frames from the MP4, 0.5 s to 30.8 s).
