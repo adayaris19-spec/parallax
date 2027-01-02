@@ -68,7 +68,7 @@ I checked the key quotes myself on the primary pages on Jan 2: Meta's Reels rank
 - **Kurzgesagt:** its Shorts have a median length of about 1:12 and come out about every 4 days. They average about 1.7M views, against about 11.1M for its long videos. [Vendor data] [vidIQ](https://vidiq.com/youtube-stats/channel/@kurzgesagt/videos/)
 - **Epic Spaceman (VFX, the closest to our style):**
   - Hooks are first-person claims about extreme scale, all built in self-taught VFX.
-  - He reached 500k subscribers from his first 8 videos and won four Webbys in 2025. Each video takes months.
+  - The channel reached 500k subscribers from its first 8 videos and won four Webbys in 2025. Each video takes months.
   - [Evidenced, primary profile] [Webby Awards](https://www.webbyawards.com/feedworthy-with-epic-spaceman/)
   - Lesson: few videos, very high craft, a scale hook.
 - **AstroKobi (grew from zero in 2022):**
