@@ -288,6 +288,10 @@ details.leaf[open] summary,details.leaf.target summary{background:var(--accent-s
 .modal .wide{width:100%;height:42px;font-size:15px;margin-top:8px}
 .modal .fine{font-size:12.5px;color:var(--muted);margin:14px 0 0}
 .field{display:block;margin:16px 0}
+.wl-box{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4;color:var(--ink2);margin:4px 0 6px;cursor:pointer;min-height:44px}
+.wl-box input{width:20px;height:20px;margin:1px 0 0;flex:0 0 auto;accent-color:var(--ink)}
+.wl-note{min-height:0;margin:4px 0 8px;font-size:13.5px}.wl-note:empty{display:none}.wl-note.err{color:var(--blocked)}
+.wl-done{margin:16px 0 4px;font-size:15px;line-height:1.45;color:var(--ink2)}.wl-done b{color:var(--ink)}
 /* The weekly email sign-up (visitors) */
 .es-slot:empty{display:none}
 .es{margin:22px 0;padding:18px 18px 14px;border:1px solid var(--line2);border-radius:18px;background:var(--card);text-align:left}
@@ -829,7 +833,7 @@ body.goalpage main{max-width:1120px}
 .chal-me{font-size:13.5px;color:var(--ink2);margin:0 0 12px}.chal-me a{color:var(--accent);text-decoration:none}
 .chal-filter .chip{text-decoration:none}.chal-filter .chip.on{background:var(--ink);color:var(--bg)}
 .br-impact{display:inline-block;margin:2px 0 6px;font-size:14px;color:var(--accent);text-decoration:none;font-weight:500}
-.sub-fine{font-size:11.5px;color:var(--muted);margin:10px 0 0}.sub-fine a{color:inherit}
+.sub-fine{font-size:12px;color:var(--muted);margin:10px 0 0}.sub-fine a{color:inherit}
 .plus-cta .sub-fine{flex-basis:100%;margin:2px 0 0}
 .med-note{font-size:13px;line-height:1.5;color:var(--muted);margin:14px 0 0;padding:10px 14px;border-radius:12px;background:var(--sunk)}
 .med-note b{color:var(--ink2)}.med-note a{color:inherit}
@@ -4661,7 +4665,7 @@ const PROFILE_COLS = 'id,handle,display_name,bio,skills,created_at';
 async function setSession(session) {
   if (!session) { me = null; renderAcct(); return; }
   const { data: profile } = await sb.from('profiles').select(PROFILE_COLS).eq('id', session.user.id).maybeSingle();
-  me = { id: session.user.id, profile };
+  me = { id: session.user.id, email: session.user.email || '', profile };
   renderAcct();
   // Signed-in people go straight to the feed, never the first-visit homepage.
   if (document.body.classList.contains('home') && !/welcome/.test(location.hash)) { markIntroSeen(); route(); }
@@ -6686,11 +6690,13 @@ const signed = (n) => (n > 0 ? `+${n}` : String(n));
 const horizon = (g) => (g.horizon_low == null ? '—' : g.horizon_high && g.horizon_high !== g.horizon_low ? `${g.horizon_low}–${g.horizon_high} yr` : `${g.horizon_low} yr`);
 
 async function subscribe(btn) {
+  if (!plusOpen()) { openWaitlist(); return; }
   await authReady;
   if (!me) { openSignIn('Sign in first, then you can subscribe.'); return; }
   if (btn) btn.disabled = true;
   const tier = 'pro'; // one plan (shown as Plus); billing still calls it pro
   const data = await callFn('billing', { action: 'checkout', tier, plan: btn?.dataset.sub === 'year' ? 'year' : 'month' });
+  if (data.waitlist) { if (btn) btn.disabled = false; openWaitlist(); return; }
   if (data.switch) { toast(data.error); if (btn) btn.disabled = false; return; }
   if (data.url) { location.href = data.url; return; }
   if (btn) btn.disabled = false;
@@ -6731,15 +6737,15 @@ const probLink = (p) => `#/g/${encodeURIComponent(p.slug)}/tree/${encodeURICompo
 const GHOST_ROWS = `<div class="pad">${Array.from({ length: 6 }, (_, i) => `<div style="height:13px;border-radius:4px;background:var(--line2);margin:14px 0;width:${[82, 64, 90, 71, 58, 77][i]}%"></div>`).join('')}</div>`;
 
 // Pro buttons: first-time subscribers get a free trial (card upfront, charged when it ends).
-const proCta = (prefix = 'Unlock') => (term?.trial_days ? `Try ${term.trial_days} days free` : `${prefix} · ${esc(term.price)}`);
-const trialNote = () => (term?.trial_days ? `${term.trial_days} days free, then ${esc(term.price)}. Cancel before day ${term.trial_days + 1} and you pay nothing.` : 'Cancel any time.');
+const proCta = (prefix = 'Unlock') => (!plusOpen() ? WAIT_CTA : term?.trial_days ? `Try ${term.trial_days} days free` : `${prefix} · ${esc(term.price)}`);
+const trialNote = () => (!plusOpen() ? 'Plus opens soon. Join the waitlist and we’ll email you once when it does.' : term?.trial_days ? `${term.trial_days} days free, then ${esc(term.price)}. Cancel before day ${term.trial_days + 1} and you pay nothing.` : 'Cancel any time.');
 // After a sample: what the rest holds, and how to get it.
 function moreGate(text) {
-  return `<div class="moregate"><p>${text}</p><div><button class="btn primary sm" type="button" data-sub>${proCta()}</button>${term.year_price ? `<button class="linkish" type="button" data-sub="year">or ${esc(term.year_price)}, two months free</button>` : ''}</div></div>`;
+  return `<div class="moregate"><p>${text}</p><div><button class="btn primary sm" type="button" data-sub>${proCta()}</button>${term.year_price && plusOpen() ? `<button class="linkish" type="button" data-sub="year">or ${esc(term.year_price)}, two months free</button>` : ''}</div></div>`;
 }
 function lockGate(title, text) {
   return `<div class="locked"><div class="ghost" aria-hidden="true">${GHOST_ROWS}</div><div class="gate"><div><b>${esc(title)}</b><p>${esc(text)}</p>
-    <button class="btn primary" type="button" data-sub>${proCta()}</button>${term.year_price ? `<button class="linkish" type="button" data-sub="year" style="display:block;margin:8px auto 0">or ${esc(term.year_price)}: two months free</button>` : ''}<p class="sub-fine">Renews until you cancel · cancel any time · <a href="#/terms/paid">Terms</a></p></div></div></div>`;
+    <button class="btn primary" type="button" data-sub>${proCta()}</button>${term.year_price && plusOpen() ? `<button class="linkish" type="button" data-sub="year" style="display:block;margin:8px auto 0">or ${esc(term.year_price)}: two months free</button>` : ''}${plusOpen() ? '<p class="sub-fine">Renews until you cancel · cancel any time · <a href="#/terms/paid">Terms</a></p>' : ''}</div></div></div>`;
 }
 
 function colsChart(years, recentFrom, big = false) {
@@ -7640,7 +7646,7 @@ function pvKR() {
 // Two more cards in the row, locked: the shapes of a card, no content.
 const pvLockCard = (slug) => `<article class="yp-c lt pv-lc" aria-hidden="true" style="--gh:${hue(slug)}"><span class="pv-lcp"></span><div class="yp-in"><i></i><i></i><i></i><i></i></div></article>`;
 function plusVisitor(t) {
-  const tot = t.crossover_totals || {}, cta = `<button class="btn primary pv-buy" type="button" data-sub>Get Your Parallax · ${esc(t.price)}</button>`;
+  const tot = t.crossover_totals || {}, cta = `<button class="btn primary pv-buy" type="button" data-sub>${plusOpen() ? `Get Your Parallax · ${esc(t.price)}` : WAIT_CTA}</button>`;
   const lock = (txt) => `<p class="pv-lockl"><span class="tz-lock" aria-hidden="true"></span>${txt}</p>`;
   const exl = (txt, cls = '') => `<span class="pv-ex${cls}">${txt}</span>`, mine = (txt) => `<p class="pv-mine"><span class="pv-mk">Yours</span>${txt}</p>`;
   let widgets = '', cross = '', cal = '';
@@ -7654,7 +7660,7 @@ function plusVisitor(t) {
     <div class="pv-yours"><b>Built around the goals you pick.</b>
       <div class="pv-pick" role="group" aria-label="Example goals">${pvPicker()}</div>
       <small>Pick your goals. Everything below follows them.</small></div>
-    ${cta}<small class="pv-free">${t.year_price ? `Or ${esc(t.year_price.replace('/year', ' a year'))}. ` : ''}The feed stays free for everyone.</small>
+    ${cta}<small class="pv-free">${!plusOpen() ? `${esc(t.price)} when it opens. ` : t.year_price ? `Or ${esc(t.year_price.replace('/year', ' a year'))}. ` : ''}The feed stays free for everyone.</small>
   </section>
   <section class="pv-sec">
     <div class="pv-h"><span class="pv-n">1</span><div><h2>Your morning stack</h2><p>One card for each thing that moved, with the paper behind it. Clear it, keep it, or open the full story.</p></div></div>
@@ -8296,7 +8302,7 @@ function renderTerminal(box, tab = 'overview') {
   };
   const offer = full || tab !== 'feed' ? '' : `<section class="panel"><div class="offer"><div><span class="lbl">Your Parallax</span><h2>Stay informed on the future you care about</h2>
       <ul><li>A short stack every morning on the goals you follow: what moved, each card sourced, then you’re caught up</li><li>Widgets you choose: next dates, the promise record, money moving, new ideas and challenges</li><li>Crossovers: the problems goals share, ranked keystones, and every ripple from one goal to another</li><li>The calendar: trial readouts and promises coming due</li><li>Alerts for the goals you pick, and a weekly email</li></ul></div>
-      <div style="text-align:center"><div class="price">${esc(t.price.replace('/month', ''))}<small> / month</small></div><p style="color:var(--muted);font-size:13px;margin:4px 0 14px">${trialNote()} The feed stays free for everyone.</p><button class="btn primary" style="width:100%;height:44px" type="button" data-sub>${t.trial_days ? `Start your free ${t.trial_days} days` : 'Subscribe monthly'}</button>${t.year_price ? `<button class="btn" style="width:100%;height:44px;margin-top:8px" type="button" data-sub="year">${esc(t.year_price.replace('/year', ''))} a year · two months free</button>` : ''}</div></div></section>`;
+      <div style="text-align:center"><div class="price">${esc(t.price.replace('/month', ''))}<small> / month</small></div><p style="color:var(--muted);font-size:13px;margin:4px 0 14px">${trialNote()} The feed stays free for everyone.</p><button class="btn primary" style="width:100%;height:44px" type="button" data-sub>${!plusOpen() ? WAIT_CTA : t.trial_days ? `Start your free ${t.trial_days} days` : 'Subscribe monthly'}</button>${t.year_price && plusOpen() ? `<button class="btn" style="width:100%;height:44px;margin-top:8px" type="button" data-sub="year">${esc(t.year_price.replace('/year', ''))} a year · two months free</button>` : ''}</div></div></section>`;
   const i = TTABS.findIndex(([id]) => id === tab);
   const next = tab !== 'feed' && TTABS[i + 1] ? `<p class="nexttab"><a class="btn" href="#/plus/${TTABS[i + 1][0]}">Next: ${TTABS[i + 1][1]} →</a></p>` : '';
   if (!full) { box.innerHTML = `<div class="tm pv">${plusVisitor(t)}</div>`; plusVisitorWire(box).catch((e) => console.error(e)); return; }
@@ -10152,12 +10158,65 @@ document.addEventListener('submit', async (e) => {
   try {
     const r = await fetch(`${SUPA_URL}/functions/v1/digest`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'subscribe', email, source: f.dataset.signupForm, hp: f.website_url2.value }) });
     if (!r.ok) throw new Error(String(r.status));
-    f.outerHTML = `<div class="es es-done" role="status"><div class="es-k">The weekly email</div><p class="es-t"><b>Check your inbox to confirm.</b> If ${esc(email)} isn’t signed up yet, a confirm link is on its way. It expires in 7 days.</p></div>`;
+    f.outerHTML = `<div class="es es-done" role="status"><div class="es-k">The weekly email</div><p class="es-t">${await sentNote(r, email, 'signed up')}</p></div>`;
   } catch {
     btn.disabled = false; btn.textContent = 'Sign up';
     note.textContent = 'Couldn’t reach Parallax. Check your connection and try again.'; note.classList.add('err');
   }
 });
+
+// ------------------------------------------------------------ the Plus waitlist
+// Plus is a waitlist until the business is registered (the owner, Jan 2): every Plus checkout button says
+// "Coming soon – join the waitlist" and opens this sheet, unless site_config plus_checkout is 'on' (billing checks the
+// same switch, #374). Until site_config has loaded it counts as off. The sheet sends the digest function's "subscribe"
+// with source "plus-waitlist" (double opt-in: the address gets a confirm link), and weekly: true when its box is ticked.
+const WAIT_CTA = 'Coming soon – join the waitlist';
+// What a sign-up form says once sent. Until a sending domain is set, confirm links wait (the Manager, Jan 2), so it
+// only promises a link; digest's answer says sending: "live" once they go out (anything else counts as held).
+async function sentNote(r, email, list) {
+  const live = (await r.json().catch(() => ({})))?.sending === 'live';
+  return live ? `<b>Check your inbox to confirm.</b> If ${esc(email)} isn’t ${list} yet, a confirm link is on its way. It expires in 7 days.`
+    : `<b>You’re on the list.</b> We’ll email you a link to confirm.`;
+}
+const plusOpen = () => String(siteCfg?.plus_checkout || '').trim().toLowerCase() === 'on';
+function openWaitlist() {
+  closeModal();
+  const back = document.createElement('div');
+  back.className = 'modal-back';
+  back.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="wlT">
+    <h2 id="wlT">Parallax Plus is coming soon</h2>
+    <p>Join the waitlist and we’ll email you once, when Plus opens. ${term?.price ? `It will be ${esc(term.price)}. ` : ''}The feed stays free for everyone.</p>
+    <form class="wl" id="wlForm" novalidate>
+      <label class="field"><span>Email address</span><input type="email" name="email" required autocomplete="email" inputmode="email" placeholder="you@example.com" value="${esc(me?.email || '')}"></label>
+      <label class="wl-box"><input type="checkbox" name="weekly"> <span>Also send me the weekly email: what moved on humanity’s biggest goals each Monday</span></label>
+      <input class="es-hp" type="text" name="website_url2" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="wl-note" aria-live="polite"></p>
+      <button class="btn primary wide" type="submit">Join the waitlist</button>
+    </form>
+    <p class="fine">We’ll send a link to confirm. Unsubscribing deletes your address. <a href="#/privacy/collect">Privacy</a></p>
+    <button class="btn wide" type="button" id="wlClose" style="margin-top:12px">Not now</button></div>`;
+  document.body.appendChild(back);
+  back.addEventListener('click', (e) => { if (e.target === back) closeModal(); });
+  back.querySelector('#wlClose').onclick = closeModal;
+  const f = back.querySelector('#wlForm');
+  if (!f.email.value) setTimeout(() => f.email.focus(), 50);
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const email = f.email.value.trim(), note = f.querySelector('.wl-note'), btn = f.querySelector('button[type=submit]');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { note.textContent = 'That email address doesn’t look right.'; note.className = 'wl-note err'; f.email.focus(); return; }
+    btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      const r = await fetch(`${SUPA_URL}/functions/v1/digest`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'subscribe', email, source: 'plus-waitlist', weekly: f.weekly.checked, hp: f.website_url2.value }) });
+      if (!r.ok) throw new Error(String(r.status));
+      f.outerHTML = `<div class="wl-done" role="status">${await sentNote(r, email, 'on the waitlist')}</div>`;
+      back.querySelector('.fine')?.remove();
+      const x = back.querySelector('#wlClose'); if (x) x.textContent = 'Done';
+    } catch {
+      btn.disabled = false; btn.textContent = 'Join the waitlist';
+      note.textContent = 'Couldn’t reach Parallax. Check your connection and try again.'; note.className = 'wl-note err';
+    }
+  };
+}
 
 let siteCfg = null;
 async function siteConfig() {
@@ -11974,6 +12033,8 @@ function route() {
 window.addEventListener('hashchange', route);
 renderAcct();
 route();
+// Plus checkout buttons count as the waitlist until site_config loads; if checkout is on, redraw a page that shows one.
+siteConfig().then(() => { if (plusOpen() && document.querySelector('[data-sub]')) route(); }).catch(() => {});
 
 // Alerts: web push for followed goals (push function). Offered right after following a goal; the
 // device's followed goals are kept in sync. Works on Android and desktop, and on iPhone once
