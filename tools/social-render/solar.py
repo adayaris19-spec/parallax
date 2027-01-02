@@ -12,7 +12,7 @@ args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 TEX, OUTD = args[0], args[1]
 def opt(k, d):
     return type(d)(args[args.index(k) + 1]) if k in args else d
-SAMPLES = opt('--samples', 4)
+SAMPLES = opt('--samples', 12)
 FPS = 24
 END = opt('--dur', 29.8)          # 3D part; the goal card is added in assembly
 V = lambda *a: Vector(a)
@@ -21,9 +21,9 @@ T = lambda t: 1 + round(t * FPS)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'
-sc.cycles.samples = SAMPLES; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.04
+sc.cycles.samples = SAMPLES; sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.02
 sc.cycles.use_denoising = True; sc.cycles.denoiser = 'OPENIMAGEDENOISE'
-try: sc.cycles.denoising_prefilter = 'FAST'
+try: sc.cycles.denoising_prefilter = 'ACCURATE'
 except Exception: pass
 sc.cycles.max_bounces = 4; sc.cycles.diffuse_bounces = 2; sc.cycles.glossy_bounces = 2; sc.cycles.transparent_max_bounces = 12
 sc.render.use_persistent_data = True
@@ -35,6 +35,21 @@ sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Punchy'
 
 def img(name): return bpy.data.images.load(os.path.join(TEX, name))
 def mat(name): m = bpy.data.materials.new(name); m.use_nodes = True; return m, m.node_tree.nodes, m.node_tree.links
+def maths(n, L):   # M('ADD', a, b): a math node; a and b are sockets or numbers
+    def M(op, a, b=None, clamp=False):
+        m_ = n.new('ShaderNodeMath'); m_.operation = op; m_.use_clamp = clamp
+        for i, v in enumerate((a, b)):
+            if v is None: continue
+            if isinstance(v, (int, float)): m_.inputs[i].default_value = v
+            else: L.new(v, m_.inputs[i])
+        return m_.outputs[0]
+    def MIX(fac, a, b):   # colour mix: a where fac = 0, b where fac = 1
+        x = n.new('ShaderNodeMix'); x.data_type = 'RGBA'; L.new(fac, x.inputs['Factor'])
+        for sock, v in ((x.inputs[6], a), (x.inputs[7], b)):
+            if isinstance(v, tuple): sock.default_value = v
+            else: L.new(v, sock)
+        return x.outputs[2]
+    return M, MIX
 
 # ---------- world: NASA Deep Star Map (seen, barely lights the scene) ----------
 w = bpy.data.worlds.new('stars'); sc.world = w; w.use_nodes = True
@@ -80,7 +95,11 @@ R_E = 10.0
 bpy.ops.mesh.primitive_uv_sphere_add(segments=384, ring_count=192, radius=R_E, location=(0, 0, 0))
 earth = bpy.context.active_object; earth.name = 'earth'; bpy.ops.object.shade_smooth()
 m, n, L = mat('earth'); bs = n['Principled BSDF']; tx = n.new('ShaderNodeTexImage'); tx.image = img('earth_8k.jpg')
-L.new(tx.outputs['Color'], bs.inputs['Base Color']); bs.inputs['Roughness'].default_value = 0.62
+L.new(tx.outputs['Color'], bs.inputs['Base Color'])
+M, MIX = maths(n, L); scol = n.new('ShaderNodeSeparateColor'); L.new(tx.outputs['Color'], scol.inputs['Color'])
+ocean = M('MULTIPLY', M('MULTIPLY', M('SUBTRACT', M('SUBTRACT', scol.outputs['Blue'], scol.outputs['Red']), 0.04), 14, clamp=True), M('SUBTRACT', 1, M('MULTIPLY', scol.outputs['Green'], 4), clamp=True))   # dark blue only: not ice or cloud
+L.new(M('SUBTRACT', 0.66, M('MULTIPLY', ocean, 0.44)), bs.inputs['Roughness'])
+L.new(M('ADD', 0.35, M('MULTIPLY', ocean, 0.4)), bs.inputs['Specular IOR Level'])
 nl = n.new('ShaderNodeTexImage'); nl.image = img('bm2016.jpg'); nl.interpolation = 'Cubic'
 gam = n.new('ShaderNodeGamma'); gam.inputs['Gamma'].default_value = 1.35; L.new(nl.outputs['Color'], gam.inputs['Color'])   # deepen the moonlit ground, keep the lights
 night = lit_factor(m.node_tree, 0.02, -0.14)
@@ -157,15 +176,46 @@ ex = nrm.cross(V(0, 0, 1)).normalized(); ey = nrm.cross(ex).normalized()
 def W(x, y, z=0.0): return HUB + ex * x + ey * y + nrm * z
 
 # ---------- materials for the hardware ----------
-cell, n, L = mat('cell'); b = n['Principled BSDF']
-b.inputs['Coat Weight'].default_value = 0.7; b.inputs['Coat Roughness'].default_value = 0.05; b.inputs['Coat Tint'].default_value = (0.6, 0.6, 1.0, 1)
-tc = n.new('ShaderNodeTexCoord'); br = n.new('ShaderNodeTexBrick'); L.new(tc.outputs['UV'], br.inputs['Vector'])
-br.inputs['Color1'].default_value = (0.02, 0.03, 0.10, 1); br.inputs['Color2'].default_value = (0.03, 0.045, 0.14, 1)
-br.inputs['Mortar'].default_value = (0.42, 0.43, 0.48, 1); br.inputs['Scale'].default_value = 7; br.inputs['Mortar Size'].default_value = 0.012
-br.offset = 0.0; br.squash = 1.0; br.inputs['Brick Width'].default_value = 0.5; br.inputs['Row Height'].default_value = 0.25
-L.new(br.outputs['Color'], b.inputs['Base Color']); b.inputs['Metallic'].default_value = 0.6; b.inputs['Roughness'].default_value = 0.14
-ns = n.new('ShaderNodeTexNoise'); ns.inputs['Scale'].default_value = 40; bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.05
-L.new(br.outputs['Fac'], bp.inputs['Height']); L.new(bp.outputs['Normal'], b.inputs['Normal'])
+cell, n, L = mat('cell'); b = n['Principled BSDF']; M, MIX = maths(n, L)
+# each tile: 6 x 6 monocrystalline cells with clipped corners, three busbars and fine fingers, on a white backsheet,
+# in a thin aluminium frame, under a cover glass with smudges, fine scratches and micrometeoroid pits (generic)
+tc = n.new('ShaderNodeTexCoord'); sp = n.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Object'], sp.inputs['Vector'])
+X_, Y_ = sp.outputs['X'], sp.outputs['Y']
+cu = M('FRACT', M('MULTIPLY', M('ADD', X_, 0.5), 6)); cv = M('FRACT', M('MULTIPLY', M('ADD', Y_, 0.5), 6))
+du = M('ABSOLUTE', M('SUBTRACT', cu, 0.5)); dv_ = M('ABSOLUTE', M('SUBTRACT', cv, 0.5))
+gapm = M('GREATER_THAN', M('MAXIMUM', du, dv_), 0.484)
+corner = M('GREATER_THAN', M('ADD', du, dv_), 0.9)
+backm = M('MAXIMUM', gapm, corner)
+bus = M('LESS_THAN', M('ABSOLUTE', M('SUBTRACT', M('FRACT', M('MULTIPLY', cu, 3)), 0.5)), 0.03)
+fing = M('LESS_THAN', M('ABSOLUTE', M('SUBTRACT', M('FRACT', M('MULTIPLY', cv, 30)), 0.5)), 0.07)
+edge = M('GREATER_THAN', M('MAXIMUM', M('ABSOLUTE', X_), M('ABSOLUTE', Y_)), 0.487)
+oi = n.new('ShaderNodeObjectInfo')
+tint = M('ADD', 0.82, M('MULTIPLY', oi.outputs['Random'], 0.36))          # each tile a slightly different shade
+cb = n.new('ShaderNodeCombineColor'); L.new(M('MULTIPLY', tint, 0.012), cb.inputs[0]); L.new(M('MULTIPLY', tint, 0.02), cb.inputs[1]); L.new(M('MULTIPLY', tint, 0.062), cb.inputs[2])
+col = MIX(M('MULTIPLY', fing, 0.35), cb.outputs[0], (0.05, 0.06, 0.09, 1))
+col = MIX(bus, col, (0.62, 0.62, 0.64, 1))
+col = MIX(M('MINIMUM', backm, M('SUBTRACT', 1, bus)), col, (0.36, 0.38, 0.42, 1))
+col = MIX(edge, col, (0.58, 0.59, 0.62, 1))
+L.new(col, b.inputs['Base Color'])
+metal = M('MAXIMUM', M('MULTIPLY', bus, 0.9), edge); L.new(metal, b.inputs['Metallic'])
+L.new(M('ADD', 0.32, M('MULTIPLY', backm, 0.3)), b.inputs['Roughness'])
+# the cover glass: smudges, scratches, pits
+sm = n.new('ShaderNodeTexNoise'); sm.inputs['Scale'].default_value = 2.5; sm.inputs['Detail'].default_value = 3
+L.new(tc.outputs['Object'], sm.inputs['Vector'])
+mps = n.new('ShaderNodeMapping'); mps.inputs['Scale'].default_value = (1.5, 90, 1); mps.inputs['Rotation'].default_value = (0, 0, 0.5)
+L.new(tc.outputs['Object'], mps.inputs['Vector'])
+sn = n.new('ShaderNodeTexNoise'); sn.inputs['Scale'].default_value = 3; sn.inputs['Detail'].default_value = 2; L.new(mps.outputs['Vector'], sn.inputs['Vector'])
+scr = M('GREATER_THAN', sn.outputs['Fac'], 0.71)
+vo = n.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 22; L.new(tc.outputs['Object'], vo.inputs['Vector'])
+pit = M('LESS_THAN', vo.outputs['Distance'], 0.035)
+crough = M('ADD', M('ADD', 0.012, M('MULTIPLY', M('SUBTRACT', sm.outputs['Fac'], 0.35, clamp=True), 0.22)), M('ADD', M('MULTIPLY', scr, 0.14), M('MULTIPLY', pit, 0.5)))
+b.inputs['Coat Weight'].default_value = 1.0; b.inputs['Coat IOR'].default_value = 1.5; L.new(crough, b.inputs['Coat Roughness'])
+L.new(M('SUBTRACT', 1, edge), b.inputs['Coat Weight'])
+op_ = n.new('ShaderNodeTexNoise'); op_.inputs['Scale'].default_value = 1.2; L.new(tc.outputs['Object'], op_.inputs['Vector'])
+cbmp = n.new('ShaderNodeBump'); cbmp.inputs['Strength'].default_value = 0.025; L.new(op_.outputs['Fac'], cbmp.inputs['Height'])
+L.new(cbmp.outputs['Normal'], b.inputs['Coat Normal'])       # the glass is not perfectly flat: Earth's reflection wobbles
+bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.2; bp.inputs['Distance'].default_value = 0.002
+L.new(M('MAXIMUM', bus, backm), bp.inputs['Height']); L.new(bp.outputs['Normal'], b.inputs['Normal'])
 # dissolve: the whole dream array fades to a faint ghost (one shared value, keyed)
 fade = n.new('ShaderNodeValue'); fade.outputs[0].default_value = 1.0
 trn = n.new('ShaderNodeBsdfTransparent'); gl = n.new('ShaderNodeEmission'); gl.inputs['Color'].default_value = (0.45, 0.62, 1.0, 1); gl.inputs['Strength'].default_value = 0.0
@@ -174,7 +224,11 @@ mx = n.new('ShaderNodeMixShader'); L.new(fade.outputs[0], mx.inputs['Fac']); L.n
 L.new(mx.outputs['Shader'], n['Material Output'].inputs['Surface'])
 FADE = fade.outputs[0]
 
-frame_m, n, L = mat('frame'); b = n['Principled BSDF']; b.inputs['Base Color'].default_value = (0.62, 0.63, 0.66, 1); b.inputs['Metallic'].default_value = 0.9; b.inputs['Roughness'].default_value = 0.28
+frame_m, n, L = mat('frame'); b = n['Principled BSDF']; b.inputs['Metallic'].default_value = 0.9
+M, MIX = maths(n, L); fw = n.new('ShaderNodeTexNoise'); fw.inputs['Scale'].default_value = 14; fw.inputs['Detail'].default_value = 6
+L.new(M('ADD', 0.16, M('MULTIPLY', fw.outputs['Fac'], 0.32)), b.inputs['Roughness'])
+L.new(MIX(fw.outputs['Fac'], (0.66, 0.67, 0.70, 1), (0.50, 0.50, 0.52, 1)), b.inputs['Base Color'])
+b.inputs['Anisotropic'].default_value = 0.6
 fv = n.new('ShaderNodeValue'); trn = n.new('ShaderNodeBsdfTransparent'); gl = n.new('ShaderNodeEmission'); gl.inputs['Color'].default_value = (0.45, 0.62, 1.0, 1); gl.inputs['Strength'].default_value = 0.12
 ghost = n.new('ShaderNodeAddShader'); L.new(trn.outputs['BSDF'], ghost.inputs[0]); L.new(gl.outputs['Emission'], ghost.inputs[1])
 mx = n.new('ShaderNodeMixShader'); L.new(fv.outputs[0], mx.inputs['Fac']); L.new(ghost.outputs['Shader'], mx.inputs[1]); L.new(b.outputs['BSDF'], mx.inputs[2])
@@ -295,9 +349,9 @@ tco = n.new('ShaderNodeTexCoord'); mp = n.new('ShaderNodeMapping'); L.new(tco.ou
 mp.inputs['Scale'].default_value = (3.0, 3.0, 0.6)
 nz = n.new('ShaderNodeTexNoise'); nz.noise_dimensions = '4D'; nz.inputs['Scale'].default_value = 3.0; nz.inputs['Detail'].default_value = 4
 L.new(mp.outputs['Vector'], nz.inputs['Vector'])
-bump = n.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.35; L.new(nz.outputs['Fac'], bump.inputs['Height'])
-rf = n.new('ShaderNodeBsdfRefraction'); rf.inputs['IOR'].default_value = 1.03; rf.inputs['Roughness'].default_value = 0.0; L.new(bump.outputs['Normal'], rf.inputs['Normal'])
-lw = n.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.2
+bump = n.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.6; L.new(nz.outputs['Fac'], bump.inputs['Height'])
+rf = n.new('ShaderNodeBsdfRefraction'); rf.inputs['IOR'].default_value = 1.05; rf.inputs['Roughness'].default_value = 0.0; L.new(bump.outputs['Normal'], rf.inputs['Normal'])
+lw = n.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.35
 wv = n.new('ShaderNodeTexWave'); wv.wave_type = 'BANDS'; wv.bands_direction = 'Z'; wv.inputs['Scale'].default_value = 1.6; wv.inputs['Distortion'].default_value = 6.0
 L.new(mp.outputs['Vector'], wv.inputs['Vector'])
 m1 = n.new('ShaderNodeMath'); m1.operation = 'MULTIPLY'; L.new(wv.outputs['Fac'], m1.inputs[0]); L.new(lw.outputs['Fresnel'], m1.inputs[1])
@@ -309,7 +363,7 @@ sep = n.new('ShaderNodeSeparateXYZ'); L.new(tco.outputs['Object'], sep.inputs['V
 ab = n.new('ShaderNodeMath'); ab.operation = 'ABSOLUTE'; L.new(sep.outputs['Z'], ab.inputs[0])
 ends = n.new('ShaderNodeMapRange'); ends.inputs['From Min'].default_value = 0.5; ends.inputs['From Max'].default_value = 0.3; L.new(ab.outputs['Value'], ends.inputs['Value'])   # fade out at both ends
 hzf = n.new('ShaderNodeMath'); hzf.operation = 'MULTIPLY'; L.new(hz.outputs[0], hzf.inputs[0]); L.new(ends.outputs['Result'], hzf.inputs[1])
-hzh = n.new('ShaderNodeMath'); hzh.operation = 'MULTIPLY'; hzh.inputs[1].default_value = 0.55; L.new(hzf.outputs['Value'], hzh.inputs[0])
+hzh = n.new('ShaderNodeMath'); hzh.operation = 'MULTIPLY'; hzh.inputs[1].default_value = 0.85; L.new(hzf.outputs['Value'], hzh.inputs[0])
 tr = n.new('ShaderNodeBsdfTransparent'); mxh = n.new('ShaderNodeMixShader'); L.new(hzh.outputs['Value'], mxh.inputs['Fac']); L.new(tr.outputs['BSDF'], mxh.inputs[1]); L.new(rf.outputs['BSDF'], mxh.inputs[2])
 ad = n.new('ShaderNodeAddShader'); o = n.new('ShaderNodeOutputMaterial')
 L.new(mxh.outputs['Shader'], ad.inputs[0]); L.new(e.outputs['Emission'], ad.inputs[1]); L.new(ad.outputs['Shader'], o.inputs['Surface'])
@@ -324,7 +378,7 @@ beam.visible_diffuse = beam.visible_glossy = beam.visible_shadow = False
 mp.inputs['Location'].default_value = (0, 0, 0); mp.inputs['Location'].keyframe_insert('default_value', frame=1)
 mp.inputs['Location'].default_value = (0, 0, END * 0.5); mp.inputs['Location'].keyframe_insert('default_value', frame=T(END))
 nz.inputs['W'].default_value = 0; nz.inputs['W'].keyframe_insert('default_value', frame=1); nz.inputs['W'].default_value = END * 1.5; nz.inputs['W'].keyframe_insert('default_value', frame=T(END))
-for t_, v_ in ((0, 0), (B_ON, 0), (B_ON + 0.6, 0.07), (B_OFF - 0.4, 0.07), (B_OFF + 0.2, 0)):
+for t_, v_ in ((0, 0), (B_ON, 0), (B_ON + 0.6, 0.16), (B_OFF - 0.4, 0.16), (B_OFF + 0.2, 0)):
     BEAM.default_value = v_; BEAM.keyframe_insert('default_value', frame=T(t_))
 for t_, v_ in ((0, 0), (B_ON, 0), (B_ON + 0.6, 1), (B_OFF - 0.4, 1), (B_OFF + 0.2, 0)):
     HAZE.default_value = v_; HAZE.keyframe_insert('default_value', frame=T(t_))
@@ -457,13 +511,17 @@ tcn = cam.constraints.new('TRACK_TO'); tcn.target = look; tcn.track_axis = 'TRAC
 up = HUB.normalized(); side = up.cross(ex).normalized()
 # the pass: on the sunlit side, moving sideways past the array, Earth's limb behind it
 dP = (-S * 0.8 - up * 0.6).normalized(); lat_ = dP.cross(up).normalized()
+a1 = S.cross(up).normalized(); a2 = a1.cross(S).normalized()
+def sv(dist, p_, q_):   # a camera on the array's shadow side, looking halfway between the array and the Sun
+    c = HUB - S * dist + a1 * p_ + a2 * q_; return c, c + ((HUB - c).normalized() + S).normalized() * 5
+SV1, SV2 = sv(6.0, -2.2, 2.0), sv(5.4, -3.2, 0.8)
 ck = [  # (time, camera, look, lens): built around the measured line times in solar.mjs
     (0.0,  HUB + nrm * 1.45 + up * 2.45 + ex * 2.5, HUB - up * 2.15 + ex * 0.15, 20),   # hook: over the opening array, glints; Earth's limb
     (2.4,  HUB + nrm * 1.7 + up * 2.7 + ex * 1.9, HUB - up * 2.4 - ex * 0.2, 20),   #   and sunrise band beyond it
     (4.4,  W(3.0, -3.4, -1.4) - up * 1.5, RXd * R_E * 0.98 + up * 1.5, 24),   # down past the array to the night below
     (6.5,  RXd * 12.6 + side * 1.4 - nrm * 1.2, RXd * R_E + nrm * 2.2, 22),   # the night side and the terminator
-    (8.9,  HUB - dP * 4.6 - lat_ * 3.2, HUB + dP * 2.0, 22),        # the pass: sunlit face, Earth behind, moving sideways
-    (11.3, HUB - dP * 4.2 + lat_ * 2.6 - up * 0.4, HUB + dP * 2.0 - up * 0.6, 22),
+    (8.9,  SV1[0], SV1[1], 22),        # looking back up from the shadow side: the Sun comes out past the array's edge
+    (11.3, SV2[0], SV2[1], 22),        #   the transmitter hangs below it
     (13.7, RXp + up * 1.5 + side * 0.7 + nrm * 0.4, RXp + up * 0.2, 24),   # ride the beam down; the field from altitude
     (15.2, RXp + up * 0.9 + side * 0.4, RXp, 28),
     (16.3, P_AT + up * 0.5 + side * 0.9 + nrm * 0.4, P_AT, 34),   # breath: the dream is gone; what's real
@@ -475,6 +533,20 @@ for t_, c_, l_, lens in ck:
     key(cam, t_, tuple(c_)); key(look, t_, tuple(l_))
     cam.data.lens = lens; cam.data.keyframe_insert('lens', frame=T(t_))
 
+if '--suntest' in args:   # candidate cameras on the shadow side, the Sun peeking past the array's edge (look-dev helper)
+    sc.frame_set(T(9.0)); cam.constraints.clear(); cam.animation_data_clear(); cam.data.animation_data_clear(); cam.data.lens = 22
+    sc.render.resolution_percentage = 20; sc.cycles.samples = 4; sc.cycles.use_denoising = False; sc.render.use_motion_blur = False
+    os.makedirs(OUTD, exist_ok=True); a1 = S.cross(up).normalized(); a2 = a1.cross(S).normalized()
+    for dist in (3.5, 6.0):
+        for p_ in (2.2, 3.0, 3.8):
+            for q_ in (-2.0, 0.0, 2.0):
+                for sg in (-1, 1):
+                    c = HUB - S * dist + a1 * p_ * sg + a2 * q_
+                    if c.length < R_E * 1.05: continue
+                    d_ = ((HUB - c).normalized() + S).normalized()
+                    cam.location = c; cam.rotation_euler = d_.to_track_quat('-Z', 'Y').to_euler()
+                    sc.render.filepath = os.path.join(OUTD, f's_{dist}_{p_*sg}_{q_}.png'); bpy.ops.render.render(write_still=True)
+    sys.exit(0)
 if '--hooktest' in args:   # try candidate hook cameras (a look-dev helper)
     sc.frame_set(T(2.0)); cam.constraints.clear(); cam.animation_data_clear(); cam.data.animation_data_clear(); cam.data.lens = 20
     sc.render.resolution_percentage = 20; sc.cycles.samples = 4; sc.cycles.use_denoising = False; sc.render.use_motion_blur = False
@@ -488,6 +560,8 @@ if '--hooktest' in args:   # try candidate hook cameras (a look-dev helper)
                 cam.location = c; cam.rotation_euler = (tgt - c).to_track_quat('-Z', 'Y').to_euler()
                 sc.render.filepath = os.path.join(OUTD, f'h{k:02d}_{dn}_{du}_{dl}.png'); bpy.ops.render.render(write_still=True); k += 1
     sys.exit(0)
+if '--res' in args:
+    sc.render.resolution_percentage = opt('--res', 50)
 if '--preview' in args:
     sc.render.resolution_percentage = 25; sc.cycles.samples = 4; sc.cycles.use_denoising = False; sc.render.use_motion_blur = False
 sc.frame_start, sc.frame_end = 1, T(END) - 1
