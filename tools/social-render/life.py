@@ -40,7 +40,7 @@ def base_scene():
     sc.cycles.transmission_bounces = 4; sc.cycles.transparent_max_bounces = 16; sc.cycles.volume_bounces = 0
     sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.03
     sc.cycles.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; sc.cycles.denoising_prefilter = 'ACCURATE'
-    try: sc.cycles.volume_step_rate = 4.0
+    try: sc.cycles.volume_step_rate = 4.0; sc.cycles.volume_biased = True; sc.cycles.volume_max_steps = 256   # ray-marched volumes: much faster here
     except Exception: pass
     sc.render.use_persistent_data = True
     sc.render.resolution_x, sc.render.resolution_y = 1080, 1920
