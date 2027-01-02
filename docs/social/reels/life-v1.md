@@ -76,3 +76,27 @@ No numbers are computed. The only numbers on screen are 2030 and the card's.
 | Stars | NASA SVS 4851, Deep Star Maps 2020 (`starmap_2020_4k.exr`) |
 
 None is committed. Draft post credit: "Animation, not to scale; relief exaggerated. Maps: USGS Astrogeology (Europa: Voyager/Galileo SSI; Enceladus: Cassini ISS); Jupiter: NASA/JPL/Space Science Institute (Cassini); stars: NASA SVS. Spacecraft are generic shapes."
+
+## Key-frame concept stills (Jan 2, 14:17 UTC+1)
+
+`life-v1-stills.jpg`: 1080×1920, 16 samples, ungraded (no captions), at 2.0, 10.0, 15.2, 18.2, 21.0 and 25.0 s.
+
+1. **2.0 s, the hook:** Europa's ridged ice at a low sun, with Jupiter (the Cassini map) half-lit above the horizon.
+2. **10.0 s, Enceladus:** a thin backlit crescent, the south-pole plume glowing below it, and the generic probe flying in.
+3. **15.2 s, the dive:** double ridges rushing up as the camera drops toward the ice.
+4. **18.2 s, inside the ice:** blue fractured ice streaming past. **Weak:** too abstract and flat.
+5. **21.0 s, the seafloor:** drifting particles over dark rock. **Weak:** too bright and too even; it should be darker and more mysterious.
+6. **25.0 s, the flyby:** the generic craft's solar wing over the ice, with Jupiter.
+
+### Fixes planned before the full render
+
+- **Ice colour:** whiter, with brown only in the lineae (at 2.0 and 15.2 s it reads as tan sand).
+- **Ice interior:** a real blue scattering volume with light from above fading with depth, sharper fracture planes and bubbles.
+- **Ocean:** much darker; the light falls off into black; fewer, smaller particles; the shimmer only in a few cracks.
+- **Flyby craft:** a detail pass like the Mars ship (MLI, panel seams, cell frames, a rim light); still generic.
+- **Enceladus:** sharper jets inside the broad plume.
+- **Grade:** `mars_post.py` (bloom, halation, vignette), as on Mars.
+
+### Render cost (measured on these stills, 16 samples)
+
+About 1.5–2 min a frame for Europa, Enceladus and the flyby. The dive and ocean take about 4 min a frame. The full render will run at 6–8 samples with adaptive sampling: about 5–7 h in chunks of under 2 h, resumable.

@@ -109,7 +109,7 @@ RNG = np.random.default_rng(35)
 class Ridges:
     """Europa-style lineae on a local tangent plane (km): double ridges with a central trough, wide dark bands,
     fine hummocky noise. Heights in km, already exaggerated (x3, 'relief exaggerated')."""
-    def __init__(self, n=70, span=500.0, seed=35):
+    def __init__(self, n=200, span=360.0, seed=35):
         r = np.random.default_rng(seed)
         self.p = r.uniform(-span, span, (n, 2)); a = r.uniform(0, np.pi, n)
         # most lineae follow two families of directions, as on Europa's trailing hemisphere
@@ -133,7 +133,7 @@ class Ridges:
                 h += c - t; ridge = np.maximum(ridge, np.exp(-((a - w) / (0.9 * w)) ** 2)); dark += 0.5 * np.exp(-(a / (2.2 * w)) ** 2)
         for j in range(6):                                                                       # hummocks
             ca, sa = math.cos(self.fa[j]), math.sin(self.fa[j]); f = 0.35 * (1.7 ** j)
-            h += 0.06 / (1.6 ** j) * np.sin(f * (x * ca + y * sa) + self.ph[j])
+            h += 0.018 / (1.6 ** j) * np.sin(f * (x * ca + y * sa) + self.ph[j])
         return h, np.clip(ridge, 0, 1), np.clip(dark, 0, 1)
 
 def tangent_frame(site):
@@ -176,9 +176,9 @@ def europa_material(name, mosaic, patch=True):
     t = n.new('ShaderNodeTexImage'); t.image = mosaic; t.interpolation = 'Cubic'; L.new(uv, t.inputs['Vector'])
     # grey mosaic -> Europa's colours: bright water ice, reddish-brown lineae and chaos (Galileo colour views)
     cr = n.new('ShaderNodeValToRGB'); L.new(t.outputs['Color'], cr.inputs['Fac'])
-    cr.color_ramp.elements[0].position = 0.05; cr.color_ramp.elements[0].color = (0.42, 0.28, 0.18, 1)
-    cr.color_ramp.elements[1].position = 0.7; cr.color_ramp.elements[1].color = (0.93, 0.93, 0.91, 1)
-    el = cr.color_ramp.elements.new(0.35); el.color = (0.74, 0.66, 0.57, 1)
+    cr.color_ramp.elements[0].position = 0.05; cr.color_ramp.elements[0].color = (0.50, 0.38, 0.28, 1)
+    cr.color_ramp.elements[1].position = 0.6; cr.color_ramp.elements[1].color = (0.93, 0.95, 0.97, 1)
+    el = cr.color_ramp.elements.new(0.3); el.color = (0.80, 0.77, 0.72, 1)
     col = cr.outputs['Color']
     if patch:
         ad = n.new('ShaderNodeAttribute'); ad.attribute_name = 'dark'; ar = n.new('ShaderNodeAttribute'); ar.attribute_name = 'ridge'
@@ -238,8 +238,8 @@ def shot_europa(sc, t0, t1):
     jd = (fx * math.cos(math.radians(6)) + up * math.sin(math.radians(6)) - fy * 0.12).normalized()
     jup = jupiter(sc, c0 + jd * 520000, 71492, (up * 0.9 + fy * 0.3).normalized())
     # low sun from the left and a little ahead: long shadows across the ridges; Jupiter half-lit by the same sun
-    sd = (up * math.sin(math.radians(4.5)) + (fy * 0.82 + fx * 0.35).normalized() * math.cos(math.radians(4.5))).normalized()
-    add_sun(sc, sd, 5.5, (1.0, 0.97, 0.92), 0.05)
+    sd = (up * math.sin(math.radians(7)) + (fy * 0.82 + fx * 0.35).normalized() * math.cos(math.radians(7))).normalized()
+    add_sun(sc, sd, 6.5, (1.0, 0.97, 0.92), 0.05)
     # faint Jupitershine fill from Jupiter's direction (warm)
     add_sun(sc, jd, 0.06, (1.0, 0.85, 0.7), 8.0, 'jshine')
     cam = camera(sc, 56)
@@ -284,7 +284,7 @@ def plume_material():
     hz = n.new('ShaderNodeMath'); hz.operation = 'MULTIPLY'; hz.inputs[1].default_value = -1.0 / 1.4; L.new(sx.outputs['Z'], hz.inputs[0])
     hze = n.new('ShaderNodeMath'); hze.operation = 'EXPONENT'; L.new(hz.outputs[0], hze.inputs[0])
     nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3.0; nz.inputs['Detail'].default_value = 6; L.new(tc.outputs['Object'], nz.inputs['Vector'])
-    nr = n.new('ShaderNodeMapRange'); L.new(nz.outputs['Fac'], nr.inputs['Value']); nr.inputs[1].default_value = 0.3; nr.inputs[2].default_value = 0.75
+    nr = n.new('ShaderNodeMapRange'); L.new(nz.outputs['Fac'], nr.inputs['Value']); nr.inputs[1].default_value = 0.12; nr.inputs[2].default_value = 0.6
     j2 = n.new('ShaderNodeMath'); j2.operation = 'MULTIPLY'; L.new(total, j2.inputs[0]); L.new(nr.outputs[0], j2.inputs[1])
     j3 = n.new('ShaderNodeMath'); j3.operation = 'MULTIPLY'; L.new(j2.outputs[0], j3.inputs[0]); L.new(hze.outputs[0], j3.inputs[1])
     # a soft envelope (the broad plume)
@@ -297,8 +297,8 @@ def plume_material():
     eqe = n.new('ShaderNodeMath'); eqe.operation = 'EXPONENT'; L.new(eqn.outputs[0], eqe.inputs[0])
     env = n.new('ShaderNodeMath'); env.operation = 'MULTIPLY'; L.new(eqe.outputs[0], env.inputs[0]); L.new(hze.outputs[0], env.inputs[1])
     ev2 = n.new('ShaderNodeMath'); ev2.operation = 'MULTIPLY'; L.new(env.outputs[0], ev2.inputs[0]); L.new(nr.outputs[0], ev2.inputs[1])
-    mixd = n.new('ShaderNodeMath'); mixd.operation = 'MULTIPLY_ADD'; L.new(ev2.outputs[0], mixd.inputs[0]); mixd.inputs[1].default_value = 0.25; L.new(j3.outputs[0], mixd.inputs[2])
-    dens = n.new('ShaderNodeMath'); dens.operation = 'MULTIPLY'; L.new(mixd.outputs[0], dens.inputs[0]); dens.inputs[1].default_value = 0.055
+    mixd = n.new('ShaderNodeMath'); mixd.operation = 'MULTIPLY_ADD'; L.new(ev2.outputs[0], mixd.inputs[0]); mixd.inputs[1].default_value = 0.025; L.new(j3.outputs[0], mixd.inputs[2])
+    dens = n.new('ShaderNodeMath'); dens.operation = 'MULTIPLY'; L.new(mixd.outputs[0], dens.inputs[0]); dens.inputs[1].default_value = 0.0008
     L.new(dens.outputs[0], vs.inputs['Density']); L.new(vs.outputs[0], out.inputs['Volume'])
     return m
 
@@ -397,29 +397,34 @@ def shot_enceladus(sc, t0, t1):
     for v in me.vertices: v.co.z = (v.co.z + 0.5) * 9.0
     dom.scale = (380, 380, 100); dom.location = (0, 0, -R_N + 15); dom.rotation_euler = (math.pi, 0, 0)   # local +z (height) points out of the south pole
     # sun almost behind Enceladus (high phase), so the plume is backlit and the moon is a thin crescent
-    sun_d = V(-0.25, 0.92, -0.18).normalized()
+    sun_d = V(-0.32, 0.93, 0.12).normalized()
     add_sun(sc, sun_d, 6.0, (1.0, 0.98, 0.95), 0.05)
-    # Saturn behind, rings nearly edge-on (Enceladus orbits in the ring plane)
-    sat_dir = V(0.12, 0.85, -0.2).normalized()
-    sat_pole = (V(0, 0, 1) - sat_dir * sat_dir.z).normalized()           # ring plane through Enceladus (it orbits in it)
+    # Saturn low in the corner, nearly night-side; rings nearly edge-on (Enceladus orbits in the ring plane)
+    sat_dir = V(0.243, 0.749, -0.616).normalized()
+    sat_pole = (V(0, 0, 1) - sat_dir * sat_dir.z).normalized()
     saturn(sc, sat_dir * 238000, 58232, (sat_pole + V(0.03, 0, 0)).normalized(), sun_d)
-    add_sun(sc, sat_dir, 0.08, (1.0, 0.92, 0.8), 10.0, 'sshine')
-    pr = probe(sc, 'cassini'); pr.scale = (1.6, 1.6, 1.6)
-    cam = camera(sc, 44)
-    # camera below the south pole, looking across the limb at the plume against black, Saturn behind
+    add_sun(sc, sat_dir, 0.06, (1.0, 0.92, 0.8), 10.0, 'sshine')
+    pr = probe(sc, 'cassini'); pr.scale = (0.003, 0.003, 0.003)            # ~20 m (km units)
+    cam = camera(sc, 40, (0.002, 3e6))
+    # camera in the equatorial plane, north up: Enceladus at the top, the jets fanning down from its south pole
+    def cpos(t):
+        u = seg(t, t0 - 0.5, t1 + 0.5)
+        return V(lerp(120, -60, u), lerp(-2100, -1650, u), lerp(-40, -120, u))
     def path(t):
         u = seg(t, t0, t1)
-        loc = V(0, -820, -440) + V(0, 260, -120) * u + V(40, 0, 0) * math.sin(u * 2.0)
-        tgt = V(0, 60, -R_N - 260) + V(0, 0, -60) * u
-        return loc, tgt, math.radians(-8 + 6 * u), lerp(44, 38, u)
+        return cpos(t), V(0, 0, lerp(-240, -300, u)), math.radians(lerp(-4, 2, u)), lerp(40, 38, u), V(0, 0, 1)
     key_camera(sc, cam, T(t0), T(t1), path)
-    # the probe crosses the plume (8.0-12.0 s), passing near the camera
+    # the probe passes the camera (8.0 s) and flies away into the plume (to 12.6 s); hidden outside that
     pr.rotation_mode = 'XYZ'
     for f in range(T(t0) - 1, T(t1) + 2):
-        t = (f - 1) / FPS; u = (t - 7.6) / (12.6 - 7.6)
-        pr.location = V(-190, -120, -R_N - 250) + V(330, 220, -120) * u
-        pr.rotation_euler = (0.4 + 0.2 * u, -0.6, 1.0 + 0.3 * u)
+        t = (f - 1) / FPS; c = cpos(t); vd = (V(0, 0, -420) - c).normalized()
+        side = vd.cross(V(0, 0, 1)).normalized(); upv = side.cross(vd)
+        k = max(0.0, t - 7.9); dist = 0.045 * math.exp(math.log(180) * min(k, 5.0) / 4.6)
+        pr.location = c + vd * dist - side * 0.012 * (1 + k) - upv * 0.01 * (1 + k)
+        pr.rotation_euler = (0.5 + 0.08 * k, -0.7, 1.1 + 0.05 * k)
         pr.keyframe_insert('location', frame=f); pr.keyframe_insert('rotation_euler', frame=f)
+        for ch in pr.children:
+            ch.hide_render = not (7.85 < t < 12.8); ch.keyframe_insert('hide_render', frame=f)
 
 # ---------------------------------------------------------------- shot 3: into the ice, down to the ocean and its seafloor
 def shot_dive(sc, t0, t1):
@@ -436,23 +441,26 @@ def shot_dive(sc, t0, t1):
     # --- ice interior: stacked fracture sheets (transparent, blue), getting darker with depth. Depth squeezed: not to scale.
     ice = bpy.data.materials.new('ice'); ice.use_nodes = True; nt = ice.node_tree; n = nt.nodes; L = nt.links; n.clear()
     out = n.new('ShaderNodeOutputMaterial'); tc = n.new('ShaderNodeTexCoord')
-    nz = n.new('ShaderNodeTexVoronoi'); nz.feature = 'DISTANCE_TO_EDGE'; nz.inputs['Scale'].default_value = 0.6; L.new(tc.outputs['Object'], nz.inputs['Vector'])
+    nz = n.new('ShaderNodeTexVoronoi'); nz.feature = 'DISTANCE_TO_EDGE'; nz.inputs['Scale'].default_value = 1.4
+    wp = n.new('ShaderNodeTexNoise'); wp.inputs['Scale'].default_value = 1.5; wp.inputs['Detail'].default_value = 4; L.new(tc.outputs['Object'], wp.inputs['Vector'])
+    wmx = n.new('ShaderNodeMix'); wmx.data_type = 'VECTOR'; wmx.inputs['Factor'].default_value = 0.35; L.new(tc.outputs['Object'], wmx.inputs['A']); L.new(wp.outputs['Color'], wmx.inputs['B']); L.new(wmx.outputs['Result'], nz.inputs['Vector'])
     nz2 = n.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 0.3; nz2.inputs['Detail'].default_value = 6; L.new(tc.outputs['Object'], nz2.inputs['Vector'])
     cr = n.new('ShaderNodeMapRange'); L.new(nz.outputs['Distance'], cr.inputs['Value']); cr.inputs[1].default_value = 0.0; cr.inputs[2].default_value = 0.04; cr.inputs[3].default_value = 1.0; cr.inputs[4].default_value = 0.0
     c2 = n.new('ShaderNodeMapRange'); L.new(nz2.outputs['Fac'], c2.inputs['Value']); c2.inputs[1].default_value = 0.5; c2.inputs[2].default_value = 0.75
     mm = n.new('ShaderNodeMath'); mm.operation = 'MAXIMUM'; L.new(cr.outputs[0], mm.inputs[0]); L.new(c2.outputs[0], mm.inputs[1])
-    mm2 = n.new('ShaderNodeMath'); mm2.operation = 'MULTIPLY'; mm2.inputs[1].default_value = 0.5; L.new(mm.outputs[0], mm2.inputs[0])
+    mm2 = n.new('ShaderNodeMath'); mm2.operation = 'MULTIPLY'; mm2.inputs[1].default_value = 0.35; L.new(mm.outputs[0], mm2.inputs[0])
     em = n.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.35, 0.7, 1.0, 1); ICE_E = em.inputs['Strength']
     tr = n.new('ShaderNodeBsdfTransparent'); tr.inputs['Color'].default_value = (0.8, 0.92, 1.0, 1)
     mx = n.new('ShaderNodeMixShader'); L.new(mm2.outputs[0], mx.inputs['Fac']); L.new(tr.outputs[0], mx.inputs[1]); L.new(em.outputs[0], mx.inputs[2])
     L.new(mx.outputs[0], out.inputs['Surface'])
     DEPTH = 6.0                                                                              # km of ice shown (squeezed; the real shell is thought to be many km)
     r = random.Random(7)
-    for k in range(22):
-        dz = 0.35 + k * (DEPTH - 0.4) / 21
-        bpy.ops.mesh.primitive_plane_add(size=40, location=S - up * dz)
-        pl = bpy.context.active_object; pl.data.materials.append(ice)
-        pl.rotation_mode = 'QUATERNION'; pl.rotation_quaternion = V(0, 0, 1).rotation_difference(up) @ Quaternion(V(r.uniform(-1, 1), r.uniform(-1, 1), 0).normalized(), r.uniform(-0.25, 0.25))
+    SHEETS = []
+    for k in range(30):
+        dz = 0.45 + k * (DEPTH - 0.5) / 29
+        bpy.ops.mesh.primitive_plane_add(size=6, location=S - up * dz - fx * 0.3 + fx * r.uniform(-0.5, 0.5))
+        pl = bpy.context.active_object; pl.data.materials.append(ice); SHEETS.append(pl)
+        pl.rotation_mode = 'QUATERNION'; pl.rotation_quaternion = V(0, 0, 1).rotation_difference(up) @ Quaternion(V(r.uniform(-1, 1), r.uniform(-1, 1), 0).normalized(), r.uniform(-0.03, 0.03))
     # the underside of the shell: a rough ice ceiling
     bpy.ops.mesh.primitive_grid_add(x_subdivisions=400, y_subdivisions=400, size=60, location=S - up * (DEPTH + 0.2))
     ceil_ = bpy.context.active_object; ceil_.rotation_mode = 'QUATERNION'; ceil_.rotation_quaternion = V(0, 0, 1).rotation_difference(-up)
@@ -484,7 +492,7 @@ def shot_dive(sc, t0, t1):
     nzf = n.new('ShaderNodeTexNoise'); nzf.inputs['Scale'].default_value = 0.5; L.new(tcf.outputs['Object'], nzf.inputs['Vector'])
     gm = n.new('ShaderNodeMath'); gm.operation = 'MULTIPLY'; L.new(rm_.outputs[0], gm.inputs[0]); L.new(nzf.outputs['Fac'], gm.inputs[1])
     gs = n.new('ShaderNodeMath'); gs.operation = 'MULTIPLY'; L.new(gm.outputs[0], gs.inputs[0]); FLOOR_GLOW = gs.inputs[1]; FLOOR_GLOW.default_value = 0.0
-    L.new(gs.outputs[0], fb.inputs['Emission Strength']); fb.inputs['Emission Color'].default_value = (1.0, 0.5, 0.18, 1)
+    L.new(gs.outputs[0], fb.inputs['Emission Strength']); fb.inputs['Emission Color'].default_value = (1.0, 0.62, 0.3, 1)
     fl.data.materials.append(fm)
     # drifting particles in the water
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.006)
@@ -520,16 +528,21 @@ def shot_dive(sc, t0, t1):
         fillp.location = cam.matrix_world.translation if False else (S - up * (DEPTH + 3.0 + lerp(0, FLOOR - 6, seg(t, 19, 23.6))) + fx * 1.5)
         fillp.keyframe_insert('location', frame=f)
         fillp.data.energy = 0 if not underwater else 3000.0 * (1 - 0.85 * seg(t, 21.6, 23.4)); fillp.data.keyframe_insert('energy', frame=f)
-        ICE_E.default_value = 0.0 if t < 16.5 else 2.5 * (1 - 0.8 * seg(t, 16.6, 19.0)); ICE_E.keyframe_insert('default_value', frame=f)
-        FLOOR_GLOW.default_value = 1.2 * seg(t, 19.6, 21.0) * (1 - 0.6 * seg(t, 21.8, 23.4)); FLOOR_GLOW.keyframe_insert('default_value', frame=f)
+        ICE_E.default_value = 0.0 if t < 16.5 else 1.6 * (1 - 0.8 * seg(t, 16.6, 19.0)); ICE_E.keyframe_insert('default_value', frame=f)
+        FLOOR_GLOW.default_value = 0.22 * seg(t, 19.6, 21.0) * (1 - 0.6 * seg(t, 21.8, 23.4)); FLOOR_GLOW.keyframe_insert('default_value', frame=f)
         sun.data.energy = 5.0 if t < 17.2 else 0.0; sun.data.keyframe_insert('energy', frame=f)
+        for pl in SHEETS:
+            pl.hide_render = t < 16.55; pl.keyframe_insert('hide_render', frame=f)
         bg.inputs['Strength'].default_value = 0.2 if t < 17.0 else 0.0; bg.inputs['Strength'].keyframe_insert('default_value', frame=f)
     # motes: scattered in a column round the camera's underwater path
     rr = random.Random(3)
     for k in range(900 if not PREVIEW else 200):
         d = rr.uniform(DEPTH + 0.5, FLOOR + DEPTH - 0.5)
         o = bpy.data.objects.new('m', mote.data); sc.collection.objects.link(o)
-        o.location = S - up * d + fx * rr.uniform(-2.5, 3.5) + fy * rr.uniform(-2.5, 4.0)
+        while True:
+            a_, b_ = rr.uniform(-2.5, 3.5), rr.uniform(-2.5, 4.0)
+            if math.hypot(a_ + 0.3, b_) > 0.25: break                # keep motes off the camera's own path
+        o.location = S - up * d + fx * a_ + fy * b_
         o.scale = [rr.uniform(0.5, 2.5)] * 3
     mote.hide_render = True
 
@@ -537,34 +550,32 @@ def shot_dive(sc, t0, t1):
 def shot_flyby(sc, t0, t1):
     world_stars(sc, 0.3)
     mosaic = img('europa_16k.png')
-    eu = globe(sc, 'europa', R_E, europa_material('eu_g', mosaic, False), 512)
-    bump = eu.active_material.node_tree
+    globe(sc, 'europa', R_E, europa_material('eu_g', mosaic, False), 768)
     site = dirv(5.0, 160.0); up, e, nn = tangent_frame(site)
-    jd = (up * 0.55 + e * 0.8 + nn * 0.2).normalized()
-    jupiter(sc, site * R_E + jd * 560000, 71492, (nn * 0.95 + up * 0.2).normalized())
-    sd = (e * 0.7 + up * 0.35 - nn * 0.6).normalized()
-    add_sun(sc, sd, 5.0, (1.0, 0.97, 0.92), 0.05)
+    jd = (e * 0.975 + up * 0.2 + nn * 0.09).normalized()                    # Jupiter ahead along the flight, above the horizon
+    jupiter(sc, site * R_E + jd * 540000, 71492, (nn * 0.95 + up * 0.2).normalized())
+    sd = (nn * 0.85 + up * 0.3 - e * 0.25).normalized()
+    add_sun(sc, sd, 5.5, (1.0, 0.97, 0.92), 0.05)
     add_sun(sc, jd, 0.05, (1.0, 0.85, 0.7), 8.0, 'jshine')
     pr = probe(sc, 'flyby'); pr.scale = (0.0012, 0.0012, 0.0012)   # ~30 m across the wings (km units)
     cam = camera(sc, 50, (0.0005, 3e6))
-    ALT = 60.0
+    ALT = 45.0
     def craft(t):
         u = (t - t0) / (t1 - t0)
-        p = (site * R_E + e * lerp(-40, 160, u)).normalized() * (R_E + ALT)
-        return p
+        return (site * R_E + e * lerp(-30, 150, u)).normalized() * (R_E + ALT)
     for f in range(T(t0) - 1, T(t1) + 2):
         t = (f - 1) / FPS; p = craft(t); pr.location = p
         d = (craft(t + 0.05) - p).normalized(); upl = p.normalized()
-        lat = upl.cross(d).normalized(); pr.rotation_mode = 'QUATERNION'; pr.rotation_quaternion = Matrix((lat, -d, upl)).transposed().to_quaternion()
+        lat = upl.cross(d).normalized(); zz = -d; yy = zz.cross(lat)            # bus along the flight, wings spread sideways
+        pr.rotation_mode = 'QUATERNION'; pr.rotation_quaternion = Matrix((lat, yy, zz)).transposed().to_quaternion() @ Quaternion((0, 0, 1), math.radians(20))
         pr.keyframe_insert('location', frame=f); pr.keyframe_insert('rotation_quaternion', frame=f)
     def path(t):
-        u = seg(t, t0, t1 + 0.5); p = craft(t)
-        back = (craft(t) - craft(t + 0.5)).normalized()
-        upl = p.normalized()
-        dist = lerp(0.07, 2.5, u ** 1.6)
-        loc = p + back * dist * 0.9 + upl * dist * 0.35 + upl.cross(back) * dist * 0.35
-        tgt = p.lerp(p + (jd - upl * 0.3) * 50, u ** 2 * 0.6)
-        return loc, tgt, math.radians(4 - 4 * u), lerp(40, 55, u)
+        u = seg(t, t0, t1 + 0.3); p = craft(t)
+        d = (craft(t + 0.5) - p).normalized(); upl = p.normalized(); lat = upl.cross(d)
+        dist = lerp(0.04, 1.0, u ** 2.2)
+        loc = p - d * dist + upl * dist * 0.2 + lat * dist * 0.05
+        tgt = loc + d * 100 - upl * 3.5
+        return loc, tgt, math.radians(-3), lerp(46, 56, u)
     key_camera(sc, cam, T(t0), T(t1), path)
 
 BUILD = {'europa': shot_europa, 'enceladus': shot_enceladus, 'dive': shot_dive, 'flyby': shot_flyby}
