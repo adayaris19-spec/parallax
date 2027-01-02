@@ -36,6 +36,7 @@ const EMPH = ['Moon?', '1972.', '1972?', 'night.', '354', 'hours.', 'water.', 'i
 const SCENE = 29.8; const DUR = SCENE + CARD_S;
 // the segments (moonbase.py SEGS) and the dissolves between them
 const SEGS = { A: [0.0, 9.0], B: [8.6, 14.5], C: [14.1, 21.0], D: [20.6, 29.8] };
+const DIP = ['CD'];   // v2.1: lab -> rim dips through dark, so Orion never shows over the lab (QA)
 const FR = path.join(C, 'frames'); fs.mkdirSync(FR, { recursive: true });
 execFileSync('python3', ['-c', `
 import os,sys,json
@@ -48,8 +49,12 @@ for f in range(1,N+1):
   o=f'{out}/f{f:04d}.png'
   if len(have)==1: im=Image.open(f'{root}/{have[0][0]}/f{f:04d}.png').convert('RGB')
   else:
-    (k0,v0),(k1,v1)=sorted(have,key=lambda x:x[1][0]); a,b=v1[0],v0[1]; u=min(1,max(0,(t-a)/(b-a))); u=u*u*(3-2*u)
-    im=Image.blend(Image.open(f'{root}/{k0}/f{f:04d}.png').convert('RGB'),Image.open(f'{root}/{k1}/f{f:04d}.png').convert('RGB'),u)
+    (k0,v0),(k1,v1)=sorted(have,key=lambda x:x[1][0]); a,b=v1[0],v0[1]; u=min(1,max(0,(t-a)/(b-a)))
+    A_=Image.open(f'{root}/{k0}/f{f:04d}.png').convert('RGB'); B_=Image.open(f'{root}/{k1}/f{f:04d}.png').convert('RGB')
+    if k0+k1 in ${JSON.stringify(DIP)}:   # a dip through dark: the first scene fades out, then the next fades in (no overlap)
+      blk=Image.new('RGB',A_.size); im=Image.blend(A_,blk,min(1,u*2)) if u<0.5 else Image.blend(blk,B_,(u-0.5)*2)
+    else:
+      u=u*u*(3-2*u); im=Image.blend(A_,B_,u)
   im.save(o)
 `, ROOT, FR, JSON.stringify(SEGS)], { stdio: 'inherit' });
 const NF = fs.readdirSync(FR).filter((f) => /^f\d{4}\.png$/.test(f)).sort();
@@ -119,7 +124,7 @@ ff(['-i', path.join(C, 'bed.wav'), ...vIn, '-filter_complex',
   '-map', '[out]', '-ar', '48000', '-t', String(DUR), path.join(C, 'sound.wav')]);
 
 // ---------- 4. the Reel ----------
-const out = path.join(OUT, 'social-moonbase-v1.mp4');
+const out = path.join(OUT, process.env.OUTNAME || 'social-moonbase-v2.1.mp4');
 ff(['-framerate', String(FPS), '-i', path.join(FR, 'f%04d.png'), '-framerate', String(FPS), '-i', path.join(tdir, 't%04d.png'), '-i', path.join(C, 'sound.wav'),
   '-filter_complex', `[0:v]${CARD ? `tpad=stop_mode=clone:stop_duration=${CARD_S},` : ''}noise=alls=2:allf=t[b];[b][1:v]overlay=0:0:format=auto,format=yuv420p[v]`, '-map', '[v]', '-map', '2:a', '-frames:v', String(N),
   '-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-r', String(FPS), '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out]);
