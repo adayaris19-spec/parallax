@@ -15,7 +15,11 @@ create or replace view goal_pictures as
     order by goal_id, url, judged desc, intro desc, score desc
   )
   -- goals.pic: an avatar picked by hand (the clearest single subject at circle size) leads when set.
-  select u.goal_id, (case when g.pic is not null then array[g.pic] else '{}' end || array_remove(array_agg(u.url order by u.judged desc, u.intro desc, u.score desc, u.ord), g.pic))[1:8] as pics
-  from uniq u join goals g on g.id = u.goal_id group by u.goal_id, g.pic;
+  -- From goals (Jan 2): a goal with a hand-picked pic but no video shots yet still gets its avatar (it had no row).
+  select g.id as goal_id, (case when g.pic is not null then array[g.pic] else '{}' end
+      || coalesce(array_remove(array_agg(u.url order by u.judged desc, u.intro desc, u.score desc, u.ord) filter (where u.url is not null), g.pic), '{}'))[1:8] as pics
+  from goals g left join uniq u on u.goal_id = g.id
+  where g.pic is not null or u.url is not null
+  group by g.id, g.pic;
 grant select on goal_pictures to anon, authenticated;
 notify pgrst, 'reload schema';
