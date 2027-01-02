@@ -8,7 +8,7 @@ const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 // One price for Parallax Plus, read the same way as the terminal and billing (Manager, Dec 31: this said $12).
 const CENTS = Number(Deno.env.get("TERMINAL_PRICE_CENTS") ?? "1500");
 const YEAR_CENTS = Number(Deno.env.get("TERMINAL_YEAR_PRICE_CENTS") ?? String(CENTS * 10));
-const PAID = ["active", "trialing", "comp"];
+const PAID = ["active", "trialing", "past_due", "comp"]; // past_due: a grace period while Stripe retries a failed payment
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 

@@ -46,7 +46,7 @@ const ADMIN = Deno.env.get("ADMIN_TOKEN") ?? "";
 const RESEND = Deno.env.get("RESEND_API_KEY") ?? "";
 const TO = Deno.env.get("REVIEW_EMAIL") ?? Deno.env.get("CONTACT_EMAIL") ?? "";
 const FROM = Deno.env.get("DIGEST_FROM") ?? "Parallax <onboarding@resend.dev>";
-const SITE = (Deno.env.get("SITE_URL") ?? "https://adayaris19-spec.github.io/parallax/").replace(/\/?$/, "/");
+const SITE = (Deno.env.get("SITE_URL") ?? "https://parallaxprogress.com/").replace(/\/?$/, "/");
 const MODEL = Deno.env.get("SCENES_MODEL") ?? "claude-sonnet-5-5";
 const AUTO = Deno.env.get("SCENES_AUTO") === "1";
 // The render gate (tools/story-gate, a GitHub Actions job) signs in with RENDER_TOKEN. With it set, a story

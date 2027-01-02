@@ -8207,7 +8207,7 @@ async function loadEmailPref() {
   ]);
   emailWeekly = data ? data.weekly : true;
   emailAlerts = !!data?.alerts;
-  emailPlus = ['active', 'trialing', 'comp'].includes(sub?.status);
+  emailPlus = ['active', 'trialing', 'past_due', 'comp'].includes(sub?.status);
   document.querySelectorAll('[data-email-weekly]').forEach((x) => { x.checked = emailWeekly; });
   document.querySelectorAll('.emsw-alerts').forEach((x) => { x.outerHTML = `<div class="emsw-alerts">${alertSwitch()}</div>`; });
 }
@@ -9668,7 +9668,7 @@ function ypWire(slot) {
 
 // The nav reads "Your Parallax" for everyone (owner, Dec 31: the product's name); members' link is marked.
 function ypName(member) { const a = document.querySelector('.navlink.x'); if (a) { a.textContent = 'Your Parallax'; a.classList.toggle('member', !!member); } }
-authReady.then(async () => { if (!me || !sb) return; const { data } = await sb.from('subscriptions').select('status').eq('user_id', me.id).maybeSingle().then((r) => r, () => ({ data: null })); ypName(['active', 'trialing', 'comp'].includes(data?.status)); });
+authReady.then(async () => { if (!me || !sb) return; const { data } = await sb.from('subscriptions').select('status').eq('user_id', me.id).maybeSingle().then((r) => r, () => ({ data: null })); ypName(['active', 'trialing', 'past_due', 'comp'].includes(data?.status)); });
 let termAt = 0, termWho = null;
 // The header's time (QA, Dec 30): when this page checked, and the shared report's own age when it is older, since the
 // report is served from cache and rebuilt for the next visitor. Never "updated just now" over an older report.
