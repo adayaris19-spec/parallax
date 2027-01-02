@@ -132,11 +132,11 @@ blot = B.node('ShaderNodeTexNoise', Vector=cylc.outputs[0], Scale=0.35, Detail=6
 fine = B.node('ShaderNodeTexNoise', Vector=tc.outputs['Object'], Scale=9.0, Detail=12.0)
 hgt = B.rng(sx.outputs['Z'], 3.0, 36.0)                   # 0 at the base, 1 near the top
 # clean where (height + streak + blot) is high: soot reaches far up in streaks, the base is almost all soot
-cl = B.math('ADD', B.math('MULTIPLY', hgt, 1.25), B.math('MULTIPLY_ADD', streak.outputs['Fac'], 0.9, B.math('MULTIPLY', blot.outputs['Fac'], 0.35)))
-clean = B.rng(cl, 0.7, 1.05)
+cl = B.math('ADD', B.math('MULTIPLY', hgt, 1.25), B.math('MULTIPLY_ADD', streak.outputs['Fac'], 1.4, B.math('MULTIPLY', blot.outputs['Fac'], 0.3)))
+clean = B.rng(cl, 1.45, 1.9)
 soot = B.n.new('ShaderNodeMix'); soot.data_type = 'RGBA'; soot.clamp_factor = True
 B.link(B.math('MULTIPLY_ADD', fine.outputs['Fac'], 0.18, B.math('SUBTRACT', clean, 0.09)), soot.inputs['Factor'])
-soot.inputs['A'].default_value = (0.035, 0.03, 0.027, 1); soot.inputs['B'].default_value = (0.82, 0.82, 0.8, 1)
+soot.inputs['A'].default_value = (0.03, 0.02, 0.013, 1); soot.inputs['B'].default_value = (0.82, 0.82, 0.8, 1)
 B.link(soot.outputs['Result'], pb.inputs['Base Color'])
 rgh = B.n.new('ShaderNodeMix'); rgh.data_type = 'FLOAT'; B.link(clean, rgh.inputs['Factor']); rgh.inputs['A'].default_value = 0.8; rgh.inputs['B'].default_value = 0.42; B.link(rgh.outputs['Result'], pb.inputs['Roughness'])
 pb.inputs['Metallic'].default_value = 0.05
@@ -450,7 +450,7 @@ ugc = U_.node('ShaderNodeTexCoord'); usp = U_.node('ShaderNodeSeparateXYZ', Vect
 ulw = U_.node('ShaderNodeLayerWeight', Blend=0.4)
 US_AMT = U_.value(0.0)
 uf = U_.math('MULTIPLY', U_.math('MULTIPLY', U_.math('POWER', U_.math('SUBTRACT', 1.0, ulw.outputs['Facing']), 1.5), U_.math('POWER', usp.outputs['Z'], 2.5)), US_AMT)
-ucol = U_.node('ShaderNodeValToRGB', Fac=usp.outputs['Z']); ucol.color_ramp.elements[0].color = (1.0, 0.25, 0.1, 1); ucol.color_ramp.elements[1].color = (1.0, 0.7, 0.45, 1)
+ucol = U_.node('ShaderNodeValToRGB', Fac=usp.outputs['Z']); ucol.color_ramp.elements[0].color = (1.0, 0.22, 0.05, 1); ucol.color_ramp.elements[1].color = (1.0, 0.55, 0.22, 1)
 uem = U_.node('ShaderNodeEmission', Color=ucol.outputs['Color'], Strength=uf)
 uad = U_.node('ShaderNodeAddShader'); U_.link(U_.node('ShaderNodeBsdfTransparent').outputs['BSDF'], uad.inputs[0]); U_.link(uem.outputs['Emission'], uad.inputs[1])
 U_.link(uad.outputs['Shader'], U_.n.new('ShaderNodeOutputMaterial').inputs['Surface'])
@@ -458,7 +458,7 @@ us = bpy.data.objects.new('upper', None); sc.collection.objects.link(us)
 bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=320, radius2=40, depth=7000, end_fill_type='NOTHING'); trail = bpy.context.active_object; trail.parent = us
 trail.location = (0, 0, -3500); trail.data.materials.append(mus); no_light(trail)
 bpy.ops.mesh.primitive_uv_sphere_add(radius=60, segments=24, ring_count=12); head = bpy.context.active_object; head.parent = us
-mhd, hde = emit_mat('ushead', (1.0, 0.7, 0.45, 1), 0.0); head.data.materials.append(mhd); no_light(head)
+mhd, hde = emit_mat('ushead', (1.0, 0.6, 0.3, 1), 0.0); head.data.materials.append(mhd); no_light(head)
 _s = sun_dir(0)
 US_A = V(_s.x, _s.y, 0) * 14000 + V(-_s.y, _s.x, 0) * 9000 + V(0, 0, 5200)       # far overhead, crossing the golden sky toward the sun (illustrative)
 US_B = V(_s.x, _s.y, 0) * 15000 + V(-_s.y, _s.x, 0) * -2500 + V(0, 0, 3000)
@@ -466,8 +466,8 @@ us.rotation_mode = 'QUATERNION'; us.rotation_quaternion = (US_B - US_A).normaliz
 for f in range(T(US_T0), T(END) + 2):
     t = (f - 1) / FPS; u = (t - US_T0) / (END - US_T0)
     us.location = lerp(US_A, US_B, u); us.keyframe_insert('location', frame=f)
-    US_AMT.default_value = 7.0 * seg(t, US_T0, US_T0 + 1.2); US_AMT.keyframe_insert('default_value', frame=f)
-    hde.inputs['Strength'].default_value = 26.0 * seg(t, US_T0, US_T0 + 1.2); hde.inputs['Strength'].keyframe_insert('default_value', frame=f)
+    US_AMT.default_value = 16.0 * seg(t, US_T0, US_T0 + 1.2); US_AMT.keyframe_insert('default_value', frame=f)
+    hde.inputs['Strength'].default_value = 70.0 * seg(t, US_T0, US_T0 + 1.2); hde.inputs['Strength'].keyframe_insert('default_value', frame=f)
 for ob in (trail, head): vis(ob, [(US_T0, END + 1)])
 
 # ---------- the camera: one continuous move, close to the hardware in A2 and C ----------
@@ -492,7 +492,7 @@ def cam_at(t):
         return c, V(0, 0, lerp(2, -14, u))
     if t < TD + 0.4:                                   # B. at sea: low over the water toward the sunset, the booster comes down onto the ship
         u = seg(t, CUT, TD)
-        c = polar(SA + 180 + lerp(-10, -4, u), lerp(230, 120, u), lerp(30, 14, u))
+        c = polar(SA + 180 + lerp(-10, -4, u), lerp(140, 100, u), lerp(30, 14, u))
         return c, V(0, 0, lerp(bp.z * 0.7, bp.z, u) + lerp(0, 16, u))
     if t < 17.6:                                       # C. close on the deck: legs, scorched steel, cooling bells, steam drifting through the sun
         u = seg(t, TD + 0.4, 17.6)
@@ -505,7 +505,7 @@ def cam_at(t):
 for f in range(1, T(END) + 2):
     t = (f - 1) / FPS; c, l = cam_at(t)
     cam.location = c; cam.keyframe_insert('location', frame=f); look.location = l; look.keyframe_insert('location', frame=f)
-for t_, v_ in ((0, 26), (4.0, 26), (4.6, 22), (7.4, 22), (8.0, 24), (CUT, 24), (CUT + 0.05, 45), (TD, 32), (TD + 0.5, 32), (15.6, 24), (17.6, 24), (22.0, 30), (END, 30)):
+for t_, v_ in ((0, 26), (4.0, 26), (4.6, 22), (7.4, 22), (8.0, 24), (CUT, 24), (CUT + 0.05, 55), (11.9, 48), (TD, 32), (TD + 0.5, 32), (15.6, 24), (17.6, 24), (22.0, 30), (END, 30)):
     cam.data.lens = v_; cam.data.keyframe_insert('lens', frame=T(t_))
 for t_, v_ in ((0, 0.2), (CUT - 0.8, 0.2), (CUT, 0.45), (CUT + 0.5, 0.2), (END, 0.2)):
     sc.render.motion_blur_shutter = v_; sc.keyframe_insert('render.motion_blur_shutter', frame=T(t_))
@@ -517,6 +517,11 @@ rim.data.size = 12; rim.data.color = (1.0, 0.6, 0.3); rim.location = polar(SA, 6
 for t_, e_ in ((CUT, 0.0), (TD, 0.0), (TD + 0.6, 90000.0), (END, 90000.0)):
     rim.data.energy = e_; rim.data.keyframe_insert('energy', frame=T(t_))
 
+# a warm key from the camera's side on the deck shots, so the booster isn't only a silhouette
+key = bpy.data.objects.new('key', bpy.data.lights.new('key', 'AREA')); sc.collection.objects.link(key)
+key.data.size = 10; key.data.color = (1.0, 0.68, 0.42); key.location = polar(SA + 180 - 110, 45, 18); key.rotation_euler = (V(0, 0, 16) - key.location).to_track_quat('-Z', 'Y').to_euler()
+for t_, e_ in ((CUT, 0.0), (TD, 0.0), (TD + 0.8, 60000.0), (END, 60000.0)):
+    key.data.energy = e_; key.data.keyframe_insert('energy', frame=T(t_))
 if os.environ.get('RK_EXEC'): exec(open(os.environ['RK_EXEC']).read())
 if '--preview' in args:
     sc.render.resolution_percentage = 25; sc.cycles.samples = 4; sc.cycles.use_denoising = False; sc.render.use_motion_blur = False
