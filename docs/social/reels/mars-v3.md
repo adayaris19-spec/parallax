@@ -32,7 +32,17 @@ Stills: `mars-v3-stills.jpg` (v2 left, v3 right, at 12.6, 15.0, 19.5, 21.3, 23.2
 
 ## For QA
 
-- **New data credits, for the post caption:** HiRISE: NASA/JPL/University of Arizona. DTMs: USGS Astrogeology (Mars 2020 landing-site data). CTX: NASA/JPL-Caltech/MSSS, as in v2.
+- **QA: GO on all 5 points (Jan 2, 02:26 UTC+1).**
+- **Post caption credits (QA's wording):** "HiRISE: NASA/JPL-Caltech/University of Arizona; DTMs: USGS Astrogeology; CTX: NASA/JPL-Caltech/MSSS". The draft caption in `mars-v1.md` is updated.
+
+## Data products used (traceable)
+
+All from USGS Astrogeology's Mars 2020 landing-site data (the TRN products), public, at `https://planetarymaps.usgs.gov/mosaic/mars2020_trn/`. It redirects to `asc-pds-services.s3.us-west-2.amazonaws.com/mosaic/mars2020_trn/`. `mars_hirise.py` reads only the windows named below.
+
+- **HiRISE orthomosaic, 25 cm:** `HiRISE/JEZ_hirise_soc_006_orthoMosaic_25cm_Eqc_latTs0_lon0_first.tif`, a 200 m × 200 m window centred on 18.4447°N, 77.4508°E.
+- **HiRISE DTM, 1 m:** `HiRISE/JEZ_hirise_soc_006_DTM_MOLAtopography_DeltaGeoid_1m_Eqc_latTs0_lon0_blend40.tif`, the same 200 m window.
+- **CTX DTM, 20 m:** `CTX/JEZ_ctx_B_soc_008_DTM_MOLAtopography_DeltaGeoid_20m_Eqc_latTs0_lon0.tif`, the whole file (77.160–77.699°E, 18.211–18.721°N).
+- **Unchanged from v2:** Viking MDIM 2.1, MGS MOLA, and the CTX mosaics via NASA Mars Trek (`mars-v2.md`).
 - **Stylised, covered by "Animation · not to scale":** the low sun, the sky glow, the dust, the grade, and HiRISE used at rover scale.
 
 ## Render cost (measured on the stills)
