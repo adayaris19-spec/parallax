@@ -11,6 +11,7 @@
 var PX0 = { url: 'https://zfmjjazkmolvywvayjzj.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpmbWpqYXprbW9sdnl3dmF5anpqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYwMzQ2NjEsImV4cCI6MjEwMTYxMDY2MX0.NA72AfuZ7axlxGBfKJwR4aNKyufjUz--fm3CG1_dCY8',
   goalCols: 'id,slug,handle,name,summary,tagline,plain_summary,why,papers_count,media,status,stage,progress,horizon_low,horizon_high,horizon_note,bottleneck_key,error,created_at,mapped_at,pulsed_at',
   postCols: 'id,goal_id,node_key,kind,headline,body,plain_headline,plain_body,media,sources,independent_sources,expert_reviewed,reviewer,created_at,meta',
+  crossCols: 'goal_a,key_a,goal_b,key_b,why,source,shared_papers',
   page: 30, pre: {} };
 (function () { try {
   if (!/^#\/feed\/?$/.test(location.hash) || localStorage.getItem('px.sort') === 'popular') return;
@@ -19,7 +20,7 @@ var PX0 = { url: 'https://zfmjjazkmolvywvayjzj.supabase.co', key: 'eyJhbGciOiJIU
   get('posts?select=' + PX0.postCols + '&order=created_at.desc&limit=' + PX0.page);
   get('goals?select=' + PX0.goalCols + '&status=neq.failed&order=name.asc,id.asc&limit=1000');
   get('goal_pictures?select=goal_id,pics');
-  get('crossovers?source=neq.rejected&select=goal_a,key_a,goal_b,key_b,why&order=goal_a.asc,key_a.asc,goal_b.asc,key_b.asc&limit=1000');
+  get('crossovers?source=neq.rejected&select=' + PX0.crossCols + '&order=goal_a.asc,key_a.asc,goal_b.asc,key_b.asc&limit=1000');
 } catch (e) {} })();
 </script>
 <meta name="robots" content="noindex, nofollow">
@@ -4798,7 +4799,7 @@ async function goalsLoad() {
     const [list, pics, cross] = await Promise.all([
       restAll(`goals?select=${GOAL_COLS}&status=neq.failed&order=name.asc,id.asc&limit=2000`),
       rest('goal_pictures?select=goal_id,pics').catch(() => []),
-      restAll('crossovers?source=neq.rejected&select=goal_a,key_a,goal_b,key_b,why&order=goal_a.asc,key_a.asc,goal_b.asc,key_b.asc&limit=5000').catch(() => []),
+      restAll(`crossovers?source=neq.rejected&select=${PX0.crossCols}&order=goal_a.asc,key_a.asc,goal_b.asc,key_b.asc&limit=5000`).catch(() => []),
     ]);
     // Crossovers: a problem shared with other goals (posts on it say which goals it also moves).
     crossIdx = new Map();
