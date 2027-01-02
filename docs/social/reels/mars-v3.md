@@ -45,6 +45,17 @@ All from USGS Astrogeology's Mars 2020 landing-site data (the TRN products), pub
 - **Unchanged from v2:** Viking MDIM 2.1, MGS MOLA, and the CTX mosaics via NASA Mars Trek (`mars-v2.md`).
 - **Stylised, covered by "Animation · not to scale":** the low sun, the sky glow, the dust, the grade, and HiRISE used at rover scale.
 
+## Golden-hour tweak (Manager, Jan 2)
+
+Stills: `mars-v3-golden.jpg` (v3 test vs golden at 15.0 and 21.3 s, plus golden at 19.5 s).
+
+- **Lower sun:** 8° instead of 14° (`--sunel`).
+- **Warmer sun:** (1.0, 0.8, 0.58) in the ground shots, with energy 13 (`--sune`).
+- **More contrast:** the sky fill is cut from 1.2 to 0.7.
+- **Ground set turned −75° instead of −157° (`--rot`):** the sun now sits ahead of the camera, about 35–40° off-centre. Shadows stretch toward the camera, and the rover is side- and back-lit.
+- **Kept:** the blue glow round the sun.
+- **Cost:** about the same as the v3 test.
+
 ## Render cost (measured on the stills)
 
 - **Per frame:** ground frames take about 44–50 s, against about 25 s in v2. Dive and rise frames are about the same as v2.

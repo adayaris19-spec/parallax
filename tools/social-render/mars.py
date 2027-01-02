@@ -48,13 +48,17 @@ SUN_DIR = V(0.62, -0.55, 0.56).normalized()        # from the scene toward the s
 sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sc.collection.objects.link(sun)
 sun.data.energy = 6.0; sun.data.angle = math.radians(0.6)
 sun.rotation_euler = (-SUN_DIR).to_track_quat('-Z', 'Y').to_euler()
-SUN_LOW = V(0.62, -0.55, 0.207).normalized()                            # v3: about 14 degrees above the horizon at the landing site (long shadows)
+SUN_EL = math.radians(float(opt('--sunel', 8.0)))                       # v3: the sun's height at the landing site in the ground shots (golden hour, long shadows)
+SUN_LOW = V(0.62, -0.55, 0.829 * math.tan(SUN_EL)).normalized()
 SUN_KEYS = ((12.4, SUN_DIR), (13.6, SUN_LOW), (22.6, SUN_LOW), (23.8, SUN_DIR))
 for t_, d_ in SUN_KEYS:
     sun.rotation_euler = (-d_).to_track_quat('-Z', 'Y').to_euler(); sun.keyframe_insert('rotation_euler', frame=1 + round(t_ * FPS))
-for t_, e_ in ((12.4, 6.0), (13.6, 9.0), (22.6, 9.0), (23.8, 6.0)):     # more sun when it is low, so the ground keeps its exposure
+SUN_E = float(opt('--sune', 13.0))
+for t_, e_ in ((12.4, 6.0), (13.6, SUN_E), (22.6, SUN_E), (23.8, 6.0)):   # more sun when it is low, so the ground keeps its exposure
     sun.data.energy = e_; sun.data.keyframe_insert('energy', frame=1 + round(t_ * FPS))
-ROT = math.radians(float(opt('--rot', -157)))                           # v3: the rover and the ground shots turned about the site, so the low sun
+for t_, c_ in ((12.4, (1.0, 1.0, 1.0)), (13.6, (1.0, 0.8, 0.58)), (22.6, (1.0, 0.8, 0.58)), (23.8, (1.0, 1.0, 1.0))):   # warmer low sun (styling)
+    sun.data.color = c_; sun.data.keyframe_insert('color', frame=1 + round(t_ * FPS))
+ROT = math.radians(float(opt('--rot', -75)))                           # v3: the rover and the ground shots turned about the site, so the low sun
                                                                         # lights them from the side and behind (shadows toward the camera); the sun itself is not moved
 
 # ---------- world: NASA star map in space, a butterscotch Mars sky near the ground (mixed by time) ----------
@@ -506,7 +510,7 @@ motes.hide_render = True; motes.keyframe_insert('hide_render', frame=T(13.0)); m
 # v3: the dusty sky's soft fill in the low-sun ground shots, so shadows aren't black (seen by nothing directly)
 fill = bpy.data.objects.new('skyfill', bpy.data.lights.new('skyfill', 'SUN')); sc.collection.objects.link(fill)
 fill.data.angle = math.radians(120); fill.data.color = (1.0, 0.78, 0.6); fill.rotation_euler = (0, 0, 0); fill.data.use_shadow = False if hasattr(fill.data, 'use_shadow') else None
-for t_, e_ in ((12.4, 0.0), (13.6, float(opt('--fill', 1.2))), (22.6, float(opt('--fill', 1.2))), (23.8, 0.0)):
+for t_, e_ in ((12.4, 0.0), (13.6, float(opt('--fill', 0.7))), (22.6, float(opt('--fill', 0.7))), (23.8, 0.0)):
     fill.data.energy = e_; fill.data.keyframe_insert('energy', frame=T(t_))
 earth.hide_render = False; earth.keyframe_insert('hide_render', frame=T(10.6)); earth.hide_render = True; earth.keyframe_insert('hide_render', frame=T(10.6) + 1)   # gone before the ground shots
 # v3: depth of field on the rover shots, focused on what the camera looks at
