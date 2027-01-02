@@ -399,6 +399,71 @@ for k in range(10):                                                             
 for s_ in (-1, 1):                                                                                         # thruster quads on the capsule
     spart(cyl, m_grey, (0.03, 0.03, 0.08), (s_ * 0.45, 1.7, 0.0), (0, math.radians(90), 0), vertices=12)
     spart(cyl, m_grey, (0.03, 0.03, 0.08), (0.0, 1.7, s_ * 0.45), vertices=12)
+# final pass (Jan 2): the hook's ship, less smooth and plastic. Panel seams with rivet rows, crinkled MLI blankets (silver on the
+# habitat's end sections, gold on the service module), ribbed radiators, handrails, small greebles, framed solar wings. Still generic.
+def _oc(nt): return nt.nodes.new('ShaderNodeTexCoord').outputs['Object']
+def crinkle(m, scale, strength):
+    nt = m.node_tree; n = nt.nodes; L = nt.links; b_ = n['Principled BSDF']
+    vo = n.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = scale; vo.feature = 'SMOOTH_F1' if hasattr(vo, 'feature') else vo.feature
+    nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = scale * 0.5; nz.inputs['Detail'].default_value = 8; nz.inputs['Distortion'].default_value = 3.0
+    L.new(_oc(nt), nz.inputs['Vector']); L.new(nz.outputs['Color'], vo.inputs['Vector'])
+    bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = strength; bp.inputs['Distance'].default_value = 0.02; L.new(vo.outputs['Distance'], bp.inputs['Height']); L.new(bp.outputs['Normal'], b_.inputs['Normal'])
+    rr = n.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = 0.12; rr.inputs['To Max'].default_value = 0.4; L.new(nz.outputs['Fac'], rr.inputs['Value']); L.new(rr.outputs['Result'], b_.inputs['Roughness'])
+    cv = n.new('ShaderNodeMix'); cv.data_type = 'RGBA'; cv.blend_type = 'MULTIPLY'; cv.inputs['A'].default_value = b_.inputs['Base Color'].default_value
+    cr = n.new('ShaderNodeMapRange'); cr.inputs['To Min'].default_value = 0.75; cr.inputs['To Max'].default_value = 1.1; L.new(vo.outputs['Distance'], cr.inputs['Value'])
+    cc_ = n.new('ShaderNodeCombineColor'); [L.new(cr.outputs['Result'], cc_.inputs[i]) for i in range(3)]; L.new(cc_.outputs['Color'], cv.inputs['B']); cv.inputs['Factor'].default_value = 1.0
+    L.new(cv.outputs['Result'], b_.inputs['Base Color'])
+m_mli = mat('mli_silver', (0.82, 0.82, 0.84, 1), 1.0, 0.25); crinkle(m_mli, 14.0, 0.55)
+for l_ in list(m_foil.node_tree.links):                                                      # the gold foil: the same stronger crinkle
+    if l_.to_socket == m_foil.node_tree.nodes['Principled BSDF'].inputs['Normal']: m_foil.node_tree.links.remove(l_)
+crinkle(m_foil, 16.0, 0.5)
+# hull: seams on object coordinates, rivet rows along them
+_h = m_white.node_tree; _hn = _h.nodes; _hl = _h.links
+for l_ in list(_hl):
+    if l_.to_socket == _bp.inputs['Height']: _hl.remove(l_)
+_hl.new(_oc(_h), _br.inputs['Vector']); _br.inputs['Scale'].default_value = 1.3; _br.inputs['Mortar Size'].default_value = 0.008
+_bw = _hn.new('ShaderNodeTexBrick'); _bw.inputs['Scale'].default_value = 1.3; _bw.inputs['Mortar Size'].default_value = 0.03; _hl.new(_oc(_h), _bw.inputs['Vector'])
+_rv = _hn.new('ShaderNodeTexVoronoi'); _rv.inputs['Scale'].default_value = 55.0; _rv.inputs['Randomness'].default_value = 0.0; _hl.new(_oc(_h), _rv.inputs['Vector'])
+_rd = _hn.new('ShaderNodeMapRange'); _rd.inputs['From Min'].default_value = 0.22; _rd.inputs['From Max'].default_value = 0.12; _hl.new(_rv.outputs['Distance'], _rd.inputs['Value'])
+_ns = _hn.new('ShaderNodeMath'); _ns.operation = 'SUBTRACT'; _ns.inputs[0].default_value = 1.0; _hl.new(_bw.outputs['Fac'], _ns.inputs[1])
+_rm = _hn.new('ShaderNodeMath'); _rm.operation = 'MULTIPLY'; _hl.new(_rd.outputs['Result'], _rm.inputs[0]); _hl.new(_ns.outputs[0], _rm.inputs[1])
+_hh = _hn.new('ShaderNodeMath'); _hh.operation = 'MULTIPLY_ADD'; _hl.new(_rm.outputs[0], _hh.inputs[0]); _hh.inputs[1].default_value = 0.35; _hl.new(_br.outputs['Fac'], _hh.inputs[2])
+_hl.new(_hh.outputs[0], _bp.inputs['Height']); _bp.inputs['Strength'].default_value = 1.0; _bp.inputs['Distance'].default_value = 0.02
+_sd = _hn.new('ShaderNodeMapRange'); _sd.inputs['To Min'].default_value = 0.72; _sd.inputs['To Max'].default_value = 1.0; _hl.new(_br.outputs['Fac'], _sd.inputs['Value'])   # seams a little darker
+_hb = _hn['Principled BSDF']; _src = _hb.inputs['Base Color'].links[0].from_socket if _hb.inputs['Base Color'].links else None
+_sm = _hn.new('ShaderNodeMix'); _sm.data_type = 'RGBA'; _sm.blend_type = 'MULTIPLY'; _sm.inputs['Factor'].default_value = 1.0; _sm.inputs['A'].default_value = _hb.inputs['Base Color'].default_value
+_cc2 = _hn.new('ShaderNodeCombineColor'); [_hl.new(_sd.outputs['Result'], _cc2.inputs[i]) for i in range(3)]; _hl.new(_cc2.outputs['Color'], _sm.inputs['B'])
+if _src: _hl.new(_src, _sm.inputs['A'])
+_hl.new(_sm.outputs['Result'], _hb.inputs['Base Color']); M_WHITE_SEAM = _sm
+# radiators: coolant ribs
+_r = m_rad.node_tree; _wv = _r.nodes.new('ShaderNodeTexWave'); _wv.inputs['Scale'].default_value = 14.0; _r.links.new(_oc(_r), _wv.inputs['Vector'])
+_rb = _r.nodes.new('ShaderNodeBump'); _rb.inputs['Strength'].default_value = 0.5; _r.links.new(_wv.outputs['Fac'], _rb.inputs['Height']); _r.links.new(_rb.outputs['Normal'], _r.nodes['Principled BSDF'].inputs['Normal'])
+# solar wings: finer cells with a little per-cell tint, glossier; frames and spars round each wing
+_cell.inputs['Scale'].default_value = 40; _cell.inputs['Mortar Size'].default_value = 0.025; _pb.inputs['Roughness'].default_value = 0.12
+m_frame = mat('frame', (0.5, 0.5, 0.52, 1), 0.8, 0.35)
+for s in (-1, 1):
+    cx_ = s * 2.0
+    for y_ in (-0.35, 0.35): spart(cube, m_frame, (2.44, 0.03, 0.045), (cx_, -2.0 + y_, 0), size=1)
+    for x_ in (-1.2, -0.4, 0.4, 1.2): spart(cube, m_frame, (0.03, 0.7, 0.045), (cx_ + x_, -2.0, 0), size=1)
+# MLI sleeves on the habitat's end sections (between the rings), the middle left painted
+for y_ in (-0.8, 0.8): spart(cyl, m_mli, (0.612, 0.612, 0.38), (0, y_, 0), (math.radians(90), 0, 0), vertices=64)
+# an extra radiator below the hull (kept off the view of Mars above)
+spart(cube, m_rad, (0.03, 1.1, 0.7), (0.0, -0.3, -1.0), size=1)
+spart(cyl, m_white, (0.02, 0.02, 0.2), (0.0, -0.3, -0.68), vertices=8)
+# handrails with standoffs along the habitat, and small greebles (boxes, vents, tanks) on the hull
+for th in (math.radians(40), math.radians(140), math.radians(220), math.radians(320)):
+    cx_, cz_ = math.cos(th), math.sin(th)
+    for y0_ in (-0.8, 0.0, 0.8):
+        spart(cyl, m_frame, (0.009, 0.009, 0.3), (cx_ * 0.67, y0_, cz_ * 0.67), (math.radians(90), 0, 0), vertices=8)
+        for dy_ in (-0.25, 0.25): spart(cyl, m_frame, (0.007, 0.007, 0.035), (cx_ * 0.64, y0_ + dy_, cz_ * 0.64), (0, math.radians(90) - th, 0), vertices=6)
+random.seed(23)
+for k in range(44):
+    th = random.uniform(0, 2 * math.pi); y_ = random.choice([random.uniform(-0.35, 0.35), random.uniform(1.25, 1.55), random.uniform(-1.55, -1.25)])
+    sx_, sy_, sz_ = random.uniform(0.03, 0.09), random.uniform(0.03, 0.12), random.uniform(0.015, 0.05)
+    o_ = spart(cube, random.choice([m_grey, m_grey, m_white, m_foil, m_frame]), (sx_, sy_, sz_), (math.cos(th) * (0.6 + sz_ / 2), y_, math.sin(th) * (0.6 + sz_ / 2)), (0, math.radians(90) - th, 0), size=1)
+for k in range(8):                                                                          # small tanks on the service module
+    th = k / 8 * 2 * math.pi + 0.2
+    spart(bpy.ops.mesh.primitive_uv_sphere_add, m_white if k % 2 else m_frame, (0.07, 0.07, 0.07), (math.cos(th) * 0.55, -2.35, math.sin(th) * 0.55), segments=16, ring_count=8)
 SH_S = 1.0
 # the ship's path: from near Earth toward Mars; the camera rides with it (the trip is compressed, not to scale)
 S0, S1 = V(-550, -2340, 340), V(380, -900, 330)
@@ -595,12 +660,25 @@ for m_, sc_, lo_, hi_ in ((m_white, 11.0, 0.22, 0.55), (m_grey, 18.0, 0.3, 0.6),
     cm_ = n.new('ShaderNodeMix'); cm_.data_type = 'RGBA'; cm_.inputs['A'].default_value = b_.inputs['Base Color'].default_value; L.new(gm_.outputs['Result'], cm_.inputs['B'])
     inv = n.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0; L.new(gr.outputs['Result'], inv.inputs[1])
     fx = n.new('ShaderNodeMath'); fx.operation = 'MULTIPLY'; fx.inputs[1].default_value = 5.0; fx.use_clamp = True; L.new(inv.outputs[0], fx.inputs[0]); L.new(fx.outputs[0], cm_.inputs['Factor'])
+    if b_.inputs['Base Color'].links:                                                      # keep what already feeds the colour (the hull's seams)
+        src_ = b_.inputs['Base Color'].links[0].from_socket; L.new(src_, gm_.inputs['A']); L.new(src_, cm_.inputs['A'])
     L.new(cm_.outputs['Result'], b_.inputs['Base Color'])
 es = bpy.data.objects.new('earthshine', bpy.data.lights.new('earthshine', 'SUN')); sc.collection.objects.link(es)
 es.data.angle = math.radians(8); es.data.color = (0.55, 0.7, 1.0); es.data.use_shadow = False if hasattr(es.data, 'use_shadow') else None
 _ed = (earth.location - ship_at(1.0)).normalized(); es.rotation_euler = (-_ed).to_track_quat('-Z', 'Y').to_euler()
 for t_, e_ in ((0.0, float(opt('--eshine', 0.5))), (6.0, 0.2), (10.0, 0.0)):
     es.data.energy = e_; es.data.keyframe_insert('energy', frame=T(t_))
+# 3b. A cool rim light on the ship (the hook), from behind it as seen from the camera, lighting the ship only (light linking, with shadows)
+srim = bpy.data.objects.new('shiprim', bpy.data.lights.new('shiprim', 'SUN')); sc.collection.objects.link(srim)
+srim.data.angle = math.radians(4); srim.data.color = (0.62, 0.8, 1.0)
+srx = bpy.data.collections.new('shiprim_rx')
+for o in ship.children: srx.objects.link(o)
+srim.light_linking.receiver_collection = srx
+for f in range(T(0), T(10.6) + 1):
+    t_ = (f - 1) / FPS; c_ = cam_at(t_)[0]; s_ = ship_at(t_); tr_ = ((c_ - s_).normalized() - up * 0.4).normalized()   # travels from behind and above the ship toward the camera
+    srim.rotation_euler = tr_.to_track_quat('-Z', 'Y').to_euler(); srim.keyframe_insert('rotation_euler', frame=f)
+for t_, e_ in ((0.0, float(opt('--srim', 9.0))), (10.0, float(opt('--srim', 9.0))), (10.6, 0.0)):
+    srim.data.energy = e_; srim.data.keyframe_insert('energy', frame=T(t_))
 # 4. Cleaner ground shots: more samples and a tighter noise threshold while the camera is low (the grain in the dusty sky)
 GS = int(opt('--gsamples', 6))
 def _samples(scene, *a_):
