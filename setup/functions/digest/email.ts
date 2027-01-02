@@ -62,7 +62,8 @@ ${o.body}
 
 export type Photo = { url: string; credit?: string; license?: string; source_url?: string };
 export type Post = { id: number; goal: string; kind: string; headline: string; why?: string; url: string; source?: { label: string; url: string }; photo?: Photo };
-type Common = { site: string; weekOf: string; plus: boolean; unsub: string; settings: string; address?: string };
+// visitor: a confirmed email signup without an account (digest_subscribers): the free email, its own footer, no settings.
+type Common = { site: string; weekOf: string; plus: boolean; unsub: string; settings: string; address?: string; visitor?: boolean };
 export type WeeklyA = Common & { mode: "number"; value: string; line: string; catch: string | null; subject: string; preview: string; post: Post; more: Post[] };
 export type WeeklyB = Common & { mode: "scoreboard"; counts: { advance: number; setback: number; promise: number }; win?: Post; flop?: Post; wrong?: Post; more?: Post[]; subject: string; preview: string };
 
@@ -105,7 +106,9 @@ export function weeklyEmail(w: WeeklyA | WeeklyB) {
   }
   body.push(row(`<div style="text-align:center">${button(`${w.site}#/`, "See the week on Parallax")}</div>`, 18));
   if (!w.plus) body.push(row(`<div class="px-muted" style="font:13px/1.5 ${F};color:${C.muted};text-align:center">Plus can email you the day a goal you follow moves.</div>`, 16));
-  const footer = `Parallax, every Monday. You get this because you have a Parallax account.<br><a href="${esc(w.unsub)}" class="px-muted" style="color:${C.muted}">Unsubscribe</a> · <a href="${esc(w.settings)}" class="px-muted" style="color:${C.muted}">Email settings</a>${w.address ? `<br>Parallax · ${esc(w.address)}` : ""}`;
+  const footer = w.visitor
+    ? `Parallax, every Monday. You get this because you signed up for the weekly email and confirmed your address.<br><a href="${esc(w.unsub)}" class="px-muted" style="color:${C.muted}">Unsubscribe</a> (this deletes your address)${w.address ? `<br>Parallax · ${esc(w.address)}` : ""}`
+    : `Parallax, every Monday. You get this because you have a Parallax account.<br><a href="${esc(w.unsub)}" class="px-muted" style="color:${C.muted}">Unsubscribe</a> · <a href="${esc(w.settings)}" class="px-muted" style="color:${C.muted}">Email settings</a>${w.address ? `<br>Parallax · ${esc(w.address)}` : ""}`;
   return { subject: w.subject, html: shell({ title: w.subject, pre: w.preview, label: `Week of ${w.weekOf}`, body: body.join(""), footer }) };
 }
 
@@ -124,4 +127,17 @@ export function alertEmail(a: Alert) {
   body.push(row(`<div style="text-align:center">${button(`${a.site}#/following`, "Open your goals")}</div>`, 10));
   const footer = `You get this because email alerts are on for the goals you follow (Parallax Plus). At most one email a day.<br><a href="${esc(a.unsub)}" class="px-muted" style="color:${C.muted}">Turn off alert emails</a> · <a href="${esc(a.settings)}" class="px-muted" style="color:${C.muted}">Email settings</a>${a.address ? `<br>Parallax · ${esc(a.address)}` : ""}`;
   return { subject, html: shell({ title: subject, pre: a.updates.map((u) => u.headline).join(" · "), label: a.date, body: body.join(""), footer }) };
+}
+
+// The double opt-in email for a visitor's signup: one button. Nothing is sent to the address again unless it's confirmed.
+export function confirmEmail(c: { site: string; confirm: string; address?: string }) {
+  const subject = "Confirm your weekly Parallax email";
+  const body = [
+    row(`${kicker("One step left", C.acc)}<div class="px-ink px-h1" style="font:700 26px/1.25 ${F};color:${C.ink};letter-spacing:-.02em">Confirm your email</div>
+      <div class="px-ink2" style="font:15px/1.55 ${F};color:${C.ink2};margin-top:10px">Tap the button to get Parallax every Monday: what moved on humanity’s biggest goals that week, each item linked to its source.</div>`, 30),
+    row(`<div style="text-align:center">${button(c.confirm, "Confirm my email")}</div>`, 22),
+    row(`<div class="px-muted" style="font:13px/1.5 ${F};color:${C.muted}">Didn’t ask for this? Ignore this email: nothing more will come, and the address is deleted in 7 days.</div>`, 20),
+  ];
+  const footer = `Parallax · <a href="${esc(c.site)}#/privacy" class="px-muted" style="color:${C.muted}">Privacy</a>${c.address ? `<br>Parallax · ${esc(c.address)}` : ""}`;
+  return { subject, html: shell({ title: subject, pre: "One tap to get Parallax every Monday.", label: "Weekly email", body: body.join(""), footer }) };
 }
