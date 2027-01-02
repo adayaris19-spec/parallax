@@ -492,6 +492,9 @@ dv.hide_render = True; dv.keyframe_insert('hide_render', frame=T(13.4)); dv.hide
 sc.cycles.volume_bounces = 0; sc.cycles.volume_step_rate = 4.0
 random.seed(31); bm = bmesh.new()
 _path = [cam_at(13.6 + k * 0.1)[0] for k in range(84)]
+for ob in [o for o in bpy.data.objects if o.name.startswith('rk')]:     # big rocks right by the lens would compete with the rover: shrink them
+    dmin = min((ob.location - q).length for q in _path)
+    if dmin < 0.5: ob.scale = tuple(v * (0.35 + 0.65 * dmin / 0.5) for v in ob.scale)
 for i in range(350):
     c_ = RV + V(random.uniform(-1.8, 1.8), random.uniform(-1.8, 1.8), random.uniform(0.02, 0.55))
     if min((c_ - q).length for q in _path) < 0.3: continue               # none right in front of the lens (they'd be big blurred blobs)
