@@ -84,3 +84,13 @@ The values below are what the live site computes, read in a browser, light / dar
 | Promise check, "A forecast that missed", promises tile | `--progress` | #8F6C2C | #D6B477 |
 
 On the site, the feed's own kind tags are grey (`--muted`) for advance, setback and promise, and `--blocked` for a bottleneck. So the email uses the site's status colours, the same ones as the map: solved, progress and blocked. Nothing else changed.
+
+## The weekly email without an account (Jan 2 2027)
+
+Visitors can get the free Monday email by address, with double opt-in (Design's spec). The back end lives in the `digest` function; the table is `setup/schema-digest-subscribers.sql`.
+
+- **Sign up:** `POST …/functions/v1/digest` with `{"action":"subscribe","email","source","hp"}`. The answer is always `{"ok":true}`. `hp` is a hidden honeypot field: if it's filled, nothing happens. An IP address can make at most 5 calls an hour, counted by a salted one-way hash of the IP, kept for a day. An address gets at most one confirmation email a day, and at most 10 confirmation emails go out a day in all (`CONFIRMS_PER_DAY`).
+- **Confirm:** the link in the confirmation email opens a page with a button, and the button confirms. This way, mail scanners that open links by themselves can't confirm anyone.
+- **Monday:** confirmed addresses get the free weekly email, inside the same daily budget as accounts (`EMAILS_PER_RUN`, Resend's free plan allows 100 a day). An address that also has an account gets only the account's email.
+- **Unsubscribe:** the link in every visitor email, and the one-click `List-Unsubscribe`, delete the row. An unconfirmed address is deleted 7 days after its confirmation email was sent.
+- **Before `EMAIL_DOMAIN` is set,** nothing goes out to visitors: their sign-ups wait as pending. The daily alerts run sends the waiting confirmations once sending is on. A sign-up still waiting after 7 days is deleted, so the sign-up form should go live only after the domain step.

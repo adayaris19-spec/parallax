@@ -18,8 +18,16 @@
 //   POST {"action":"test","kind":"weekly"|"alerts","mode"?:"number"|"scoreboard"}  admin: one to the owner now
 //   GET  ?action=preview&kind=weekly|alerts&mode=...   admin header: the owner's email as a web page
 //   GET/POST ?action=unsub&t=<token>[&what=alerts]     the one-click unsubscribe link in every email
+// Visitors without an account (Design, Jan 2: the weekly email, double opt-in; setup/schema-digest-subscribers.sql):
+//   POST {"action":"subscribe","email","source"?,"hp"?}   public: stores the address as pending and emails a confirm link
+//   GET/POST ?action=confirm&t=<token>                   the link in that email: the address gets the Monday email
+//   GET/POST ?action=unsubscribe&t=<token>               the link in every visitor email: deletes the address
+// The public calls answer {"ok":true} whatever happened (the links answer with a page), so nobody can learn whether an
+// address is signed up. "hp" is a honeypot field people never see: if it's filled, nothing happens. At most
+// SIGNUPS_PER_HOUR calls an hour from one IP address, counted by a salted one-way hash of it (kept a day), and at most
+// CONFIRMS_PER_DAY confirmation emails a day in all, so Monday's email stays inside Resend's free 100 a day.
 // Deploy with verify_jwt false (the unsubscribe link is opened from an email).
-import { weeklyEmail, alertEmail, numbersIn, backed, whyLine, type Post, type Update } from "./email.ts";
+import { weeklyEmail, alertEmail, confirmEmail, numbersIn, backed, whyLine, type Post, type Update } from "./email.ts";
 
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -36,6 +44,8 @@ const DAY = 86_400_000;
 const PER_RUN = Number(Deno.env.get("EMAILS_PER_RUN") ?? "90"); // Resend free plan: 100 a day
 const ALERT_KINDS = ["solved", "bottleneck", "setback", "promise", "advance"];
 const allowed = (to: string) => !!DOMAIN || (!!OWNER && to.toLowerCase() === OWNER);
+const SIGNUPS_PER_HOUR = 5, CONFIRMS_PER_DAY = Number(Deno.env.get("CONFIRMS_PER_DAY") ?? "10");
+const EMAIL_RE = /^[^\s@<>()[\]\\,;:"]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 const page = (title: string, text: string) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><body style="font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#FAFAF9;color:#111214;display:grid;place-items:center;min-height:90vh;margin:0"><div style="max-width:420px;padding:24px;text-align:center"><h1 style="font-size:22px">${title}</h1><p style="color:#3C3F45;line-height:1.5">${text}</p><p><a href="${SITE}" style="color:#3D4BF2">Back to Parallax</a></p></div>`, { headers: { "Content-Type": "text/html; charset=utf-8" } });
@@ -62,7 +72,7 @@ const DB_KEYS: Record<string, string> = {
   measurements: "id", node_costs: "goal_id,node_key", node_evidence: "goal_id,node_key,source", node_evidence_checks: "goal_id,node_key",
   node_field_years: "goal_id,node_key,year", node_links: "goal_id,a,b", node_papers: "goal_id,node_key,paper_id",
   node_years: "goal_id,node_key,year", nodes: "id", observations: "id", papers: "id", post_claim_checks: "post_id", posts: "id",
-  promises: "id", pulse_jobs: "batch_id", push_subscriptions: "endpoint", records: "id", trial_pipeline: "goal_id,nct", visuals: "id",
+  digest_subscribers: "email", promises: "id", pulse_jobs: "batch_id", push_subscriptions: "endpoint", records: "id", trial_pipeline: "goal_id,nct", visuals: "id",
 };
 // deno-lint-ignore no-explicit-any
 async function db(path: string, init: { method?: string; body?: unknown; prefer?: string } = {}): Promise<any> {
@@ -178,7 +188,7 @@ const unsubUrl = (token: string, what = "") => `${FN}?action=unsub&t=${token}${w
 async function sendWeekly(onlyOwner = false, mode?: string) {
   const content = await weeklyContent(mode);
   const everyone = (await people()).filter((p) => !onlyOwner || p.email.toLowerCase() === OWNER);
-  const out = { mode: content.mode, sent: 0, held: 0, skipped: 0, failed: 0 };
+  const out = { mode: content.mode, sent: 0, held: 0, skipped: 0, failed: 0, visitors: 0 };
   for (const p of everyone) {
     if (!allowed(p.email)) { out.held++; continue; }
     if (out.sent >= PER_RUN) { out.skipped++; continue; } // the catch-up run sends the rest
@@ -191,7 +201,101 @@ async function sendWeekly(onlyOwner = false, mode?: string) {
       out.sent++;
     } catch (e) { out.failed++; console.error("weekly:", e instanceof Error ? e.message.slice(0, 160) : e); }
   }
+  // Confirmed visitors get the free version (Design, Jan 2), inside the same daily budget as accounts. An address that
+  // also has an account gets only the account's email.
+  if (!onlyOwner) {
+    const accounts = new Set(everyone.map((p) => p.email.toLowerCase()));
+    const subs: { email: string; token: string; last_sent_at: string | null }[] = await db(`digest_subscribers?status=eq.confirmed&select=email,token,last_sent_at&order=confirmed_at.asc&limit=20000`).catch(() => []);
+    for (const s of subs) {
+      if (accounts.has(s.email)) { out.skipped++; continue; }
+      if (!allowed(s.email)) { out.held++; continue; }
+      if (s.last_sent_at && Date.now() - new Date(s.last_sent_at).getTime() < 6 * DAY) { out.skipped++; continue; }
+      if (out.sent >= PER_RUN) { out.skipped++; continue; } // the catch-up run sends the rest
+      try {
+        const u = visitorUnsub(s.token);
+        await mail(s.email, weeklyEmail({ ...content, site: SITE, plus: false, visitor: true, unsub: u, settings: SITE, address: ADDRESS } as Any), u);
+        await db(`digest_subscribers?token=eq.${s.token}`, { method: "PATCH", prefer: "return=minimal", body: { last_sent_at: new Date().toISOString() } });
+        out.sent++; out.visitors++;
+      } catch (e) { out.failed++; console.error("weekly visitor:", e instanceof Error ? e.message.slice(0, 160) : e); }
+    }
+    await purgeVisitors().catch(() => {});
+  }
   return out;
+}
+
+// ---- Visitors: the weekly email by address, double opt-in (Design, Jan 2). See the header and the schema file.
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type" };
+const okPublic = () => new Response(JSON.stringify({ ok: true }), { headers: { "Content-Type": "application/json", ...CORS } });
+const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const confirmUrl = (token: string) => `${FN}?action=confirm&t=${token}`;
+const visitorUnsub = (token: string) => `${FN}?action=unsubscribe&t=${token}`;
+// The caller's IP address only as a salted one-way hash (the service key is the salt: secret, and never stored).
+async function ipHash(req: Request) {
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "unknown";
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${SRK}|${ip}`));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+// Unconfirmed addresses go 7 days after their confirmation email (or after signing up, if none could be sent); the
+// rate-limit rows after a day.
+async function purgeVisitors() {
+  const week = ago(7 * DAY);
+  await db(`digest_subscribers?status=eq.pending&or=(confirm_sent_at.lt.${week},and(confirm_sent_at.is.null,created_at.lt.${week}))`, { method: "DELETE", prefer: "return=minimal" });
+  await db(`digest_signup_hits?at=lt.${ago(DAY)}`, { method: "DELETE", prefer: "return=minimal" });
+}
+// One confirmation email, if sending is allowed (EMAIL_DOMAIN) and today's cap isn't reached. False: it waits for the
+// daily run (sendPendingConfirms), or the 7-day purge.
+async function sendConfirm(email: string, token: string) {
+  if (!RESEND || !allowed(email)) return false;
+  const today: unknown[] = await db(`digest_subscribers?confirm_sent_at=gte.${ago(DAY)}&select=email&limit=${CONFIRMS_PER_DAY}`);
+  if (today.length >= CONFIRMS_PER_DAY) return false;
+  await mail(email, confirmEmail({ site: SITE, confirm: confirmUrl(token), address: ADDRESS }), visitorUnsub(token));
+  await db(`digest_subscribers?token=eq.${token}`, { method: "PATCH", prefer: "return=minimal", body: { confirm_sent_at: new Date().toISOString() } });
+  return true;
+}
+// deno-lint-ignore no-explicit-any
+async function subscribe(body: any, req: Request) {
+  if (String(body.hp ?? "").trim()) return; // the honeypot: a bot filled the hidden field
+  const email = String(body.email ?? "").trim().toLowerCase();
+  if (email.length < 6 || email.length > 254 || !EMAIL_RE.test(email)) return;
+  const source = String(body.source ?? "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40) || null;
+  const who = await ipHash(req);
+  const recent: unknown[] = await db(`digest_signup_hits?ip_hash=eq.${who}&at=gte.${ago(3_600_000)}&select=at&limit=${SIGNUPS_PER_HOUR}`);
+  await db("digest_signup_hits", { method: "POST", prefer: "return=minimal", body: { ip_hash: who } });
+  if (recent.length >= SIGNUPS_PER_HOUR) return;
+  await purgeVisitors().catch(() => {});
+  const sel = `digest_subscribers?email=eq.${encodeURIComponent(email)}&select=status,token,confirm_sent_at`;
+  let [row] = await db(sel);
+  if (row?.status === "confirmed") return; // already gets it: nothing is sent, and the answer is the same
+  if (row?.confirm_sent_at && Date.now() - new Date(row.confirm_sent_at).getTime() < DAY) return; // one confirmation a day
+  if (!row) [row] = (await db("digest_subscribers?on_conflict=email", { method: "POST", prefer: "resolution=ignore-duplicates,return=representation", body: { email, source } })) ?? [];
+  if (!row) [row] = await db(sel);
+  if (row?.status === "pending") await sendConfirm(email, row.token);
+}
+// The daily run sends confirmations that had to wait (no sending domain yet, or the day's cap), oldest first.
+async function sendPendingConfirms() {
+  await purgeVisitors();
+  const rows: { email: string; token: string }[] = await db(`digest_subscribers?status=eq.pending&confirm_sent_at=is.null&select=email,token&order=created_at.asc&limit=${CONFIRMS_PER_DAY}`);
+  let sent = 0, waiting = 0;
+  for (const r of rows) { if (await sendConfirm(r.email, r.token).catch(() => false)) sent++; else waiting++; }
+  return { confirms_sent: sent, confirms_waiting: waiting };
+}
+// The confirm and unsubscribe links. Opening one shows a button and the button does it (a POST): mail scanners open
+// links by themselves, and must not confirm or unsubscribe anyone. The one-click List-Unsubscribe POST works directly.
+async function visitorLink(action: string, token: string, method: string) {
+  if (!UUID.test(token)) return page("That link doesn’t look right", "Open the link from your latest Parallax email.");
+  const self = action === "confirm" ? confirmUrl(token) : visitorUnsub(token);
+  const button = (label: string) => `<form method="post" action="${self}"><button style="font:600 16px/1 -apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#3D4BF2;color:#fff;border:0;border-radius:999px;padding:14px 22px;cursor:pointer">${label}</button></form>`;
+  if (action === "confirm") {
+    if (method !== "POST") return page("Confirm your email", `Get Parallax every Monday: what moved on humanity’s biggest goals that week, each item linked to its source.</p>${button("Confirm my email")}<p style="color:#3C3F45">`);
+    const done = await db(`digest_subscribers?token=eq.${token}&status=eq.pending`, { method: "PATCH", prefer: "return=representation", body: { status: "confirmed", confirmed_at: new Date().toISOString() } });
+    const [now] = done?.length ? done : await db(`digest_subscribers?token=eq.${token}&select=status`);
+    return now?.status === "confirmed" ? page("You’re in", "The weekly Parallax email comes on Mondays. Every email has a link to unsubscribe, which deletes your address.")
+      : page("That link has expired", "Unconfirmed sign-ups are deleted after 7 days. Sign up again on Parallax to get a new link.");
+  }
+  if (method !== "POST") return page("Unsubscribe from Parallax", `You’ll stop getting the weekly email, and your address is deleted.</p>${button("Unsubscribe")}<p style="color:#3C3F45">`);
+  await db(`digest_subscribers?token=eq.${token}`, { method: "DELETE", prefer: "return=minimal" });
+  return page("You’re unsubscribed", "Your address is deleted. You won’t get the weekly Parallax email any more.");
 }
 
 // The goals a member follows: follows, plus their Plus watchlist.
@@ -255,7 +359,17 @@ Deno.serve(async (req) => {
   const url = new URL(req.url), q = url.searchParams;
   const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
   const action = q.get("action") ?? body.action;
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   try {
+    if (action === "subscribe") {
+      // Always the same answer, whatever happened (a bad address, a bot, a repeat, an error).
+      if (req.method === "POST") await subscribe(body, req).catch((e) => console.error("subscribe:", e instanceof Error ? e.message.slice(0, 160) : e));
+      return okPublic();
+    }
+    if (action === "confirm" || action === "unsubscribe") {
+      const res = await visitorLink(action, q.get("t") ?? body.t ?? "", req.method);
+      return req.method === "POST" && (req.headers.get("content-type") ?? "").includes("application/json") ? okPublic() : res;
+    }
     if (action === "unsub") {
       const tok = q.get("t") ?? body.t ?? "", alerts = (q.get("what") ?? body.what) === "alerts";
       if (!/^[0-9a-f-]{36}$/i.test(tok)) return page("That link doesn’t look right", "Open the unsubscribe link from your latest Parallax email.");
@@ -271,7 +385,7 @@ Deno.serve(async (req) => {
     }
     if (action === "test") return json(kind === "alerts" ? await sendAlerts(true) : await sendWeekly(true, mode));
     if (action === "send") return json(await sendWeekly());
-    if (action === "alerts") return json(await sendAlerts());
+    if (action === "alerts") return json({ ...(await sendAlerts()), ...(await sendPendingConfirms().catch((e) => ({ confirms_error: e instanceof Error ? e.message.slice(0, 120) : "failed" }))) });
     return json({ error: "unknown action" }, 400);
   } catch (e) {
     console.error("digest failed:", e instanceof Error ? e.message : e);
