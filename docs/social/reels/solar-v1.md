@@ -37,7 +37,7 @@ Line lengths are measured with Kokoro am_michael at speed 1.12 (Jan 2). Times ar
 | Line | Source | Exact wording in the source |
 |---|---|---|
 | "What if the Sun never set on a solar panel?" | (a question: the dream) | – |
-| "Down here, solar panels stop at night, and make less under cloud." | DB `goals.why.today` (goal 30), citing Ember, Global Electricity Review 2026 | "solar panels on the ground still stop working at night and under cloud" |
+| "Down here, solar panels stop at night, and make less under cloud." | DB `goals.why.today` (goal 30), citing Ember, Global Electricity Review 2026 | "solar panels on the ground still stop working at night and make less power under cloud" (wording corrected in the DB on Jan 2) |
 | "Up there, Caltech says, sunlight is constantly available: no night, no clouds." | Caltech news, Jun 1, 2023, https://www.caltech.edu/about/news/in-a-first-caltechs-space-solar-power-demonstrator-wirelessly-transmits-power-in-space | "where the energy is constantly available without being subjected to the cycles of day and night, seasons, and cloud cover" |
 | "So: collect it up there, and beam it down to the ground." | DB `goals.summary` (goal 30) | "Satellites in orbit would collect sunlight around the clock and send the energy safely to receivers on the ground" |
 | "Then, in 2023, a Caltech prototype in orbit beamed power wirelessly," | DB `posts` #418 (b6.1, 3 independent sources); `nodes` b6.1 blocker; the Caltech release | #418: "In 2023, Caltech's MAPLE experiment in orbit beamed power"; Caltech: "A space solar power prototype that was launched into orbit in January is operational"; "Wireless power transfer was demonstrated on March 3 by MAPLE" |
