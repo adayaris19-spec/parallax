@@ -10,7 +10,7 @@ create table if not exists predictions (
 alter table predictions enable row level security;
 drop policy if exists "own predictions" on predictions;
 create policy "own predictions" on predictions for all using (auth.uid() = user_id)
-  with check (auth.uid() = user_id and exists (select 1 from subscriptions s where s.user_id = auth.uid() and s.status in ('active', 'trialing', 'comp')));
+  with check (auth.uid() = user_id and exists (select 1 from subscriptions s where s.user_id = auth.uid() and s.status in ('active', 'trialing', 'past_due', 'comp')));
 grant select, insert, update, delete on predictions to authenticated;
 
 -- What everyone thinks, per question (no names).

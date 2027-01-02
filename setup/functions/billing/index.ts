@@ -12,13 +12,13 @@
 // except the webhook (see setup/README-feed.md).
 //
 // Secrets: STRIPE_SECRET_KEY (sk_test_... while testing, sk_live_... when live).
-// Optional: TERMINAL_PRICE_CENTS (default 1500 = $15/month; the one plan, shown as Parallax Plus), TERMINAL_YEAR_PRICE_CENTS (default 10 months), SITE_URL.
+// Optional: STRIPE_AUTOMATIC_TAX=on (collect tax at checkout, see AUTO_TAX), TERMINAL_PRICE_CENTS (default 1500 = $15/month; the one plan, shown as Parallax Plus), TERMINAL_YEAR_PRICE_CENTS (default 10 months), SITE_URL.
 
 import Stripe from "npm:stripe@22.6.2";
 
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const SITE = Deno.env.get("SITE_URL") ?? "https://adayaris19-spec.github.io/parallax/";
+const SITE = Deno.env.get("SITE_URL") ?? "https://parallaxprogress.com/";
 const CENTS = Number(Deno.env.get("TERMINAL_PRICE_CENTS") ?? "1500");
 const LOOKUP = "parallax_terminal_monthly";
 
@@ -120,11 +120,17 @@ async function terminalPrice(plan: "month" | "year" = "month"): Promise<string> 
   });
   // The plan was renamed from Pro to Plus: keep the Stripe product's name (shown at checkout) in step.
   const pr = await stripeApi().prices.retrieve(id, { expand: ["product"] });
-  const prod = pr.product as { id: string; name?: string };
-  if (prod?.name && prod.name !== PRODUCT.name) await stripeApi().products.update(prod.id, PRODUCT);
+  const prod = pr.product as { id: string; name?: string; description?: string | null };
+  if (prod?.id && (prod.name !== PRODUCT.name || (prod.description ?? "") !== PRODUCT.description)) await stripeApi().products.update(prod.id, PRODUCT);
   return id;
 }
-const PRODUCT = { name: "Parallax Plus", description: "Every goal at once: a weekly brief, crossovers between goals, the calendar of what is coming, alerts and a weekly email." };
+// Shown on Stripe's checkout page and invoices. Updated on the next checkout when it changes here.
+const PRODUCT = { name: "Parallax Plus", description: "Your Parallax: the feed, stories, crossovers and calendar shaped around the goals you pick, with alerts when they move." };
+
+// Tax: off until the owner has decided on VAT (Hungary, EU One-Stop Shop). Set the secret STRIPE_AUTOMATIC_TAX=on
+// to have Stripe work out and collect tax at checkout (Stripe Tax must be switched on in the dashboard first,
+// and it has its own fee) and to let business customers enter a tax ID. No code change is needed.
+const AUTO_TAX = (Deno.env.get("STRIPE_AUTOMATIC_TAX") ?? "").trim().toLowerCase() === "on";
 
 async function customerFor(user: { id: string; email: string }): Promise<string> {
   const row = (await db(`subscriptions?user_id=eq.${user.id}&select=stripe_customer_id`))?.[0];
@@ -187,7 +193,8 @@ Deno.serve(async (req) => {
       // plus_checkout is 'on' (a missing row counts as off). Checked here, not only hidden in the site.
       const row = (await db(`subscriptions?user_id=eq.${user.id}&select=status,plan,stripe_subscription_id`))?.[0];
       // One plan now (shown as Parallax Plus); the old Plus-only plan is no longer sold. Members (comped ones too) keep it.
-      if (row && ["active", "trialing", "comp"].includes(row.status)) return json({ already: true });
+      // past_due: a grace period while Stripe retries a failed payment; they fix the card in the portal.
+      if (row && ["active", "trialing", "past_due", "comp"].includes(row.status)) return json({ already: true });
       if (!(await checkoutOn())) return json({ error: "Parallax Plus isn’t open yet. Join the waitlist and we’ll email you when it opens.", waitlist: true }, 403);
       const [price, customer] = await Promise.all([terminalPrice(body.plan === "year" ? "year" : "month"), customerFor(user)]);
       // One Pro trial per person: only if they have never had a subscription (here or in Stripe).
@@ -201,6 +208,7 @@ Deno.serve(async (req) => {
         payment_method_collection: "always", // a card upfront, also for the trial
         subscription_data: { metadata: { user_id: user.id }, ...(trial ? { trial_period_days: TRIAL_DAYS, trial_settings: { end_behavior: { missing_payment_method: "cancel" } } } : {}) },
         allow_promotion_codes: true,
+        ...(AUTO_TAX ? { automatic_tax: { enabled: true }, tax_id_collection: { enabled: true }, billing_address_collection: "required" as const, customer_update: { address: "auto" as const, name: "auto" as const } } : {}),
         custom_text: { submit: { message: `Renews automatically until you cancel; cancel any time from Manage billing. By subscribing you accept the Parallax terms (${SITE}#/terms) and privacy policy (${SITE}#/privacy).` } },
         success_url: `${SITE}#/plus/welcome`,
         cancel_url: `${SITE}#/plus`,
