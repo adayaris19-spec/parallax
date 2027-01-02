@@ -130,3 +130,11 @@ Timings assume am_michael at 1.12, about 3.1 words a second, as in v7. Kokoro fi
 - Fix after the first assembly: the card's "Latest" line ran off the right edge; it now wraps.
 - Known look issues, not re-rendered: after the flash (about 19–23 s) the hit light makes the port holes read as pale grey balls and the chamber turns flat grey; the white wash at 5.2 s briefly washes out the "Animation · not to scale" label.
 - AI cost: $0 (Kokoro and Blender run locally).
+
+## v1.1 (Jan 2 2027): the laser chamber rebuilt (owner's request)
+
+- The chamber wall is now steel panels with dark recessed seams and a narrow roughness variation. Each port is a dark hole in a raised steel collar with a bright lip (v1's proud dark-glass cylinders read as pale balls). A cool area light from high left (`cfill`) contrasts with the warm glow. The chamber's self-glow is off after the flash, and the centre light is at 8000 W after the flash (was 16000).
+- Re-rendered only the laser section: frames 377–576 (15.65–24.0 s), 10 samples, 1 h 19 min. The rest are the v1 frames. The swaps at both ends sit under the black dip and the white wash.
+- The "Animation · not to scale" label has a dark backing so it reads under the 5.2 s white wash (assembly only).
+- The story, narration, captions, stamps and card are unchanged from QA's GO. The card was re-read live before assembly: 0 of 22, latest milestone #478.
+- Frame sheet: `fusion-v1.1-frames.jpg`. Chamber test stills: `fusion-v1.1-chamber-test.jpg`. MP4: 33.6 s, −14.9 LUFS (not committed). AI cost: $0.
