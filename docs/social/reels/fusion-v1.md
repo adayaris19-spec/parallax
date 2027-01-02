@@ -138,3 +138,21 @@ Timings assume am_michael at 1.12, about 3.1 words a second, as in v7. Kokoro fi
 - The "Animation · not to scale" label has a dark backing so it reads under the 5.2 s white wash (assembly only).
 - The story, narration, captions, stamps and card are unchanged from QA's GO. The card was re-read live before assembly: 0 of 22, latest milestone #478.
 - Frame sheet: `fusion-v1.1-frames.jpg`. Chamber test stills: `fusion-v1.1-chamber-test.jpg`. MP4: 33.6 s, −14.9 LUFS (not committed). AI cost: $0.
+
+## Final (Jan 2 2027): visual pass
+
+- Only the look changed. Story, narration, voice, captions, stamps, timing and facts are as in v1.1 (QA GO).
+- Detail pass in `tools/social-render/fusion_detail.py`:
+  - **Laser chamber:** the wall is darker and cooler with more contrast. It has worn metal with grime and scratches, a bolted flange (16 hex bolts) on every port, 22 diagnostic snouts with clamp rings and lenses, and 16 cable bundles. Its in-chamber lights are spots, so no light shape shows in frame.
+  - **Tokamak:** worn coil metal, bevelled coils and plugs, bolts on both faces of the coils, intercoil blocks, and a cool rim light plus a warm bounce light.
+  - **Star:** finer granulation, warped-Voronoi sunspots with umbra and penumbra, and limb darkening.
+- **Flash:** hotter and blue-white, cooling to orange. The beams brighten into it, so they stay readable at 17.9 s (QA's note).
+- **Grade:** applied at assembly to the 3D frames only, before the text layer: bloom, a short horizontal streak at the flash, slight chromatic fringe, colour balance, contrast, vignette and fine grain.
+- **Render:** the full 754 frames, 10 samples with OIDN denoising and motion blur, on 4 CPU cores. It ran in six resumable chunks of under 2 h each: 12:35–17:22 UTC, so 13:35–18:22 UTC+1, 4 h 47 min.
+- **Card:** re-read live just before assembly: Fusion power on the grid, 0 of 22 problems solved; latest milestone post #478 (F4E port-plug machines).
+- **Outputs:**
+  - Frame sheet (MP4 frames with the text layer, same 16 timestamps as v1.1): `fusion-final-frames.jpg`.
+  - Look test: `fusion-final-test.jpg`.
+  - MP4: 33.6 s, 1080×1920, 24 fps, −14.9 LUFS, peak −1.5 dBFS. Not committed (no MP4s in the repo).
+- **Data and references:** everything in the scene is procedural; no images or models were downloaded. The visual references are NASA SDO imagery of the Sun (granulation, sunspots, limb darkening), photos of the NIF target chamber at LLNL (ports, diagnostics, wall panels) and the ITER tokamak design. The figures in the captions keep the sources listed above.
+- **Cost:** AI cost $0 (Blender and Kokoro run locally). No paid services.
