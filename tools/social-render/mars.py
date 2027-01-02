@@ -29,7 +29,7 @@ sc = bpy.context.scene
 sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SAMPLES
 sc.cycles.use_denoising = True; sc.cycles.denoiser = 'OPENIMAGEDENOISE'; sc.cycles.max_bounces = 4
 sc.cycles.diffuse_bounces = 2; sc.cycles.glossy_bounces = 2; sc.cycles.transmission_bounces = 2; sc.cycles.transparent_max_bounces = 4; sc.cycles.volume_bounces = 0
-sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.04; sc.cycles.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; sc.cycles.denoising_prefilter = 'FAST'
+sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.04; sc.cycles.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; sc.cycles.denoising_prefilter = 'ACCURATE'   # final: accurate prefilter (cleaner albedo/normal guides)
 sc.render.use_persistent_data = True                      # keep the scene's BVH between frames (render time)
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1080, 1920, 100
 sc.render.fps = FPS; sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = 0.35
@@ -261,7 +261,9 @@ def _feather(shape, frac):
     h_, w_ = shape; yy = np.minimum(np.arange(h_), np.arange(h_)[::-1]) / (h_ * frac); xx = np.minimum(np.arange(w_), np.arange(w_)[::-1]) / (w_ * frac)
     return np.clip(np.minimum.outer(yy, xx), 0, 1)
 _h25 = np.load(os.path.join(TEX, 'h25.npy')).astype(np.float32); _h25 = np.clip(_h25 / _h25[_h25 > 2].mean(), 0.35, 2.0) ** 0.8
-H25_IMG = np_image('h25', _h25, _feather(_h25.shape, 0.2) * (np.load(os.path.join(TEX, 'h25.npy')) > 2))
+_hv = np.load(os.path.join(TEX, 'h25.npy')) > 2; _h25 = _h25 / _h25[_hv].mean()                       # final: mean 1 after the curve (no lighter square)
+_yy, _xx = np.mgrid[-1:1:_h25.shape[0] * 1j, -1:1:_h25.shape[1] * 1j]; _rr = np.hypot(_yy, _xx)
+H25_IMG = np_image('h25', _h25, np.clip((0.95 - _rr) / 0.45, 0, 1) ** 2 * (3 - 2 * np.clip((0.95 - _rr) / 0.45, 0, 1)) * _hv)   # round, soft edge
 _cn = np.nan_to_num(_ctx, nan=float(np.nanmean(_ctx))); CTX_LO, CTX_HI = float(_cn.min()), float(_cn.max())
 CTX_IMG = np_image('ctxdtm', (_cn - CTX_LO) / (CTX_HI - CTX_LO), _feather(_cn.shape, 0.12))
 def floor_extra(m):
@@ -537,6 +539,70 @@ for f in range(T(24.0), T(END) + 1):
 for ob in (pin, ring):
     ob.hide_render = True; ob.keyframe_insert('hide_render', frame=T(24.0) - 1); ob.hide_render = False; ob.keyframe_insert('hide_render', frame=T(24.0))
     ob.visible_shadow = False; ob.visible_diffuse = False; ob.visible_glossy = False
+
+# ---------- final pass (Jan 2): realism and the v3 weak spots ----------
+# 1. Dust on the rover: real Perseverance is dusted on its upward faces after years in Jezero (NASA photos). A dusty layer over every
+#    rover material, strongest on faces that point up, broken up by noise; a thin coat everywhere.
+_rover_obs = [o for o in dst.objects if o is not None and o.type == 'MESH' and o.name in sc.objects]
+def dusty(m, amt):
+    nt = m.node_tree; n = nt.nodes; L = nt.links
+    outs = [x for x in n if x.type == 'OUTPUT_MATERIAL' and x.inputs['Surface'].links]
+    if not outs: return
+    out = outs[0]; src = out.inputs['Surface'].links[0].from_socket
+    dp = n.new('ShaderNodeBsdfPrincipled'); dp.inputs['Base Color'].default_value = (0.5, 0.31, 0.19, 1); dp.inputs['Roughness'].default_value = 0.95
+    dp.inputs['Specular IOR Level'].default_value = 0.2
+    g = n.new('ShaderNodeNewGeometry'); sz = n.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Normal'], sz.inputs[0])
+    up = n.new('ShaderNodeMapRange'); up.inputs['From Min'].default_value = 0.3; up.inputs['From Max'].default_value = 0.95; L.new(sz.outputs['Z'], up.inputs['Value'])
+    no = n.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = 90.0; no.inputs['Detail'].default_value = 8; no.inputs['Roughness'].default_value = 0.65; L.new(g.outputs['Position'], no.inputs['Vector'])
+    nr = n.new('ShaderNodeMapRange'); nr.inputs['From Min'].default_value = 0.35; nr.inputs['From Max'].default_value = 0.7; nr.inputs['To Min'].default_value = 0.25; nr.inputs['To Max'].default_value = 1.0; L.new(no.outputs['Fac'], nr.inputs['Value'])
+    f1 = n.new('ShaderNodeMath'); f1.operation = 'MULTIPLY'; L.new(up.outputs['Result'], f1.inputs[0]); L.new(nr.outputs['Result'], f1.inputs[1])
+    f2 = n.new('ShaderNodeMath'); f2.operation = 'MULTIPLY_ADD'; f2.use_clamp = True; L.new(f1.outputs[0], f2.inputs[0]); f2.inputs[1].default_value = amt; f2.inputs[2].default_value = 0.07
+    mx_ = n.new('ShaderNodeMixShader'); L.new(f2.outputs[0], mx_.inputs['Fac']); L.new(src, mx_.inputs[1]); L.new(dp.outputs['BSDF'], mx_.inputs[2]); L.new(mx_.outputs['Shader'], out.inputs['Surface'])
+_done = set()
+for o in _rover_obs:
+    for sl in o.material_slots:
+        if sl.material and sl.material.use_nodes and sl.material.name not in _done:
+            _done.add(sl.material.name); dusty(sl.material, float(opt('--rdust', 0.55)))
+# 2. A rim light behind the rover (opposite the camera, a little above), lighting the rover only (light linking, no shadow),
+#    so its edges separate from the ground in the low sun. It casts shadows (on the rover only), so only edges catch it. Stylised.
+rim = bpy.data.objects.new('rim', bpy.data.lights.new('rim', 'AREA')); sc.collection.objects.link(rim)
+rim.data.shape = 'DISK'; rim.data.size = 0.2; rim.data.color = (1.0, 0.84, 0.66); rim.visible_camera = False
+rx = bpy.data.collections.new('rim_rx')
+for o in _rover_obs: rx.objects.link(o)
+rim.light_linking.receiver_collection = rx
+RIM = float(opt('--rim', 110.0)); _rc = RV + V(0, 0, 0.1)
+for f in range(T(13.4), T(22.8) + 1):
+    c_ = cam_at((f - 1) / FPS)[0]; dxy = V(_rc.x - c_.x, _rc.y - c_.y, 0).normalized()
+    rim.location = _rc + dxy * 0.9 + V(0, 0, 0.14); rim.rotation_euler = (_rc - rim.location).to_track_quat('-Z', 'Y').to_euler()
+    rim.keyframe_insert('location', frame=f); rim.keyframe_insert('rotation_euler', frame=f)
+for t_, e_ in ((13.4, 0.0), (14.2, RIM), (22.0, RIM), (22.8, 0.0)):
+    rim.data.energy = e_; rim.data.keyframe_insert('energy', frame=T(t_))
+# 3. The ship (the hook): uneven paint wear and grime on the hull, rougher where worn; a faint Earthshine fill while Earth is near
+for m_, sc_, lo_, hi_ in ((m_white, 11.0, 0.22, 0.55), (m_grey, 18.0, 0.3, 0.6), (m_rad, 9.0, 0.35, 0.7)):
+    nt = m_.node_tree; n = nt.nodes; L = nt.links; b_ = n['Principled BSDF']
+    tc_ = n.new('ShaderNodeTexCoord'); wn = n.new('ShaderNodeTexNoise'); wn.inputs['Scale'].default_value = sc_; wn.inputs['Detail'].default_value = 10; wn.inputs['Roughness'].default_value = 0.6
+    L.new(tc_.outputs['Object'], wn.inputs['Vector'])
+    rr_ = n.new('ShaderNodeMapRange'); rr_.inputs['From Min'].default_value = 0.35; rr_.inputs['From Max'].default_value = 0.7; rr_.inputs['To Min'].default_value = lo_; rr_.inputs['To Max'].default_value = hi_
+    L.new(wn.outputs['Fac'], rr_.inputs['Value']); L.new(rr_.outputs['Result'], b_.inputs['Roughness'])
+    gr = n.new('ShaderNodeMapRange'); gr.inputs['From Min'].default_value = 0.4; gr.inputs['From Max'].default_value = 0.75; gr.inputs['To Min'].default_value = 1.0; gr.inputs['To Max'].default_value = 0.8
+    L.new(wn.outputs['Fac'], gr.inputs['Value'])
+    gm_ = n.new('ShaderNodeMix'); gm_.data_type = 'RGBA'; gm_.blend_type = 'MULTIPLY'; gm_.inputs['Factor'].default_value = 1.0
+    gm_.inputs['A'].default_value = b_.inputs['Base Color'].default_value; gm_.inputs['B'].default_value = (0.78, 0.74, 0.68, 1)
+    cm_ = n.new('ShaderNodeMix'); cm_.data_type = 'RGBA'; cm_.inputs['A'].default_value = b_.inputs['Base Color'].default_value; L.new(gm_.outputs['Result'], cm_.inputs['B'])
+    inv = n.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0; L.new(gr.outputs['Result'], inv.inputs[1])
+    fx = n.new('ShaderNodeMath'); fx.operation = 'MULTIPLY'; fx.inputs[1].default_value = 5.0; fx.use_clamp = True; L.new(inv.outputs[0], fx.inputs[0]); L.new(fx.outputs[0], cm_.inputs['Factor'])
+    L.new(cm_.outputs['Result'], b_.inputs['Base Color'])
+es = bpy.data.objects.new('earthshine', bpy.data.lights.new('earthshine', 'SUN')); sc.collection.objects.link(es)
+es.data.angle = math.radians(8); es.data.color = (0.55, 0.7, 1.0); es.data.use_shadow = False if hasattr(es.data, 'use_shadow') else None
+_ed = (earth.location - ship_at(1.0)).normalized(); es.rotation_euler = (-_ed).to_track_quat('-Z', 'Y').to_euler()
+for t_, e_ in ((0.0, float(opt('--eshine', 0.5))), (6.0, 0.2), (10.0, 0.0)):
+    es.data.energy = e_; es.data.keyframe_insert('energy', frame=T(t_))
+# 4. Cleaner ground shots: more samples and a tighter noise threshold while the camera is low (the grain in the dusty sky)
+GS = int(opt('--gsamples', 6))
+def _samples(scene, *a_):
+    low = T(13.4) <= scene.frame_current <= T(22.8)
+    scene.cycles.samples = GS if low else SAMPLES; scene.cycles.adaptive_threshold = 0.02 if low else 0.04
+bpy.app.handlers.frame_change_pre.append(_samples)
 
 if '--preview' in args:
     sc.render.resolution_percentage = 25; sc.cycles.samples = 4; sc.cycles.use_denoising = False; sc.render.use_motion_blur = False
