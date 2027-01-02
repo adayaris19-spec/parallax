@@ -193,7 +193,7 @@ _n = chm.node_tree.nodes; _L = chm.node_tree.links; _b = _n['Principled BSDF']
 _uv = _n.new('ShaderNodeTexCoord'); _mp = _n.new('ShaderNodeMapping'); _mp.inputs['Scale'].default_value = (2.0, 1.0, 1.0)
 _L.new(_uv.outputs['UV'], _mp.inputs['Vector'])
 _br = _n.new('ShaderNodeTexBrick'); _br.inputs['Scale'].default_value = 7.0; _br.inputs['Mortar Size'].default_value = 0.008; _br.inputs['Brick Width'].default_value = 0.5; _br.inputs['Row Height'].default_value = 0.5
-_br.inputs['Color1'].default_value = (0.13, 0.14, 0.16, 1); _br.inputs['Color2'].default_value = (0.21, 0.22, 0.24, 1)
+_br.inputs['Color1'].default_value = (0.055, 0.062, 0.078, 1); _br.inputs['Color2'].default_value = (0.095, 0.105, 0.125, 1)   # final: darker and cooler, like NIF's interior
 _br.inputs['Mortar'].default_value = (0.03, 0.03, 0.035, 1); _br.offset = 0.0; _br.squash = 1.0   # an aligned grid of square panels, not a brick stagger
 _L.new(_mp.outputs['Vector'], _br.inputs['Vector']); _L.new(_br.outputs['Color'], _b.inputs['Base Color'])
 _nz = _n.new('ShaderNodeTexNoise'); _nz.inputs['Scale'].default_value = 1.2; _nz.inputs['Detail'].default_value = 6
@@ -308,6 +308,7 @@ if SHOT == 'anim':
     if '--preview' in args:
         sc.render.resolution_percentage = 25; sc.cycles.samples = 4; sc.cycles.use_denoising = False; sc.render.use_motion_blur = False
     sc.frame_start = opt('--start', sc.frame_start); sc.frame_end = opt('--end', sc.frame_end); sc.frame_step = opt('--step', 1)
+    if '--resume' in args: sc.render.use_overwrite = False; sc.render.use_placeholder = True   # skip frames already rendered (chunked runs)
     sc.render.filepath = os.path.join(OUTD, 'f'); bpy.ops.render.render(animation=True); raise SystemExit
 if '--bench' in args:   # render N identical frames as an animation, to time the steady per-frame cost with persistent data
     sc.frame_start, sc.frame_end = 1, opt('--bench', 3); sc.render.filepath = os.path.join(OUTD, f'bench-{SHOT}-'); bpy.ops.render.render(animation=True); raise SystemExit

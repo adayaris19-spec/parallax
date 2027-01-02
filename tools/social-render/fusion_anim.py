@@ -121,6 +121,10 @@ keyval(hit, 'energy', [(FLASH + 1.2, 8000), (SW3, 8000)])   # v1.1: lower, so th
 for k_ in range(5):
     keyval(bpy.data.objects[f'fl{k_}'].data, 'bevel_depth', [(10.8, 0.028), (12.0, 0.011), (SW2, 0.011), (SW3, 0.028)])
 
+# final: the beams brighten into the flash so they stay readable through it (the narration is about lasers going in)
+bst = em_socket('beam')
+keyval(bst, 'default_value', [(FIRE0, 5.0), (FLASH - 0.2, 5.0), (FLASH, 22.0), (FLASH + 0.3, 22.0)])
+
 # the glow cools from white-hot at the flash to orange
 fcol = [nd for nd in bpy.data.materials['flash'].node_tree.nodes if nd.type == 'EMISSION'][0].inputs['Color']
 keyval(fcol, 'default_value', [(FLASH, (0.82, 0.9, 1.0, 1)), (FLASH + 0.4, (1.0, 0.92, 0.8, 1)), (FLASH + 1.6, (1.0, 0.42, 0.08, 1)), (SW3, (1.0, 0.36, 0.06, 1))])   # blue-white, then white, cooling to orange
