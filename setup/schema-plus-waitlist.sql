@@ -4,6 +4,10 @@
 --    role can write it (RLS: a SELECT policy only). A missing row counts as off, in the site and in the billing function.
 --    Switch payments on later with:   update site_config set value = 'on' where key = 'plus_checkout';
 insert into site_config (key, value) values ('plus_checkout', 'off') on conflict (key) do nothing;
+-- The same for backing a team (fund's "back" action: payments to teams, with Parallax's 5% fee, is business income).
+insert into site_config (key, value) values ('fund_checkout', 'off') on conflict (key) do nothing;
+-- Both on at once, when the business is registered:
+--   update site_config set value = 'on' where key in ('plus_checkout', 'fund_checkout');
 
 -- 2. The waitlist lives in digest_subscribers (setup/schema-digest-subscribers.sql), one row per address, with the same
 --    double opt-in and delete-on-unsubscribe. What an address gets is two flags, each set only by confirming:
@@ -21,4 +25,4 @@ alter table digest_subscribers add column if not exists asked_at      timestampt
 update digest_subscribers set weekly = true, add_weekly = false where status = 'confirmed' and not weekly and add_weekly;
 -- Undo: alter table digest_subscribers drop column if exists weekly, drop column if exists plus_waitlist,
 --   drop column if exists add_weekly, drop column if exists add_waitlist, drop column if exists asked_at;
---   delete from site_config where key = 'plus_checkout';
+--   delete from site_config where key in ('plus_checkout', 'fund_checkout');
