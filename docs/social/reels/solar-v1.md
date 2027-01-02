@@ -15,7 +15,7 @@ Line lengths are measured with Kokoro am_michael at speed 1.12 (Jan 2). Times ar
 | # | Time (s) | Job | Narration (captions show the same words, 1–3 at a time) | Scene and camera | Sound |
 |---|---|---|---|---|---|
 | 1 | 0.3–3.0 | **Hook (the dream)** | "What if the Sun never set on a solar panel?" | Already moving: close over a huge array of solar tiles as it unfolds like a fan, a sun glint sliding across the cells | A low pad; soft mechanical ticks as rows lock open |
-| 2 | 3.3–6.6 | **The problem** | "Down here, solar panels stop at night, and under cloud." | The camera drops past the array's edge to Earth below: the terminator, and the night side with its city lights | The pad darkens |
+| 2 | 2.95–6.7 | **The problem** | "Down here, solar panels stop at night, and make less under cloud." | The camera drops past the array's edge to Earth below: the terminator, and the night side with its city lights | The pad darkens |
 | 3 | 6.9–11.1 | **The promise** | "Up there, Caltech says, sunlight is constantly available: no night, no clouds." | The camera looks back up: the fully open array in hard sunlight above the night | The pad opens to a major chord |
 | 4 | 11.4–14.3 | **The plan (rising)** | "So: collect it up there, and beam it down to the ground." | Wide: the transmitter under the array lights up; a soft beam reaches down to a receiver field on the night side, which glows. The camera rides the beam down | A riser peaks as the beam lands |
 | – | 14.3–16.0 | **Breath: the dream dissolves** | (silence) | The beam fades, and the whole array dissolves to nothing. Only the real hardware is left | Near silence |
@@ -37,7 +37,7 @@ Line lengths are measured with Kokoro am_michael at speed 1.12 (Jan 2). Times ar
 | Line | Source | Exact wording in the source |
 |---|---|---|
 | "What if the Sun never set on a solar panel?" | (a question: the dream) | – |
-| "Down here, solar panels stop at night, and under cloud." | DB `goals.why.today` (goal 30), citing Ember, Global Electricity Review 2026 | "solar panels on the ground still stop working at night and under cloud" |
+| "Down here, solar panels stop at night, and make less under cloud." | DB `goals.why.today` (goal 30), citing Ember, Global Electricity Review 2026 | "solar panels on the ground still stop working at night and under cloud" |
 | "Up there, Caltech says, sunlight is constantly available: no night, no clouds." | Caltech news, Jun 1, 2023, https://www.caltech.edu/about/news/in-a-first-caltechs-space-solar-power-demonstrator-wirelessly-transmits-power-in-space | "where the energy is constantly available without being subjected to the cycles of day and night, seasons, and cloud cover" |
 | "So: collect it up there, and beam it down to the ground." | DB `goals.summary` (goal 30) | "Satellites in orbit would collect sunlight around the clock and send the energy safely to receivers on the ground" |
 | "Then, in 2023, a Caltech prototype in orbit beamed power wirelessly," | DB `posts` #418 (b6.1, 3 independent sources); `nodes` b6.1 blocker; the Caltech release | #418: "In 2023, Caltech's MAPLE experiment in orbit beamed power"; Caltech: "A space solar power prototype that was launched into orbit in January is operational"; "Wireless power transfer was demonstrated on March 3 by MAPLE" |
@@ -121,3 +121,4 @@ None of the texture files is committed.
 - Live card query re-run just before assembly: "Solar power beamed to Earth from space", 0 of 21 solved. Milestone from post #418 (node b6.1), still live.
 - Output: `social-solar-v1.mp4`, 32.0 s (29.8 s scene + 2.2 s card), H.264 + AAC. Not in git.
 - Frame sheet: `solar-v1-sheet.jpg` (16 frames from the MP4, 0.5 s to 30.8 s).
+- v1b (re-voice, QA's request): line 2 is now "Down here, solar panels stop at night, and make less under cloud." (softened from the DB wording, because panels make less power under cloud rather than stopping). It starts at 2.95 s and line 3 moves to 6.75 s so they don't overlap. Same frames, no re-render. Strip: `solar-v1-line2.jpg`.

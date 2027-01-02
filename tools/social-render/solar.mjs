@@ -27,8 +27,8 @@ const LOGO = 'data:image/svg+xml;base64,' + Buffer.from(fs.readFileSync(path.joi
 // say: what Kokoro reads; show: the caption words (numbers as digits). Sources in docs/social/whatif-v7.md.
 const LINES = [
   { at: 0.30, say: 'What if the Sun never set on a solar panel?', show: 'What if the Sun never set on a solar panel?' },
-  { at: 3.20, say: 'Down here, solar panels stop at night, and under cloud.', show: 'Down here, solar panels stop at night, and under cloud.' },
-  { at: 6.60, say: 'Up there, Caltech says, sunlight is constantly available: no night, no clouds.', show: 'Up there, Caltech says, sunlight is constantly available: no night, no clouds.' },
+  { at: 2.95, say: 'Down here, solar panels stop at night, and make less under cloud.', show: 'Down here, solar panels stop at night, and make less under cloud.' },
+  { at: 6.75, say: 'Up there, Caltech says, sunlight is constantly available: no night, no clouds.', show: 'Up there, Caltech says, sunlight is constantly available: no night, no clouds.' },
   { at: 11.80, say: 'So: collect it up there, and beam it down to the ground.', show: 'So: collect it up there, and beam it down to the ground.' },
   { at: 15.90, say: 'Then, in twenty twenty-three, a Caltech prototype in orbit beamed power wirelessly,', show: 'Then, in 2023, a Caltech prototype in orbit beamed power wirelessly,' },
   { at: 21.85, say: 'and a receiver on a Caltech rooftop picked it up.', show: 'and a receiver on a Caltech rooftop picked it up.' },
