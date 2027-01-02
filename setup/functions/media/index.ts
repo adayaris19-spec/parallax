@@ -170,7 +170,12 @@ async function nasa(q: string): Promise<Cand[]> {
 async function commons(q: string): Promise<Cand[]> {
   const p = new URLSearchParams({ action: "query", format: "json", generator: "search", gsrsearch: `${q} filetype:bitmap`, gsrnamespace: "6", gsrlimit: "30", prop: "imageinfo", iiprop: "url|size|extmetadata|mime", iiurlwidth: "1280" });  // wider than the file returns the original (no thumbnail); 1280 keeps files of 1280 px and up
   const d = await getJson(`https://commons.wikimedia.org/w/api.php?${p}`, 20000);
-  const strip = (h: unknown) => String(h ?? "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  const ENT: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+  const decode = (t: string) => t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => e[0] === "#" ? String.fromCodePoint(parseInt(e[1] === "x" || e[1] === "X" ? e.slice(2) : e.slice(1), e[1] === "x" || e[1] === "X" ? 16 : 10)) : ENT[e.toLowerCase()] ?? m);
+  // tags out, entities decoded (some Artist fields are escaped HTML), then tags out again
+  const strip = (h: unknown) => decode(String(h ?? "").replace(/<[^>]+>/g, " ")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  // a real author name, or "": Commons fills Artist or Credit with placeholders when the author is unknown
+  const who = (h: unknown) => { const t = strip(h).replace(/^(photo|image|author|by)\s*:\s*/i, "").replace(/[\s,;.]+$/, ""); return /^(own work|unknown( author| photographer)?|anonymous|not provided|see (below|source|description)|n\/?a|-+|\?+)?$/i.test(t) ? "" : t; };
   // deno-lint-ignore no-explicit-any
   return Object.values(d.query?.pages ?? {}).sort((a: any, b: any) => (a.index ?? 0) - (b.index ?? 0)).map((pg: any) => {
     const ii = pg.imageinfo?.[0], md = ii?.extmetadata ?? {};
@@ -180,7 +185,10 @@ async function commons(q: string): Promise<Cand[]> {
     // Thumbnails come from thumb.wikimedia.org: upload.wikimedia.org rate-limits shared servers.
     const big = String(ii.thumburl ?? "").split("?")[0].replace("//upload.wikimedia.org/wikipedia/commons/thumb/", "//thumb.wikimedia.org/wikipedia/commons/thumb/");
     if (!big.includes("/thumb/")) return null;
-    return { url: big, preview: big.replace(/\/\d+px-/, "/500px-"), credit: `${strip(md.Artist?.value).slice(0, 60) || "Unknown author"} via Wikimedia Commons`, license: lic, source_url: ii.descriptionurl ?? ii.url, source: "commons", rehost: true };
+    // the credit names the author: Artist, else Credit; with neither, the picture is not used (no blank or "Unknown author" credits)
+    const author = who(md.Artist?.value) || who(md.Credit?.value);
+    if (!author) return null;
+    return { url: big, preview: big.replace(/\/\d+px-/, "/500px-"), credit: `${author.length > 60 ? author.slice(0, 59).replace(/\s+\S*$/, "") + "…" : author} via Wikimedia Commons`, license: lic, source_url: ii.descriptionurl ?? ii.url, source: "commons", rehost: true };
   }).filter(Boolean).slice(0, 5) as Cand[];
 }
 
