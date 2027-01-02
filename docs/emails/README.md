@@ -94,3 +94,11 @@ Visitors can get the free Monday email by address, with double opt-in (Design's 
 - **Monday:** confirmed addresses get the free weekly email, inside the same daily budget as accounts (`EMAILS_PER_RUN`, Resend's free plan allows 100 a day). An address that also has an account gets only the account's email.
 - **Unsubscribe:** the link in every visitor email, and the one-click `List-Unsubscribe`, delete the row. An unconfirmed address is deleted 7 days after its confirmation email was sent.
 - **Before `EMAIL_DOMAIN` is set,** nothing goes out to visitors: their sign-ups wait as pending. The daily alerts run sends the waiting confirmations once sending is on. A sign-up still waiting after 7 days is deleted, so the sign-up form should go live only after the domain step.
+
+## The Plus waitlist (Jan 2 2027)
+
+Plus is a waitlist until the business is registered (the owner).
+- **The switch:** `site_config` `plus_checkout`, set by `setup/schema-plus-waitlist.sql` (a missing row counts as off). While it isn't `on`, `billing`'s checkout action answers 403 `{waitlist: true}`, and `status` reports `checkout: "off"` for the site. Members, comped ones included, keep Plus and are answered `already`. To switch payments on: `update site_config set value = 'on' where key = 'plus_checkout';`.
+- **Signing up:** the waitlist form sends `subscribe` with `source: "plus-waitlist"`, plus `weekly: true` if its box is ticked. It's the same row, double opt-in, limits and delete-on-unsubscribe as the weekly email.
+- **What an address gets:** two flags, `weekly` and `plus_waitlist`, each turned on only by confirming. Asking for something new on a confirmed address sends a new confirmation that names only the new thing, so nobody can add someone else's address to a list. An unconfirmed request is dropped after 7 days.
+- **Monday:** the weekly email goes only to `weekly` addresses.

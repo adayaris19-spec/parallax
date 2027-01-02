@@ -19,7 +19,9 @@
 //   GET  ?action=preview&kind=weekly|alerts&mode=...   admin header: the owner's email as a web page
 //   GET/POST ?action=unsub&t=<token>[&what=alerts]     the one-click unsubscribe link in every email
 // Visitors without an account (Design, Jan 2: the weekly email, double opt-in; setup/schema-digest-subscribers.sql):
-//   POST {"action":"subscribe","email","source"?,"hp"?}   public: stores the address as pending and emails a confirm link
+//   POST {"action":"subscribe","email","source"?,"hp"?,"weekly"?}   public: stores the request and emails a confirm link.
+//        source "plus-waitlist" is the Plus waitlist (the owner, Jan 2), with the weekly email only if weekly is true;
+//        any other source is the weekly email
 //   GET/POST ?action=confirm&t=<token>                   the link in that email: the address gets the Monday email
 //   GET/POST ?action=unsubscribe&t=<token>               the link in every visitor email: deletes the address
 // The public calls answer {"ok":true} whatever happened (the links answer with a page), so nobody can learn whether an
@@ -209,7 +211,7 @@ async function sendWeekly(onlyOwner = false, mode?: string) {
   // also has an account gets only the account's email.
   if (!onlyOwner) {
     const accounts = new Set(everyone.map((p) => p.email.toLowerCase()));
-    const subs: { email: string; token: string; last_sent_at: string | null }[] = await db(`digest_subscribers?status=eq.confirmed&select=email,token,last_sent_at&order=confirmed_at.asc&limit=20000`).catch(() => []);
+    const subs: { email: string; token: string; last_sent_at: string | null }[] = await db(`digest_subscribers?status=eq.confirmed&weekly=is.true&select=email,token,last_sent_at&order=confirmed_at.asc&limit=20000`).catch(() => []);
     for (const s of subs) {
       if (accounts.has(s.email)) { out.skipped++; continue; }
       if (!allowed(s.email)) { out.held++; continue; }
@@ -227,13 +229,21 @@ async function sendWeekly(onlyOwner = false, mode?: string) {
   return out;
 }
 
-// ---- Visitors: the weekly email by address, double opt-in (Design, Jan 2). See the header and the schema file.
+// ---- Visitors: the weekly email and the Plus waitlist by address, double opt-in (Design, Jan 2; the owner, Jan 2:
+// Plus is a waitlist until the business is registered). One row per address (digest_subscribers). What it gets is two
+// flags, weekly and plus_waitlist, each turned on only by confirming; add_weekly and add_waitlist are what it asked for
+// and hasn't confirmed. Asking for something new on a confirmed address sends a new confirmation, so nobody can put
+// someone else's address on a list. See the header and the schema files.
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "content-type" };
 const okPublic = () => new Response(JSON.stringify({ ok: true }), { headers: { "Content-Type": "application/json", ...CORS } });
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const confirmUrl = (token: string) => `${FN}?action=confirm&t=${token}`;
 const visitorUnsub = (token: string) => `${FN}?action=unsubscribe&t=${token}`;
+type Sub = { email: string; token: string; status: string; confirm_sent_at: string | null; weekly: boolean; plus_waitlist: boolean; add_weekly: boolean; add_waitlist: boolean };
+const SUB_COLS = "email,token,status,confirm_sent_at,weekly,plus_waitlist,add_weekly,add_waitlist";
+// What the address will get once it confirms: what it has, plus what it asked for.
+const wants = (r: Sub) => ({ weekly: r.weekly || r.add_weekly, waitlist: r.plus_waitlist || r.add_waitlist });
 // The caller's IP address only as a salted one-way hash (the service key is the salt: secret, and never stored).
 async function ipHash(req: Request) {
   // The address the platform saw, not one the caller wrote (QA, Jan 2): proxies append to x-forwarded-for, so its FIRST
@@ -243,21 +253,24 @@ async function ipHash(req: Request) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${SRK}|${ip}`));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-// Unconfirmed addresses go 7 days after their confirmation email (or after signing up, if none could be sent); the
-// rate-limit rows after a day.
+// Unconfirmed addresses go 7 days after their confirmation email (or after signing up, if none could be sent); an
+// unconfirmed request on a confirmed address is dropped after 7 days; the rate-limit rows go after a day.
 async function purgeVisitors() {
   const week = ago(7 * DAY);
   await db(`digest_subscribers?status=eq.pending&or=(confirm_sent_at.lt.${week},and(confirm_sent_at.is.null,created_at.lt.${week}))`, { method: "DELETE", prefer: "return=minimal" });
+  await db(`digest_subscribers?status=eq.confirmed&asked_at=lt.${week}&or=(add_weekly.is.true,add_waitlist.is.true)`, { method: "PATCH", prefer: "return=minimal", body: { add_weekly: false, add_waitlist: false, asked_at: null } });
   await db(`digest_signup_hits?at=lt.${ago(DAY)}`, { method: "DELETE", prefer: "return=minimal" });
 }
 // One confirmation email, if sending is allowed (EMAIL_DOMAIN) and today's cap isn't reached. False: it waits for the
 // daily run (sendPendingConfirms), or the 7-day purge.
-async function sendConfirm(email: string, token: string) {
-  if (!RESEND || !allowed(email)) return false;
+async function sendConfirm(r: Sub) {
+  if (!RESEND || !allowed(r.email)) return false;
   const today: unknown[] = await db(`digest_subscribers?confirm_sent_at=gte.${ago(DAY)}&select=email&limit=${CONFIRMS_PER_DAY}`);
   if (today.length >= CONFIRMS_PER_DAY) return false;
-  await mail(email, confirmEmail({ site: SITE, confirm: confirmUrl(token), address: ADDRESS }), visitorUnsub(token));
-  await db(`digest_subscribers?token=eq.${token}`, { method: "PATCH", prefer: "return=minimal", body: { confirm_sent_at: new Date().toISOString() } });
+  // A confirmed address is asked only about what's new; a new one about everything it asked for.
+  const ask = r.status === "confirmed" ? { weekly: r.add_weekly, waitlist: r.add_waitlist } : wants(r);
+  await mail(r.email, confirmEmail({ site: SITE, confirm: confirmUrl(r.token), address: ADDRESS, ...ask }), visitorUnsub(r.token));
+  await db(`digest_subscribers?token=eq.${r.token}`, { method: "PATCH", prefer: "return=minimal", body: { confirm_sent_at: new Date().toISOString() } });
   return true;
 }
 // deno-lint-ignore no-explicit-any
@@ -266,44 +279,69 @@ async function subscribe(body: any, req: Request) {
   const email = String(body.email ?? "").trim().toLowerCase();
   if (email.length < 6 || email.length > 254 || !EMAIL_RE.test(email)) return;
   const source = String(body.source ?? "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40) || null;
+  // The Plus waitlist form sends source "plus-waitlist", and weekly: true if its box is ticked; every other form is the
+  // weekly email.
+  const waitlist = source === "plus-waitlist", weekly = waitlist ? body.weekly === true : true;
   const who = await ipHash(req);
   const recent: unknown[] = await db(`digest_signup_hits?ip_hash=eq.${who}&at=gte.${ago(3_600_000)}&select=at&limit=${SIGNUPS_PER_HOUR}`);
   await db("digest_signup_hits", { method: "POST", prefer: "return=minimal", body: { ip_hash: who } });
   if (recent.length >= SIGNUPS_PER_HOUR) return;
   await purgeVisitors().catch(() => {});
-  const sel = `digest_subscribers?email=eq.${encodeURIComponent(email)}&select=status,token,confirm_sent_at`;
-  let [row] = await db(sel);
-  if (row?.status === "confirmed") return; // already gets it: nothing is sent, and the answer is the same
-  if (row?.confirm_sent_at && Date.now() - new Date(row.confirm_sent_at).getTime() < DAY) return; // one confirmation a day
-  if (!row) { const lastHour: unknown[] = await db(`digest_subscribers?status=eq.pending&created_at=gte.${ago(3_600_000)}&select=email&limit=${NEW_PER_HOUR}`); if (lastHour.length >= NEW_PER_HOUR) return; }
-  if (!row) [row] = (await db("digest_subscribers?on_conflict=email", { method: "POST", prefer: "resolution=ignore-duplicates,return=representation", body: { email, source } })) ?? [];
-  if (!row) [row] = await db(sel);
-  if (row?.status === "pending") await sendConfirm(email, row.token);
+  const sel = `digest_subscribers?email=eq.${encodeURIComponent(email)}&select=${SUB_COLS}`;
+  let [row]: Sub[] = await db(sel);
+  if (row) {
+    // Only what it doesn't already have (or hasn't already asked for) counts as new.
+    const addW = weekly && !row.weekly && !row.add_weekly, addL = waitlist && !row.plus_waitlist && !row.add_waitlist;
+    if (addW || addL) {
+      const [next]: Sub[] = await db(`digest_subscribers?token=eq.${row.token}&select=${SUB_COLS}`, { method: "PATCH", prefer: "return=representation",
+        body: { ...(addW ? { add_weekly: true } : {}), ...(addL ? { add_waitlist: true } : {}), asked_at: new Date().toISOString() } });
+      row = next ?? row;
+    } else if (row.status === "confirmed") return; // it already has all of it: nothing is sent, and the answer is the same
+  } else {
+    const lastHour: unknown[] = await db(`digest_subscribers?status=eq.pending&created_at=gte.${ago(3_600_000)}&select=email&limit=${NEW_PER_HOUR}`);
+    if (lastHour.length >= NEW_PER_HOUR) return;
+    [row] = (await db(`digest_subscribers?on_conflict=email&select=${SUB_COLS}`, { method: "POST", prefer: "resolution=ignore-duplicates,return=representation",
+      body: { email, source, add_weekly: weekly, add_waitlist: waitlist, asked_at: new Date().toISOString() } })) ?? [];
+    if (!row) [row] = await db(sel);
+  }
+  if (!row) return;
+  if (row.confirm_sent_at && Date.now() - new Date(row.confirm_sent_at).getTime() < DAY) return; // one confirmation a day
+  if (row.status === "pending" || row.add_weekly || row.add_waitlist) await sendConfirm(row);
 }
-// The daily run sends confirmations that had to wait (no sending domain yet, or the day's cap), oldest first.
+// The daily run sends confirmations that had to wait (no sending domain yet, or the day's cap), oldest first: new
+// addresses never emailed, and confirmed ones with a request whose last confirmation is older than the request.
 async function sendPendingConfirms() {
   await purgeVisitors();
-  const rows: { email: string; token: string }[] = await db(`digest_subscribers?status=eq.pending&confirm_sent_at=is.null&select=email,token&order=created_at.asc&limit=${CONFIRMS_PER_DAY}`);
+  const rows: (Sub & { asked_at: string | null })[] = await db(`digest_subscribers?or=(and(status.eq.pending,confirm_sent_at.is.null),and(status.eq.confirmed,or(add_weekly.is.true,add_waitlist.is.true)))&select=${SUB_COLS},asked_at&order=created_at.asc&limit=${CONFIRMS_PER_DAY * 3}`);
   let sent = 0, waiting = 0;
-  for (const r of rows) { if (await sendConfirm(r.email, r.token).catch(() => false)) sent++; else waiting++; }
+  for (const r of rows) {
+    if (r.status === "confirmed" && r.confirm_sent_at && r.asked_at && r.confirm_sent_at >= r.asked_at) continue; // already sent for this request
+    if (sent + waiting >= CONFIRMS_PER_DAY) break;
+    if (await sendConfirm(r).catch(() => false)) sent++; else waiting++;
+  }
   return { confirms_sent: sent, confirms_waiting: waiting };
 }
+// What the pages say the address gets.
+const gets = (w: { weekly: boolean; waitlist: boolean }) => w.waitlist && w.weekly ? "a place on the Parallax Plus waitlist (one email when Plus opens) and the weekly email on Mondays"
+  : w.waitlist ? "a place on the Parallax Plus waitlist: one email when Plus opens, nothing else" : "the weekly Parallax email on Mondays";
 // The confirm and unsubscribe links. Opening one shows a button and the button does it (a POST): mail scanners open
 // links by themselves, and must not confirm or unsubscribe anyone. The one-click List-Unsubscribe POST works directly.
 async function visitorLink(action: string, token: string, method: string) {
   if (!UUID.test(token)) return page("That link doesn’t look right", "Open the link from your latest Parallax email.");
   const self = action === "confirm" ? confirmUrl(token) : visitorUnsub(token);
   const button = (label: string) => `<form method="post" action="${self}"><button style="font:600 16px/1 -apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#3D4BF2;color:#fff;border:0;border-radius:999px;padding:14px 22px;cursor:pointer">${label}</button></form>`;
+  const [row]: Sub[] = await db(`digest_subscribers?token=eq.${token}&select=${SUB_COLS}`);
   if (action === "confirm") {
-    if (method !== "POST") return page("Confirm your email", `Get Parallax every Monday: what moved on humanity’s biggest goals that week, each item linked to its source.</p>${button("Confirm my email")}<p style="color:#3C3F45">`);
-    const done = await db(`digest_subscribers?token=eq.${token}&status=eq.pending`, { method: "PATCH", prefer: "return=representation", body: { status: "confirmed", confirmed_at: new Date().toISOString() } });
-    const [now] = done?.length ? done : await db(`digest_subscribers?token=eq.${token}&select=status`);
-    return now?.status === "confirmed" ? page("You’re in", "The weekly Parallax email comes on Mondays. Every email has a link to unsubscribe, which deletes your address.")
-      : page("That link has expired", "Unconfirmed sign-ups are deleted after 7 days. Sign up again on Parallax to get a new link.");
+    if (!row) return page("That link has expired", "Unconfirmed sign-ups are deleted after 7 days. Sign up again on Parallax to get a new link.");
+    const w = wants(row);
+    if (method !== "POST") return page("Confirm your email", `Confirm to get ${gets(w)}.</p>${button("Confirm my email")}<p style="color:#3C3F45">`);
+    await db(`digest_subscribers?token=eq.${token}`, { method: "PATCH", prefer: "return=minimal",
+      body: { status: "confirmed", confirmed_at: new Date().toISOString(), weekly: w.weekly, plus_waitlist: w.waitlist, add_weekly: false, add_waitlist: false, asked_at: null } });
+    return page("You’re in", `You’ll get ${gets(w)}. Every email has a link to unsubscribe, which deletes your address.`);
   }
-  if (method !== "POST") return page("Unsubscribe from Parallax", `You’ll stop getting the weekly email, and your address is deleted.</p>${button("Unsubscribe")}<p style="color:#3C3F45">`);
+  if (method !== "POST") return page("Unsubscribe from Parallax", `You’ll stop getting Parallax emails${row?.plus_waitlist ? " and leave the Plus waitlist" : ""}, and your address is deleted.</p>${button("Unsubscribe")}<p style="color:#3C3F45">`);
   await db(`digest_subscribers?token=eq.${token}`, { method: "DELETE", prefer: "return=minimal" });
-  return page("You’re unsubscribed", "Your address is deleted. You won’t get the weekly Parallax email any more.");
+  return page("You’re unsubscribed", "Your address is deleted. You won’t get Parallax emails any more.");
 }
 
 // The goals a member follows: follows, plus their Plus watchlist.

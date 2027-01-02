@@ -297,6 +297,10 @@ async function handle(req: Request) {
   if (!Deno.env.get("STRIPE_SECRET_KEY")) throw new Oops("Payments are not switched on yet.", 503);
 
   if (action === "back") {
+    // Backing waits for the business to be registered (the owner, Jan 2): Parallax's 5% is business income. No
+    // checkout unless site_config fund_checkout is 'on' (a missing row counts as off). Checked here, not only in the site.
+    const fundOn = String((await db("site_config?key=eq.fund_checkout&select=value").catch(() => []))?.[0]?.value ?? "off").trim().toLowerCase() === "on";
+    if (!fundOn) throw new Oops("Backing a team isn’t open yet.", 403);
     const amount = Math.round(Number(body.amount_cents));
     if (!Number.isFinite(amount) || amount < MIN || amount > MAX) throw new Oops("Choose an amount between $5 and $10,000.");
     const tp = (await db(`team_problems?id=eq.${Number(body.team_problem_id)}&status=eq.active&select=id,goal_id,node_key,node_title,team_id`))[0];

@@ -148,6 +148,9 @@ function stripeProblem(e: any): string {
   return `${e?.type ?? "error"}: ${String(e?.message ?? e).replace(/(sk|rk|pk)_(test|live)_\w+/g, "[key]").slice(0, 160)}`;
 }
 
+// site_config plus_checkout: 'on' lets people pay; anything else, or no row, is the waitlist.
+const checkoutOn = async () => String((await db("site_config?key=eq.plus_checkout&select=value").catch(() => []))?.[0]?.value ?? "off").trim().toLowerCase() === "on";
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
@@ -161,7 +164,7 @@ Deno.serve(async (req) => {
       if (Deno.env.get("STRIPE_SECRET_KEY")) {
         try { await stripeApi().balance.retrieve(); stripe = "ok"; } catch (e) { stripe = stripeProblem(e); }
       }
-      return json({ status: row?.status ?? "none", plan: row?.plan ?? null, plus_price: priceLabel(CENTS), plus_year_price: `$${(YEAR_CENTS / 100).toFixed(0)}/year`, current_period_end: row?.current_period_end ?? null, trial_days: TRIAL_DAYS, price: priceLabel(CENTS), year_price: `$${(YEAR_CENTS / 100).toFixed(YEAR_CENTS % 100 ? 2 : 0)}/year`, stripe });
+      return json({ checkout: (await checkoutOn()) ? "on" : "off", status: row?.status ?? "none", plan: row?.plan ?? null, plus_price: priceLabel(CENTS), plus_year_price: `$${(YEAR_CENTS / 100).toFixed(0)}/year`, current_period_end: row?.current_period_end ?? null, trial_days: TRIAL_DAYS, price: priceLabel(CENTS), year_price: `$${(YEAR_CENTS / 100).toFixed(YEAR_CENTS % 100 ? 2 : 0)}/year`, stripe });
     }
     if (!user) return json({ error: "Sign in first." }, 401);
 
@@ -180,9 +183,12 @@ Deno.serve(async (req) => {
     if (!Deno.env.get("STRIPE_SECRET_KEY")) return json({ error: "Payments are not switched on yet." }, 503);
 
     if (body.action === "checkout") {
+      // Plus is a waitlist until the business is registered (the owner, Jan 2): no checkout unless site_config
+      // plus_checkout is 'on' (a missing row counts as off). Checked here, not only hidden in the site.
       const row = (await db(`subscriptions?user_id=eq.${user.id}&select=status,plan,stripe_subscription_id`))?.[0];
-      // One plan now (shown as Parallax Plus); the old Plus-only plan is no longer sold.
+      // One plan now (shown as Parallax Plus); the old Plus-only plan is no longer sold. Members (comped ones too) keep it.
       if (row && ["active", "trialing", "comp"].includes(row.status)) return json({ already: true });
+      if (!(await checkoutOn())) return json({ error: "Parallax Plus isn’t open yet. Join the waitlist and we’ll email you when it opens.", waitlist: true }, 403);
       const [price, customer] = await Promise.all([terminalPrice(body.plan === "year" ? "year" : "month"), customerFor(user)]);
       // One Pro trial per person: only if they have never had a subscription (here or in Stripe).
       let trial = false;
