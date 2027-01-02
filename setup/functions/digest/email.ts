@@ -39,7 +39,8 @@ const STYLE = `<style>
 @media (max-width:480px){.px-pad{padding-left:20px !important;padding-right:20px !important}.px-h1{font-size:23px !important}.px-big{font-size:48px !important}.px-thumb{width:64px !important;height:64px !important}}
 </style>`;
 
-const kicker = (s: string, color = C.muted) => `<div class="${color === C.acc ? "px-acc" : "px-muted"}" style="font:600 11px/1.4 ${MONO};letter-spacing:.12em;text-transform:uppercase;color:${color};margin:0 0 10px">${s}</div>`;
+// Headings in sentence case, not spaced capitals (Jan 2, deliverability: the Manager and Gmail's "similar to spam").
+const kicker = (s: string, color = C.muted) => `<div class="${color === C.acc ? "px-acc" : "px-muted"}" style="font:600 13px/1.4 ${F};color:${color};margin:0 0 10px">${s}</div>`;
 const KCLASS: Record<string, string> = { [C.acc]: "px-k-acc", [C.red]: "px-k-red", [C.amber]: "px-k-amber", [C.green]: "px-k-green" };
 const chip = (s: string, color = C.ink2) => `<span class="px-chip ${KCLASS[color] ?? "px-k-ink"}" style="display:inline-block;font:600 11.5px/1 ${F};padding:5px 9px;border-radius:999px;background:${C.sunk};color:${color}">${s}</span>`;
 const button = (href: string, text: string) => `<a class="px-cta" href="${esc(href)}" style="display:inline-block;background:${C.acc};color:#FFFFFF;text-decoration:none;font:600 15px/1 ${F};padding:15px 26px;border-radius:999px">${text}</a>`;
@@ -71,7 +72,7 @@ export type WeeklyB = Common & { mode: "scoreboard"; counts: { advance: number; 
 export const whyLine = (body: string) => { const parts = String(body ?? "").trim().split(/(?<=[.!?])\s+(?=[A-Z])/); return parts.length > 1 ? parts[parts.length - 1] : ""; };
 
 const credit = (p: Photo) => `${p.source_url ? `<a href="${esc(p.source_url)}" class="px-muted" style="color:${C.muted}">${esc(p.credit ?? "Photo")}</a>` : esc(p.credit ?? "Photo")}${p.license ? ` · ${esc(p.license)}` : ""}`;
-const tag = (kind: string, label?: string) => `<span class="px-kc-${esc(kind)}" style="font:700 10.5px/1 ${MONO};letter-spacing:.1em;text-transform:uppercase;color:${KIND_COLOR[kind] ?? C.acc}">${esc(label ?? KIND_LABEL[kind] ?? "Update")}</span>`;
+const tag = (kind: string, label?: string) => `<span class="px-kc-${esc(kind)}" style="font:700 12px/1 ${F};color:${KIND_COLOR[kind] ?? C.acc}">${esc(label ?? KIND_LABEL[kind] ?? "Update")}</span>`;
 const meta = (p: Post) => `<div style="margin-top:5px"><span class="px-muted" style="font:600 12.5px/1.4 ${F};color:${C.muted}">@${esc(p.goal.replace(/^@/, ""))}</span>${p.source ? ` · <a href="${esc(p.source.url)}" class="px-muted" style="font:12.5px/1.4 ${F};color:${C.muted}">${esc(p.source.label)}</a>` : ""}</div>`;
 // One story: a colour bar for its kind, tag, headline, why it matters, goal and source; a small credited photo if it has one.
 const story = (p: Post, label?: string) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr>
@@ -79,25 +80,29 @@ const story = (p: Post, label?: string) => `<table role="presentation" width="10
   <td valign="top" style="padding:1px 0 1px 13px">${tag(p.kind, label)}
     <a href="${esc(p.url)}" class="px-ink" style="display:block;font:600 16px/1.38 ${F};color:${C.ink};text-decoration:none;margin-top:6px">${esc(p.headline)}</a>
     ${p.why ? `<div class="px-ink2" style="font:14px/1.5 ${F};color:${C.ink2};margin-top:4px">${esc(p.why)}</div>` : ""}${meta(p)}${p.photo ? `<div class="px-muted" style="font:11px/1.4 ${F};color:${C.muted};margin-top:3px">Photo: ${credit(p.photo)}</div>` : ""}</td>
-  ${p.photo ? `<td width="84" valign="top" align="right" style="padding-left:12px"><a href="${esc(p.url)}"><img class="px-thumb" src="${esc(p.photo.url)}" width="72" height="72" alt="" style="display:block;width:72px;height:72px;object-fit:cover;border-radius:12px;border:0"></a></td>` : ""}</tr></table>`;
+  ${p.photo ? `<td width="84" valign="top" align="right" style="padding-left:12px"><img class="px-thumb" src="${esc(p.photo.url)}" width="72" height="72" alt="" style="display:block;width:72px;height:72px;object-fit:cover;border-radius:12px;border:0"></td>` : ""}</tr></table>`;
 // The lead photo: full width, credited underneath.
-const hero = (p?: Post) => p?.photo ? `<tr><td class="px-pad" style="padding:22px 28px 0"><a href="${esc(p.url)}"><img src="${esc(p.photo.url)}" width="504" alt="" style="display:block;width:100%;max-width:504px;height:200px;object-fit:cover;border-radius:16px;border:0"></a>
+const hero = (p?: Post) => p?.photo ? `<tr><td class="px-pad" style="padding:22px 28px 0"><img src="${esc(p.photo.url)}" width="504" alt="" style="display:block;width:100%;max-width:504px;height:200px;object-fit:cover;border-radius:16px;border:0">
   <div class="px-muted" style="font:11.5px/1.4 ${F};color:${C.muted};margin-top:6px">Photo: ${credit(p.photo)}</div></td></tr>` : "";
 
 // The weekly email: A "the number" (one surprising, sourced figure, then 3–4 more stories) or B "the
 // scoreboard" (the week's counts, best win, biggest flop, a forecast that missed, 1–2 more). 150–250 words.
 export function weeklyEmail(w: WeeklyA | WeeklyB) {
   const body: string[] = [];
+  // A short, plain opening line before anything else (Jan 2, deliverability: less like a promotional layout).
+  const intro = (extra = "") => row(`<div class="px-ink2" style="font:15px/1.55 ${F};color:${C.ink2}">Here’s what moved this week on the goals Parallax follows.${extra}</div>`, 26);
   if (w.mode === "number") {
+    body.push(intro());
     body.push(hero(w.post));
     body.push(row(`<table class="px-tint" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.tint};border:1px solid ${C.tintLine};border-radius:20px"><tr><td style="padding:22px 22px 20px">
-      ${kicker("Number of the week", C.acc)}<div class="px-num px-big" style="font:700 58px/1.02 ${MONO};color:${C.acc};letter-spacing:-.04em">${esc(w.value)}</div>
+      ${kicker("Number of the week", C.acc)}<div class="px-num px-big" style="font:700 40px/1.05 ${MONO};color:${C.acc};letter-spacing:-.03em">${esc(w.value)}</div>
       <a href="${esc(w.post.url)}" class="px-ink" style="display:block;font:600 18px/1.36 ${F};color:${C.ink};margin:14px 0 0;text-decoration:none">${esc(w.line)}</a>
       ${w.catch ? `<div class="px-ink2" style="font:15px/1.5 ${F};color:${C.ink2};margin-top:6px"><b>The catch:</b> ${esc(w.catch.replace(/^the catch:\s*/i, ""))}</div>` : ""}${meta(w.post)}</td></tr></table>`, w.post.photo ? 16 : 30));
     if (w.more.length) body.push(row(`${kicker("Also this week")}${w.more.slice(0, 4).map((p) => story(p)).join("")}`, 26));
   } else {
-    const n = w.counts, tile = (v: number, l: string, kind: string) => `<td class="px-sunk" style="background:${C.sunk};border-radius:16px;padding:16px 6px;text-align:center;border-top:3px solid ${KIND_COLOR[kind]}"><div class="px-kc-${kind}" style="font:700 38px/1 ${MONO};color:${KIND_COLOR[kind]};border:0">${v}</div><div class="px-muted" style="font:12.5px/1.3 ${F};color:${C.muted};margin-top:6px">${l}</div></td>`;
-    body.push(row(`${kicker("The week on Parallax", C.acc)}<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${tile(n.advance, n.advance === 1 ? "advance" : "advances", "advance")}<td width="8"></td>${tile(n.setback, n.setback === 1 ? "setback" : "setbacks", "setback")}<td width="8"></td>${tile(n.promise, n.promise === 1 ? "promise judged" : "promises judged", "promise")}</tr></table>`, 30));
+    // The week's counts as one sentence, not big number tiles (Jan 2, deliverability).
+    const n = w.counts, pl = (v: number, one: string, many: string) => `${v} ${v === 1 ? one : many}`;
+    body.push(intro(` ${pl(n.advance, "step forward", "steps forward")}, ${pl(n.setback, "setback", "setbacks")} and ${pl(n.promise, "promise judged", "promises judged")}.`));
     const lead = w.win ?? w.flop;
     body.push(hero(lead && lead.photo ? lead : undefined));
     const picks = ([["Best win", w.win], ["Biggest flop", w.flop], ["A forecast that missed", w.wrong]] as const).filter(([, p]) => p) as [string, Post][];
@@ -105,7 +110,6 @@ export function weeklyEmail(w: WeeklyA | WeeklyB) {
     if (w.more?.length) body.push(row(`${kicker("Also notable")}${w.more.slice(0, 2).map((p) => story(p)).join("")}`, 6));
   }
   body.push(row(`<div style="text-align:center">${button(`${w.site}#/`, "See the week on Parallax")}</div>`, 18));
-  if (!w.plus) body.push(row(`<div class="px-muted" style="font:13px/1.5 ${F};color:${C.muted};text-align:center">Plus can email you the day a goal you follow moves.</div>`, 16));
   const footer = w.visitor
     ? `Parallax, every Monday. You get this because you signed up for the weekly email and confirmed your address.<br><a href="${esc(w.unsub)}" class="px-muted" style="color:${C.muted}">Unsubscribe</a> (this deletes your address)${w.address ? `<br>Parallax · ${esc(w.address)}` : ""}`
     : `Parallax, every Monday. You get this because you have a Parallax account.<br><a href="${esc(w.unsub)}" class="px-muted" style="color:${C.muted}">Unsubscribe</a> · <a href="${esc(w.settings)}" class="px-muted" style="color:${C.muted}">Email settings</a>${w.address ? `<br>Parallax · ${esc(w.address)}` : ""}`;
@@ -145,4 +149,17 @@ export function confirmEmail(c: { site: string; confirm: string; address?: strin
   ];
   const footer = `Parallax · <a href="${esc(c.site)}#/privacy" class="px-muted" style="color:${C.muted}">Privacy</a>${c.address ? `<br>Parallax · ${esc(c.address)}` : ""}`;
   return { subject, html: shell({ title: subject, pre: waitlist ? "One tap to join the Plus waitlist." : "One tap to get Parallax every Monday.", label: waitlist ? "Plus waitlist" : "Weekly email", body: body.join(""), footer }) };
+}
+
+// The plain-text part sent with every email (Jan 2, deliverability: HTML-only mail scores worse). Links are kept as
+// "text (address)", rows and paragraphs become lines, the hidden preheader and the styles are left out.
+export function textOf(html: string) {
+  const ent: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", nbsp: " " };
+  return String(html)
+    .replace(/<style[\s\S]*?<\/style>/gi, "").replace(/<head[\s\S]*?<\/head>/gi, "")
+    .replace(/<div style="display:none[^"]*">[\s\S]*?<\/div>/i, "")
+    .replace(/<a [^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_m, u, t) => { const label = t.replace(/<[^>]+>/g, "").trim(); return label && label !== u ? `${label} (${u})` : u; })
+    .replace(/<\/td>/gi, "  ").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|tr|h\d|li|table)>/gi, "\n")
+    .replace(/<[^>]+>/g, "").replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_m, k) => ent[k])
+    .split("\n").map((l) => l.replace(/[ \t]+/g, " ").trim()).filter((l, i, a) => l || (a[i - 1] ?? "") !== "").join("\n").trim() + "\n";
 }

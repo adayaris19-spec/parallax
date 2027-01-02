@@ -30,7 +30,7 @@
 // NEW_PER_HOUR new sign-ups an hour in all, and at most CONFIRMS_PER_DAY confirmation emails a day in all, so Monday's
 // email stays inside Resend's free 100 a day.
 // Deploy with verify_jwt false (the unsubscribe link is opened from an email).
-import { weeklyEmail, alertEmail, confirmEmail, numbersIn, backed, whyLine, type Post, type Update } from "./email.ts";
+import { weeklyEmail, alertEmail, confirmEmail, textOf, numbersIn, backed, whyLine, type Post, type Update } from "./email.ts";
 
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -40,6 +40,7 @@ const DOMAIN = (Deno.env.get("EMAIL_DOMAIN") ?? "").trim();
 const FROM = DOMAIN ? `Parallax <hello@${DOMAIN}>` : (Deno.env.get("DIGEST_FROM") ?? "Parallax <onboarding@resend.dev>");
 const OWNER = (Deno.env.get("REVIEW_EMAIL") ?? Deno.env.get("CONTACT_EMAIL") ?? "").trim().toLowerCase();
 const ADDRESS = Deno.env.get("DIGEST_ADDRESS") ?? ""; // postal address for the footer (US anti-spam law)
+const REPLY_TO = /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i.test((Deno.env.get("REPLY_TO") ?? "").trim()) ? (Deno.env.get("REPLY_TO") ?? "").trim() : "";
 const SITE = (Deno.env.get("SITE_URL") ?? "https://parallaxprogress.com/").replace(/\/?$/, "/");
 const FN = `${SB}/functions/v1/digest`;
 const PAID = ["active", "trialing", "past_due", "comp"]; // past_due: a grace period while Stripe retries a failed payment
@@ -134,7 +135,10 @@ async function mail(to: string, m: { subject: string; html: string }, unsub: str
   if (!allowed(to)) throw new Error("held: no sending domain yet");
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST", headers: { Authorization: `Bearer ${RESEND}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: FROM, to: [to], subject: m.subject, html: m.html, headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }),
+    // A plain-text part next to the HTML, and a Reply-To only if REPLY_TO names a mailbox that exists (Jan 2,
+    // deliverability). The List-Unsubscribe address is the function itself (mail clients POST to it directly).
+    body: JSON.stringify({ from: FROM, to: [to], subject: m.subject, html: m.html, text: textOf(m.html), ...(REPLY_TO ? { reply_to: REPLY_TO } : {}),
+      headers: { "List-Unsubscribe": `<${unsub}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }),
   });
   if (!r.ok) throw new Error(`resend ${r.status}: ${(await r.text()).slice(0, 200)}`);
   await new Promise((ok) => setTimeout(ok, 150)); // Resend allows 10 requests a second
@@ -172,7 +176,9 @@ async function weeklyContent(force?: string) {
     backed(`${h.value} ${h.line} ${h.catch ?? ""} ${h.subject}`, mainText) &&
     backed(h.preview, mainText, ...more.map((p: Any) => `${p.headline} ${p.body}`));
   if ((okA && force !== "scoreboard") || (okA && force === "number")) {
-    return { mode: "number" as const, weekOf, value: h.value, line: h.line, catch: h.catch ?? null, subject: h.subject, preview: h.preview, post: main, more };
+    // A calm subject the same every week, numbers in the body (Jan 2, deliverability: Gmail put a numbers-in-the-subject
+    // test in spam). The brief's hook opens the preview line instead.
+    return { mode: "number" as const, weekOf, value: h.value, line: h.line, catch: h.catch ?? null, subject: WEEKLY_SUBJECT, preview: [h.subject, h.preview].filter(Boolean).join(". "), post: main, more };
   }
   const pick = (id: number | null | undefined, kind: string) => (id && byId.get(id)?.kind === kind ? byId.get(id) : undefined);
   const S = c.scoreboard ?? {};
@@ -184,11 +190,15 @@ async function weeklyContent(force?: string) {
   const notable = (S.more_ids ?? []).map((id: number) => byId.get(id)).filter((p: Any) => p && !used.has(p.id)).slice(0, 2);
   return {
     mode: "scoreboard" as const, weekOf, counts, win, flop, wrong, more: notable, why: okA ? "forced" : h ? "hook failed the number check" : "no hook this week",
-    subject: `This week: ${counts.advance} step${counts.advance === 1 ? "" : "s"} forward, ${counts.setback} setback${counts.setback === 1 ? "" : "s"}`,
+    subject: WEEKLY_SUBJECT,
     preview: win ? `Best: ${win.headline}` : "The week in progress on Parallax.",
   };
 }
 
+const WEEKLY_SUBJECT = "Your week on Parallax: what moved";
+// The links shown in an email's body open on the site's own address (index.html emailLinkView), whose button posts here
+// (Jan 2, deliverability). The List-Unsubscribe header keeps this function's own address, for one-click POSTs.
+const siteLink = (action: "confirm" | "unsubscribe" | "unsub", token: string, what = "") => `${SITE}#/email/${action}/${token}${what ? `/${what}` : ""}`;
 const unsubUrl = (token: string, what = "") => `${FN}?action=unsub&t=${token}${what ? `&what=${what}` : ""}`;
 
 async function sendWeekly(onlyOwner = false, mode?: string) {
@@ -201,7 +211,7 @@ async function sendWeekly(onlyOwner = false, mode?: string) {
     try {
       const pr = await prefsFor(p.user_id);
       if (!onlyOwner && (!pr.weekly || (pr.last_sent_at && Date.now() - new Date(pr.last_sent_at).getTime() < 6 * DAY))) { out.skipped++; continue; }
-      const m = weeklyEmail({ ...content, site: SITE, plus: p.plus, unsub: unsubUrl(pr.unsub_token), settings: `${SITE}#/settings`, address: ADDRESS } as Any);
+      const m = weeklyEmail({ ...content, site: SITE, plus: p.plus, unsub: siteLink("unsub", pr.unsub_token), settings: `${SITE}#/settings`, address: ADDRESS } as Any);
       await mail(p.email, m, unsubUrl(pr.unsub_token));
       if (!onlyOwner) await db(`email_prefs?user_id=eq.${p.user_id}`, { method: "PATCH", prefer: "return=minimal", body: { last_sent_at: new Date().toISOString() } });
       out.sent++;
@@ -219,7 +229,7 @@ async function sendWeekly(onlyOwner = false, mode?: string) {
       if (out.sent >= PER_RUN) { out.skipped++; continue; } // the catch-up run sends the rest
       try {
         const u = visitorUnsub(s.token);
-        await mail(s.email, weeklyEmail({ ...content, site: SITE, plus: false, visitor: true, unsub: u, settings: SITE, address: ADDRESS } as Any), u);
+        await mail(s.email, weeklyEmail({ ...content, site: SITE, plus: false, visitor: true, unsub: siteLink("unsubscribe", s.token), settings: SITE, address: ADDRESS } as Any), u);
         await db(`digest_subscribers?token=eq.${s.token}`, { method: "PATCH", prefer: "return=minimal", body: { last_sent_at: new Date().toISOString() } });
         out.sent++; out.visitors++;
       } catch (e) { out.failed++; console.error("weekly visitor:", e instanceof Error ? e.message.slice(0, 160) : e); }
@@ -274,7 +284,7 @@ async function sendConfirm(r: Sub) {
   if (today.length >= CONFIRMS_PER_DAY) return false;
   // A confirmed address is asked only about what's new; a new one about everything it asked for.
   const ask = r.status === "confirmed" ? { weekly: r.add_weekly, waitlist: r.add_waitlist } : wants(r);
-  await mail(r.email, confirmEmail({ site: SITE, confirm: confirmUrl(r.token), address: ADDRESS, ...ask }), visitorUnsub(r.token));
+  await mail(r.email, confirmEmail({ site: SITE, confirm: siteLink("confirm", r.token), address: ADDRESS, ...ask }), visitorUnsub(r.token));
   await db(`digest_subscribers?token=eq.${r.token}`, { method: "PATCH", prefer: "return=minimal", body: { confirm_sent_at: new Date().toISOString() } });
   return true;
 }
@@ -334,6 +344,17 @@ const gets = (w: { weekly: boolean; waitlist: boolean }) => w.waitlist && w.week
   : w.waitlist ? "a place on the Parallax Plus waitlist: one email when Plus opens, nothing else" : "the weekly Parallax email on Mondays";
 // The confirm and unsubscribe links. Opening one shows a button and the button does it (a POST): mail scanners open
 // links by themselves, and must not confirm or unsubscribe anyone. The one-click List-Unsubscribe POST works directly.
+// Does it (a POST): "confirmed" | "expired" for confirm, "unsubscribed" for unsubscribe.
+async function visitorAct(action: string, token: string) {
+  if (!UUID.test(token)) return "expired";
+  if (action === "unsubscribe") { await db(`digest_subscribers?token=eq.${token}`, { method: "DELETE", prefer: "return=minimal" }); return "unsubscribed"; }
+  const [row]: Sub[] = await db(`digest_subscribers?token=eq.${token}&select=${SUB_COLS}`);
+  if (!row) return "expired";
+  const w = wants(row);
+  await db(`digest_subscribers?token=eq.${token}`, { method: "PATCH", prefer: "return=minimal",
+    body: { status: "confirmed", confirmed_at: new Date().toISOString(), weekly: w.weekly, plus_waitlist: w.waitlist, add_weekly: false, add_waitlist: false, asked_at: null } });
+  return "confirmed";
+}
 async function visitorLink(action: string, token: string, method: string) {
   if (!UUID.test(token)) return page("That link doesn’t look right", "Open the link from your latest Parallax email.");
   const self = action === "confirm" ? confirmUrl(token) : visitorUnsub(token);
@@ -343,12 +364,11 @@ async function visitorLink(action: string, token: string, method: string) {
     if (!row) return page("That link has expired", "Unconfirmed sign-ups are deleted after 7 days. Sign up again on Parallax to get a new link.");
     const w = wants(row);
     if (method !== "POST") return page("Confirm your email", `Confirm to get ${gets(w)}.</p>${button("Confirm my email")}<p style="color:#3C3F45">`);
-    await db(`digest_subscribers?token=eq.${token}`, { method: "PATCH", prefer: "return=minimal",
-      body: { status: "confirmed", confirmed_at: new Date().toISOString(), weekly: w.weekly, plus_waitlist: w.waitlist, add_weekly: false, add_waitlist: false, asked_at: null } });
+    await visitorAct("confirm", token);
     return page("You’re in", `You’ll get ${gets(w)}. Every email has a link to unsubscribe, which deletes your address.`);
   }
   if (method !== "POST") return page("Unsubscribe from Parallax", `You’ll stop getting Parallax emails${row?.plus_waitlist ? " and leave the Plus waitlist" : ""}, and your address is deleted.</p>${button("Unsubscribe")}<p style="color:#3C3F45">`);
-  await db(`digest_subscribers?token=eq.${token}`, { method: "DELETE", prefer: "return=minimal" });
+  await visitorAct("unsubscribe", token);
   return page("You’re unsubscribed", "Your address is deleted. You won’t get Parallax emails any more.");
 }
 
@@ -389,7 +409,7 @@ async function sendAlerts(onlyOwner = false) {
       const { updates } = await alertFor(p.user_id, since);
       if (!updates.length) { out.quiet++; continue; }
       const unsub = unsubUrl(pr.unsub_token, "alerts");
-      await mail(p.email, alertEmail({ site: SITE, date, updates, unsub, settings: `${SITE}#/settings`, address: ADDRESS }), unsub);
+      await mail(p.email, alertEmail({ site: SITE, date, updates, unsub: siteLink("unsub", pr.unsub_token, "alerts"), settings: `${SITE}#/settings`, address: ADDRESS }), unsub);
       if (!onlyOwner) await db(`email_prefs?user_id=eq.${p.user_id}`, { method: "PATCH", prefer: "return=minimal", body: { alerts_sent_at: new Date().toISOString() } });
       out.sent++;
     } catch (e) { out.failed++; console.error("alerts:", e instanceof Error ? e.message.slice(0, 160) : e); }
@@ -422,12 +442,21 @@ Deno.serve(async (req) => {
       // or "we'll email you" (Design, Jan 2). The same for every address: it says nothing about any one of them.
       return new Response(JSON.stringify({ ok: true, sending: DOMAIN ? "live" : "held" }), { headers: { "Content-Type": "application/json", ...CORS } });
     }
+    // The site's own email-link page (index.html emailLinkView) posts JSON and shows the answer itself: Supabase serves a
+    // function's HTML as plain text (QA, Jan 2). A form POST (old links, mail clients' one-click) still gets the page.
+    const jsonPost = req.method === "POST" && (req.headers.get("content-type") ?? "").includes("application/json");
+    const answer = (result: string) => new Response(JSON.stringify({ ok: true, result }), { headers: { "Content-Type": "application/json", ...CORS } });
     if (action === "confirm" || action === "unsubscribe") {
-      const res = await visitorLink(action, q.get("t") ?? body.t ?? "", req.method);
-      return req.method === "POST" && (req.headers.get("content-type") ?? "").includes("application/json") ? okPublic() : res;
+      const tok = q.get("t") ?? body.t ?? "";
+      return jsonPost ? answer(await visitorAct(action, tok)) : await visitorLink(action, tok, req.method);
     }
     if (action === "unsub") {
       const tok = q.get("t") ?? body.t ?? "", alerts = (q.get("what") ?? body.what) === "alerts";
+      if (jsonPost) {
+        if (!/^[0-9a-f-]{36}$/i.test(tok)) return answer("expired");
+        const done = await db(`email_prefs?unsub_token=eq.${tok}`, { method: "PATCH", prefer: "return=representation", body: { [alerts ? "alerts" : "weekly"]: false, updated_at: new Date().toISOString() } });
+        return answer(done?.length ? (alerts ? "off" : "unsubscribed") : "expired");
+      }
       if (!/^[0-9a-f-]{36}$/i.test(tok)) return page("That link doesn’t look right", "Open the unsubscribe link from your latest Parallax email.");
       const done = await db(`email_prefs?unsub_token=eq.${tok}`, { method: "PATCH", prefer: "return=representation", body: { [alerts ? "alerts" : "weekly"]: false, updated_at: new Date().toISOString() } });
       return done?.length ? page(alerts ? "Alert emails are off" : "You’re unsubscribed", alerts ? "You won’t get emails about the goals you follow any more. Turn them back on any time in Settings." : "You won’t get the weekly Parallax email any more. You can turn it back on in Settings.") : page("Link not found", "This link has expired. You can change your emails in Settings.");
