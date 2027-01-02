@@ -4116,6 +4116,10 @@ body.goalpage{--gc:hsl(var(--gh,230) 58% 38%);--gcs:hsl(var(--gh,230) 70% 50% / 
 .pc .pc-k{flex-wrap:wrap;row-gap:4px;min-width:0}.pc .pc-k .kind{flex:none}.pc .pc-k time{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .pc .post-f{gap:10px;min-width:0}.pc .post-f>.more{min-width:0}
 .pc .post-f>[data-share]{flex:none}
+/* Watch (launch audit #8): labels and credits at the 12px floor; scoped to the Watch view (body.swipe), so the renderer's
+   scenes, which it draws on its own page, don't change. On a desktop the card fits under the header and the tabs. */
+body.swipe .sw .sw-rail span,body.swipe .sw .rl-rail span,body.swipe .sw .sw-credit,body.swipe .sw .sw-credit a,body.swipe .sw .ig-lab{font-size:12px}
+@media (min-width:761px){body.swipe .sw{--h:min(calc(100dvh - 57px - 24px - 52px), 920px)}}
 /* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
