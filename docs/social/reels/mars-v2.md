@@ -45,3 +45,12 @@ QA confirmed the coordinates (NASA PIA24483, "Welcome to Octavia E. Butler Landi
   - 12.2–12.8 s, the last fast part of the dive: the ground is heavily motion-blurred. It reads as speed, not detail.
   - The ground beyond the rover shows faint strip seams from the CTX source mosaic.
   - Viking's bluish dark basalt shows as a blue-violet patch east of Jezero in the rise.
+
+## Full render (Jan 2, v2.0)
+
+- **Tweaks before the render (Manager, Jan 1):** the motion blur shutter in 12.2–12.8 s is cut from 0.12 to 0.05, and the Jezero pin ring is 1.75× bigger.
+- **Render:** 653 frames. It ran from 22:31 to about 01:20 UTC+1 in two chunks, and all frames passed a PIL check.
+- **MP4:** 29.79 s, 1080×1920, 24 fps, H.264 + AAC, about 35 MB. It is not in git.
+- **Live card check (Jan 2, 01:23 UTC+1):** `Humans living on Mars`, 0 of 25 solved. This matches `card.json`.
+- **Frame sheet:** `mars-v2-sheet.jpg` (15 frames, 1.0–28.6 s).
+- **Story, captions, voice and timing:** unchanged from the QA-approved v1.
