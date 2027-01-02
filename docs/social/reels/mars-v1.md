@@ -54,7 +54,7 @@ Not used on screen, but for the caption and QA: MOXIE made 122 g of oxygen in 16
 
 "Could humans survive on Mars? The trip takes about 6–9 months, galactic cosmic rays pass through ordinary shielding, and Mars's air is 96% carbon dioxide. But on April 20, 2021, MOXIE, a small device on NASA's Perseverance rover, made oxygen from that air: the first instrument to produce oxygen on another world. Over 16 runs it made 122 grams, about what a small dog breathes in 10 hours. NASA says a one-ton, more powerful descendant of MOXIE could make the 25 tons of oxygen a rocket would need to lift four astronauts off Mars; none has been built yet. Animation, not to scale; relief exaggerated: the ship is a generic shape, not a real vehicle. Sources: NASA, Apr 2021; NASA JPL, Sept 2023. Textures and model: NASA (Viking and MOLA via Mars Trek; CTX: NASA/JPL-Caltech/MSSS; HiRISE: NASA/JPL-Caltech/University of Arizona; DTMs: USGS Astrogeology; Blue Marble; Perseverance 3D model)."
 
-(v2, Jan 1: QA asked for the CTX credit and "relief exaggerated"; both added.)
+(v2, Jan 1: QA asked for the CTX credit and "relief exaggerated"; both added. v3, Jan 2: HiRISE and DTM credits added in QA's wording; products listed in `mars-v3.md`.)
 
 ## The goal card (2D, read live right before the render)
 
