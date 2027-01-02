@@ -10092,7 +10092,7 @@ function signupForm(source) {
     <div class="es-k">The weekly email</div>
     <p class="es-t">Every Monday: what moved on humanity’s biggest goals that week, each item linked to its source.</p>
     <div class="es-row"><label class="es-l" for="${id}">Email address</label><input id="${id}" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="you@example.com"><button class="btn primary" type="submit">Sign up</button></div>
-    <input class="es-hp" type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <input class="es-hp" type="text" name="website_url2" tabindex="-1" autocomplete="off" aria-hidden="true">
     <p class="es-f" aria-live="polite">Free. Unsubscribing deletes your address. <a href="#/privacy/collect">Privacy</a></p>
   </form>`;
 }
@@ -10104,6 +10104,8 @@ async function mountSignups(root = document) {
   if (!on || me) return;
   for (const el of slots) if (el.isConnected) el.innerHTML = signupForm(el.dataset.signup);
 }
+// Whole subtree: some views fill their sections after the first render (a slot can arrive inside a later insert); each
+// run is one querySelectorAll for slots not yet mounted.
 new MutationObserver(() => mountSignups()).observe(document.getElementById('view') || document.body, { childList: true, subtree: true });
 document.addEventListener('submit', async (e) => {
   const f = e.target.closest?.('[data-signup-form]');
@@ -10113,7 +10115,7 @@ document.addEventListener('submit', async (e) => {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { note.textContent = 'That email address doesn’t look right.'; note.classList.add('err'); f.email.focus(); return; }
   btn.disabled = true; btn.textContent = 'Sending…';
   try {
-    const r = await fetch(`${SUPA_URL}/functions/v1/digest`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'subscribe', email, source: f.dataset.signupForm, hp: f.hp.value }) });
+    const r = await fetch(`${SUPA_URL}/functions/v1/digest`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'subscribe', email, source: f.dataset.signupForm, hp: f.website_url2.value }) });
     if (!r.ok) throw new Error(String(r.status));
     f.outerHTML = `<div class="es es-done" role="status"><div class="es-k">The weekly email</div><p class="es-t"><b>Check your inbox to confirm.</b> If ${esc(email)} isn’t signed up yet, a confirm link is on its way. It expires in 7 days.</p></div>`;
   } catch {
