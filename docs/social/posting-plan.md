@@ -191,7 +191,7 @@ This is a **hypothesis, not evidence**: the vendor studies disagree, and Mosseri
 
 Each caption is built from the Reel's **QA-approved narration and caption**, with no new facts. The final wording is whatever QA approves for that Reel, and QA checks each caption again before posting.
 
-- **Links:** the goal page is `https://adayaris19-spec.github.io/parallax/g/<slug>/`. Until a link hub exists, the Instagram bio link goes to the site.
+- **Links:** the goal page is `https://parallaxprogress.com/g/<slug>/` (checked Jan 2: planetary-defense, mars, fusion and moon-base all load). Until a link hub exists, the Instagram bio link goes to parallaxprogress.com.
 - **Cover frames:** pick a frame with a clear subject and no caption words on it. The first-second text is the hook caption each Reel already has.
 
 **1. Asteroid (v8 FINAL, goal `planetary-defense`)**
