@@ -131,16 +131,17 @@ tc = B.node('ShaderNodeTexCoord'); sx = B.node('ShaderNodeSeparateXYZ', Vector=t
 ang = B.math('ARCTAN2', sx.outputs['Y'], sx.outputs['X'])
 cylc = B.node('ShaderNodeCombineXYZ', X=B.math('MULTIPLY', ang, 1.85), Y=sx.outputs['Z'], Z=0.0)       # unrolled: x = arc length (m), y = height (m)
 streak = B.node('ShaderNodeTexNoise', Scale=1.0, Detail=10.0, Roughness=0.6)
-smap = B.node('ShaderNodeMapping', Vector=cylc.outputs[0]); smap.inputs['Scale'].default_value = (1.6, 0.045, 1.0); B.link(smap.outputs['Vector'], streak.inputs['Vector'])
-blot = B.node('ShaderNodeTexNoise', Vector=cylc.outputs[0], Scale=0.35, Detail=6.0)
+smap = B.node('ShaderNodeMapping', Vector=cylc.outputs[0]); smap.inputs['Scale'].default_value = (1.1, 0.11, 1.0); B.link(smap.outputs['Vector'], streak.inputs['Vector'])
+blot = B.node('ShaderNodeTexNoise', Vector=cylc.outputs[0], Scale=0.55, Detail=9.0, Roughness=0.68, Distortion=0.6)
 fine = B.node('ShaderNodeTexNoise', Vector=tc.outputs['Object'], Scale=9.0, Detail=12.0)
 hgt = B.rng(sx.outputs['Z'], 3.0, 36.0)                   # 0 at the base, 1 near the top
 # clean where (height + streak + blot) is high: soot reaches far up in streaks, the base is almost all soot
-cl = B.math('ADD', B.math('MULTIPLY', hgt, 1.25), B.math('MULTIPLY_ADD', streak.outputs['Fac'], 1.4, B.math('MULTIPLY', blot.outputs['Fac'], 0.3)))
-clean = B.rng(cl, 1.15, 1.65)                              # final: the top half mostly paint, the base almost all soot
+cl = B.math('ADD', B.math('MULTIPLY', hgt, 1.25), B.math('MULTIPLY_ADD', streak.outputs['Fac'], 0.75, B.math('MULTIPLY', blot.outputs['Fac'], 1.0)))
+clean = B.rng(cl, 1.6, 2.0)                              # final: the top half mostly paint, the base almost all soot
 soot = B.n.new('ShaderNodeMix'); soot.data_type = 'RGBA'; soot.clamp_factor = True
-B.link(B.math('MULTIPLY_ADD', fine.outputs['Fac'], 0.18, B.math('SUBTRACT', clean, 0.09)), soot.inputs['Factor'])
-soot.inputs['A'].default_value = (0.032, 0.025, 0.019, 1)
+B.link(B.math('MULTIPLY_ADD', fine.outputs['Fac'], 0.06, B.math('SUBTRACT', clean, 0.03)), soot.inputs['Factor'])
+scol = B.node('ShaderNodeValToRGB', Fac=blot.outputs['Fac']); scol.color_ramp.elements[0].color = (0.007, 0.0068, 0.0065, 1); scol.color_ramp.elements[1].color = (0.024, 0.017, 0.012, 1)   # charcoal to dark brown
+B.link(scol.outputs['Color'], soot.inputs['A'])
 pgr = B.node('ShaderNodeTexNoise', Vector=tc.outputs['Object'], Scale=1.2, Detail=10.0, Roughness=0.65)
 pcol = B.node('ShaderNodeValToRGB', Fac=pgr.outputs['Fac']); pcol.color_ramp.elements[0].color = (0.56, 0.54, 0.5, 1); pcol.color_ramp.elements[1].color = (0.76, 0.75, 0.72, 1)
 B.link(pcol.outputs['Color'], soot.inputs['B'])
