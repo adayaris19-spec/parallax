@@ -1115,17 +1115,22 @@ type Tpl = { kind: string; g: Any; st: Any; srcs: Any[]; verdict: string; facts:
 
 // the last 2 stories in the queue, for the variety rule: stories waiting to go live (draft, pending, checking; newest first) come
 // after the live ones, so a batch approved at once can't put 3 of one scene in a row (Jan 2: #62, #81, #82, #83 were all counters)
+// A held draft counts only while fresh (48 h): one left unreviewed must not block its goal or skew the variety rule for good (QA).
+const QUEUED = () => `or=(status.in.(pending,checking),and(status.eq.draft,created_at.gt.${new Date(Date.now() - 48 * 3600e3).toISOString()}))`;
 async function lastTwo(): Promise<Any[]> {
   const [queued, live] = await Promise.all([
-    db("goal_stories?status=in.(draft,pending,checking)&select=scene&order=created_at.desc&limit=2").catch(() => []),
+    db(`goal_stories?${QUEUED()}&select=scene&order=created_at.desc&limit=2`).catch(() => []),
     db(`goal_stories?status=eq.live&ends_at=gt.${new Date().toISOString()}&select=scene&order=starts_at.desc.nullslast&limit=2`).catch(() => []),
   ]) as Any[][];
   return [...queued, ...live].slice(0, 2);
 }
 // goals with a live story, or one waiting to go live: archive stories skip them (one story per goal at a time)
 async function busyGoals() {
-  const rows = await db(`goal_stories?or=(status.in.(pending,checking,draft),and(status.eq.live,ends_at.gt.${new Date().toISOString()}))&select=goal_id`).catch(() => []) as Any[];
-  return new Set(rows.map((x) => Number(x.goal_id)));
+  const [q, live] = await Promise.all([
+    db(`goal_stories?${QUEUED()}&select=goal_id`).catch(() => []),
+    db(`goal_stories?status=eq.live&ends_at=gt.${new Date().toISOString()}&select=goal_id`).catch(() => []),
+  ]) as Any[][];
+  return new Set([...q, ...live].map((x) => Number(x.goal_id)));
 }
 async function pickTemplate(kind: string, goals: Any[], used: Set<string>): Promise<Tpl | null> {
   const ready = new Map(goals.map((g) => [Number(g.id), g]));
