@@ -1399,7 +1399,7 @@ body.labpage main{max-width:1080px}
 .pr-on{display:inline-block;margin-top:10px;font-size:13.5px;color:var(--muted);text-decoration:none}.pr-on b{color:var(--ink);font-weight:550}
 @media (max-width:760px){.pr-board{grid-template-columns:repeat(2,1fr)}}
 .gwhy{padding:22px 0 4px}.gwhy-t{font-size:clamp(18px,2.4vw,22px);line-height:1.45;letter-spacing:-.01em;margin:8px 0 0;max-width:62ch;color:var(--ink)}
-.gwhy-s{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.gwhy-s{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere} /* it wraps (launch audit, Jan 2: a long source made the page scroll sideways) */
 .gwhy-k{font:400 11px var(--m);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
 .gwhy-c{list-style:none;margin:0;padding:0;display:grid;gap:8px}.gwhy-c li{position:relative;padding-left:22px;font-size:15.5px;line-height:1.45}
 .gwhy-c li::before{content:'✓';position:absolute;left:0;color:var(--accent,#5b5bd6);font-weight:600}
@@ -4122,6 +4122,17 @@ body.goalpage{--gc:hsl(var(--gh,230) 58% 38%);--gcs:hsl(var(--gh,230) 70% 50% / 
   .intro-a{flex-wrap:nowrap;gap:4px;margin-top:12px}.intro-a .btn{padding-left:14px;padding-right:14px;white-space:nowrap}.intro-x{padding:6px 8px;white-space:nowrap;min-height:44px}
   .fsort{margin-top:6px}}
 @media (max-width:359px){.intro-a{flex-wrap:wrap}} /* the narrowest phones: the actions wrap rather than run off (QA, Jan 2) */
+/* Launch fixes (audit, Jan 2): the 12px floor and 44px taps where the audit found them. */
+.bnav a,.bnav button{font-size:12px}
+.ago-l .mono{font-size:12px}
+.lab-h .kick,.ifeat-k,.ifeat-cost small,.ifeat b.mono,.cfeat .ifeat-k{font-size:12px}
+.chip small,#view .chips small,.subtabs small,.stories .story>span,.iday .kick,.igrp-h b.mono{font-size:12px}
+.sn-btn{position:relative}.sn-btn::after{content:"";position:absolute;inset:-7px}
+.goalpage .gt-more summary{min-height:44px;display:flex;align-items:center}
+.gv-more{min-height:44px}
+.fsort button,.fsort a{min-height:44px;display:inline-flex;align-items:center}
+.navlink,.brand{position:relative}.navlink::after,.brand::after{content:"";position:absolute;inset:-11px -4px}
+@media (max-width:760px){.goalpage .gwhy-t{font-size:18px!important;line-height:1.45}}
 /* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
