@@ -597,6 +597,8 @@ canvas.rl-anim{width:100%;height:100%;display:block}
 .gbody.narrow{max-width:780px;margin:0 auto}
 body.goalpage main{max-width:1120px}
 .gx{position:relative;isolation:isolate;overflow:hidden;border-radius:28px;margin-top:20px;background:#05060B;color:var(--ink)}
+.gx-credit{margin:8px 14px 0;font:500 12px/1.4 var(--f);color:var(--muted);text-align:right;overflow-wrap:anywhere}
+.gx-credit a{color:inherit;text-decoration:none}.gx-credit a:hover{text-decoration:underline}
 .gx > canvas.stars{position:absolute;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none}
 .gx-bg{position:absolute;inset:0;z-index:-1}
 .gx-bg .sw-bg{position:absolute;inset:0}
@@ -4126,6 +4128,8 @@ body.goalpage{--gc:hsl(var(--gh,230) 58% 38%);--gcs:hsl(var(--gh,230) 70% 50% / 
 .gv-more{min-height:44px}
 .fsort button,.fsort a{min-height:44px;display:inline-flex;align-items:center}
 .navlink,.brand{position:relative}.navlink::after,.brand::after{content:"";position:absolute;inset:-11px -4px}
+/* The logo alone (phones) is 34px wide: its tap area is widened to 44px, centred on it. */
+.brand::after{left:50%;right:auto;width:max(calc(100% + 8px), 44px);transform:translateX(-50%)}
 @media (max-width:760px){.goalpage .gwhy-t{font-size:18px!important;line-height:1.45}}
 /* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
@@ -5458,7 +5462,8 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   goalCtx.field = { yrs, held, recentOf, momOf, momWord, links: nodeLinks, Y1, any: Object.keys(yrs).length > 0, real: fieldReal };
 
   const ymax = Math.max(1, ...libYears.map((x) => x.n));
-  const hero = `<section class="gx space"><canvas class="stars" aria-hidden="true"></canvas>${(heroMedia || g.media)?.url ? `<div class="gx-bg">${bgMedia(heroMedia || g.media, g.slug)}</div>` : ''}
+  const heroPic = heroPick(g, heroMedia);
+  const hero = `<section class="gx space"><canvas class="stars" aria-hidden="true"></canvas>${heroPic ? `<div class="gx-bg">${bgMedia(heroPic, g.slug)}</div>` : ''}
     <div class="gx-in">
       <div class="gx-who">${avatar(g, true)}<div><div class="handle">@${esc(g.handle)}</div><div class="followers" id="followers" data-goal="${g.id}" data-alt="${esc(g.name)}">${esc(g.name)}</div></div></div>
       <div class="gx-live">${livePulse(g, posts)}${sinceBadge(g.slug, posts, base)}</div>
@@ -5471,7 +5476,7 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
       </div>
       ${monthAgo(g, posts, solved, leaves.length)}
       ${g.papers_count ? `<div class="gx-built mono">Built on ${g.papers_count.toLocaleString()} papers · updated ${esc(whenAgo(g.pulsed_at || g.mapped_at))} · <a href="#/how" style="color:inherit">how these numbers work</a></div>` : ''}
-    </div></section>`;
+    </div></section>${heroCreditLine(heroPic)}`;
 
   briefState = { g, leaves, solved, going, blocked, openN, horizon, libGrowth, any: Object.keys(yrs).length > 0, bn, evidence, teams, base };
   if ((g.briefing?.why || g.briefing?.dream) && !g.briefing.photos) briefState.photosP = briefPhotos(g, bn).catch(() => ({})); // ready by the time it's opened
@@ -5609,6 +5614,29 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
 
 // The header shows the goal's best visual from its videos (already judged for beauty): a photo
 // first, since it loads fast; footage if there is no photo.
+// The goal hero's picture, first match wins (Manager, Jan 2):
+//   1. 'hand': a picture set by hand on the goal (goals.media.pick = 'hand'),
+//   2. 'reel': the goal's own Reel poster (to come: add its source here when the final Reels land),
+//   3. 'still': a still from the goal's videos (pickHero),
+//   4. 'auto': the goal's automatically found picture (goals.media without pick).
+// Most goals.media rows were found automatically (Wikimedia Commons), so only a 'hand' pick outranks the video stills.
+const HERO_SOURCES = [
+  ['hand', (g) => (g.media?.pick === 'hand' ? g.media : null)],
+  ['still', (g, still) => still],
+  ['auto', (g) => g.media],
+];
+function heroPick(g, still) {
+  for (const [, pick] of HERO_SOURCES) { const m = pick(g, still); if (m?.url) return m; }
+  return null;
+}
+// A 12px credit under the hero, from the picture's credit and license; nothing when the picture has no credit.
+function heroCreditLine(m) {
+  if (!m?.credit) return '';
+  const what = m.ai ? 'AI illustration' : m.kind === 'video' ? 'Video' : 'Photo';
+  const who = safeUrl(m.source_url) ? `<a href="${esc(m.source_url)}" target="_blank" rel="noopener">${esc(m.credit)}</a>` : esc(m.credit);
+  return `<div class="gx-credit">${what}: ${who}${m.license ? ` · ${esc(m.license)}` : ''}</div>`;
+}
+
 function pickHero(reels) {
   const vis = [...reels].sort((a, b) => (a.kind === 'intro' ? -1 : b.kind === 'intro' ? 1 : 0)).flatMap((r) => (r.scenes || []).map((s) => s.visual).filter((v) => v?.url));
   return vis.find((v) => v.kind === 'image') || vis[0] || null;
