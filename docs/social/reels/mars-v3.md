@@ -60,3 +60,20 @@ Stills: `mars-v3-golden.jpg` (v3 test vs golden at 15.0 and 21.3 s, plus golden 
 
 - **Per frame:** ground frames take about 44–50 s, against about 25 s in v2. Dive and rise frames are about the same as v2.
 - **Full v3:** about 4–4.5 h in 3 chunks, plus about 20 min for the post grade.
+
+## Rock tweak (Manager, Jan 2)
+
+- **At 19.5 s:** a big blurred rock sat mid-frame. Rocks within 0.5 units of the camera's ground path now shrink to as little as 35% of their size. What is left of it sits at the lower edge.
+- **Checked before the full render:** the dive end (12.6 and 13.3 s) and the rise (23.2 s), with the −75° turn. Both were clean.
+
+## Full render (Jan 2, v3.0)
+
+- **Frames:** 653, rendered in 2 chunks from 02:40 to 06:36 UTC+1 (about 3 h 56 min). All were checked as readable.
+- **Post grade:** `mars_post.py`, about 17 min.
+- **MP4:** 29.79 s, 1080×1920, 24 fps, h264 and AAC. It stays out of git.
+- **Goal card:** re-queried live from Supabase right before assembly at 06:55 UTC+1: "Humans living on Mars", 0 of 25 solved, the same as v2.
+- **QA sheet:** `mars-v3-sheet.jpg` (15 frames, 1.0 s to 28.6 s).
+- **Known weak spots:**
+  - Faint CTX strip edges show from high up (dive and rise).
+  - Slight grain in the low sky, from the dust volume.
+  - The rim light on the rover is modest.
