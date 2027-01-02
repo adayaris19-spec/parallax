@@ -97,10 +97,10 @@ day = lit_factor(m.node_tree, -0.16, 0.25)
 mul = n.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; L.new(pw.outputs['Value'], mul.inputs[0]); L.new(day, mul.inputs[1])
 bgeo = n.new('ShaderNodeNewGeometry'); fr = n.new('ShaderNodeMath'); fr.operation = 'SUBTRACT'; fr.inputs[0].default_value = 1.0; L.new(bgeo.outputs['Backfacing'], fr.inputs[1])
 mf = n.new('ShaderNodeMath'); mf.operation = 'MULTIPLY'; L.new(mul.outputs['Value'], mf.inputs[0]); L.new(fr.outputs['Value'], mf.inputs[1])
-em = n.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = 2.6
+em = n.new('ShaderNodeEmission'); em.inputs['Strength'].default_value = 3.1
 sr = n.new('ShaderNodeValToRGB'); cr = sr.color_ramp
-cr.elements[0].position = 0.0; cr.elements[0].color = (1.0, 0.36, 0.10, 1); cr.elements[1].position = 0.75; cr.elements[1].color = (0.16, 0.42, 1.0, 1)
-cr.elements.new(0.35).color = (1.0, 0.72, 0.42, 1)
+cr.elements[0].position = 0.0; cr.elements[0].color = (1.0, 0.40, 0.10, 1); cr.elements[1].position = 0.75; cr.elements[1].color = (0.16, 0.42, 1.0, 1)
+cr.elements.new(0.38).color = (1.0, 0.66, 0.30, 1)
 L.new(day, sr.inputs['Fac']); L.new(sr.outputs['Color'], em.inputs['Color'])
 tr = n.new('ShaderNodeBsdfTransparent'); ad = n.new('ShaderNodeAddShader'); mix = n.new('ShaderNodeMixShader'); o = n.new('ShaderNodeOutputMaterial')
 L.new(mf.outputs['Value'], mix.inputs['Fac']); L.new(tr.outputs['BSDF'], mix.inputs[1]); L.new(em.outputs['Emission'], mix.inputs[2]); L.new(mix.outputs['Shader'], o.inputs['Surface'])
@@ -324,7 +324,7 @@ beam.visible_diffuse = beam.visible_glossy = beam.visible_shadow = False
 mp.inputs['Location'].default_value = (0, 0, 0); mp.inputs['Location'].keyframe_insert('default_value', frame=1)
 mp.inputs['Location'].default_value = (0, 0, END * 0.5); mp.inputs['Location'].keyframe_insert('default_value', frame=T(END))
 nz.inputs['W'].default_value = 0; nz.inputs['W'].keyframe_insert('default_value', frame=1); nz.inputs['W'].default_value = END * 1.5; nz.inputs['W'].keyframe_insert('default_value', frame=T(END))
-for t_, v_ in ((0, 0), (B_ON, 0), (B_ON + 0.6, 0.03), (B_OFF - 0.4, 0.03), (B_OFF + 0.2, 0)):
+for t_, v_ in ((0, 0), (B_ON, 0), (B_ON + 0.6, 0.07), (B_OFF - 0.4, 0.07), (B_OFF + 0.2, 0)):
     BEAM.default_value = v_; BEAM.keyframe_insert('default_value', frame=T(t_))
 for t_, v_ in ((0, 0), (B_ON, 0), (B_ON + 0.6, 1), (B_OFF - 0.4, 1), (B_OFF + 0.2, 0)):
     HAZE.default_value = v_; HAZE.keyframe_insert('default_value', frame=T(t_))
@@ -351,6 +351,20 @@ for k in range(56):   # service lights round the edge (always on: it's night)
     d_.location = (math.cos(ang) * (RR + 0.006), math.sin(ang) * (RR + 0.006), 0.001); d_.data.materials.append(lm)
 for t_, v_ in ((0, 0), (B_ON + 0.4, 0), (B_ON + 1.0, 1.2), (B_OFF - 0.3, 1.2), (B_OFF + 0.4, 0)):
     rv.outputs[0].default_value = v_; rv.outputs[0].keyframe_insert('default_value', frame=T(t_))
+# a soft warm glow at the base of the column while the beam is on (illustrative)
+gm_, n, L = mat('rxglow'); n.clear()
+tco = n.new('ShaderNodeTexCoord'); vl = n.new('ShaderNodeVectorMath'); vl.operation = 'LENGTH'; L.new(tco.outputs['Object'], vl.inputs[0])
+fall = n.new('ShaderNodeMapRange'); fall.inputs['From Min'].default_value = 0.24; fall.inputs['From Max'].default_value = 0.0; L.new(vl.outputs['Value'], fall.inputs['Value'])
+p2 = n.new('ShaderNodeMath'); p2.operation = 'POWER'; p2.inputs[1].default_value = 2.0; L.new(fall.outputs['Result'], p2.inputs[0])
+gv = n.new('ShaderNodeValue'); gv.outputs[0].default_value = 0
+mg = n.new('ShaderNodeMath'); mg.operation = 'MULTIPLY'; L.new(p2.outputs['Value'], mg.inputs[0]); L.new(gv.outputs[0], mg.inputs[1])
+e = n.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (1.0, 0.66, 0.34, 1); L.new(mg.outputs['Value'], e.inputs['Strength'])
+tr = n.new('ShaderNodeBsdfTransparent'); ad = n.new('ShaderNodeAddShader'); o = n.new('ShaderNodeOutputMaterial')
+L.new(tr.outputs['BSDF'], ad.inputs[0]); L.new(e.outputs['Emission'], ad.inputs[1]); L.new(ad.outputs['Shader'], o.inputs['Surface'])
+bpy.ops.mesh.primitive_circle_add(vertices=64, radius=0.24, fill_type='NGON'); gd = bpy.context.active_object; gd.parent = rxo; gd.location = (0, 0, 0.004); gd.data.materials.append(gm_)
+gd.visible_diffuse = gd.visible_glossy = gd.visible_shadow = False
+for t_, v_ in ((0, 0), (B_ON + 0.3, 0), (B_ON + 1.0, 0.9), (B_OFF - 0.3, 0.9), (B_OFF + 0.4, 0)):
+    gv.outputs[0].default_value = v_; gv.outputs[0].keyframe_insert('default_value', frame=T(t_))
 rl = bpy.data.objects.new('rxlight', bpy.data.lights.new('rxlight', 'POINT')); sc.collection.objects.link(rl); rl.parent = rxo; rl.location = (0, 0, 0.12)
 rl.data.color = (1, 0.7, 0.4); rl.data.shadow_soft_size = 0.2
 for t_, v_ in ((0, 0), (B_ON + 0.4, 0), (B_ON + 1.0, 0.15), (B_OFF - 0.3, 0.15), (B_OFF + 0.4, 0)):
