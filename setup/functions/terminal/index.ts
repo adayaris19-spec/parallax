@@ -2,7 +2,7 @@
 //
 // The data behind the Parallax Terminal: every goal side by side, with progress,
 // countdowns, bottlenecks, momentum and how well past promises held up, plus every
-// open problem across every goal. Subscribers (status active, trialing or comp) get
+// open problem across every goal. Subscribers (status active, trialing, past_due or comp) get
 // all of it; everyone else gets a preview with the rest counted but locked.
 //
 // Request: POST {} with the person's access token (or none, for the preview).
@@ -73,7 +73,7 @@ async function userId(req: Request): Promise<string | null> {
   return typeof u?.id === "string" ? u.id : null;
 }
 
-const PAID = ["active", "trialing", "comp"];
+const PAID = ["active", "trialing", "past_due", "comp"]; // past_due: a grace period while Stripe retries a failed payment
 
 // How fresh the research behind a problem is: its newest paper, and how many came out in the last 3 full years
 // (Manager, Dec 31: trends stop at the last full year; the current year is not over).
