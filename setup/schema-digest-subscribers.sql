@@ -4,8 +4,8 @@
 -- A visitor without an account can get the Monday email (the free version) by email address, with double opt-in:
 -- the digest function's public "subscribe" action stores the address as pending and emails a confirmation link;
 -- "confirm" marks it confirmed; only confirmed addresses get the Monday email; "unsubscribe" deletes the row.
--- Unconfirmed addresses are deleted 7 days after the confirmation email (or 7 days after signing up if none could be
--- sent yet). Only the digest function (service role) reads or writes these tables: RLS is on and there are no
+-- Unconfirmed addresses are deleted 7 days after the confirmation email was sent; one that is still waiting for its email
+-- (sending held) is kept until it goes out. Only the digest function (service role) reads or writes these tables: RLS is on and there are no
 -- policies, so the site's public key can't see or change them.
 
 create table if not exists digest_subscribers (

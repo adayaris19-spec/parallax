@@ -40,9 +40,9 @@ const DOMAIN = (Deno.env.get("EMAIL_DOMAIN") ?? "").trim();
 const FROM = DOMAIN ? `Parallax <hello@${DOMAIN}>` : (Deno.env.get("DIGEST_FROM") ?? "Parallax <onboarding@resend.dev>");
 const OWNER = (Deno.env.get("REVIEW_EMAIL") ?? Deno.env.get("CONTACT_EMAIL") ?? "").trim().toLowerCase();
 const ADDRESS = Deno.env.get("DIGEST_ADDRESS") ?? ""; // postal address for the footer (US anti-spam law)
-const SITE = (Deno.env.get("SITE_URL") ?? "https://adayaris19-spec.github.io/parallax/").replace(/\/?$/, "/");
+const SITE = (Deno.env.get("SITE_URL") ?? "https://parallaxprogress.com/").replace(/\/?$/, "/");
 const FN = `${SB}/functions/v1/digest`;
-const PAID = ["active", "trialing", "comp"];
+const PAID = ["active", "trialing", "past_due", "comp"]; // past_due: a grace period while Stripe retries a failed payment
 const DAY = 86_400_000;
 const PER_RUN = Number(Deno.env.get("EMAILS_PER_RUN") ?? "90"); // Resend free plan: 100 a day
 const ALERT_KINDS = ["solved", "bottleneck", "setback", "promise", "advance"];
@@ -253,16 +253,21 @@ async function ipHash(req: Request) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${SRK}|${ip}`));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-// Unconfirmed addresses go 7 days after their confirmation email (or after signing up, if none could be sent); an
-// unconfirmed request on a confirmed address is dropped after 7 days; the rate-limit rows go after a day.
+// Unconfirmed addresses go 7 days after their confirmation email was actually sent. One that never got an email
+// (sending held: no EMAIL_DOMAIN yet, or the day's cap) stays until its email goes out, then gets its own 7 days (the
+// Manager, Jan 2, #375: held sign-ups were being deleted before anyone could confirm). The same for a request on a
+// confirmed address: dropped 7 days after the confirmation for it was sent. The rate-limit rows go after a day.
 async function purgeVisitors() {
   const week = ago(7 * DAY);
-  await db(`digest_subscribers?status=eq.pending&or=(confirm_sent_at.lt.${week},and(confirm_sent_at.is.null,created_at.lt.${week}))`, { method: "DELETE", prefer: "return=minimal" });
-  await db(`digest_subscribers?status=eq.confirmed&asked_at=lt.${week}&or=(add_weekly.is.true,add_waitlist.is.true)`, { method: "PATCH", prefer: "return=minimal", body: { add_weekly: false, add_waitlist: false, asked_at: null } });
+  await db(`digest_subscribers?status=eq.pending&confirm_sent_at=lt.${week}`, { method: "DELETE", prefer: "return=minimal" });
+  // PostgREST can't compare two columns: the requests whose email went out after they were made are picked here.
+  const open: { token: string; asked_at: string | null; confirm_sent_at: string | null }[] = await db(`digest_subscribers?status=eq.confirmed&confirm_sent_at=lt.${week}&or=(add_weekly.is.true,add_waitlist.is.true)&select=token,asked_at,confirm_sent_at&limit=1000`);
+  for (const r of open.filter((x) => x.confirm_sent_at && (!x.asked_at || Date.parse(x.confirm_sent_at) >= Date.parse(x.asked_at))))
+    await db(`digest_subscribers?token=eq.${r.token}`, { method: "PATCH", prefer: "return=minimal", body: { add_weekly: false, add_waitlist: false, asked_at: null } });
   await db(`digest_signup_hits?at=lt.${ago(DAY)}`, { method: "DELETE", prefer: "return=minimal" });
 }
 // One confirmation email, if sending is allowed (EMAIL_DOMAIN) and today's cap isn't reached. False: it waits for the
-// daily run (sendPendingConfirms), or the 7-day purge.
+// daily run (sendPendingConfirms), which sends held ones oldest first once sending is on.
 async function sendConfirm(r: Sub) {
   if (!RESEND || !allowed(r.email)) return false;
   const today: unknown[] = await db(`digest_subscribers?confirm_sent_at=gte.${ago(DAY)}&select=email&limit=${CONFIRMS_PER_DAY}`);
@@ -308,18 +313,21 @@ async function subscribe(body: any, req: Request) {
   if (row.confirm_sent_at && Date.now() - new Date(row.confirm_sent_at).getTime() < DAY) return; // one confirmation a day
   if (row.status === "pending" || row.add_weekly || row.add_waitlist) await sendConfirm(row);
 }
-// The daily run sends confirmations that had to wait (no sending domain yet, or the day's cap), oldest first: new
-// addresses never emailed, and confirmed ones with a request whose last confirmation is older than the request.
+// The daily run sends confirmations that had to wait (no sending domain yet, or the day's cap), oldest first, inside
+// CONFIRMS_PER_DAY: first new addresses never emailed, then confirmed ones with a request whose email hasn't gone out
+// (the Manager, Jan 2, #375: once EMAIL_DOMAIN is set, every held sign-up gets its email, a day's cap at a time).
 async function sendPendingConfirms() {
   await purgeVisitors();
-  const rows: (Sub & { asked_at: string | null })[] = await db(`digest_subscribers?or=(and(status.eq.pending,confirm_sent_at.is.null),and(status.eq.confirmed,or(add_weekly.is.true,add_waitlist.is.true)))&select=${SUB_COLS},asked_at&order=created_at.asc&limit=${CONFIRMS_PER_DAY * 3}`);
+  const held: Sub[] = await db(`digest_subscribers?status=eq.pending&confirm_sent_at=is.null&select=${SUB_COLS}&order=created_at.asc&limit=${CONFIRMS_PER_DAY}`);
+  const asks: (Sub & { asked_at: string | null })[] = await db(`digest_subscribers?status=eq.confirmed&or=(add_weekly.is.true,add_waitlist.is.true)&select=${SUB_COLS},asked_at&order=asked_at.asc&limit=1000`);
+  const todo = [...held, ...asks.filter((r) => !(r.confirm_sent_at && r.asked_at && Date.parse(r.confirm_sent_at) >= Date.parse(r.asked_at)))];
   let sent = 0, waiting = 0;
-  for (const r of rows) {
-    if (r.status === "confirmed" && r.confirm_sent_at && r.asked_at && r.confirm_sent_at >= r.asked_at) continue; // already sent for this request
-    if (sent + waiting >= CONFIRMS_PER_DAY) break;
+  for (const r of todo) {
+    if (sent >= CONFIRMS_PER_DAY) { waiting++; continue; }
     if (await sendConfirm(r).catch(() => false)) sent++; else waiting++;
   }
-  return { confirms_sent: sent, confirms_waiting: waiting };
+  const backlog: unknown[] = await db(`digest_subscribers?status=eq.pending&confirm_sent_at=is.null&select=email&limit=1000`);
+  return { confirms_sent: sent, confirms_waiting: waiting, held_signups: backlog.length };
 }
 // What the pages say the address gets.
 const gets = (w: { weekly: boolean; waitlist: boolean }) => w.waitlist && w.weekly ? "a place on the Parallax Plus waitlist (one email when Plus opens) and the weekly email on Mondays"
@@ -410,7 +418,9 @@ Deno.serve(async (req) => {
     if (action === "subscribe") {
       // Always the same answer, whatever happened (a bad address, a bot, a repeat, an error).
       if (req.method === "POST") await subscribe(body, req).catch((e) => console.error("subscribe:", e instanceof Error ? e.message.slice(0, 160) : e));
-      return okPublic();
+      // sending: whether confirmation emails go out at all yet (EMAIL_DOMAIN), so the form can say "check your inbox"
+      // or "we'll email you" (Design, Jan 2). The same for every address: it says nothing about any one of them.
+      return new Response(JSON.stringify({ ok: true, sending: DOMAIN ? "live" : "held" }), { headers: { "Content-Type": "application/json", ...CORS } });
     }
     if (action === "confirm" || action === "unsubscribe") {
       const res = await visitorLink(action, q.get("t") ?? body.t ?? "", req.method);

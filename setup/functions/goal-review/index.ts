@@ -24,7 +24,7 @@ const ADMIN = Deno.env.get("ADMIN_TOKEN") ?? "";
 const RESEND = Deno.env.get("RESEND_API_KEY") ?? "";
 const TO = Deno.env.get("REVIEW_EMAIL") ?? Deno.env.get("CONTACT_EMAIL") ?? "";
 const FROM = Deno.env.get("DIGEST_FROM") ?? "Parallax <onboarding@resend.dev>";
-const SITE = (Deno.env.get("SITE_URL") ?? "https://adayaris19-spec.github.io/parallax/").replace(/\/?$/, "/");
+const SITE = (Deno.env.get("SITE_URL") ?? "https://parallaxprogress.com/").replace(/\/?$/, "/");
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 

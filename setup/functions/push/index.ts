@@ -12,9 +12,9 @@ import webpush from "npm:web-push@3.6.7";
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ADMIN = Deno.env.get("ADMIN_TOKEN") ?? "";
-const SITE = Deno.env.get("SITE_URL") ?? "https://adayaris19-spec.github.io/parallax/";
+const SITE = Deno.env.get("SITE_URL") ?? "https://parallaxprogress.com/";
 const DAILY = 3, DAILY_PAID = 6;
-const PAID = ["active", "trialing", "comp"];
+const PAID = ["active", "trialing", "past_due", "comp"]; // past_due: a grace period while Stripe retries a failed payment
 const KINDS = ["advance", "setback", "solved", "bottleneck", "promise"];
 const LABEL: Record<string, string> = { advance: "Advance", setback: "Setback", solved: "Solved", bottleneck: "New bottleneck", promise: "Promise check" };
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-parallax-admin, x-user-token", "Access-Control-Allow-Methods": "POST, OPTIONS" };

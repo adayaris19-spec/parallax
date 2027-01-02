@@ -35,7 +35,7 @@ import Stripe from "npm:stripe@22.6.2";
 
 const SB = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const SITE = Deno.env.get("SITE_URL") ?? "https://adayaris19-spec.github.io/parallax/";
+const SITE = Deno.env.get("SITE_URL") ?? "https://parallaxprogress.com/";
 const ADMIN = Deno.env.get("ADMIN_TOKEN") ?? "";
 const FEE_BPS = Number(Deno.env.get("PARALLAX_FEE_BPS") ?? "500");
 const MIN = 500, MAX = 1_000_000; // $5 to $10,000
