@@ -78,3 +78,38 @@ Still weak:
 - The booster is mostly a silhouette at dusk.
 - No bloom yet: it will be added in assembly.
 - The streak's trail is still pale.
+
+## v2 (Jan 2): the script fixes and the Manager's 7-point look pass
+
+**Script (QA GO, Manager's calls).** The times are measured Kokoro lengths:
+- 0.3: "What if a rocket could land, refuel, and fly again within hours?"
+- 4.1: "First, it falls back to Earth, engines first."
+- 6.8: "To slow down, it relights its engines in flight."
+- 13.3: "Today, SpaceX's Falcon 9 boosters land almost every time." The source names them (b2.1).
+- 17.5: "But that's only the first stage."
+- 19.3: "No upper stage has come back from orbit, landed on a pad, and flown again." The qualifier is b1.2's; the Space Shuttle orbiter landed on a runway.
+- 23.9: "A rocket that flies again within hours? Nobody has done it. Yet." (b4.3, "Nobody has yet shown…")
+
+"Then the legs swing out." is cut (shown, not said), and so is "Hundreds of landings…", for length. The 3D runs to 28.4 s, then a 2.6 s card: 31.0 s in all.
+
+**Landing at sea on a generic drone ship.** b2.3 says "heavier missions still land on ships at sea". The ship is a plain steel barge with blast walls and two deckhouses. It has no markings except a worn painted ring.
+
+**Look (`rockets-v2-stills.jpg`):**
+- The booster: sooted white paint with ring and panel seams, raceways, vents, real lattice grid fins, 7 bells with glowing throats, and legs with strut fairings.
+- Two close shots: the slide down the body at 4–7.4 s, and the relight at 7.4–10 s.
+- Volumetric exhaust with shock diamonds and a volumetric entry glow.
+- A volumetric cloud deck, seen from above and then punched through.
+- A sunset sea with swell, and billowing steam lit by the engines and the sun.
+- Bloom and grade come from `rockets_post.py`.
+
+**Honesty notes (new):**
+- The clouds over Earth are procedural, not real weather.
+- The ship is generic.
+- Earth's curve can't be seen from sea level, so the streak crosses the golden sunset sky instead.
+
+**Still weak:**
+- The soot reads light on the lit side, so the body looks more silver than used.
+- The deck-level shot (16 s) is mostly a silhouette in the steam.
+- The streak is pale white.
+
+**Render cost:** about 30–100 s per frame at 8 samples. The high set is slowest, because of the volumes. At 4 samples the full 681 frames should take about 4–5 h, rendered in chunks of under 2 h.

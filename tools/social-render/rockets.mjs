@@ -1,7 +1,7 @@
 // Assembles the reusable-rockets "what if" 3D Reel (v1): Blender frames (rockets.py) + Kokoro am_michael narration + 1-3-word pop captions
 // at mid-screen + "Animation · not to scale" + an original pad and effects (audio.py), then the 2D goal card.
 // Lines and sources: docs/social/reels/rockets-v1.md.
-// Usage: KOKORO_DIR=<dir> node tools/social-render/rockets.mjs <frames dir> <out dir> --card <card.json>
+// Frames: rockets.py, then rockets_post.py (bloom + grade). Usage: KOKORO_DIR=<dir> node tools/social-render/rockets.mjs <post frames dir> <out dir> --card <card.json>
 // card.json (read live from the DB right before assembly): {"goal":"Fully reusable rockets","solved":2,"total":20,"asof":"Jan 2027","milestone":"..."}
 // LINES[i].at are what rockets.py's camera keys are built around (measured Kokoro lengths): keep them in step.
 import { createRequire } from 'module';
@@ -27,16 +27,15 @@ const LOGO = 'data:image/svg+xml;base64,' + Buffer.from(fs.readFileSync(path.joi
 // say: what Kokoro reads; show: the caption words (numbers as digits). Sources in docs/social/whatif-v7.md.
 const LINES = [
   { at: 0.30, say: 'What if a rocket could land, refuel, and fly again within hours?', show: 'What if a rocket could land, refuel, and fly again within hours?' },
-  { at: 4.10, say: 'First, the booster falls back toward Earth, engines first.', show: 'First, the booster falls back toward Earth, engines first.' },
+  { at: 4.10, say: 'First, it falls back to Earth, engines first.', show: 'First, it falls back to Earth, engines first.' },
   { at: 6.80, say: 'To slow down, it relights its engines in flight.', show: 'To slow down, it relights its engines in flight.' },
-  { at: 10.60, say: 'Then the legs swing out.', show: 'Then the legs swing out.' },
-  { at: 13.60, say: "Today, one company's boosters land almost every time. Hundreds of landings, very few losses.", show: "Today, one company's boosters land almost every time. Hundreds of landings, very few losses." },
-  { at: 18.80, say: "But that's only the first stage.", show: "But that's only the first stage." },
-  { at: 20.60, say: 'No upper stage has come back from orbit, landed, and flown again.', show: 'No upper stage has come back from orbit, landed, and flown again.' },
-  { at: 24.60, say: 'So a rocket that flies again within hours? Nobody has shown one yet.', show: 'So a rocket that flies again within hours? Nobody has shown one yet.' },
+  { at: 13.30, say: "Today, SpaceX's Falcon 9 boosters land almost every time.", show: "Today, SpaceX's Falcon 9 boosters land almost every time." },
+  { at: 17.50, say: "But that's only the first stage.", show: "But that's only the first stage." },
+  { at: 19.30, say: 'No upper stage has come back from orbit, landed on a pad, and flown again.', show: 'No upper stage has come back from orbit, landed on a pad, and flown again.' },
+  { at: 23.90, say: 'A rocket that flies again within hours? Nobody has done it. Yet.', show: 'A rocket that flies again within hours? Nobody has done it. Yet.' },
 ];
-const EMPH = ['land,', 'fly', 'again', 'hours?', 'falls', 'engines', 'relights', 'legs', 'almost', 'every', 'time.', 'Hundreds', 'first', 'stage.', 'upper', 'flown', 'Nobody', 'yet.'];
-const SCENE = TEST ? 3.0 : 28.8; const DUR = SCENE + CARD_S;
+const EMPH = ['land,', 'fly', 'again', 'hours?', 'falls', 'engines', 'relights', 'almost', 'every', 'time.', 'first', 'stage.', 'upper', 'pad,', 'flown', 'Nobody', 'Yet.'];
+const SCENE = TEST ? 3.0 : 28.4; const DUR = SCENE + CARD_S;
 const NF = fs.readdirSync(FR).filter((f) => /^f\d{4}\.png$/.test(f)).sort();
 if (!NF.length) throw new Error('no frames in ' + FR);
 
@@ -93,11 +92,11 @@ const N = Math.min(NF.length + Math.round(CARD_S * FPS), Math.round(DUR * FPS));
 }
 
 // ---------- 3. sound: narration over an original pad, a low hit at the impact ----------
-const HIT = 13.0;   // touchdown
+const HIT = 12.9;   // touchdown
 fs.writeFileSync(path.join(C, 'cues.json'), JSON.stringify({ dur: DUR, key: 43, seed: 14,
-  chords: [[0, [0, 7, 12, 15]], [4.1, [-4, 3, 8, 12]], [7.6, [-2, 5, 10, 14]], [HIT + 0.6, [0, 4, 7, 12, 16]], [18.8, [-3, 4, 9, 12]], [24.6, [-5, 2, 7, 10, 14]]],
-  silence: [[12.6, 13.55]],
-  fx: TEST ? [] : [[3.8, 'whoosh'], [7.6, 'hit'], [9.5, 'whoosh'], [10.2, 'rise'], [HIT, 'hit'], [19.2, 'whoosh'], [SCENE + 0.1, 'chime']] }));
+  chords: [[0, [0, 7, 12, 15]], [4.1, [-4, 3, 8, 12]], [7.7, [-2, 5, 10, 14]], [HIT + 0.4, [0, 4, 7, 12, 16]], [17.5, [-3, 4, 9, 12]], [23.9, [-5, 2, 7, 10, 14]]],
+  silence: [[12.5, 13.25]],
+  fx: TEST ? [] : [[3.8, 'whoosh'], [7.7, 'hit'], [9.6, 'whoosh'], [10.3, 'rise'], [HIT, 'hit'], [17.8, 'whoosh'], [SCENE + 0.1, 'chime']] }));
 execFileSync('python3', [path.join(HERE, 'audio.py'), path.join(C, 'cues.json'), path.join(C, 'bed.wav')], { stdio: 'inherit' });
 const vIn = [], vMix = [];
 LINES.forEach((l, i) => { if (l.at < DUR) { vIn.push('-i', path.join(C, `w${i}.wav`)); const d = Math.round(l.at * 1000); vMix.push(`[${vMix.length + 1}:a]adelay=${d}|${d},apad[a${vMix.length}]`); } });
