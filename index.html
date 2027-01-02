@@ -4121,6 +4121,7 @@ body.goalpage{--gc:hsl(var(--gh,230) 58% 38%);--gcs:hsl(var(--gh,230) 70% 50% / 
 @media (max-width:600px){.intro{margin:12px 0 4px;padding:16px 16px 12px}.intro h1{font-size:24px}.intro p{font-size:14.5px;line-height:1.5;margin-top:8px}
   .intro-a{flex-wrap:nowrap;gap:4px;margin-top:12px}.intro-a .btn{padding-left:14px;padding-right:14px;white-space:nowrap}.intro-x{padding:6px 8px;white-space:nowrap;min-height:44px}
   .fsort{margin-top:6px}}
+@media (max-width:359px){.intro-a{flex-wrap:wrap}} /* the narrowest phones: the actions wrap rather than run off (QA, Jan 2) */
 /* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
