@@ -574,7 +574,7 @@ elif SEG == 'C':
     import random; rng = random.Random(21)
     tool = pbr('tool-steel', (0.32, 0.32, 0.34), 0.35, 1.0, 0.05, 500)
     for k in range(4):                                                      # hex keys lying on the breadboard
-        x_, y_ = -0.15 + k * 0.035, -0.32 + rng.uniform(-0.02, 0.02); a_ = rng.uniform(-0.5, 0.5); ln = 0.05 + k * 0.012
+        x_, y_ = 0.32 + k * 0.035, -0.2 + rng.uniform(-0.02, 0.02); a_ = rng.uniform(-0.5, 0.5); ln = 0.05 + k * 0.012
         cyl((x_ + math.cos(a_) * ln / 2, y_ + math.sin(a_) * ln / 2, 0.007), 0.0022 + k * 0.0004, ln, tool, (0, math.radians(90), a_), v=6)
         cyl((x_, y_, 0.007 + 0.009), 0.0022 + k * 0.0004, 0.018, tool, v=6)
     for k in range(14):                                                     # screws and washers near the printer
@@ -583,19 +583,19 @@ elif SEG == 'C':
         else: cyl((x_, y_, 0.006), 0.0016, 0.012, steel, (math.radians(90), 0, rng.uniform(0, 6)), v=12)
     bag, bn2, bl2 = mat('bag'); bn2.remove(bn2['Principled BSDF']); bg2 = bn2.new('ShaderNodeBsdfPrincipled'); bg2.inputs['Transmission Weight'].default_value = 0.85
     bg2.inputs['Roughness'].default_value = 0.25; bg2.inputs['Base Color'].default_value = (0.9, 0.9, 0.9, 1); bl2.new(bg2.outputs['BSDF'], bn2['Material Output'].inputs['Surface'])
-    for k, (x_, y_) in enumerate(((-1.05, -0.2), (-0.98, 0.05))):          # bags of grey simulant powder
+    for k, (x_, y_) in enumerate(((-1.05, -0.2), (0.95, 0.32))):           # bags of grey simulant powder (one behind the printer)
         bpy.ops.mesh.primitive_cube_add(size=1, location=(x_, y_, 0.02)); o = bpy.context.active_object; o.scale = (0.12, 0.18, 0.035); o.rotation_euler = (0, 0, 0.3 * k - 0.2)
         sub = o.modifiers.new('s', 'SUBSURF'); sub.levels = 2; dm = o.modifiers.new('d', 'DISPLACE'); t2 = bpy.data.textures.new(f'bag{k}', 'CLOUDS'); t2.noise_scale = 0.04; dm.texture = t2; dm.strength = 0.008
         o.data.materials.append(bag); bpy.ops.object.shade_smooth()
         bpy.ops.mesh.primitive_cube_add(size=1, location=(x_, y_, 0.016)); o2 = bpy.context.active_object; o2.scale = (0.105, 0.16, 0.022); o2.rotation_euler = o.rotation_euler
         sub2 = o2.modifiers.new('s', 'SUBSURF'); sub2.levels = 2; o2.data.materials.append(regol); bpy.ops.object.shade_smooth()
     # a laptop at the back, its screen a soft dark-blue glow (no text)
-    box((0.15, 0.55, 0.012), (0.34, 0.23, 0.014), pbr('laptop', (0.08, 0.08, 0.085), 0.4, 0.8), 0.004)
+    box((0.85, 0.6, 0.012), (0.34, 0.23, 0.014), pbr('laptop', (0.08, 0.08, 0.085), 0.4, 0.8), 0.004)
     scr, sn_, sl_ = mat('screen'); sn_.clear(); se = sn_.new('ShaderNodeEmission'); gsc = sn_.new('ShaderNodeTexGradient'); rsc = sn_.new('ShaderNodeValToRGB')
     rsc.color_ramp.elements[0].color = (0.02, 0.05, 0.12, 1); rsc.color_ramp.elements[1].color = (0.1, 0.22, 0.4, 1); sl_.new(gsc.outputs['Fac'], rsc.inputs['Fac']); sl_.new(rsc.outputs['Color'], se.inputs['Color'])
-    se.inputs['Strength'].default_value = 3.0; so_ = sn_.new('ShaderNodeOutputMaterial'); sl_.new(se.outputs['Emission'], so_.inputs['Surface'])
-    box((0.15, 0.67, 0.13), (0.34, 0.012, 0.22), pbr('lid', (0.08, 0.08, 0.085), 0.4, 0.8), 0.004, rot=(math.radians(-12), 0, 0))
-    box((0.15, 0.662, 0.13), (0.31, 0.002, 0.19), scr, 0, rot=(math.radians(-12), 0, 0))
+    se.inputs['Strength'].default_value = 1.3; so_ = sn_.new('ShaderNodeOutputMaterial'); sl_.new(se.outputs['Emission'], so_.inputs['Surface'])
+    box((0.85, 0.72, 0.13), (0.34, 0.012, 0.22), pbr('lid', (0.08, 0.08, 0.085), 0.4, 0.8), 0.004, rot=(math.radians(-12), 0, 0))
+    box((0.85, 0.712, 0.13), (0.31, 0.002, 0.19), scr, 0, rot=(math.radians(-12), 0, 0))
     # a lab stand by the chamber, and a roll of tape
     cyl((-0.95, 0.3, 0.3), 0.007, 0.6, steel, v=16); box((-0.95, 0.3, 0.003), (0.14, 0.2, 0.01), bench, 0.002)
     cyl((-0.85, 0.3, 0.46), 0.005, 0.2, steel, (0, math.radians(90), 0), v=16)
@@ -604,6 +604,12 @@ elif SEG == 'C':
     # practical lights: a warm desk lamp at the left and cold strip lights overhead (reflections on the steel), plus a light room haze
     lamp = bpy.data.objects.new('lamp', bpy.data.lights.new('lamp', 'SPOT')); lamp.data.energy = 30; lamp.data.color = (1.0, 0.82, 0.6); lamp.data.spot_size = math.radians(60); lamp.data.shadow_soft_size = 0.05
     lamp.location = (-1.3, -0.3, 0.9); lamp.rotation_euler = (Vector((-0.6, 0, 0.1)) - Vector(lamp.location)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(lamp)
+    lamp2 = bpy.data.objects.new('lamp2', bpy.data.lights.new('lamp2', 'SPOT')); lamp2.data.energy = 14; lamp2.data.color = (1.0, 0.78, 0.55); lamp2.data.spot_size = math.radians(75)
+    lamp2.data.spot_blend = 0.6; lamp2.data.shadow_soft_size = 0.06; lamp2.location = (1.15, -0.35, 0.75)
+    lamp2.rotation_euler = (Vector((0.7, 0.2, 0.03)) - Vector(lamp2.location)).to_track_quat('-Z', 'Y').to_euler(); sc.collection.objects.link(lamp2)   # a warm work lamp on the printer side
+    for sx in (-1, 1): cyl((1.15 + sx * 0.0, -0.35, 0.4 + sx * 0.0), 0.006, 0.7 if sx > 0 else 0.0001, steel, v=12)
+    bpy.ops.mesh.primitive_cone_add(vertices=32, radius1=0.06, radius2=0.025, depth=0.08, location=(1.15, -0.35, 0.78)); sh_ = bpy.context.active_object
+    sh_.rotation_euler = lamp2.rotation_euler; sh_.data.materials.append(pbr('lampshade', (0.5, 0.08, 0.05), 0.5, 0.6))
     tube, tn_, tl_ = mat('tube'); tn_.clear(); te = tn_.new('ShaderNodeEmission'); te.inputs['Color'].default_value = (1.0, 0.97, 0.92, 1); te.inputs['Strength'].default_value = 4
     to_ = tn_.new('ShaderNodeOutputMaterial'); tl_.new(te.outputs['Emission'], to_.inputs['Surface'])
     for x_ in (-0.9, 0.9): cyl((x_, 0.2, 1.8), 0.015, 1.2, tube, (0, math.radians(90), 0), v=12)
