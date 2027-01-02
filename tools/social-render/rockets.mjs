@@ -31,11 +31,11 @@ const LINES = [
   { at: 6.80, say: 'To slow down, it relights its engines in flight.', show: 'To slow down, it relights its engines in flight.' },
   { at: 13.30, say: "Today, SpaceX's Falcon 9 boosters land almost every time.", show: "Today, SpaceX's Falcon 9 boosters land almost every time." },
   { at: 17.50, say: "But that's only the first stage.", show: "But that's only the first stage." },
-  { at: 19.30, say: 'No upper stage has come back from orbit, landed on a pad, and flown again.', show: 'No upper stage has come back from orbit, landed on a pad, and flown again.' },
-  { at: 23.90, say: 'A rocket that flies again within hours? Nobody has done it. Yet.', show: 'A rocket that flies again within hours? Nobody has done it. Yet.' },
+  { at: 19.30, say: 'No upper stage has come back from orbit and landed on a pad or been caught, then flown again.', show: 'No upper stage has come back from orbit and landed on a pad or been caught, then flown again.' },
+  { at: 24.90, say: 'A rocket that flies again within hours? Nobody has done it. Yet.', show: 'A rocket that flies again within hours? Nobody has done it. Yet.' },
 ];
-const EMPH = ['land,', 'fly', 'again', 'hours?', 'falls', 'engines', 'relights', 'almost', 'every', 'time.', 'first', 'stage.', 'upper', 'pad,', 'flown', 'Nobody', 'Yet.'];
-const SCENE = TEST ? 3.0 : 28.4; const DUR = SCENE + CARD_S;
+const EMPH = ['land,', 'fly', 'again', 'hours?', 'falls', 'engines', 'relights', 'almost', 'every', 'time.', 'first', 'stage.', 'upper', 'pad', 'caught,', 'flown', 'Nobody', 'Yet.'];
+const SCENE = TEST ? 3.0 : 29.4; const DUR = SCENE + CARD_S;
 const NF = fs.readdirSync(FR).filter((f) => /^f\d{4}\.png$/.test(f)).sort();
 if (!NF.length) throw new Error('no frames in ' + FR);
 
@@ -94,7 +94,7 @@ const N = Math.min(NF.length + Math.round(CARD_S * FPS), Math.round(DUR * FPS));
 // ---------- 3. sound: narration over an original pad, a low hit at the impact ----------
 const HIT = 12.9;   // touchdown
 fs.writeFileSync(path.join(C, 'cues.json'), JSON.stringify({ dur: DUR, key: 43, seed: 14,
-  chords: [[0, [0, 7, 12, 15]], [4.1, [-4, 3, 8, 12]], [7.7, [-2, 5, 10, 14]], [HIT + 0.4, [0, 4, 7, 12, 16]], [17.5, [-3, 4, 9, 12]], [23.9, [-5, 2, 7, 10, 14]]],
+  chords: [[0, [0, 7, 12, 15]], [4.1, [-4, 3, 8, 12]], [7.7, [-2, 5, 10, 14]], [HIT + 0.4, [0, 4, 7, 12, 16]], [17.5, [-3, 4, 9, 12]], [24.9, [-5, 2, 7, 10, 14]]],
   silence: [[12.5, 13.25]],
   fx: TEST ? [] : [[3.8, 'whoosh'], [7.7, 'hit'], [9.6, 'whoosh'], [10.3, 'rise'], [HIT, 'hit'], [17.8, 'whoosh'], [SCENE + 0.1, 'chime']] }));
 execFileSync('python3', [path.join(HERE, 'audio.py'), path.join(C, 'cues.json'), path.join(C, 'bed.wav')], { stdio: 'inherit' });

@@ -23,7 +23,7 @@ Times are the measured Kokoro am_michael line lengths at speed 1.12.
 | – | 12.6–13.6 | Touchdown and breath | (silence) | Touchdown at 13.0 s on a generic pad. The engines cut, and smoke rolls out. |
 | 5 | 13.6–18.5 | Payoff | "Today, one company's boosters land almost every time. Hundreds of landings, very few losses." | A slow low orbit through the smoke, toward the sun. |
 | 6 | 18.8–20.4 | Twist | "But that's only the first stage." | The camera starts to crane up past the booster's top. |
-| 7 | 20.6–24.3 | Twist, the stakes | "No upper stage has come back from orbit, landed, and flown again." | It tilts to the sky, where a glowing upper stage streaks over, high up. |
+| 7 | 20.6–24.3 | Twist, the stakes | (v1 wording, superseded by v2 below) | It tilts to the sky, where a glowing upper stage streaks over, high up. |
 | 8 | 24.6–28.7 | Cliffhanger | "So a rocket that flies again within hours? Nobody has shown one yet." | It holds on the streak and the booster. |
 | 9 | 28.8–31.4 | Goal card | (none) | The last frame darkens under the real card. |
 
@@ -39,7 +39,7 @@ Times are the measured Kokoro am_michael line lengths at speed 1.12.
 | "Then the legs swing out." | `nodes` b2.2 blocker | "Falcon 9 landing legs are flown again and again" |
 | "one company's boosters land almost every time. Hundreds of landings, very few losses." | `nodes` b2.1 blocker | "SpaceX lands Falcon 9 boosters almost every time, with hundreds of landings and very few losses. Other companies are still early in landing orbital boosters…" |
 | "that's only the first stage" | the goal's tree | Branch b2 "Recovering the first stage reliably" versus b1 "Bringing the upper stage home" |
-| "No upper stage has come back from orbit, landed, and flown again." | `nodes` b1.2 blocker; b5.1 blocker | "No upper stage returning from orbit has yet been caught or landed on a pad and flown again"; "No fully reusable upper stage has yet been flown, recovered and refurbished" |
+| "No upper stage has come back from orbit and landed on a pad or been caught, then flown again." (v2 wording) | `nodes` b1.2 blocker; b5.1 blocker | "No upper stage returning from orbit has yet been caught or landed on a pad and flown again"; "No fully reusable upper stage has yet been flown, recovered and refurbished" |
 | "Nobody has shown one yet." | `nodes` b4.3 blocker | (as above) |
 
 There's no money or cost talk: branch b5 isn't used.
@@ -87,10 +87,10 @@ Still weak:
 - 6.8: "To slow down, it relights its engines in flight."
 - 13.3: "Today, SpaceX's Falcon 9 boosters land almost every time." The source names them (b2.1).
 - 17.5: "But that's only the first stage."
-- 19.3: "No upper stage has come back from orbit, landed on a pad, and flown again." The qualifier is b1.2's; the Space Shuttle orbiter landed on a runway.
-- 23.9: "A rocket that flies again within hours? Nobody has done it. Yet." (b4.3, "Nobody has yet shown…")
+- 19.3: "No upper stage has come back from orbit and landed on a pad or been caught, then flown again." This is b1.2's qualifier in full (QA, Manager); the Space Shuttle orbiter landed on a runway.
+- 24.9: "A rocket that flies again within hours? Nobody has done it. Yet." (b4.3, "Nobody has yet shown…")
 
-"Then the legs swing out." is cut (shown, not said), and so is "Hundreds of landings…", for length. The 3D runs to 28.4 s, then a 2.6 s card: 31.0 s in all.
+"Then the legs swing out." is cut (shown, not said), and so is "Hundreds of landings…", for length. The 3D runs to 29.4 s, then a 2.6 s card: 32.0 s in all.
 
 **Landing at sea on a generic drone ship.** b2.3 says "heavier missions still land on ships at sea". The ship is a plain steel barge with blast walls and two deckhouses. It has no markings except a worn painted ring.
 

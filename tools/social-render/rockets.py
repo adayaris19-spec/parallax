@@ -18,7 +18,7 @@ def opt(k, d):
     return type(d)(args[args.index(k) + 1]) if k in args else d
 SAMPLES = opt('--samples', 4)
 FPS = 24
-END = float(os.environ.get('RK_END', 28.4))           # the 3D scene; the goal card follows in assembly
+END = float(os.environ.get('RK_END', 29.4))           # the 3D scene; the goal card follows in assembly
 T = lambda t: 1 + round(t * FPS)
 V = lambda *a: Vector(a)
 smooth = lambda x: (lambda u: u * u * (3 - 2 * u))(min(1.0, max(0.0, x)))
