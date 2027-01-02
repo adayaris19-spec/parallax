@@ -13,6 +13,8 @@
 //   POST {"probe": "lunar night power"}   test each source with one query
 //   POST {"counts": true, "slug": "fusion", "dry": true}   recount with the anchored queries; returns the stored
 //                           and new counts per problem for the last full year, writes nothing
+//   POST {"recent": true}   the daily recent pass: each problem's papers from the last 10 days, added only; a dry run
+//                           (counts only) unless the call adds "write": true (see recentPass below)
 //
 // Anchored queries (QA, Dec 29 2026; setup/schema-library-anchors.sql). Plain relevance searches pulled in
 // other senses of a word (sensor fusion, smart grids, SLAM), so links and counts now use
@@ -158,8 +160,10 @@ async function getJson(url: string, ms = 20000): Promise<any> {
 
 const clean = (s: unknown, n = 300) => String(s ?? "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim().slice(0, n);
 
-async function openAlex(q: string, per: number, from?: string): Promise<Paper[]> {
-  const p = new URLSearchParams({ search: q, "per-page": String(per), filter: `type:article|review|preprint${from ? `,from_publication_date:${from}` : ""}`, select: "id,doi,title,publication_year,cited_by_count,primary_location,authorships,abstract_inverted_index" });
+// `dated` (the recent pass) also asks for the publication date and returns it as `published`; it is for the
+// pass's own counts only and is stripped before anything is written (papers has no such column).
+async function openAlex(q: string, per: number, from?: string, dated = false): Promise<(Paper & { published?: string })[]> {
+  const p = new URLSearchParams({ search: q, "per-page": String(per), filter: `type:article|review|preprint${from ? `,from_publication_date:${from}` : ""}`, select: `id,doi,title,publication_year,cited_by_count,primary_location,authorships,abstract_inverted_index${dated ? ",publication_date" : ""}` });
   if (MAIL) p.set("mailto", MAIL);
   if (OA_KEY) p.set("api_key", OA_KEY);
   const d = await getJson(`https://api.openalex.org/works?${p}`);
@@ -168,7 +172,7 @@ async function openAlex(q: string, per: number, from?: string): Promise<Paper[]>
     id: String(w.id ?? "").split("/").pop() ?? "", title: clean(w.title), year: w.publication_year ?? null,
     venue: clean(w.primary_location?.source?.display_name, 200), url: w.doi ?? w.primary_location?.landing_page_url ?? String(w.id ?? ""),
     first_author: clean(w.authorships?.[0]?.author?.display_name, 120), cites: w.cited_by_count ?? null, source: "openalex",
-    abstract: abstractOf(w.abstract_inverted_index),
+    abstract: abstractOf(w.abstract_inverted_index), ...(dated ? { published: String(w.publication_date ?? "") } : {}),
   })).filter((x: Paper) => x.id && x.title);
 }
 
@@ -386,11 +390,130 @@ async function grow(slug?: string) {
   return { slug: g.slug, problems: leaves.length, papers: count, by_source: bySource, dropped_by_check: dropped, links_removed: removed, errors: [...new Set(errors)].slice(0, 6) };
 }
 
+// ---- Recent pass (Manager, Jan 2 2027). A goal's library is rebuilt only every 30 days, so between rebuilds no new
+// papers came in and research-cards (which needs day-dated papers from the last 7 days) had nothing to write about:
+// 0 cards on Jan 2, the last paper added Dec 28. This pass runs each problem's same anchored search, limited to the
+// last RECENT_DAYS days, and ADDS what passes the same link check: it never removes a link or changes an existing
+// paper or link. No AI. OpenAlex only (a search costs $0.001 of the free $1 a day), and it runs only while more
+// than RECENT_FLOOR of that is left (above REFRESH_FLOOR), so monthly rebuilds and new goals keep their share.
+// New links rank after the library's own (RECENT_RANK + search rank), so the top papers that ideas and challenges
+// read stay as they were. A rebuild may later drop a recent link its wider search doesn't return; by then it is
+// past the 7-day window.
+//
+// A dry run unless the call asks to write (Manager, Jan 2: a request flag, not a secret):
+//   POST {"recent": true}                  counts only, writes nothing
+//   POST {"recent": true, "write": true}   adds papers and links, unless app_config 'library_recent' is {"paused": true}
+// POST {"recent": true, "slug": "fusion"} runs one goal; without a slug it runs goals in turn until RECENT_BUDGET_MS
+// and returns `next` (dry: pass it back as "after" to go on; write: goals done in the last 20 hours are skipped,
+// using goals.recent_at from setup/schema-library-recent.sql, which is needed only before the first write).
+const RECENT_DAYS = 10, RECENT_PER = 25, RECENT_FLOOR = 0.5, RECENT_RANK = 1000, RECENT_BUDGET_MS = 100_000;
+const dayUtc = (d: number) => new Date(Date.now() + d * DAY).toISOString().slice(0, 10);
+// The problem check (QA, Jan 2). A recent paper is linked to a problem only if its title or abstract shares at least
+// RECENT_SHARED content words with that problem's query or title, one of them in its own title, and one of the
+// problem's two-word phrases ("heat flux", "bed net") somewhere in it, and no other problem of the goal fitting it
+// better (a broad review
+// matches a few problem words deep in its abstract: QA's spot-check, Jan 2): linkOk checks only the goal's anchor, and research
+// cards say "a paper on <this problem>", so a loose placement would become a wrong claim on screen. The goal's own
+// anchor words don't count (every paper on the goal has them), nor do words in 3 or more of its problems. A link that
+// fails is dropped, never moved.
+const RECENT_SHARED = 2;
+const STOPW = new Set(("the and for with that this from are can not yet has have into about more than how what who out but its our your you all any " +
+  "one use new using used based via between within without over under their they them these those such which while when where also other " +
+  "make makes made keep keeps get gets way ways long short high low large small many much most less least each per after before during " +
+  "study studies paper review analysis approach method methods results result effect effects model models system systems data " +
+  "stop prevent control keep away better find build cut grow reduce improve enough").split(" "));
+const stem = (w: string) => w.length <= 4 ? w : w.endsWith("ies") ? w.slice(0, -3) + "y" : /(?:ch|sh|ss|x|o)es$/.test(w) ? w.slice(0, -2)
+  : w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w;
+const toks = (s: unknown) => (String(s ?? "").toLowerCase().replace(/[\u2010-\u2015\u2212]/g, "-").match(/[\p{L}\p{N}]+/gu) ?? []);
+const words = (s: unknown) => new Set(toks(s).filter((w) => w.length >= 3 && !STOPW.has(w) && !/^\d+$/.test(w)).map(stem));
+// Two-word phrases ("heat flux", "bed net", "edge localized"), stop words kept as gaps so "use of nets" isn't "use nets".
+const pairs = (s: unknown) => { const t = toks(s).map((w) => (STOPW.has(w) || w.length < 3 ? "" : stem(w))), out = new Set<string>();
+  for (let i = 1; i < t.length; i++) if (t[i - 1] && t[i]) out.add(`${t[i - 1]} ${t[i]}`); return out; };
+// Costs and funding are a Plus extra (the owner, Dec 31): a problem about price is left out of the pass, as archive
+// stories leave it out. The same two patterns as setup/functions/scenes (MONEY, PRICE_SUBJECT); keep them in step.
+const PRICE_SUBJECT = /\b(cheap\w*|expensive|inexpensive|affordab\w*|low[- ]cost|costly)\b/i;
+const MONEY = /[$€£¥]\s?\d|\b\d[\d,.]*\s*(?:million|billion|bn|m)?\s*(?:dollars|euros|pounds|yuan|usd|eur|gbp|cny)\b|\b(funding|funded|funds?|budgets?|grants?|invest(?:ment|ments|ed|ors?)|financ(?:e|ed|ing)|subsid(?:y|ies|ised|ized)|costs|costing|(?<!low[- ])cost|(?<=\bat low )cost|(?<=low[- ])cost(?=\s+of\b|\s*[.,;:)]|\s*$)|price[sd]?|pricing|revenues?|profits?|paid|pay|pays)\b|\b(?:spend(?:s|ing)?|spent)\s+(?:\$|€|£|\d[\d,.]*\s*(?:million|billion|bn)|(?:about|over|nearly|more than|up to)\s+\$)/i;
+type RLeaf = Leaf & { title?: string | null; plain_title?: string | null; why?: string | null; plain_why?: string | null };
+const priced = (x: RLeaf) => MONEY.test(String(x.plain_why || x.why || "")) || PRICE_SUBJECT.test([x.plain_title, x.title, x.plain_why, x.why].map((v) => String(v || "")).join(" "));
+
+// deno-lint-ignore no-explicit-any
+async function recentPass(body: any) {
+  const paused = body.write === true && JSON.parse((await db("app_config?key=eq.library_recent&select=value").catch(() => []))?.[0]?.value ?? "{}")?.paused === true;
+  if (paused) return { mode: "write", note: "paused (app_config library_recent)", next: null };
+  const dry = body.write !== true, t0 = Date.now(), from = dayUtc(-RECENT_DAYS), week = dayUtc(-7);
+  const slug = typeof body.slug === "string" ? body.slug : null, after = typeof body.after === "string" ? body.after : null;
+  const sel = `goals?status=eq.ready&select=id,slug,query_anchor,query_exclude${dry ? "" : ",recent_at"}`;
+  let goals: { id: number; slug: string; query_anchor: string | null; query_exclude: string[] | null; recent_at?: string | null }[] = slug
+    ? await db(`${sel}&slug=eq.${encodeURIComponent(slug)}`)
+    : dry ? await db(`${sel}&order=slug.asc${after ? `&slug=gt.${encodeURIComponent(after)}` : ""}`)
+    : (await db(`${sel}&order=recent_at.asc.nullsfirst,slug.asc`)).filter((g: { recent_at: string | null }) => !g.recent_at || Date.now() - new Date(g.recent_at).getTime() > 20 * 3_600_000);
+  if (!goals.length) return { mode: dry ? "dry" : "write", note: slug ? "no such goal" : "every goal is done for now", next: null };
+  const left0 = await oaRemaining(), out: Record<string, unknown>[] = [];
+  let next: string | null = null, stop: string | null = null;
+  for (const [gi, g] of goals.entries()) {
+    if (!slug && out.length && Date.now() - t0 > RECENT_BUDGET_MS) { next = goals[gi - 1].slug; stop = "time budget"; break; }
+    if ((await oaRemaining()) < RECENT_FLOOR) { next = gi ? goals[gi - 1].slug : after; stop = `OpenAlex allowance below ${RECENT_FLOOR * 100}%`; break; }
+    const all: RLeaf[] = await db(`nodes?goal_id=eq.${g.id}&parent_key=not.is.null&query=not.is.null&select=key,query,query_strict,title,plain_title,why,plain_why`);
+    const leaves = all.filter((l) => !priced(l)), costSkipped = all.length - leaves.length;
+    const terms = anchorTerms(g.query_anchor), exclude: string[] = g.query_exclude ?? [], errors: string[] = [];
+    const goalW = new Set([...terms.flatMap((t) => [...words(t)]), ...words(g.slug.replace(/-/g, " "))]);
+    // A word in 3 or more of the goal's problems ("human", "mission" on Mars; "mode" on fusion) can't tell them apart.
+    const nodeW0 = leaves.map((l) => new Set([...words(`${l.query_strict ?? ""} ${l.query} ${l.plain_title ?? ""} ${l.title ?? ""}`)].filter((w) => !goalW.has(w))));
+    const df = new Map<string, number>(); for (const s of nodeW0) for (const w of s) df.set(w, (df.get(w) ?? 0) + 1);
+    const nodeW = nodeW0.map((s) => new Set([...s].filter((w) => (df.get(w) ?? 0) < 3)));
+    // The problem's own two-word phrases, from its query and titles (each quoted phrase or line on its own).
+    const nodeP = leaves.map((l) => new Set([...`${l.query_strict ?? ""}|${l.query}|${l.plain_title ?? ""}|${l.title ?? ""}`.split(/[|"()]|\b(?:AND|OR|NOT)\b/)].flatMap((x) => [...pairs(x)])
+      .filter((pr) => !pr.split(" ").every((w) => goalW.has(w)))));
+    const res = await pool(leaves, 3, async (l) => { try { return await openAlex(strictQuery(g, l), RECENT_PER, from, true); } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); return []; } });
+    const papers = new Map<string, Paper & { published?: string }>(), links: { goal_id: number; node_key: string; paper_id: string; rank: number }[] = [];
+    let found = 0, selfPub = 0, offProblem = 0;
+    leaves.forEach((l, i) => res[i].forEach((p, rank) => {
+      found++;
+      // Zenodo self-uploads (not peer reviewed, not a venue) are left out: research-cards never uses them, and the
+      // research counts leave them out too (COUNTED).
+      if (/\bzenodo\b/i.test(p.venue)) { selfPub++; return; }
+      if (!linkOk(p, terms, exclude)) return;
+      const tw = words(p.title), pw = words(`${p.title} ${p.abstract ?? ""}`), pp = pairs(`${p.title}. ${p.abstract ?? ""}`), tp = pairs(p.title);
+      const fit = (k: number) => { const W = [...nodeW[k]], P = [...nodeP[k]];
+        return { shared: W.filter((w) => pw.has(w)).length, title: W.filter((w) => tw.has(w)).length, phrase: P.some((x) => pp.has(x)), tphrase: P.some((x) => tp.has(x)) }; };
+      const score = (f: ReturnType<typeof fit>) => f.shared + 2 * f.title + (f.phrase ? 2 : 0) + (f.tphrase ? 3 : 0);
+      const f = fit(i), mine = score(f);
+      // And only where this problem fits best of all the goal's problems: a vivax drug screen found by the vivax
+      // vaccine search fits "new antimalarial drugs" better, so it isn't linked to the vaccine problem (QA, Jan 2).
+      if (f.shared < RECENT_SHARED || !f.title || !f.phrase || leaves.some((_, k) => k !== i && score(fit(k)) > mine)) { offProblem++; return; }
+      papers.set(p.id, p); links.push({ goal_id: g.id, node_key: l.key, paper_id: p.id, rank: RECENT_RANK + rank });
+    }));
+    // What is already stored, so the counts say what the pass would add.
+    const ids = [...papers.keys()], have = new Set<string>(), linked = new Set<string>();
+    for (let k = 0; k < ids.length; k += 150) {
+      const inList = encodeURIComponent(ids.slice(k, k + 150).map((id) => `"${id.replace(/"/g, "")}"`).join(","));
+      for (const r of await db(`papers?id=in.(${inList})&select=id&limit=150`)) have.add(r.id);
+      for (const r of await db(`node_papers?goal_id=eq.${g.id}&paper_id=in.(${inList})&select=node_key,paper_id&limit=5000`)) linked.add(`${r.node_key}|${r.paper_id}`);
+    }
+    const newPapers = [...papers.values()].filter((p) => !have.has(p.id)), newLinks = links.filter((x) => !linked.has(`${x.node_key}|${x.paper_id}`));
+    const oaFailed = errors.length > leaves.length / 2;
+    if (!dry && !oaFailed) {
+      const rows = newPapers.map(({ abstract: _a, published: _p, ...p }) => p);
+      for (let k = 0; k < rows.length; k += 500) await db("papers?on_conflict=id", { method: "POST", prefer: "resolution=ignore-duplicates,return=minimal", body: rows.slice(k, k + 500) });
+      for (let k = 0; k < newLinks.length; k += 1000) await db("node_papers?on_conflict=goal_id,node_key,paper_id", { method: "POST", prefer: "resolution=ignore-duplicates,return=minimal", body: newLinks.slice(k, k + 1000) });
+      await db(`goals?id=eq.${g.id}`, { method: "PATCH", prefer: "return=minimal", body: { recent_at: new Date().toISOString() } });
+    }
+    const wk = newPapers.filter((p) => (p.published ?? "") >= week);
+    out.push({ slug: g.slug, problems: leaves.length, searches: leaves.length, cost_problems_left_out: costSkipped, found, zenodo_left_out: selfPub, off_problem_dropped: offProblem, passed_check: papers.size, new_papers: newPapers.length,
+      new_links: newLinks.length, new_published_last_7_days: wk.length,
+      examples: wk.slice(0, dry ? Math.min(50, Math.max(3, Number(body.examples) || 3)) : 3).map((p) => ({ id: p.id, published: p.published, title: p.title.slice(0, 140), venue: p.venue, problem: links.find((x) => x.paper_id === p.id)?.node_key, problem_title: ((k) => { const n = leaves.find((l) => l.key === k); return n?.plain_title || n?.title || null; })(links.find((x) => x.paper_id === p.id)?.node_key) })),
+      ...(errors.length ? { errors: [...new Set(errors)].slice(0, 3) } : {}), ...(oaFailed && !dry ? { note: "OpenAlex failed for most problems: nothing written, goal stays due" } : {}) });
+  }
+  return { mode: dry ? "dry" : "write", window: { from, to: dayUtc(0) }, goals: out.length, searches: out.reduce((s, x) => s + Number(x.searches), 0),
+    openalex_left: { start: left0, end: await oaRemaining() }, ...(stop ? { stopped: stop } : {}), next, results: out };
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (!ADMIN || req.headers.get("x-parallax-admin") !== ADMIN) return json({ error: "not allowed" }, 403);
   const body = await req.json().catch(() => ({}));
   try {
+    if (body.recent === true) return json(await recentPass(body));
     if (typeof body.probe_counts === "string") {
       return json(await yearCounts(body.probe_counts, "search"));
     }
