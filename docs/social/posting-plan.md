@@ -155,14 +155,12 @@ I checked the key quotes myself on the primary pages on Jan 2: Meta's Reels rank
 
 ## Part 2: the posting plan
 
-### 2.1 Platforms
+### 2.1 Platforms (updated Jan 2: the owner's call)
 
-1. **Instagram @parallaxprogress (it exists): start here.**
-2. **YouTube Shorts:** the owner creates a free brand channel. It takes the same MP4, and Shorts builds a searchable library that lasts.
-3. **TikTok:** the owner creates the account. Follower count isn't a direct factor there, so a brand-new account can still reach people ([TikTok](https://newsroom.tiktok.com/how-tiktok-recommends-videos-for-you?lang=en)).
-4. **X:** wait until the handle is decided. I didn't research X video reach, so I make no claims about it.
+1. **At launch: Instagram @parallaxprogress and X.** The X handle is to be confirmed by the owner through the Manager. See section 2.7 for X.
+2. **Later: YouTube Shorts and TikTok.** The owner creates those accounts when they want them. The same clean MP4 works there, and section 1.4 covers the rules.
 
-Post to all the platforms we have on the same day, each from the clean master.
+**The launch date isn't set.** It waits until the site is polished, which Design and QA are auditing now. On each posting day, post to both platforms, each from the clean master.
 
 ### 2.2 Order and cadence
 
@@ -267,3 +265,79 @@ Log these numbers at **24 h and 7 days** for each platform in a table, to be add
 - **Social · Launch:** before each post, prepares the clean MP4, the caption per platform, the hashtags, the pinned comment and the cover frame, with QA's GO on the caption.
 - **QA:** checks every caption and pinned comment before it goes up.
 - **Everyone:** nothing is posted by a chat, no paid tools are used, and no new accounts are made by a chat.
+
+### 2.7 X: how it ranks video, specs, captions and the link
+
+Researched Jan 2, 2027. I read X's open-sourced ranking code directly on GitHub ([xai-org/x-algorithm](https://github.com/xai-org/x-algorithm)). X's help-center pages refused automated reads, so the upload specs come from X's developer docs.
+
+**How X ranks posts**
+- **X has published its For You code.**
+  - It is open source (Jan 2026, updated since), with a Grok-based ranker ("Phoenix") that predicts each viewer's chance of each action on a post. It then adds those predictions up with fixed weights: "Final Score = Σ (weight_i × P(action_i))". [Evidenced] [README](https://github.com/xai-org/x-algorithm/blob/main/README.md)
+  - X warns that the weights scale *predicted probabilities*, not raw counts. [Evidenced] (same)
+  - Researchers say the code shows the architecture but not everything that decides what you see, and the trained model isn't published. [Evidenced, reported] [Engadget](https://www.engadget.com/social-media/xs-open-source-algorithm-isnt-a-win-for-transparency-researchers-say-181836233.html?src=rss)
+- **The published weights** are the feature-switch defaults, "last sync 2026-12-23". Live values could differ. [Evidenced, with that caveat] [`vm-ranker/params.rs`](https://github.com/xai-org/x-algorithm/blob/main/vm-ranker/params.rs)
+
+  | Action | Weight |
+  |---|---|
+  | share via copy link | 20.0 |
+  | quote | 7.0 |
+  | reply | 5.0 |
+  | share via DM | 5.0 |
+  | follow the author | 4.0 |
+  | share | 2.118 |
+  | repost | 1.0 |
+  | like | 0.708 |
+  | click | 0.274 |
+  | open link | 0.2 |
+  | dwell | 0.05 |
+  | video continuation | 0.005 |
+  | video completion | 0.0 (currently off) |
+  | report | −234 |
+  | not interested | −61.8 |
+  | mute | −58.8 |
+  | block | −31.2 |
+
+- **What the weights mean for us:**
+  - **Shares, quotes, replies and follows count far more than likes.** The same lesson as Instagram's sends: make a Reel people pass on or talk about.
+  - **"Not interested", mutes and reports cost a lot.** Misleading or baity posts are expensive, so accuracy also pays off in reach.
+  - **The completion weight is 0 right now.** It also only counts for videos longer than 30 s (`completion_min_video_duration_ms: 30_000`). Our ~32 s Reels qualify if X turns it on; for now, completion isn't what ranks on X. [Evidenced]
+- **Non-followers are discounted.** Posts from accounts the viewer doesn't follow are "multiplied by a factor below 1". [Evidenced] (README) A new account has to earn follows, which carry a weight of 4.0.
+- **Posting a lot in a row doesn't help.** Repeated posts from the same author are decayed in a feed ("author diversity"). [Evidenced] (README, `scoring.rs`) One post per Reel day is enough.
+
+**Links: in the post or in a reply?**
+- **X says links aren't penalised.**
+  - In Oct 2025, X's head of product Nikita Bier said link posts aren't "deboosted", only less engaged with. [Evidenced, reported] [Roboin](https://roboin.io/article/en/2025/10/20/x-product-chief-denies-rumor-that-link-posts-are-deboosted/)
+  - In Apr 2026 Bier recommended links in the post body. [Evidenced, reported] [Roboin](https://roboin.io/article/en/2026/04/13/x-denies-link-deboost-recommends-in-post-links/)
+  - On Jul 29, 2026 Musk wrote "We haven't for over a year." [Evidenced, reported] [Siècle Digital](https://siecledigital.fr/2026/07/31/elon-musk-affirme-que-x-ne-penalise-plus-les-publications-contenant-un-lien-externe/)
+  - In the published weights, opening a link is a small *positive* (0.2), and I found no link-penalty parameter in the weights I read.
+- **The data disagrees somewhat.** Buffer looked at 18.8M X posts from 71,000 accounts (Aug 2025). Link posts from regular accounts had about 0% engagement, against about 0.25% for video posts. [Vendor data, correlational, before Musk's statement] [Buffer](https://buffer.com/resources/links-on-x/)
+- **Our plan:**
+  - The post is always the **native video**. Never a YouTube or Instagram link in place of the video: a link card gets none of the video signals.
+  - For the goal link, **test it**. Put it in the post for Reels 1–2 and in the first reply for Reels 3–4, then compare the impressions and profile visits after 24 h. Keep whichever wins.
+
+**Native upload specs** (from X's developer docs, [media best practices](https://docs.x.com/x-api/media/quickstart/best-practices)) [Evidenced]
+- **Video on a post:** 0.5 s to 20 minutes, up to 512 MB. The in-app limit for free accounts is commonly cited as 2:20 [vendor sites, not verified at X's help center].
+- **Aspect ratio:** between 1:3 and 3:1, so 9:16 works.
+- **Format:** square pixels, YUV 4:2:0, AAC-LC audio. Subtitles can be added as an SRT file.
+- **Our master fits:** the v8 MP4 is H.264 High, 1080×1920, yuv420p, AAC-LC, 26 MB, 32.8 s. Our captions are burned in, so an SRT is optional.
+
+**Caption length**
+- Free accounts get 280 characters, and every URL counts as 23 characters, however long it is. [Evidenced] [X docs, counting characters](https://docs.x.com/fundamentals/counting-characters)
+- No platform statement or study gives a "best" length. [Folklore] So the rule is practical: **one hook line, one sourced fact with the source named, and the link**. The credits and "Animation, not to scale" go in the first reply, with the sources' links.
+- **Hashtags on X:** at most 1–2. Their effect on reach is [Folklore]. I'd use none or one (e.g. #space).
+
+**Per-Reel X posts.** All are under 280 characters, with the URL counted as 23.
+- Each reuses only the Reel's QA-approved wording. QA checks each one before it goes up.
+- The first reply always says: "Animation, not to scale. Sources: … Credits: …", copied from that Reel's Instagram caption.
+
+| Reel | X post (weighted length) |
+|---|---|
+| Asteroid | "What if an asteroid was headed for Earth? In 2022, NASA's DART spacecraft hit Dimorphos and shortened its orbit by 33 minutes. Success needed just 73 seconds (NASA). Goal: Earth protected from asteroid impacts. 1 of 22 problems solved, as of Jan 2027. https://parallaxprogress.com/g/planetary-defense/" (275). **Re-read the count live on posting day.** |
+| Mars | "Could humans survive on Mars? In 2021, MOXIE, a small device on NASA's Perseverance rover, made oxygen from Mars's air: 122 grams over 16 runs (NASA). A bigger version for crews hasn't been built yet. https://parallaxprogress.com/g/mars/" (224) |
+| Fusion | "Could we build a star on Earth? On 5 Dec 2022, a lab in California got 3.15 MJ of fusion energy from 2.05 MJ of laser energy delivered to the target (LLNL). ITER, in France, is planned to generate 10 times the heat used to start the reaction (F4E). https://parallaxprogress.com/g/fusion/" (272) |
+| Moon base | "Could we live on the Moon? No one has been there since 1972. In April 2026, Artemis II flew four astronauts around it, and NASA plans the first crewed Artemis landing for 2028 (NASA). https://parallaxprogress.com/g/moon-base/" (207) |
+| Rockets | "What if a rocket could land, refuel and fly again within hours? SpaceX's Falcon 9 boosters land almost every time. But no upper stage has come back from orbit and landed on a pad or been caught, then flown again. https://parallaxprogress.com/g/reusable-rockets/" (236). **QA to add the source name from `rockets-v1.md`.** |
+| Space solar | "What if the Sun never set on a solar panel? In 2023, a Caltech prototype in orbit beamed power wirelessly, and a receiver on a Caltech rooftop picked it up (Caltech). Usable power from orbit to the ground? Not yet. https://parallaxprogress.com/g/space-solar-power/" (238) |
+| Life beyond Earth, Clean orbits | To be written when their scripts have QA's GO. |
+
+**What to measure on X:** impressions, video views, the average share of the video watched (X's video analytics), replies, reposts and quotes, profile visits and follows. Check them at 24 h and 7 days, alongside Instagram, in `post-log.md`.
