@@ -72,7 +72,7 @@ const page = `<!DOCTYPE html><html><head><meta charset="utf-8"><link href="https
 #dim{position:absolute;inset:0;background:#05060a;opacity:0}
 #card{position:absolute;left:40px;right:40px;top:780px;text-align:center;opacity:0}
 #card .k{font-size:34px;font-weight:800;letter-spacing:.18em;color:${A};margin-bottom:22px}
-#card .m{margin-top:22px;font-size:36px;font-weight:600;color:rgba(255,255,255,.85);white-space:nowrap}
+#card .m{margin-top:22px;font-size:34px;font-weight:600;color:rgba(255,255,255,.85);line-height:1.25;padding:0 40px}
 #card h1{font-size:68px;font-weight:900;letter-spacing:-.03em;line-height:1.02;text-transform:uppercase}
 #card p{margin-top:40px;font-size:42px;font-weight:800;color:#fff;white-space:nowrap}#card p em{font-style:normal;color:${A}}
 #card .by{margin-top:70px;display:flex;align-items:center;justify-content:center;gap:18px;font-size:34px;font-weight:600;color:rgba(255,255,255,.8)}#card .by img{width:46px;height:46px}
@@ -80,6 +80,7 @@ const page = `<!DOCTYPE html><html><head><meta charset="utf-8"><link href="https
 <script>const K=${JSON.stringify(chunks)},E=${JSON.stringify(EMPH)},D=${DUR},S=${SCENE},CD=${CARD ? 1 : 0};
 window.setT=t=>{const c=document.getElementById('c');const k=K.find(x=>t>=x.t0&&t<x.t1);
  if(!k){c.innerHTML='';}else{c.innerHTML=k.w.map(w=>E.includes(w)||E.includes(w.replace(/[.,?]$/,''))?'<em>'+w+'</em>':w).join(' ');const p=Math.min(1,(t-k.t0)/0.09);c.style.transform='scale('+(0.82+0.18*p+0.04*Math.sin(Math.min(1,(t-k.t0)/0.18)*Math.PI))+')';}
+ if(CD&&t>=S)c.innerHTML='';
  if(CD){const q=Math.max(0,Math.min(1,(t-S)/0.35));document.getElementById('dim').style.opacity=0.8*q;const cd=document.getElementById('card');cd.style.opacity=q;cd.style.transform='translateY('+(24*(1-q))+'px)';
   for(const id of ['lab','logo'])document.getElementById(id).style.opacity=t>=S?0:(id=='logo'?.88:1);return;}
  const e=t>D-1.3;document.getElementById('tag').style.opacity=e?1:0;document.getElementById('lab').style.opacity=e?0:1;};</script></body></html>`;
@@ -97,7 +98,7 @@ const HIT = 12.1;   // the collision ("collided"; orbits.py W(T_HIT))
 const ticks = [2.55, 15.5, 16.0, 16.7, 17.2, 17.8].map((t) => [t, 'tick']);
 fs.writeFileSync(path.join(C, 'cues.json'), JSON.stringify({ dur: DUR, key: 45, seed: 9,
   chords: [[0, [0, 7, 12, 15]], [4.35, [-4, 3, 8, 12]], [9.8, [-2, 1, 5, 10]], [HIT, [-5, 2, 7, 10]], [18.05, [-4, 0, 3, 8]], [22.35, [0, 3, 7, 10]], [26.85, [-2, 2, 5, 9]]],
-  silence: [[HIT - 0.45, HIT - 0.02], [21.75, 22.3]],
+  silence: TEST ? [] : [[HIT - 0.45, HIT - 0.02], [21.75, 22.3]],
   fx: TEST ? [] : [[2.45, 'whoosh'], ...ticks, [9.0, 'rise'], [HIT, 'hit'], [18.05, 'rise'], [21.9, 'whoosh'], [SCENE + 0.1, 'chime']] }));
 execFileSync('python3', [path.join(HERE, 'audio.py'), path.join(C, 'cues.json'), path.join(C, 'bed.wav')], { stdio: 'inherit' });
 const vIn = [], vMix = [];
