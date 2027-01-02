@@ -14,7 +14,7 @@ def opt(k, d):
     return type(d)(args[args.index(k) + 1]) if k in args else d
 SAMPLES = opt('--samples', 4)
 FPS = 24
-END = opt('--dur', 28.9)          # 3D part; the goal card is added in assembly
+END = opt('--dur', 29.5)          # 3D part; the goal card is added in assembly
 V = lambda *a: Vector(a)
 T = lambda t: 1 + round(t * FPS)
 
@@ -80,8 +80,8 @@ earth = bpy.context.active_object; earth.name = 'earth'; bpy.ops.object.shade_sm
 m, n, L = mat('earth'); bs = n['Principled BSDF']; tx = n.new('ShaderNodeTexImage'); tx.image = img('earth_8k.jpg')
 L.new(tx.outputs['Color'], bs.inputs['Base Color']); bs.inputs['Roughness'].default_value = 0.62
 nl = n.new('ShaderNodeTexImage'); nl.image = img('night8k.jpg')
-iso = n.new('ShaderNodeValToRGB'); iso.color_ramp.elements[0].position = 0.30; iso.color_ramp.elements[0].color = (0, 0, 0, 1)
-iso.color_ramp.elements[1].position = 0.8; iso.color_ramp.elements[1].color = (1.0, 0.70, 0.36, 1)
+iso = n.new('ShaderNodeValToRGB'); iso.color_ramp.elements[0].position = 0.10; iso.color_ramp.elements[0].color = (0, 0, 0, 1)
+iso.color_ramp.elements[1].position = 0.95; iso.color_ramp.elements[1].color = (1.0, 0.70, 0.36, 1)
 L.new(nl.outputs['Color'], iso.inputs['Fac'])
 night = lit_factor(m.node_tree, 0.03, -0.12)
 ms = n.new('ShaderNodeMath'); ms.operation = 'MULTIPLY'; ms.inputs[1].default_value = 3.0; L.new(night, ms.inputs[0])
@@ -177,9 +177,9 @@ L.new(mx.outputs['Shader'], n['Material Output'].inputs['Surface']); fv.outputs[
 FADE2 = fv.outputs[0]
 
 foil, n, L = mat('foil'); b = n['Principled BSDF']; b.inputs['Base Color'].default_value = (0.86, 0.62, 0.24, 1); b.inputs['Metallic'].default_value = 0.85
-wr = n.new('ShaderNodeTexNoise'); wr.inputs['Scale'].default_value = 30; rr = n.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = 0.22; rr.inputs['To Max'].default_value = 0.55
+wr = n.new('ShaderNodeTexNoise'); wr.inputs['Scale'].default_value = 70; wr.inputs['Detail'].default_value = 8; rr = n.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = 0.22; rr.inputs['To Max'].default_value = 0.55
 L.new(wr.outputs['Fac'], rr.inputs['Value']); L.new(rr.outputs['Result'], b.inputs['Roughness'])
-bmp = n.new('ShaderNodeBump'); bmp.inputs['Strength'].default_value = 0.4; L.new(wr.outputs['Fac'], bmp.inputs['Height']); L.new(bmp.outputs['Normal'], b.inputs['Normal'])
+bmp = n.new('ShaderNodeBump'); bmp.inputs['Strength'].default_value = 1.0; L.new(wr.outputs['Fac'], bmp.inputs['Height']); L.new(bmp.outputs['Normal'], b.inputs['Normal'])
 
 def glow_mat(name, col, strength):
     m, n, L = mat(name); n.clear(); e = n.new('ShaderNodeEmission'); e.inputs['Color'].default_value = col; e.inputs['Strength'].default_value = strength
@@ -208,7 +208,7 @@ for i in range(NT):
             col_d = abs(i - (NT - 1) / 2) / (NT / 2); row_d = abs(j - (NT - 1) / 2) / (NT / 2)
             for t_ in [0.0, 0.7, 1.4, 2.1, 2.8, 3.5, 4.2, 4.9, 5.6]:
                 fx = 0.25 + 0.75 * ease((t_ + 0.6 - col_d * 0.5) / U1)
-                fy = 0.12 + 0.88 * ease((t_ - 0.6 - row_d * 1.4) / (U2 - 0.6 - 1.4))
+                fy = 0.3 + 0.7 * ease((t_ + 0.2 - row_d * 1.6) / (U2 - 1.6))
                 fold = (1 - fy) * math.radians(62) * (1 if j % 2 else -1)   # accordion pleats flatten as the rows open
                 ob.location = (x * fx, y * fy, dz + (1 - fy) * 0.05 * (j % 2)); ob.rotation_euler = (fold, 0, 0)
                 ob.keyframe_insert('location', frame=T(t_)); ob.keyframe_insert('rotation_euler', frame=T(t_))
@@ -229,7 +229,7 @@ for k in range(6):
 
 # the transmitter: a flat antenna disc under the array, turned toward the receiver
 tx_at = HUB - nrm * 1.9
-to_rx = (surf(RX_LAT, RX_LON, 14) - tx_at).normalized()
+to_rx = (surf(RX_LAT, RX_LON, 13.5) - tx_at).normalized()
 txo = bpy.data.objects.new('tx', None); sc.collection.objects.link(txo); txo.location = tx_at
 txo.rotation_euler = (-to_rx).to_track_quat('Z', 'Y').to_euler()
 cyl(vertices=96, radius=1.0, depth=0.05); d_ = bpy.context.active_object; d_.parent = txo; d_.data.materials.append(frame_m)
@@ -252,8 +252,8 @@ for k in range(3):
     ob.rotation_euler = dv.to_track_quat('Z', 'Y').to_euler(); ob.data.materials.append(frame_m)
 
 # ---------- the beam (a picture of the idea: microwaves can't be seen) and the receiver ----------
-B_ON, B_OFF = 13.2, 17.0
-RXp = surf(RX_LAT, RX_LON, 14, 0.01)
+B_ON, B_OFF = 12.5, 14.9
+RXp = surf(RX_LAT, RX_LON, 13.5, 0.01)
 bl = (RXp - tx_at).length
 bm, n, L = mat('beam'); n.clear()
 lw = n.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.35
@@ -280,7 +280,7 @@ beam.visible_diffuse = beam.visible_glossy = beam.visible_shadow = False
 # energy travelling down: slide the wave bands along the beam
 mp.inputs['Location'].default_value = (0, 0, 0); mp.inputs['Location'].keyframe_insert('default_value', frame=1)
 mp.inputs['Location'].default_value = (0, 0, END * 0.9); mp.inputs['Location'].keyframe_insert('default_value', frame=T(END))
-for t_, v_ in ((0, 0), (B_ON, 0), (B_ON + 0.5, 0.2), (B_OFF - 0.4, 0.2), (B_OFF + 0.2, 0)):
+for t_, v_ in ((0, 0), (B_ON, 0), (B_ON + 0.5, 0.12), (B_OFF - 0.4, 0.12), (B_OFF + 0.2, 0)):
     BEAM.default_value = v_; BEAM.keyframe_insert('default_value', frame=T(t_))
 for t_, v_ in ((0, 0), (B_ON - 0.4, 0), (B_ON + 0.2, 6), (B_OFF - 0.4, 6), (B_OFF + 0.2, 0)):
     ELEM.default_value = v_; ELEM.keyframe_insert('default_value', frame=T(t_))
@@ -308,21 +308,21 @@ for t_, v_ in ((0, 0), (B_ON + 0.5, 0), (B_ON + 1.2, 25), (B_OFF - 0.3, 25), (B_
 
 # the dream dissolves (16.8-18.2 s), then is hidden
 for ob in list(arr.children_recursive):
-    ob.hide_render = False; ob.keyframe_insert('hide_render', frame=T(18.3)); ob.hide_render = True; ob.keyframe_insert('hide_render', frame=T(18.3) + 1)
+    ob.hide_render = False; ob.keyframe_insert('hide_render', frame=T(15.8)); ob.hide_render = True; ob.keyframe_insert('hide_render', frame=T(15.8) + 1)
 # the dream dissolves to a ghost (16.8-18.0 s)
-for t_, v_ in ((0, 1), (16.9, 1), (18.2, 0)):
+for t_, v_ in ((0, 1), (14.6, 1), (15.7, 0)):
     FADE.default_value = v_; FADE.keyframe_insert('default_value', frame=T(t_))
     FADE2.default_value = v_; FADE2.keyframe_insert('default_value', frame=T(t_))
 for ob in [hub, mast, txo] + list(txo.children) + [c for c in arr.children if c.data and c.data.materials and c.data.materials[0] == foil]:
-    ob.hide_render = False; ob.keyframe_insert('hide_render', frame=T(17.6)); ob.hide_render = True; ob.keyframe_insert('hide_render', frame=T(17.6) + 1)
+    ob.hide_render = False; ob.keyframe_insert('hide_render', frame=T(15.8)); ob.hide_render = True; ob.keyframe_insert('hide_render', frame=T(15.8) + 1)
 for ob in bpy.data.objects:
     if ob.name.startswith('Cylinder') and ob.parent is None and ob.data.materials and ob.data.materials[0] == frame_m:   # struts
-        ob.hide_render = False; ob.keyframe_insert('hide_render', frame=T(17.6)); ob.hide_render = True; ob.keyframe_insert('hide_render', frame=T(17.6) + 1)
+        ob.hide_render = False; ob.keyframe_insert('hide_render', frame=T(15.8)); ob.hide_render = True; ob.keyframe_insert('hide_render', frame=T(15.8) + 1)
 for ob in txo.children:
     pass
 
 # ---------- 2023, real: a small generic prototype in low orbit, and a faint signal at a rooftop in Pasadena ----------
-PASd = surf(PAS_LAT, PAS_LON, 22).normalized()
+PASd = surf(PAS_LAT, PAS_LON, 21.5).normalized()
 P_AT = PASd * 11.6 + V(0, 0, 0.3)                 # low orbit (not to scale)
 proto = bpy.data.objects.new('proto', None); sc.collection.objects.link(proto)
 proto.location = P_AT; proto.scale = (0.16, 0.16, 0.16)
@@ -343,16 +343,16 @@ pp(cube, frame_m, (0.75, 0.75, 0.04), (0, 0, -0.37), size=1)
 pe = pp(cube, elem, (0.6, 0.6, 0.02), (0, 0, -0.4), size=1)
 pp(cyl, frame_m, (0.02, 0.02, 0.35), (0.3, 0.3, 0.52), vertices=8)
 # its faint signal: a very thin, flickering thread to the rooftop
-PASp = surf(PAS_LAT, PAS_LON, 22, 0.005)
+PASp = surf(PAS_LAT, PAS_LON, 21.5, 0.005)
 fm, fstr = glow_mat('thread', (1.0, 0.7, 0.4, 1), 0)
-cyl(vertices=12, radius=0.006, depth=1, end_fill_type='NOTHING'); th = bpy.context.active_object; th.data.materials.append(fm)
+cyl(vertices=12, radius=0.0022, depth=1, end_fill_type='NOTHING'); th = bpy.context.active_object; th.data.materials.append(fm)
 th.location = (P_AT + PASp) / 2; th.scale = (1, 1, (P_AT - PASp).length); th.rotation_euler = (P_AT - PASp).to_track_quat('Z', 'Y').to_euler()
 th.visible_diffuse = th.visible_glossy = th.visible_shadow = False
 random.seed(8)
-kt = [(0, 0), (20.6, 0)]
-t_ = 20.9
+kt = [(0, 0), (20.4, 0)]
+t_ = 20.6
 while t_ < END:
-    kt.append((t_, random.choice((0.6, 1.0, 1.4, 0.3)))); t_ += random.uniform(0.12, 0.3)
+    kt.append((t_, random.choice((0.25, 0.5, 0.8, 0.1)))); t_ += random.uniform(0.12, 0.3)
 for t_, v_ in kt:
     fstr.default_value = v_; fstr.keyframe_insert('default_value', frame=T(t_))
 # the rooftop pin: a small dot and a thin pulsing ring, riding with Earth
@@ -361,14 +361,14 @@ lp_ = local_dir(PAS_LAT, PAS_LON); pin.location = tuple(lp_ * (R_E + 0.006)); pi
 pm, pstr = glow_mat('pin', (1.0, 0.75, 0.45, 1), 0)
 bpy.ops.mesh.primitive_circle_add(vertices=32, radius=0.018, fill_type='NGON'); dot = bpy.context.active_object; dot.parent = pin; dot.location = (0, 0, 0); dot.data.materials.append(pm)
 bpy.ops.mesh.primitive_torus_add(major_radius=0.07, minor_radius=0.004, major_segments=64, minor_segments=6); ring = bpy.context.active_object; ring.parent = pin; ring.location = (0, 0, 0); ring.data.materials.append(pm)
-for t_, v_ in ((0, 0), (21.6, 0), (22.1, 8), (END, 8)):
+for t_, v_ in ((0, 0), (21.4, 0), (21.9, 8), (END, 8)):
     pstr.default_value = v_; pstr.keyframe_insert('default_value', frame=T(t_))
-t_ = 22.1
+t_ = 21.9
 while t_ < END:
     ring.scale = (0.5, 0.5, 0.5); ring.keyframe_insert('scale', frame=T(t_)); ring.scale = (1.6, 1.6, 1.6); ring.keyframe_insert('scale', frame=T(t_ + 1.2)); t_ += 1.2
 pe_m = pe  # the prototype's small antenna glows weakly while it transmits
 for ob in [proto] + list(proto.children):
-    ob.hide_render = True; ob.keyframe_insert('hide_render', frame=T(16.6)); ob.hide_render = False; ob.keyframe_insert('hide_render', frame=T(16.6) + 1)
+    ob.hide_render = True; ob.keyframe_insert('hide_render', frame=T(14.4)); ob.hide_render = False; ob.keyframe_insert('hide_render', frame=T(14.4) + 1)
 
 # ---------- the camera: one continuous path, aimed at a moving look point ----------
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
@@ -376,18 +376,18 @@ cam.data.lens = 24; cam.data.clip_start = 0.005; cam.data.clip_end = 3000
 look = bpy.data.objects.new('look', None); sc.collection.objects.link(look)
 tcn = cam.constraints.new('TRACK_TO'); tcn.target = look; tcn.track_axis = 'TRACK_NEGATIVE_Z'; tcn.up_axis = 'UP_Y'
 up = HUB.normalized(); side = up.cross(ex).normalized()
-ck = [  # (time, camera, look, lens)
-    (0.0,  W(0.9, -1.3, 2.3), W(-0.3, 0.3, 0.0), 20),          # hook: skimming the cells as they open, the Sun ahead
-    (2.6,  W(2.4, -2.8, 2.6), W(0.2, 0.0, 0.0) - up * 0.9, 20),
-    (5.2,  W(3.0, -3.4, -1.4) - up * 1.5, RXd * R_E * 0.98 + up * 1.5, 24),   # down past the array to the night below
-    (7.0,  RXd * 12.6 + side * 1.4 - nrm * 1.2, RXd * R_E + nrm * 2.2, 22),      # the night side: city lights, panels on the ground stop
-    (9.6,  RXd * 13.6 + side * 2.4, HUB + nrm * 0.5, 22),           # look back up: the array in full sunlight
-    (12.0, HUB + side * 6.5 - up * 2.5 + nrm * 2.0, (HUB + RXd * R_E) / 2 + up * 1.5, 24),   # wide: array, beam path, Earth
-    (14.6, RXp + up * 2.2 + side * 1.8 + nrm * 0.8, RXp + up * 0.6, 24),   # ride the beam down to the receiver
-    (16.6, RXp + up * 1.6 + side * 1.2, RXp, 30),
-    (17.6, P_AT + up * 0.5 + side * 0.9 + nrm * 0.4, P_AT, 34),   # breath: the dream is gone; what's real
-    (20.6, P_AT + up * 0.25 + side * 0.45 + nrm * 0.35, P_AT, 34),
-    (23.2, P_AT + up * 1.1 + side * 1.6 + nrm * 0.6, (P_AT + PASp) / 2, 30),   # the faint thread down to the rooftop
+ck = [  # (time, camera, look, lens): built around the measured line times in solar.mjs
+    (0.0,  W(0.9, -1.3, 2.3), W(-0.3, 0.3, 0.0), 20),          # hook: over the cells as the rows open, glints sliding across
+    (2.4,  W(2.4, -2.8, 2.6), W(0.2, 0.0, 0.0) - up * 0.9, 20),
+    (4.4,  W(3.0, -3.4, -1.4) - up * 1.5, RXd * R_E * 0.98 + up * 1.5, 24),   # down past the array to the night below
+    (6.5,  RXd * 12.6 + side * 1.4 - nrm * 1.2, RXd * R_E + nrm * 2.2, 22),   # the night side and the terminator
+    (8.8,  RXd * 13.6 + side * 2.4, HUB + nrm * 0.5, 22),           # look back up: the array in full sunlight
+    (11.0, HUB + side * 6.5 - up * 2.5 + nrm * 2.0, (HUB + RXd * R_E) / 2 + up * 1.5, 24),   # wide: array, beam path, Earth
+    (13.4, RXp + up * 2.2 + side * 1.8 + nrm * 0.8, RXp + up * 0.6, 24),   # ride the beam down to the receiver
+    (14.9, RXp + up * 1.6 + side * 1.2, RXp, 30),
+    (16.0, P_AT + up * 0.5 + side * 0.9 + nrm * 0.4, P_AT, 34),   # breath: the dream is gone; what's real
+    (19.6, P_AT + up * 0.25 + side * 0.45 + nrm * 0.35, P_AT, 34),
+    (22.6, P_AT + up * 1.1 + side * 1.6 + nrm * 0.6, (P_AT + PASp) / 2, 30),   # the faint thread down to the rooftop
     (END,  P_AT + up * 5.5 + side * 5.5 + nrm * 2.5, (P_AT * 0.5 + PASp * 0.5) + up * 1.2, 26),   # pull away: still faint
 ]
 for t_, c_, l_, lens in ck:
