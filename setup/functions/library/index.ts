@@ -13,6 +13,8 @@
 //   POST {"probe": "lunar night power"}   test each source with one query
 //   POST {"counts": true, "slug": "fusion", "dry": true}   recount with the anchored queries; returns the stored
 //                           and new counts per problem for the last full year, writes nothing
+//   POST {"recent": true}   the daily recent pass: each problem's papers from the last 10 days, added only;
+//                           off unless LIBRARY_RECENT is "dry" (counts only) or "write" (see recentPass below)
 //
 // Anchored queries (QA, Dec 29 2026; setup/schema-library-anchors.sql). Plain relevance searches pulled in
 // other senses of a word (sensor fusion, smart grids, SLAM), so links and counts now use
@@ -158,8 +160,10 @@ async function getJson(url: string, ms = 20000): Promise<any> {
 
 const clean = (s: unknown, n = 300) => String(s ?? "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim().slice(0, n);
 
-async function openAlex(q: string, per: number, from?: string): Promise<Paper[]> {
-  const p = new URLSearchParams({ search: q, "per-page": String(per), filter: `type:article|review|preprint${from ? `,from_publication_date:${from}` : ""}`, select: "id,doi,title,publication_year,cited_by_count,primary_location,authorships,abstract_inverted_index" });
+// `dated` (the recent pass) also asks for the publication date and returns it as `published`; it is for the
+// pass's own counts only and is stripped before anything is written (papers has no such column).
+async function openAlex(q: string, per: number, from?: string, dated = false): Promise<(Paper & { published?: string })[]> {
+  const p = new URLSearchParams({ search: q, "per-page": String(per), filter: `type:article|review|preprint${from ? `,from_publication_date:${from}` : ""}`, select: `id,doi,title,publication_year,cited_by_count,primary_location,authorships,abstract_inverted_index${dated ? ",publication_date" : ""}` });
   if (MAIL) p.set("mailto", MAIL);
   if (OA_KEY) p.set("api_key", OA_KEY);
   const d = await getJson(`https://api.openalex.org/works?${p}`);
@@ -168,7 +172,7 @@ async function openAlex(q: string, per: number, from?: string): Promise<Paper[]>
     id: String(w.id ?? "").split("/").pop() ?? "", title: clean(w.title), year: w.publication_year ?? null,
     venue: clean(w.primary_location?.source?.display_name, 200), url: w.doi ?? w.primary_location?.landing_page_url ?? String(w.id ?? ""),
     first_author: clean(w.authorships?.[0]?.author?.display_name, 120), cites: w.cited_by_count ?? null, source: "openalex",
-    abstract: abstractOf(w.abstract_inverted_index),
+    abstract: abstractOf(w.abstract_inverted_index), ...(dated ? { published: String(w.publication_date ?? "") } : {}),
   })).filter((x: Paper) => x.id && x.title);
 }
 
@@ -386,11 +390,86 @@ async function grow(slug?: string) {
   return { slug: g.slug, problems: leaves.length, papers: count, by_source: bySource, dropped_by_check: dropped, links_removed: removed, errors: [...new Set(errors)].slice(0, 6) };
 }
 
+// ---- Recent pass (Manager, Jan 2 2027). A goal's library is rebuilt only every 30 days, so between rebuilds no new
+// papers came in and research-cards (which needs day-dated papers from the last 7 days) had nothing to write about:
+// 0 cards on Jan 2, the last paper added Dec 28. This pass runs each problem's same anchored search, limited to the
+// last RECENT_DAYS days, and ADDS what passes the same link check: it never removes a link or changes an existing
+// paper or link. No AI. OpenAlex only (a search costs $0.001 of the free $1 a day), and it runs only while more
+// than RECENT_FLOOR of that is left (above REFRESH_FLOOR), so monthly rebuilds and new goals keep their share.
+// New links rank after the library's own (RECENT_RANK + search rank), so the top papers that ideas and challenges
+// read stay as they were. A rebuild may later drop a recent link its wider search doesn't return; by then it is
+// past the 7-day window.
+//
+// Off unless the LIBRARY_RECENT secret says so:
+//   LIBRARY_RECENT unset/"off"  POST {"recent": true} answers "off" and does nothing
+//   LIBRARY_RECENT = "dry"      counts only, writes nothing, whatever the call says
+//   LIBRARY_RECENT = "write"    adds papers and links (POST {"recent": true, "dry": true} still only counts)
+// POST {"recent": true, "slug": "fusion"} runs one goal; without a slug it runs goals in turn until RECENT_BUDGET_MS
+// and returns `next` (dry: pass it back as "after" to go on; write: goals done in the last 20 hours are skipped,
+// using goals.recent_at from setup/schema-library-recent.sql).
+const RECENT = (Deno.env.get("LIBRARY_RECENT") ?? "off").trim().toLowerCase();
+const RECENT_DAYS = 10, RECENT_PER = 25, RECENT_FLOOR = 0.5, RECENT_RANK = 1000, RECENT_BUDGET_MS = 100_000;
+const dayUtc = (d: number) => new Date(Date.now() + d * DAY).toISOString().slice(0, 10);
+// deno-lint-ignore no-explicit-any
+async function recentPass(body: any) {
+  if (RECENT !== "dry" && RECENT !== "write") return { note: "recent pass is off (LIBRARY_RECENT)" };
+  const dry = RECENT === "dry" || body.dry === true, t0 = Date.now(), from = dayUtc(-RECENT_DAYS), week = dayUtc(-7);
+  const slug = typeof body.slug === "string" ? body.slug : null, after = typeof body.after === "string" ? body.after : null;
+  const sel = `goals?status=eq.ready&select=id,slug,query_anchor,query_exclude${dry ? "" : ",recent_at"}`;
+  let goals: { id: number; slug: string; query_anchor: string | null; query_exclude: string[] | null; recent_at?: string | null }[] = slug
+    ? await db(`${sel}&slug=eq.${encodeURIComponent(slug)}`)
+    : dry ? await db(`${sel}&order=slug.asc${after ? `&slug=gt.${encodeURIComponent(after)}` : ""}`)
+    : (await db(`${sel}&order=recent_at.asc.nullsfirst,slug.asc`)).filter((g: { recent_at: string | null }) => !g.recent_at || Date.now() - new Date(g.recent_at).getTime() > 20 * 3_600_000);
+  if (!goals.length) return { mode: dry ? "dry" : "write", note: slug ? "no such goal" : "every goal is done for now", next: null };
+  const left0 = await oaRemaining(), out: Record<string, unknown>[] = [];
+  let next: string | null = null, stop: string | null = null;
+  for (const [gi, g] of goals.entries()) {
+    if (!slug && out.length && Date.now() - t0 > RECENT_BUDGET_MS) { next = goals[gi - 1].slug; stop = "time budget"; break; }
+    if ((await oaRemaining()) < RECENT_FLOOR) { next = gi ? goals[gi - 1].slug : after; stop = `OpenAlex allowance below ${RECENT_FLOOR * 100}%`; break; }
+    const leaves: Leaf[] = await db(`nodes?goal_id=eq.${g.id}&parent_key=not.is.null&query=not.is.null&select=key,query,query_strict`);
+    const terms = anchorTerms(g.query_anchor), exclude: string[] = g.query_exclude ?? [], errors: string[] = [];
+    const res = await pool(leaves, 3, async (l) => { try { return await openAlex(strictQuery(g, l), RECENT_PER, from, true); } catch (e) { errors.push(e instanceof Error ? e.message : String(e)); return []; } });
+    const papers = new Map<string, Paper & { published?: string }>(), links: { goal_id: number; node_key: string; paper_id: string; rank: number }[] = [];
+    let found = 0, selfPub = 0;
+    leaves.forEach((l, i) => res[i].forEach((p, rank) => {
+      found++;
+      // Zenodo self-uploads (not peer reviewed, not a venue) are left out: research-cards never uses them, and the
+      // research counts leave them out too (COUNTED).
+      if (/\bzenodo\b/i.test(p.venue)) { selfPub++; return; }
+      if (!linkOk(p, terms, exclude)) return;
+      papers.set(p.id, p); links.push({ goal_id: g.id, node_key: l.key, paper_id: p.id, rank: RECENT_RANK + rank });
+    }));
+    // What is already stored, so the counts say what the pass would add.
+    const ids = [...papers.keys()], have = new Set<string>(), linked = new Set<string>();
+    for (let k = 0; k < ids.length; k += 150) {
+      const inList = encodeURIComponent(ids.slice(k, k + 150).map((id) => `"${id.replace(/"/g, "")}"`).join(","));
+      for (const r of await db(`papers?id=in.(${inList})&select=id&limit=150`)) have.add(r.id);
+      for (const r of await db(`node_papers?goal_id=eq.${g.id}&paper_id=in.(${inList})&select=node_key,paper_id&limit=5000`)) linked.add(`${r.node_key}|${r.paper_id}`);
+    }
+    const newPapers = [...papers.values()].filter((p) => !have.has(p.id)), newLinks = links.filter((x) => !linked.has(`${x.node_key}|${x.paper_id}`));
+    const oaFailed = errors.length > leaves.length / 2;
+    if (!dry && !oaFailed) {
+      const rows = newPapers.map(({ abstract: _a, published: _p, ...p }) => p);
+      for (let k = 0; k < rows.length; k += 500) await db("papers?on_conflict=id", { method: "POST", prefer: "resolution=ignore-duplicates,return=minimal", body: rows.slice(k, k + 500) });
+      for (let k = 0; k < newLinks.length; k += 1000) await db("node_papers?on_conflict=goal_id,node_key,paper_id", { method: "POST", prefer: "resolution=ignore-duplicates,return=minimal", body: newLinks.slice(k, k + 1000) });
+      await db(`goals?id=eq.${g.id}`, { method: "PATCH", prefer: "return=minimal", body: { recent_at: new Date().toISOString() } });
+    }
+    const wk = newPapers.filter((p) => (p.published ?? "") >= week);
+    out.push({ slug: g.slug, problems: leaves.length, searches: leaves.length, found, zenodo_left_out: selfPub, passed_check: papers.size, new_papers: newPapers.length,
+      new_links: newLinks.length, new_published_last_7_days: wk.length,
+      examples: wk.slice(0, 3).map((p) => ({ id: p.id, published: p.published, title: p.title.slice(0, 140), venue: p.venue, problem: links.find((x) => x.paper_id === p.id)?.node_key })),
+      ...(errors.length ? { errors: [...new Set(errors)].slice(0, 3) } : {}), ...(oaFailed && !dry ? { note: "OpenAlex failed for most problems: nothing written, goal stays due" } : {}) });
+  }
+  return { mode: dry ? "dry" : "write", window: { from, to: dayUtc(0) }, goals: out.length, searches: out.reduce((s, x) => s + Number(x.searches), 0),
+    openalex_left: { start: left0, end: await oaRemaining() }, ...(stop ? { stopped: stop } : {}), next, results: out };
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   if (!ADMIN || req.headers.get("x-parallax-admin") !== ADMIN) return json({ error: "not allowed" }, 403);
   const body = await req.json().catch(() => ({}));
   try {
+    if (body.recent === true) return json(await recentPass(body));
     if (typeof body.probe_counts === "string") {
       return json(await yearCounts(body.probe_counts, "search"));
     }
