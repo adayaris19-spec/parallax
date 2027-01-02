@@ -13,8 +13,8 @@
 //   POST {"probe": "lunar night power"}   test each source with one query
 //   POST {"counts": true, "slug": "fusion", "dry": true}   recount with the anchored queries; returns the stored
 //                           and new counts per problem for the last full year, writes nothing
-//   POST {"recent": true}   the daily recent pass: each problem's papers from the last 10 days, added only;
-//                           off unless LIBRARY_RECENT is "dry" (counts only) or "write" (see recentPass below)
+//   POST {"recent": true}   the daily recent pass: each problem's papers from the last 10 days, added only; a dry run
+//                           (counts only) unless the call adds "write": true (see recentPass below)
 //
 // Anchored queries (QA, Dec 29 2026; setup/schema-library-anchors.sql). Plain relevance searches pulled in
 // other senses of a word (sensor fusion, smart grids, SLAM), so links and counts now use
@@ -400,20 +400,19 @@ async function grow(slug?: string) {
 // read stay as they were. A rebuild may later drop a recent link its wider search doesn't return; by then it is
 // past the 7-day window.
 //
-// Off unless the LIBRARY_RECENT secret says so:
-//   LIBRARY_RECENT unset/"off"  POST {"recent": true} answers "off" and does nothing
-//   LIBRARY_RECENT = "dry"      counts only, writes nothing, whatever the call says
-//   LIBRARY_RECENT = "write"    adds papers and links (POST {"recent": true, "dry": true} still only counts)
+// A dry run unless the call asks to write (Manager, Jan 2: a request flag, not a secret):
+//   POST {"recent": true}                  counts only, writes nothing
+//   POST {"recent": true, "write": true}   adds papers and links, unless app_config 'library_recent' is {"paused": true}
 // POST {"recent": true, "slug": "fusion"} runs one goal; without a slug it runs goals in turn until RECENT_BUDGET_MS
 // and returns `next` (dry: pass it back as "after" to go on; write: goals done in the last 20 hours are skipped,
-// using goals.recent_at from setup/schema-library-recent.sql).
-const RECENT = (Deno.env.get("LIBRARY_RECENT") ?? "off").trim().toLowerCase();
+// using goals.recent_at from setup/schema-library-recent.sql, which is needed only before the first write).
 const RECENT_DAYS = 10, RECENT_PER = 25, RECENT_FLOOR = 0.5, RECENT_RANK = 1000, RECENT_BUDGET_MS = 100_000;
 const dayUtc = (d: number) => new Date(Date.now() + d * DAY).toISOString().slice(0, 10);
 // deno-lint-ignore no-explicit-any
 async function recentPass(body: any) {
-  if (RECENT !== "dry" && RECENT !== "write") return { note: "recent pass is off (LIBRARY_RECENT)" };
-  const dry = RECENT === "dry" || body.dry === true, t0 = Date.now(), from = dayUtc(-RECENT_DAYS), week = dayUtc(-7);
+  const paused = body.write === true && JSON.parse((await db("app_config?key=eq.library_recent&select=value").catch(() => []))?.[0]?.value ?? "{}")?.paused === true;
+  if (paused) return { mode: "write", note: "paused (app_config library_recent)", next: null };
+  const dry = body.write !== true, t0 = Date.now(), from = dayUtc(-RECENT_DAYS), week = dayUtc(-7);
   const slug = typeof body.slug === "string" ? body.slug : null, after = typeof body.after === "string" ? body.after : null;
   const sel = `goals?status=eq.ready&select=id,slug,query_anchor,query_exclude${dry ? "" : ",recent_at"}`;
   let goals: { id: number; slug: string; query_anchor: string | null; query_exclude: string[] | null; recent_at?: string | null }[] = slug
