@@ -16,7 +16,7 @@ Line lengths are measured with Kokoro am_michael at speed 1.12 (Jan 2). Times ar
 |---|---|---|---|---|---|
 | 1 | 0.3–3.0 | **Hook (the dream)** | "What if the Sun never set on a solar panel?" | Already moving: close over a huge array of solar tiles as it unfolds like a fan, a sun glint sliding across the cells | A low pad; soft mechanical ticks as rows lock open |
 | 2 | 3.3–6.6 | **The problem** | "Down here, solar panels stop at night, and under cloud." | The camera drops past the array's edge to Earth below: the terminator, and the night side with its city lights | The pad darkens |
-| 3 | 6.9–11.1 | **The promise** | "In space, sunlight is constantly available. No night. No clouds." | The camera looks back up: the fully open array in hard sunlight above the night | The pad opens to a major chord |
+| 3 | 6.9–11.1 | **The promise** | "Up there, Caltech says, sunlight is constantly available: no night, no clouds." | The camera looks back up: the fully open array in hard sunlight above the night | The pad opens to a major chord |
 | 4 | 11.4–14.3 | **The plan (rising)** | "So: collect it up there, and beam it down to the ground." | Wide: the transmitter under the array lights up; a soft beam reaches down to a receiver field on the night side, which glows. The camera rides the beam down | A riser peaks as the beam lands |
 | – | 14.3–16.0 | **Breath: the dream dissolves** | (silence) | The beam fades, and the whole array dissolves to nothing. Only the real hardware is left | Near silence |
 | 5 | 16.0–21.7 | **Turning point (real)** | "Then, in 2023, a Caltech prototype in orbit beamed power wirelessly," | A small, generic box-shaped test satellite in low orbit, close up. Its small antenna glows faintly | A warm, quiet hit on "beamed power" |
@@ -38,7 +38,7 @@ Line lengths are measured with Kokoro am_michael at speed 1.12 (Jan 2). Times ar
 |---|---|---|
 | "What if the Sun never set on a solar panel?" | (a question: the dream) | – |
 | "Down here, solar panels stop at night, and under cloud." | DB `goals.why.today` (goal 30), citing Ember, Global Electricity Review 2026 | "solar panels on the ground still stop working at night and under cloud" |
-| "In space, sunlight is constantly available. No night. No clouds." | Caltech news, Jun 1, 2023, https://www.caltech.edu/about/news/in-a-first-caltechs-space-solar-power-demonstrator-wirelessly-transmits-power-in-space | "where the energy is constantly available without being subjected to the cycles of day and night, seasons, and cloud cover" |
+| "Up there, Caltech says, sunlight is constantly available: no night, no clouds." | Caltech news, Jun 1, 2023, https://www.caltech.edu/about/news/in-a-first-caltechs-space-solar-power-demonstrator-wirelessly-transmits-power-in-space | "where the energy is constantly available without being subjected to the cycles of day and night, seasons, and cloud cover" |
 | "So: collect it up there, and beam it down to the ground." | DB `goals.summary` (goal 30) | "Satellites in orbit would collect sunlight around the clock and send the energy safely to receivers on the ground" |
 | "Then, in 2023, a Caltech prototype in orbit beamed power wirelessly," | DB `posts` #418 (b6.1, 3 independent sources); `nodes` b6.1 blocker; the Caltech release | #418: "In 2023, Caltech's MAPLE experiment in orbit beamed power"; Caltech: "A space solar power prototype that was launched into orbit in January is operational"; "Wireless power transfer was demonstrated on March 3 by MAPLE" |
 | "and a receiver on a Caltech rooftop picked it up." | DB `posts` #418; the Caltech release | #418: "a receiver on the roof of a lab on its Pasadena campus detected on May 22"; Caltech: "detected by a receiver on the roof of the Gordon and Betty Moore Laboratory of Engineering … on May 22" |
@@ -102,3 +102,15 @@ None of the texture files is committed.
 - The beam is too solid, and the thread at 21.5 s is too thick and bright: it should read as faint.
 - The prototype's body is a flat cream box; it needs foil crinkle and more small parts (still generic).
 - Render cost so far: about 40–60 s a still at 16 samples; the full render will use 4 samples like Mars (est. 2.5–3 h, in chunks).
+
+## v2 (Jan 2, after QA's GO and the Manager's notes)
+
+**Script:** QA's GO, with line 3 attributed as QA asked: "Up there, Caltech says, sunlight is constantly available: no night, no clouds." (4.95 s). The later lines move about 0.3 s: 0.3, 3.2, 6.6, 11.8, 15.9, 21.85, 24.8. The 3D runs to 29.8 s, then a 2.2 s card, about 32 s in all. The milestone stays #418.
+
+**Stills v2:** `solar-v2-stills.jpg` (16 samples + OIDN, then `grade.py`): 1.0, 6.8, 10.4, 14.6 and 21.8 s.
+- **Hook:** the camera is over the opening array, with glints sliding across the cells and Earth's limb beyond it: the day side, the orange sunrise band at the terminator, and city lights.
+- **Earth:** the night side uses NASA Black Marble 2016 at full size (EO image 144898, 13500×6750), as is, with its moonlit land. The atmosphere rim is thicker and softer, and orange at the terminator.
+- **Array:** four modules with gaps between them, a slight dish curve, a beam lattice under every row and column, diagonal booms with cables, and tiles sitting slightly off true so glints sparkle. The 10.4 s shot moves sideways past the sunlit face, with Earth behind.
+- **Beam:** a faint heat-haze column (a slight refraction plus a very faint drifting glow), fading out at both ends. On screen it carries the label "Illustrated: microwaves are invisible". The receiver is a round field of tilted antenna panels with service lights round the edge, seen from altitude.
+- **Prototype:** foil body, a strut frame, two wings of small thin-film tiles, an antenna panel with a patch grid underneath, and small equipment boxes. It is still generic. The thread to Pasadena is fainter.
+- **Grade (`grade.py`):** bloom on highlights, cool shadows and warm highlights, a gentle S-curve, a vignette, and a faint lens flare when the Sun's disc is on screen (from the Sun position `solar.py` writes per frame).

@@ -18,7 +18,7 @@ const REPO = path.resolve(HERE, '../..');
 const FR = path.resolve(process.argv[2]); const OUT = path.resolve(process.argv[3] || 'out');
 const TEST = process.argv.includes('--test');
 const ci = process.argv.indexOf('--card'); const CARD = ci > 0 ? JSON.parse(fs.readFileSync(process.argv[ci + 1], 'utf8')) : null;
-const CARD_S = CARD ? 2.4 : 0;
+const CARD_S = CARD ? 2.2 : 0;
 const C = path.join(OUT, 'solar'); fs.mkdirSync(C, { recursive: true });
 const W = 1080, H = 1920, FPS = 24, A = '#8B95FF';
 const ff = (args) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...args], { stdio: 'inherit' });
@@ -28,14 +28,14 @@ const LOGO = 'data:image/svg+xml;base64,' + Buffer.from(fs.readFileSync(path.joi
 const LINES = [
   { at: 0.30, say: 'What if the Sun never set on a solar panel?', show: 'What if the Sun never set on a solar panel?' },
   { at: 3.20, say: 'Down here, solar panels stop at night, and under cloud.', show: 'Down here, solar panels stop at night, and under cloud.' },
-  { at: 6.70, say: 'In space, sunlight is constantly available. No night. No clouds.', show: 'In space, sunlight is constantly available. No night. No clouds.' },
-  { at: 11.10, say: 'So: collect it up there, and beam it down to the ground.', show: 'So: collect it up there, and beam it down to the ground.' },
-  { at: 15.60, say: 'Then, in twenty twenty-three, a Caltech prototype in orbit beamed power wirelessly,', show: 'Then, in 2023, a Caltech prototype in orbit beamed power wirelessly,' },
-  { at: 21.55, say: 'and a receiver on a Caltech rooftop picked it up.', show: 'and a receiver on a Caltech rooftop picked it up.' },
-  { at: 24.50, say: 'But the signal was faint. Usable power, from orbit to the ground? Not yet.', show: 'But the signal was faint. Usable power, from orbit to the ground? Not yet.' },
+  { at: 6.60, say: 'Up there, Caltech says, sunlight is constantly available: no night, no clouds.', show: 'Up there, Caltech says, sunlight is constantly available: no night, no clouds.' },
+  { at: 11.80, say: 'So: collect it up there, and beam it down to the ground.', show: 'So: collect it up there, and beam it down to the ground.' },
+  { at: 15.90, say: 'Then, in twenty twenty-three, a Caltech prototype in orbit beamed power wirelessly,', show: 'Then, in 2023, a Caltech prototype in orbit beamed power wirelessly,' },
+  { at: 21.85, say: 'and a receiver on a Caltech rooftop picked it up.', show: 'and a receiver on a Caltech rooftop picked it up.' },
+  { at: 24.80, say: 'But the signal was faint. Usable power, from orbit to the ground? Not yet.', show: 'But the signal was faint. Usable power, from orbit to the ground? Not yet.' },
 ];
-const EMPH = ['Sun', 'never', 'night,', 'cloud.', 'constantly', 'night.', 'clouds.', 'beam', '2023,', 'wirelessly,', 'rooftop', 'faint.', 'Usable', 'Not', 'yet.'];
-const SCENE = TEST ? 3.0 : 29.5; const DUR = SCENE + CARD_S;
+const EMPH = ['Sun', 'never', 'night,', 'cloud.', 'constantly', 'night,', 'clouds.', 'beam', '2023,', 'wirelessly,', 'rooftop', 'faint.', 'Usable', 'Not', 'yet.'];
+const SCENE = TEST ? 3.0 : 29.8; const DUR = SCENE + CARD_S;
 const NF = fs.readdirSync(FR).filter((f) => /^f\d{4}\.png$/.test(f)).sort();
 if (!NF.length) throw new Error('no frames in ' + FR);
 
@@ -68,6 +68,7 @@ const page = `<!DOCTYPE html><html><head><meta charset="utf-8"><link href="https
 #logo{position:absolute;left:60px;top:190px;width:52px;height:52px;opacity:.88}
 #lab{position:absolute;left:126px;top:203px;font-size:24px;font-weight:600;color:rgba(255,255,255,.72);text-shadow:0 1px 8px rgba(0,0,0,.8)}
 #tag{position:absolute;left:126px;top:199px;font-size:32px;font-weight:800;color:#fff;opacity:0;text-shadow:0 1px 10px rgba(0,0,0,.8)}
+#bx{position:absolute;left:0;right:0;top:1290px;text-align:center;font-size:30px;font-weight:600;color:rgba(255,255,255,.8);opacity:0;text-shadow:0 1px 10px rgba(0,0,0,.9)}
 #mx{position:absolute;left:0;right:0;top:1290px;text-align:center;font-size:30px;font-weight:600;color:rgba(255,255,255,.8);opacity:0;text-shadow:0 1px 10px rgba(0,0,0,.9)}
 #dim{position:absolute;inset:0;background:#05060a;opacity:0}
 #card{position:absolute;left:40px;right:40px;top:780px;text-align:center;opacity:0}
@@ -76,9 +77,9 @@ const page = `<!DOCTYPE html><html><head><meta charset="utf-8"><link href="https
 #card h1{font-size:68px;font-weight:900;letter-spacing:-.03em;line-height:1.02;text-transform:uppercase}
 #card p{margin-top:40px;font-size:42px;font-weight:800;color:#fff;white-space:nowrap}#card p em{font-style:normal;color:${A}}
 #card .by{margin-top:70px;display:flex;align-items:center;justify-content:center;gap:18px;font-size:34px;font-weight:600;color:rgba(255,255,255,.8)}#card .by img{width:46px;height:46px}
-</style></head><body><div id="dim"></div><img id="logo" src="${LOGO}"><div id="lab">Animation · not to scale</div><div id="tag">@parallaxprogress</div><div id="mx">Illustration, not the real satellite</div><div id="c"></div>${CARD ? `<div id="card"><div class="k">GOAL</div><h1>${CARD.goal.replace(/ (on|from|of|for|to) /i, '<br>$1 ')}</h1><p><em>${CARD.solved} of ${CARD.total}</em> problems solved · as of ${CARD.asof}</p><div class="m">${CARD.milestone}</div><div class="by"><img src="${LOGO}">Tracked on Parallax · @parallaxprogress</div></div>` : ''}
+</style></head><body><div id="dim"></div><img id="logo" src="${LOGO}"><div id="lab">Animation · not to scale</div><div id="tag">@parallaxprogress</div><div id="mx">Illustration, not the real satellite</div><div id="bx">Illustrated: microwaves are invisible</div><div id="c"></div>${CARD ? `<div id="card"><div class="k">GOAL</div><h1>${CARD.goal.replace(/ (on|from|of|for|to) /i, '<br>$1 ')}</h1><p><em>${CARD.solved} of ${CARD.total}</em> problems solved · as of ${CARD.asof}</p><div class="m">${CARD.milestone}</div><div class="by"><img src="${LOGO}">Tracked on Parallax · @parallaxprogress</div></div>` : ''}
 <script>const K=${JSON.stringify(chunks)},E=${JSON.stringify(EMPH)},D=${DUR},S=${SCENE},CD=${CARD ? 1 : 0};
-window.setT=t=>{document.getElementById('mx').style.opacity=Math.max(0,Math.min(1,(t-16.0)/0.3,(21.4-t)/0.3));const c=document.getElementById('c');const k=K.find(x=>t>=x.t0&&t<x.t1);
+window.setT=t=>{document.getElementById('bx').style.opacity=Math.max(0,Math.min(1,(t-13.0)/0.3,(15.3-t)/0.3));document.getElementById('mx').style.opacity=Math.max(0,Math.min(1,(t-16.3)/0.3,(21.7-t)/0.3));const c=document.getElementById('c');const k=K.find(x=>t>=x.t0&&t<x.t1);
  if(!k){c.innerHTML='';}else{c.innerHTML=k.w.map(w=>E.includes(w)||E.includes(w.replace(/[.,?]$/,''))?'<em>'+w+'</em>':w).join(' ');const p=Math.min(1,(t-k.t0)/0.09);c.style.transform='scale('+(0.82+0.18*p+0.04*Math.sin(Math.min(1,(t-k.t0)/0.18)*Math.PI))+')';}
  if(CD){const q=Math.max(0,Math.min(1,(t-S)/0.35));document.getElementById('dim').style.opacity=0.8*q;const cd=document.getElementById('card');cd.style.opacity=q;cd.style.transform='translateY('+(24*(1-q))+'px)';
   for(const id of ['lab','logo'])document.getElementById(id).style.opacity=t>=S?0:(id=='logo'?.88:1);return;}
@@ -93,12 +94,12 @@ const N = Math.min(NF.length + Math.round(CARD_S * FPS), Math.round(DUR * FPS));
 }
 
 // ---------- 3. sound: narration over an original pad, a low hit at the impact ----------
-const HIT = 18.9;   // "beamed power"
+const HIT = 19.2;   // "beamed power"
 const ticks = [0.5, 0.9, 1.4, 1.8, 2.3, 2.8, 3.4, 4.0].map((t) => [t, 'tick']);   // rows locking open
 fs.writeFileSync(path.join(C, 'cues.json'), JSON.stringify({ dur: DUR, key: 45, seed: 11,
-  chords: [[0, [0, 7, 12, 15]], [3.2, [-4, 3, 8, 12]], [6.7, [0, 4, 7, 12, 16]], [11.1, [-2, 2, 5, 10]], [HIT, [5, 9, 12, 17]], [24.5, [-4, 3, 7, 10]]],
-  silence: [[14.0, 15.5]],
-  fx: TEST ? [] : [...ticks, [4.2, 'whoosh'], [10.9, 'rise'], [HIT, 'hit'], [22.2, 'whoosh'], [SCENE + 0.1, 'chime']] }));
+  chords: [[0, [0, 7, 12, 15]], [3.2, [-4, 3, 8, 12]], [6.6, [0, 4, 7, 12, 16]], [11.8, [-2, 2, 5, 10]], [HIT, [5, 9, 12, 17]], [24.8, [-4, 3, 7, 10]]],
+  silence: [[14.7, 15.8]],
+  fx: TEST ? [] : [...ticks, [4.2, 'whoosh'], [11.6, 'rise'], [HIT, 'hit'], [22.5, 'whoosh'], [SCENE + 0.1, 'chime']] }));
 execFileSync('python3', [path.join(HERE, 'audio.py'), path.join(C, 'cues.json'), path.join(C, 'bed.wav')], { stdio: 'inherit' });
 const vIn = [], vMix = [];
 LINES.forEach((l, i) => { if (l.at < DUR) { vIn.push('-i', path.join(C, `w${i}.wav`)); const d = Math.round(l.at * 1000); vMix.push(`[${vMix.length + 1}:a]adelay=${d}|${d},apad[a${vMix.length}]`); } });
