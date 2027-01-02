@@ -130,14 +130,19 @@ export function alertEmail(a: Alert) {
 }
 
 // The double opt-in email for a visitor's signup: one button. Nothing is sent to the address again unless it's confirmed.
-export function confirmEmail(c: { site: string; confirm: string; address?: string }) {
-  const subject = "Confirm your weekly Parallax email";
+// It says what confirming gives: the weekly email, a place on the Plus waitlist, or both (the owner, Jan 2).
+export function confirmEmail(c: { site: string; confirm: string; address?: string; weekly?: boolean; waitlist?: boolean }) {
+  const weekly = c.weekly !== false, waitlist = !!c.waitlist;
+  const subject = waitlist ? "Confirm your place on the Parallax Plus waitlist" : "Confirm your weekly Parallax email";
+  const what = waitlist && weekly ? "Tap the button to join the Parallax Plus waitlist and to get Parallax every Monday: what moved on humanity’s biggest goals that week, each item linked to its source. You’ll get one email when Plus opens."
+    : waitlist ? "Tap the button to join the Parallax Plus waitlist. You’ll get one email when Plus opens, and nothing else."
+    : "Tap the button to get Parallax every Monday: what moved on humanity’s biggest goals that week, each item linked to its source.";
   const body = [
     row(`${kicker("One step left", C.acc)}<div class="px-ink px-h1" style="font:700 26px/1.25 ${F};color:${C.ink};letter-spacing:-.02em">Confirm your email</div>
-      <div class="px-ink2" style="font:15px/1.55 ${F};color:${C.ink2};margin-top:10px">Tap the button to get Parallax every Monday: what moved on humanity’s biggest goals that week, each item linked to its source.</div>`, 30),
+      <div class="px-ink2" style="font:15px/1.55 ${F};color:${C.ink2};margin-top:10px">${what}</div>`, 30),
     row(`<div style="text-align:center">${button(c.confirm, "Confirm my email")}</div>`, 22),
-    row(`<div class="px-muted" style="font:13px/1.5 ${F};color:${C.muted}">Didn’t ask for this? Ignore this email: nothing more will come, and the address is deleted in 7 days.</div>`, 20),
+    row(`<div class="px-muted" style="font:13px/1.5 ${F};color:${C.muted}">Didn’t ask for this? Ignore this email: nothing more will come, and the request is deleted in 7 days.</div>`, 20),
   ];
   const footer = `Parallax · <a href="${esc(c.site)}#/privacy" class="px-muted" style="color:${C.muted}">Privacy</a>${c.address ? `<br>Parallax · ${esc(c.address)}` : ""}`;
-  return { subject, html: shell({ title: subject, pre: "One tap to get Parallax every Monday.", label: "Weekly email", body: body.join(""), footer }) };
+  return { subject, html: shell({ title: subject, pre: waitlist ? "One tap to join the Plus waitlist." : "One tap to get Parallax every Monday.", label: waitlist ? "Plus waitlist" : "Weekly email", body: body.join(""), footer }) };
 }
