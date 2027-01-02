@@ -1399,7 +1399,7 @@ body.labpage main{max-width:1080px}
 .pr-on{display:inline-block;margin-top:10px;font-size:13.5px;color:var(--muted);text-decoration:none}.pr-on b{color:var(--ink);font-weight:550}
 @media (max-width:760px){.pr-board{grid-template-columns:repeat(2,1fr)}}
 .gwhy{padding:22px 0 4px}.gwhy-t{font-size:clamp(18px,2.4vw,22px);line-height:1.45;letter-spacing:-.01em;margin:8px 0 0;max-width:62ch;color:var(--ink)}
-.gwhy-s{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.gwhy-s{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere} /* it wraps (launch audit, Jan 2: a long source made the page scroll sideways) */
 .gwhy-k{font:400 11px var(--m);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
 .gwhy-c{list-style:none;margin:0;padding:0;display:grid;gap:8px}.gwhy-c li{position:relative;padding-left:22px;font-size:15.5px;line-height:1.45}
 .gwhy-c li::before{content:'✓';position:absolute;left:0;color:var(--accent,#5b5bd6);font-weight:600}
@@ -4116,6 +4116,27 @@ body.goalpage{--gc:hsl(var(--gh,230) 58% 38%);--gcs:hsl(var(--gh,230) 70% 50% / 
 .pc .pc-k{flex-wrap:wrap;row-gap:4px;min-width:0}.pc .pc-k .kind{flex:none}.pc .pc-k time{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .pc .post-f{gap:10px;min-width:0}.pc .post-f>.more{min-width:0}
 .pc .post-f>[data-share]{flex:none}
+.ways-1 .ways-g{grid-template-columns:1fr}.ways-1 .way{max-width:560px}
+/* The feed's first phone screen (audit #12): the intro tighter, its three actions on one line, so the first goal row shows. */
+@media (max-width:600px){.intro{margin:12px 0 4px;padding:16px 16px 12px}.intro h1{font-size:24px}.intro p{font-size:14.5px;line-height:1.5;margin-top:8px}
+  .intro-a{flex-wrap:nowrap;gap:4px;margin-top:12px}.intro-a .btn{padding-left:14px;padding-right:14px;white-space:nowrap}.intro-x{padding:6px 8px;white-space:nowrap;min-height:44px}
+  .fsort{margin-top:6px}}
+@media (max-width:359px){.intro-a{flex-wrap:wrap}} /* the narrowest phones: the actions wrap rather than run off (QA, Jan 2) */
+/* Launch fixes (audit, Jan 2): the 12px floor and 44px taps where the audit found them. */
+.bnav a,.bnav button{font-size:12px}
+.ago-l .mono{font-size:12px}
+.lab-h .kick,.ifeat-k,.ifeat-cost small,.ifeat b.mono,.cfeat .ifeat-k{font-size:12px}
+.chip small,#view .chips small,.subtabs small,.stories .story>span,.iday .kick,.igrp-h b.mono{font-size:12px}
+.sn-btn{position:relative}.sn-btn::after{content:"";position:absolute;inset:-7px}
+.goalpage .gt-more summary{min-height:44px;display:flex;align-items:center}
+.gv-more{min-height:44px}
+.fsort button,.fsort a{min-height:44px;display:inline-flex;align-items:center}
+.navlink,.brand{position:relative}.navlink::after,.brand::after{content:"";position:absolute;inset:-11px -4px}
+@media (max-width:760px){.goalpage .gwhy-t{font-size:18px!important;line-height:1.45}}
+/* Watch (launch audit #8): labels and credits at the 12px floor; scoped to the Watch view (body.swipe), so the renderer's
+   scenes, which it draws on its own page, don't change. On a desktop the card fits under the header and the tabs. */
+body.swipe .sw .sw-rail span,body.swipe .sw .rl-rail span,body.swipe .sw .sw-credit,body.swipe .sw .sw-credit a,body.swipe .sw .ig-lab{font-size:12px}
+@media (min-width:761px){body.swipe .sw{--h:min(calc(100dvh - 57px - 24px - 52px), 920px)}}
 /* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
@@ -4636,7 +4657,7 @@ function toggleMenu(force) {
   const h = me.profile ? me.profile.handle : '';
   m.innerHTML = `<div class="who2">Signed in as <b>@${esc(h)}</b></div>
     ${h ? `<a href="#/u/${encodeURIComponent(h)}" role="menuitem">Your profile</a>` : ''}
-    <a href="#/you" role="menuitem">Your Parallax</a>
+    <a href="#/you" role="menuitem">You</a>
     <a href="#/plus" role="menuitem">Your Parallax</a>
     <a href="#/settings" role="menuitem">Settings</a>
     <button type="button" id="signOut" role="menuitem">Sign out</button>`;
@@ -4766,13 +4787,15 @@ async function goals(force = false) {
     const [list, pics, cross] = await Promise.all([
       restAll(`goals?select=${GOAL_COLS}&status=neq.failed&order=name.asc,id.asc&limit=2000`),
       rest('goal_pictures?select=goal_id,pics').catch(() => []),
-      restAll('crossovers?source=neq.rejected&select=goal_a,key_a,goal_b,key_b,why&order=goal_a.asc,key_a.asc,goal_b.asc,key_b.asc&limit=5000').catch(() => []),
+      restAll('crossovers?source=neq.rejected&select=goal_a,key_a,goal_b,key_b,why,source,shared_papers&order=goal_a.asc,key_a.asc,goal_b.asc,key_b.asc&limit=5000').catch(() => []),
     ]);
     // Crossovers: a problem shared with other goals (posts on it say which goals it also moves).
     crossIdx = new Map();
-    const add = (g, k, og, ok, why) => { const id = `${g}/${k}`; if (!crossIdx.has(id)) crossIdx.set(id, []); crossIdx.get(id).push({ gid: og, key: ok, why }); };
+    // A post's "Also moves @X" only for links backed by shared papers (QA, Jan 2: AI-judged links with no shared papers
+    // read as random on a card); those stay on the Crossovers map, where they're labelled.
+    const add = (g, k, og, ok, why, strong) => { const id = `${g}/${k}`; if (!crossIdx.has(id)) crossIdx.set(id, []); crossIdx.get(id).push({ gid: og, key: ok, why, strong }); };
     const live = new Set(list.filter((g) => g.status !== 'retired').map((g) => g.id)); // a retired goal no longer "also moves"
-    for (const c of cross) { if (!live.has(c.goal_a) || !live.has(c.goal_b)) continue; add(c.goal_a, c.key_a, c.goal_b, c.key_b, c.why); add(c.goal_b, c.key_b, c.goal_a, c.key_a, c.why); }
+    for (const c of cross) { if (!live.has(c.goal_a) || !live.has(c.goal_b)) continue; const strong = c.source !== 'ai' && (c.shared_papers || 0) >= 5; add(c.goal_a, c.key_a, c.goal_b, c.key_b, c.why, strong); add(c.goal_b, c.key_b, c.goal_a, c.key_a, c.why, strong); }
     // Each goal's own pictures (from its approved video shots): its avatar and its feed cards.
     const by = new Map(pics.map((x) => [x.goal_id, (x.pics || []).filter((u) => safeUrl(u))]));
     for (const g of list) g.pics = by.get(g.id) || [];
@@ -4796,7 +4819,10 @@ function quoteBlock(q, paper, made) {
 // A post's own picture (found and checked by the media function), or null. See docs/pictures/PROPOSAL.md.
 const postPic = (p) => (p && p.media && p.media.url && !p.media.none && p.media.kind === 'image' && safeUrl(p.media.url) ? p.media : null);
 // All of a post's checked photos, different ones: the main photo, then up to two more (media.alts).
-const picCredit = (m) => `${m.ai ? 'AI illustration' : `Photo: ${safeUrl(m.source_url) ? `<a href="${esc(m.source_url)}" target="_blank" rel="noopener">${esc(m.credit)}</a>` : esc(m.credit)}`}${m.license ? ` · ${esc(m.license)}` : ''}`;
+// A credit with no author names the site the picture came from (QA, Jan 2: "Photo: · CC BY 2.0"); with neither, no line.
+const picHost = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const picCredit = (m) => { const who = String(m.credit || '').trim() || picHost(m.source_url); if (!m.ai && !who) return '';
+  return `${m.ai ? 'AI illustration' : `Photo: ${safeUrl(m.source_url) ? `<a href="${esc(m.source_url)}" target="_blank" rel="noopener">${esc(who)}</a>` : esc(who)}`}${m.license ? ` · ${esc(m.license)}` : ''}`; };
 // A source's date (owner, Dec 30: "Journal of Materials Chemistry A, 2027" on a paper found 27 Dec 2026 was the
 // volume year). The paper's real first date where we have it (papers.published_on, by the paper-date rule), shown as
 // a month; otherwise its year, and never a year after this one: a future issue year is dropped, not shown.
@@ -4854,7 +4880,7 @@ function postCard(p, g, compact = false, { recap = true, earlier = false } = {})
   ].join('');
   const shareBtn = `<button class="btn icon" data-share="/g/${esc(g.slug)}" data-title="${esc(p.headline)}" aria-label="Share" title="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>`;
   // Shared problems: which other goals this also moves (one link per goal).
-  const also = p.node_key && p.kind !== 'mapped' ? [...new Map((crossIdx.get(`${p.goal_id}/${p.node_key}`) || []).map((x) => [x.gid, x])).values()] : [];
+  const also = p.node_key && p.kind !== 'mapped' ? [...new Map((crossIdx.get(`${p.goal_id}/${p.node_key}`) || []).filter((x) => x.strong).map((x) => [x.gid, x])).values()] : [];
   const alsoLine = also.length ? `<div class="xalso"><span aria-hidden="true">↳</span> Also moves ${also.map((x) => { const og = (goalsCache || []).find((q) => q.id === x.gid); return og ? `<a href="#/g/${encodeURIComponent(og.slug)}/tree/${encodeURIComponent(x.key)}" title="${esc(x.why || '')}">@${esc(og.handle)}</a>` : ''; }).filter(Boolean).join(', ')}</div>` : '';
   const more = detail ? `<details class="more"><summary><span class="mo-t">Read more${p.kind === 'community' ? ' · their work' : nPapers ? ` · ${nPapers} ${nPapers === 1 ? 'paper' : 'papers'}` : ''}</span></summary>${detail}</details>` : '';
   if (compact) {
@@ -5465,7 +5491,9 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   briefState = { g, leaves, solved, going, blocked, openN, horizon, libGrowth, any: Object.keys(yrs).length > 0, bn, evidence, teams, base };
   if ((g.briefing?.why || g.briefing?.dream) && !g.briefing.photos) briefState.photosP = briefPhotos(g, bn).catch(() => ({})); // ready by the time it's opened
 
-  const tabs = `<nav class="tabs gtabs" role="tablist">${[['overview', 'Overview', base], ['posts', `Posts`, `${base}/posts`], ['promises', `Promises${promises.length ? ` · ${promises.length}` : ''}`, `${base}/promises`]]
+  // A tab with nothing in it is left out (QA, Jan 2: an empty Promises tab on @CleanOrbits); the open tab always shows.
+  const nPosts = posts.filter((p) => p.kind !== 'mapped').length;
+  const tabs = `<nav class="tabs gtabs" role="tablist">${[['overview', 'Overview', base], ['posts', `Posts`, `${base}/posts`, nPosts], ['promises', `Promises${promises.length ? ` · ${promises.length}` : ''}`, `${base}/promises`, promises.length]].filter(([id, , , n]) => n === undefined || n > 0 || tab === id)
     .map(([id, label, href]) => `<a class="tab" role="tab" href="${href}" aria-selected="${tab === id}">${label}</a>`).join('')}</nav>`;
 
   // 1. Right now: the one thing everything waits on, and the money for it.
@@ -6130,7 +6158,8 @@ async function youView() {
     ...proms.map((p) => { const g = gOf(p.goal_id), left = p.status === 'pending' ? Math.ceil((Date.UTC(p.due_year, 11, 31, 23) - 3600e3 - Date.now()) / 864e5) : null;
       return `<a class="yp-row" href="${g ? `#/g/${encodeURIComponent(g.slug)}/promises` : '#/you'}"><span class="yp-t"><b>“${esc(p.claim)}”</b><small>Promise${g ? ` · @${esc(g.handle)}` : ''}${left != null && left > 0 ? ` · ${left} days left` : ''}</small></span><span class="yp-tag${p.status !== 'pending' ? ' on' : ''}">${esc(p.status === 'pending' ? 'Not due yet' : `Checked: ${PSTATUS[p.status] || p.status}`)}</span></a>`; })].join('')
     || '<p class="yp-empty">Nothing watched yet. Tap “Watch” on a problem or “Remind me” on a promise.</p>';
-  view.innerHTML = `<div class="yp"><h1 class="page-h">Your Parallax</h1><p class="yp-sub">${me ? 'What moved on what you care about.' : 'Kept on this device. Sign in to keep it everywhere.'}</p><span class="yp-lock">Only you can see this page</span>
+  document.title = 'You · Parallax'; // "Your Parallax" is the product; this page is yours (Manager, Jan 2)
+  view.innerHTML = `<div class="yp"><h1 class="page-h">You</h1><p class="yp-sub">${me ? 'What moved on what you care about.' : 'Kept on this device. Sign in to keep it everywhere.'}</p><span class="yp-lock">Only you can see this page</span>
     ${alertCard('When a promise you watch gets its verdict, a problem moves, or a date on your waiting list arrives.')}
     <section class="yp-sec"><span class="lbl">Milestones</span>${mileHtml}</section>
     <section class="yp-sec"><span class="lbl">Your goals</span>${goalRows}</section>
@@ -10182,6 +10211,8 @@ function twoWays(g, l, { sheet = false } = {}) {
   const charity = `<div class="way"><b>Give to a charity</b><p>Goes to a verified charity working on this goal.</p>
     <ul><li>No cut for Parallax or Every.org (card fees may apply)</li><li>Through Every.org</li><li>Usually tax-deductible in the US</li></ul>
     ${orgs ? (sheet ? '<a class="btn sm" href="#give" data-togive>Give to a charity</a>' : '<a class="btn sm" href="#give-list" data-gvlist>Choose a charity ↓</a>') : '<small class="way-none">Charities for this goal are being checked.</small>'}</div>`;
+  // No team raising on this goal yet (Manager, Jan 2): the box shows the charity route only, not an empty half.
+  if (!fundState.listings.length) return `<section class="ways ways-1"><div class="ways-g">${charity}</div><p class="ways-f">Parallax never holds the money.</p></section>`;
   return `<section class="ways"><div class="ways-k">Two ways to help</div><div class="ways-g">${sheet ? team + charity : charity + team}</div><p class="ways-f">Parallax never holds the money.</p></section>`;
 }
 document.addEventListener('click', (e) => { const a = e.target.closest('[data-gvlist]'); if (!a) return; e.preventDefault(); document.querySelector('.gv-list')?.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }); });
@@ -11742,6 +11773,7 @@ $('#navMe').addEventListener('click', () => {
 let entryRoute = true; // the first route after a page load (or after signing out)
 function route() {
   const entry = entryRoute; entryRoute = false;
+  document.title = 'Parallax'; // each view sets its own; a view that doesn't keeps no stale title (e.g. "You" after #/you)
   music.stop();
   clearTimeout(pollTimer);
   closeModal();
