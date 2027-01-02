@@ -45,6 +45,8 @@ const STAMPS = [
 ];
 const EMPH = ['star', 'Earth?', 'Sun', '15', 'million', 'magnets.', '20', 'tesla.', 'never', 'more', 'laser', 'Until', 'December', '2022.', '2.05', '3.15.', 'ITER,', '10', 'spark.', 'burning'];
 const WASH = [[5.0, 5.35, 5.8, '#fff'], [15.15, 15.65, 16.05, '#000'], [23.65, 24.0, 24.45, '#fff']];   // [in, peak (the set swap), out, colour]
+// final grade: a horizontal lens streak on the brightest parts at the flash (17.8 s), fading over about 1 s
+const STREAK = "(1.0*exp(-max(T-17.8,0)/0.45)*gte(T,17.77)*lte(T,19.6))";
 const SCENE = TEST ? 3.0 : 31.4; const DUR = SCENE + CARD_S;
 const NF = fs.readdirSync(FR).filter((f) => /^f\d{4}\.png$/.test(f)).sort();
 if (!NF.length) throw new Error('no frames in ' + FR);
@@ -123,6 +125,6 @@ ff(['-i', path.join(C, 'bed.wav'), ...vIn, '-filter_complex',
 // ---------- 4. the Reel ----------
 const out = path.join(OUT, TEST ? 'social-fusion-v1-test.mp4' : 'social-fusion-v1.mp4');
 ff(['-framerate', String(FPS), '-i', path.join(FR, 'f%04d.png'), '-framerate', String(FPS), '-i', path.join(tdir, 't%04d.png'), '-i', path.join(C, 'sound.wav'),
-  '-filter_complex', `[0:v]${CARD ? `tpad=stop_mode=clone:stop_duration=${CARD_S},` : ''}format=gbrp,split[s0][s1];[s1]scale=270:480,gblur=sigma=10,scale=1080:1920[gl];[s0][gl]blend=all_mode=screen:all_opacity=0.32,noise=alls=2:allf=t[b];[b][1:v]overlay=0:0:format=auto,format=yuv420p[v]`, '-map', '[v]', '-map', '2:a', '-frames:v', String(N),
+  '-filter_complex', `[0:v]${CARD ? `tpad=stop_mode=clone:stop_duration=${CARD_S},` : ''}format=gbrp,split=3[s0][s1][s2];[s1]scale=270:480,gblur=sigma=10,scale=1080:1920[gl];[s2]scale=540:960,curves=all='0/0 0.86/0 1/1',gblur=sigma=90:sigmaV=0.8,scale=1080:1920[sk];[s0][gl]blend=all_mode=screen:all_opacity=0.34[bl];[bl][sk]blend=all_expr='min(255,A+B*${STREAK}*(255-A)/255)'[fx];[fx]rgbashift=rh=-2:bh=2,colorbalance=rs=-0.025:bs=0.035:rh=0.025:bh=-0.02,eq=contrast=1.05:saturation=1.07,vignette=angle=0.5,noise=alls=2:allf=t[b];[b][1:v]overlay=0:0:format=auto,format=yuv420p[v]`, '-map', '[v]', '-map', '2:a', '-frames:v', String(N),
   '-c:v', 'libx264', '-crf', '16', '-preset', 'slow', '-r', String(FPS), '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out]);
 console.log(out);

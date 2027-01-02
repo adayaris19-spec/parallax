@@ -209,13 +209,13 @@ s3 = ch.modifiers.new('s', 'SOLIDIFY'); s3.thickness = 0.6
 hole = mat('hole', (0.004, 0.004, 0.005, 1), 0.0, 1.0); hole.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0.0
 collar = mat('collar', (0.42, 0.43, 0.45, 1), 1.0, 0.32)
 # (the wall's solidify goes inward, so its inner surface is at RC - 0.6; the hole floors sit just inside it)
-random.seed(3)
+random.seed(3); PORTS = []
 for k_ in range(150):   # portholes on the chamber's inner wall
     u, v = random.uniform(0, 2 * math.pi), random.uniform(-1, 1)
     p = V(math.sqrt(1 - v * v) * math.cos(u), math.sqrt(1 - v * v) * math.sin(u), v)
     if p.y < -0.3: continue
-    r = random.choice((0.8, 1.1, 1.1, 1.5)); q = p.to_track_quat('Z', 'Y').to_euler()
-    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=r, depth=0.02, location=tuple(LC + p * (RC - 0.66)))   # the hole's dark floor
+    r = random.choice((0.8, 1.1, 1.1, 1.5)); q = p.to_track_quat('Z', 'Y').to_euler(); PORTS.append((p.copy(), r))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=r, depth=0.02, location=tuple(LC + p * (RC - 0.74)))   # the hole's dark floor (in front of the flange boss)
     c = bpy.context.active_object; c.rotation_euler = q; link(c, hole)
     bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=r * 1.04, depth=0.9, end_fill_type='NOTHING', location=tuple(LC + p * (RC - 0.66 - 0.45)))
     c = bpy.context.active_object; c.rotation_euler = q; link(c, collar); bpy.ops.object.shade_smooth()   # the collar's inner wall
@@ -248,6 +248,10 @@ cf.rotation_euler = (LC - cf.location).to_track_quat('-Z', 'Y').to_euler()
 for nm, loc, en, col, size in (('key', (-14, -16, 22), 9000, (0.75, 0.82, 1.0), 14), ('rim', (10, 20, 8), 5000, (1.0, 0.8, 0.65), 10)):
     lt = bpy.data.objects.new(nm, bpy.data.lights.new(nm, 'AREA')); sc.collection.objects.link(lt); lt.location = loc
     lt.data.energy = en; lt.data.color = col; lt.data.size = size; lt.rotation_euler = (V(0, 0, 0) - V(*loc)).to_track_quat('-Z', 'Y').to_euler()
+
+# ---------- final pass: wear, bolts, flanges, diagnostics, cabling, more lights (fusion_detail.py) ----------
+if '--v1' not in args:
+    exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fusion_detail.py')).read())
 
 # ---------- camera: one key frame per still ----------
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera = cam
