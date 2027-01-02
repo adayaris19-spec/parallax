@@ -4116,6 +4116,11 @@ body.goalpage{--gc:hsl(var(--gh,230) 58% 38%);--gcs:hsl(var(--gh,230) 70% 50% / 
 .pc .pc-k{flex-wrap:wrap;row-gap:4px;min-width:0}.pc .pc-k .kind{flex:none}.pc .pc-k time{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .pc .post-f{gap:10px;min-width:0}.pc .post-f>.more{min-width:0}
 .pc .post-f>[data-share]{flex:none}
+.ways-1 .ways-g{grid-template-columns:1fr}.ways-1 .way{max-width:560px}
+/* The feed's first phone screen (audit #12): the intro tighter, its three actions on one line, so the first goal row shows. */
+@media (max-width:600px){.intro{margin:12px 0 4px;padding:16px 16px 12px}.intro h1{font-size:24px}.intro p{font-size:14.5px;line-height:1.5;margin-top:8px}
+  .intro-a{flex-wrap:nowrap;gap:4px;margin-top:12px}.intro-a .btn{padding-left:14px;padding-right:14px;white-space:nowrap}.intro-x{padding:6px 8px;white-space:nowrap;min-height:44px}
+  .fsort{margin-top:6px}}
 /* Whole-line clamp set by ypWFit (Dec 30); widgets held still while it measures. */.yp-fitting .yp-w,.yp-fitting .yp-w *{transform:none!important;rotate:none!important;translate:none!important;scale:none!important}.yp-clamp{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lc)!important;overflow:hidden;flex-shrink:0!important}
 /* Live at Large with one feed (owner, Dec 30): the tile takes the cell, a photo feed shows up to 4 images. */.yp-grid>:is([data-ws=l],[data-size=l]) .yp-gp.yp-gp1{grid-template-columns:1fr;grid-auto-rows:auto}.yp-gpims{display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;min-height:0;margin:0 -14px 8px;border-radius:18px 18px 0 0;overflow:hidden}.yp-gpims .yp-gpim{height:auto!important;min-height:0;margin:0;border-radius:0}
 .yp-grid>:is([data-ws=l],[data-size=l]) .yp-gpi b{font-size:14px;line-height:1.3}
@@ -4636,7 +4641,7 @@ function toggleMenu(force) {
   const h = me.profile ? me.profile.handle : '';
   m.innerHTML = `<div class="who2">Signed in as <b>@${esc(h)}</b></div>
     ${h ? `<a href="#/u/${encodeURIComponent(h)}" role="menuitem">Your profile</a>` : ''}
-    <a href="#/you" role="menuitem">Your Parallax</a>
+    <a href="#/you" role="menuitem">You</a>
     <a href="#/plus" role="menuitem">Your Parallax</a>
     <a href="#/settings" role="menuitem">Settings</a>
     <button type="button" id="signOut" role="menuitem">Sign out</button>`;
@@ -4796,7 +4801,10 @@ function quoteBlock(q, paper, made) {
 // A post's own picture (found and checked by the media function), or null. See docs/pictures/PROPOSAL.md.
 const postPic = (p) => (p && p.media && p.media.url && !p.media.none && p.media.kind === 'image' && safeUrl(p.media.url) ? p.media : null);
 // All of a post's checked photos, different ones: the main photo, then up to two more (media.alts).
-const picCredit = (m) => `${m.ai ? 'AI illustration' : `Photo: ${safeUrl(m.source_url) ? `<a href="${esc(m.source_url)}" target="_blank" rel="noopener">${esc(m.credit)}</a>` : esc(m.credit)}`}${m.license ? ` · ${esc(m.license)}` : ''}`;
+// A credit with no author names the site the picture came from (QA, Jan 2: "Photo: · CC BY 2.0"); with neither, no line.
+const picHost = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const picCredit = (m) => { const who = String(m.credit || '').trim() || picHost(m.source_url); if (!m.ai && !who) return '';
+  return `${m.ai ? 'AI illustration' : `Photo: ${safeUrl(m.source_url) ? `<a href="${esc(m.source_url)}" target="_blank" rel="noopener">${esc(who)}</a>` : esc(who)}`}${m.license ? ` · ${esc(m.license)}` : ''}`; };
 // A source's date (owner, Dec 30: "Journal of Materials Chemistry A, 2027" on a paper found 27 Dec 2026 was the
 // volume year). The paper's real first date where we have it (papers.published_on, by the paper-date rule), shown as
 // a month; otherwise its year, and never a year after this one: a future issue year is dropped, not shown.
@@ -5465,7 +5473,9 @@ async function goalView(slug, tab, focusKey, scrollField = false) {
   briefState = { g, leaves, solved, going, blocked, openN, horizon, libGrowth, any: Object.keys(yrs).length > 0, bn, evidence, teams, base };
   if ((g.briefing?.why || g.briefing?.dream) && !g.briefing.photos) briefState.photosP = briefPhotos(g, bn).catch(() => ({})); // ready by the time it's opened
 
-  const tabs = `<nav class="tabs gtabs" role="tablist">${[['overview', 'Overview', base], ['posts', `Posts`, `${base}/posts`], ['promises', `Promises${promises.length ? ` · ${promises.length}` : ''}`, `${base}/promises`]]
+  // A tab with nothing in it is left out (QA, Jan 2: an empty Promises tab on @CleanOrbits); the open tab always shows.
+  const nPosts = posts.filter((p) => p.kind !== 'mapped').length;
+  const tabs = `<nav class="tabs gtabs" role="tablist">${[['overview', 'Overview', base], ['posts', `Posts`, `${base}/posts`, nPosts], ['promises', `Promises${promises.length ? ` · ${promises.length}` : ''}`, `${base}/promises`, promises.length]].filter(([id, , , n]) => n === undefined || n > 0 || tab === id)
     .map(([id, label, href]) => `<a class="tab" role="tab" href="${href}" aria-selected="${tab === id}">${label}</a>`).join('')}</nav>`;
 
   // 1. Right now: the one thing everything waits on, and the money for it.
@@ -6130,7 +6140,8 @@ async function youView() {
     ...proms.map((p) => { const g = gOf(p.goal_id), left = p.status === 'pending' ? Math.ceil((Date.UTC(p.due_year, 11, 31, 23) - 3600e3 - Date.now()) / 864e5) : null;
       return `<a class="yp-row" href="${g ? `#/g/${encodeURIComponent(g.slug)}/promises` : '#/you'}"><span class="yp-t"><b>“${esc(p.claim)}”</b><small>Promise${g ? ` · @${esc(g.handle)}` : ''}${left != null && left > 0 ? ` · ${left} days left` : ''}</small></span><span class="yp-tag${p.status !== 'pending' ? ' on' : ''}">${esc(p.status === 'pending' ? 'Not due yet' : `Checked: ${PSTATUS[p.status] || p.status}`)}</span></a>`; })].join('')
     || '<p class="yp-empty">Nothing watched yet. Tap “Watch” on a problem or “Remind me” on a promise.</p>';
-  view.innerHTML = `<div class="yp"><h1 class="page-h">Your Parallax</h1><p class="yp-sub">${me ? 'What moved on what you care about.' : 'Kept on this device. Sign in to keep it everywhere.'}</p><span class="yp-lock">Only you can see this page</span>
+  document.title = 'You · Parallax'; // "Your Parallax" is the product; this page is yours (Manager, Jan 2)
+  view.innerHTML = `<div class="yp"><h1 class="page-h">You</h1><p class="yp-sub">${me ? 'What moved on what you care about.' : 'Kept on this device. Sign in to keep it everywhere.'}</p><span class="yp-lock">Only you can see this page</span>
     ${alertCard('When a promise you watch gets its verdict, a problem moves, or a date on your waiting list arrives.')}
     <section class="yp-sec"><span class="lbl">Milestones</span>${mileHtml}</section>
     <section class="yp-sec"><span class="lbl">Your goals</span>${goalRows}</section>
@@ -10182,6 +10193,8 @@ function twoWays(g, l, { sheet = false } = {}) {
   const charity = `<div class="way"><b>Give to a charity</b><p>Goes to a verified charity working on this goal.</p>
     <ul><li>No cut for Parallax or Every.org (card fees may apply)</li><li>Through Every.org</li><li>Usually tax-deductible in the US</li></ul>
     ${orgs ? (sheet ? '<a class="btn sm" href="#give" data-togive>Give to a charity</a>' : '<a class="btn sm" href="#give-list" data-gvlist>Choose a charity ↓</a>') : '<small class="way-none">Charities for this goal are being checked.</small>'}</div>`;
+  // No team raising on this goal yet (Manager, Jan 2): the box shows the charity route only, not an empty half.
+  if (!fundState.listings.length) return `<section class="ways ways-1"><div class="ways-g">${charity}</div><p class="ways-f">Parallax never holds the money.</p></section>`;
   return `<section class="ways"><div class="ways-k">Two ways to help</div><div class="ways-g">${sheet ? team + charity : charity + team}</div><p class="ways-f">Parallax never holds the money.</p></section>`;
 }
 document.addEventListener('click', (e) => { const a = e.target.closest('[data-gvlist]'); if (!a) return; e.preventDefault(); document.querySelector('.gv-list')?.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }); });
@@ -11742,6 +11755,7 @@ $('#navMe').addEventListener('click', () => {
 let entryRoute = true; // the first route after a page load (or after signing out)
 function route() {
   const entry = entryRoute; entryRoute = false;
+  document.title = 'Parallax'; // each view sets its own; a view that doesn't keeps no stale title (e.g. "You" after #/you)
   music.stop();
   clearTimeout(pollTimer);
   closeModal();
