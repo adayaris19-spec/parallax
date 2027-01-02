@@ -27,17 +27,17 @@ const LOGO = 'data:image/svg+xml;base64,' + Buffer.from(fs.readFileSync(path.joi
 // say: what Kokoro reads; show: the caption words (numbers as digits). Sources in docs/social/whatif-v7.md.
 const LINES = [
   { at: 0.30, say: 'Under this ice, there may be an ocean.', show: 'Under this ice, there may be an ocean.' },
-  { at: 2.50, say: "But water isn't enough. Life needs energy.", show: "But water isn't enough. Life needs energy." },
-  { at: 5.50, say: 'Enceladus sprays its ocean into space.', show: 'Enceladus sprays its ocean into space.' },
-  { at: 8.00, say: 'Cassini flew through, and found salts, organics and phosphorus.', show: 'Cassini flew through, and found salts, organics and phosphorus.' },
-  { at: 11.95, say: "But it couldn't answer questions about life.", show: "But it couldn't answer questions about life." },
-  { at: 14.55, say: 'On Europa, no probe has come close to melting through the ice.', show: 'On Europa, no probe has come close to melting through the ice.' },
+  { at: 2.45, say: "But water isn't enough. Life needs energy.", show: "But water isn't enough. Life needs energy." },
+  { at: 5.35, say: 'Enceladus sprays water from its ocean into space.', show: 'Enceladus sprays water from its ocean into space.' },
+  { at: 8.50, say: 'Cassini flew through, and found salts, organics and phosphorus.', show: 'Cassini flew through, and found salts, organics and phosphorus.' },
+  { at: 12.42, say: "But it couldn't answer questions about life.", show: "But it couldn't answer questions about life." },
+  { at: 14.95, say: "No probe yet can melt through kilometers of Europa's ice.", show: "No probe yet can melt through kilometers of Europa's ice." },
   { at: 18.65, say: 'The ocean could get chemical fuel from its seafloor.', show: 'The ocean could get chemical fuel from its seafloor.' },
   { at: 21.55, say: 'No one has measured it directly.', show: 'No one has measured it directly.' },
   { at: 23.75, say: 'Europa Clipper may start close flybys around twenty thirty.', show: 'Europa Clipper may start close flybys around 2030.' },
   { at: 27.55, say: 'Over the ice. Not through it.', show: 'Over the ice. Not through it.' },
 ];
-const EMPH = ['ice,', 'ocean.', 'energy.', 'sprays', 'space.', 'salts,', 'organics', 'phosphorus.', 'life.', 'melting', 'fuel', 'seafloor.', 'directly.', '2030.', 'Over', 'Not', 'through'];
+const EMPH = ['ice,', 'ocean.', 'energy.', 'sprays', 'space.', 'salts,', 'organics', 'phosphorus.', 'life.', 'melt', 'kilometers', 'fuel', 'seafloor.', 'directly.', '2030.', 'Over', 'Not', 'through'];
 const SCENE = TEST ? 3.0 : 29.6; const DUR = SCENE + CARD_S;
 const NF = fs.readdirSync(FR).filter((f) => /^f\d{4}\.png$/.test(f)).sort();
 if (!NF.length) throw new Error('no frames in ' + FR);
@@ -79,9 +79,9 @@ const page = `<!DOCTYPE html><html><head><meta charset="utf-8"><link href="https
 #card h1{font-size:68px;font-weight:900;letter-spacing:-.03em;line-height:1.02;text-transform:uppercase}
 #card p{margin-top:40px;font-size:42px;font-weight:800;color:#fff;white-space:nowrap}#card p em{font-style:normal;color:${A}}
 #card .by{margin-top:70px;display:flex;align-items:center;justify-content:center;gap:18px;font-size:34px;font-weight:600;color:rgba(255,255,255,.8)}#card .by img{width:46px;height:46px}
-</style></head><body><div id="dim"></div><img id="logo" src="${LOGO}"><div id="lab">Animation · not to scale</div><div id="tag">@parallaxprogress</div><div id="mx">Enceladus · moon of Saturn</div><div id="c"></div>${CARD ? `<div id="card"><div class="k">GOAL</div><h1>${CARD.goal.replace(/ (on|from|of|for|to) /i, '<br>$1 ')}</h1><p><em>${CARD.solved} of ${CARD.total}</em> problems solved · as of ${CARD.asof}</p><div class="m">${CARD.milestone}</div><div class="by"><img src="${LOGO}">Tracked on Parallax · @parallaxprogress</div></div>` : ''}
+</style></head><body><div id="dim"></div><img id="logo" src="${LOGO}"><div id="lab">Animation · not to scale</div><div id="tag">@parallaxprogress</div><div id="mx">Enceladus · moon of Saturn</div><div id="mx2" style="position:absolute;left:0;right:0;top:1500px;text-align:center;font-size:34px;font-weight:800;color:#9CC8FF;opacity:0;text-shadow:0 1px 10px rgba(0,0,0,.9)">Europa · moon of Jupiter</div><div id="c"></div>${CARD ? `<div id="card"><div class="k">GOAL</div><h1>${CARD.goal.replace(/ (on|from|of|for|to) /i, '<br>$1 ')}</h1><p><em>${CARD.solved} of ${CARD.total}</em> problems solved · as of ${CARD.asof}</p><div class="m">${CARD.milestone}</div><div class="by"><img src="${LOGO}">Tracked on Parallax · @parallaxprogress</div></div>` : ''}
 <script>const K=${JSON.stringify(chunks)},E=${JSON.stringify(EMPH)},D=${DUR},S=${SCENE},CD=${CARD ? 1 : 0};
-window.setT=t=>{document.getElementById('mx').style.opacity=Math.max(0,Math.min(1,(t-5.5)/0.3,(9.6-t)/0.3));const c=document.getElementById('c');const k=K.find(x=>t>=x.t0&&t<x.t1);
+window.setT=t=>{document.getElementById('mx').style.opacity=Math.max(0,Math.min(1,(t-5.4)/0.3,(9.6-t)/0.3));document.getElementById('mx2').style.opacity=Math.max(0,Math.min(1,(t-0.4)/0.3,(4.8-t)/0.3));const c=document.getElementById('c');const k=K.find(x=>t>=x.t0&&t<x.t1);
  if(!k){c.innerHTML='';}else{c.innerHTML=k.w.map(w=>E.includes(w)||E.includes(w.replace(/[.,?]$/,''))?'<em>'+w+'</em>':w).join(' ');const p=Math.min(1,(t-k.t0)/0.09);c.style.transform='scale('+(0.82+0.18*p+0.04*Math.sin(Math.min(1,(t-k.t0)/0.18)*Math.PI))+')';}
  if(CD){const q=Math.max(0,Math.min(1,(t-S)/0.35));document.getElementById('dim').style.opacity=0.8*q;const cd=document.getElementById('card');cd.style.opacity=q;cd.style.transform='translateY('+(24*(1-q))+'px)';
   for(const id of ['lab','logo'])document.getElementById(id).style.opacity=t>=S?0:(id=='logo'?.88:1);return;}
@@ -98,9 +98,9 @@ const N = Math.min(NF.length + Math.round(CARD_S * FPS), Math.round(DUR * FPS));
 // ---------- 3. sound: narration over an original pad, a low hit at the impact ----------
 const HIT = 23.5;   // the turn: Europa Clipper
 fs.writeFileSync(path.join(C, 'cues.json'), JSON.stringify({ dur: DUR, key: 43, seed: 35,
-  chords: [[0, [0, 7, 12, 14]], [5.3, [-3, 4, 9, 12]], [11.9, [-4, 3, 8, 12]], [14.5, [-2, 5, 10, 14]], [18.6, [-5, 2, 7, 10]], [HIT, [0, 7, 12, 16]], [27.5, [5, 9, 12, 17]]],
-  silence: [[14.1, 14.5]],
-  fx: TEST ? [] : [[5.3, 'whoosh'], [8.1, 'whoosh'], [14.3, 'cut'], [16.3, 'rise'], [18.5, 'hit'], [HIT, 'hit'], [SCENE + 0.1, 'chime']] }));
+  chords: [[0, [0, 7, 12, 14]], [5.2, [-3, 4, 9, 12]], [12.4, [-4, 3, 8, 12]], [14.75, [-2, 5, 10, 14]], [18.6, [-5, 2, 7, 10]], [HIT, [0, 7, 12, 16]], [27.5, [5, 9, 12, 17]]],
+  silence: [[14.55, 14.9]],
+  fx: TEST ? [] : [[5.2, 'whoosh'], [8.6, 'whoosh'], [14.75, 'cut'], [16.6, 'rise'], [18.6, 'hit'], [HIT, 'hit'], [SCENE + 0.1, 'chime']] }));
 execFileSync('python3', [path.join(HERE, 'audio.py'), path.join(C, 'cues.json'), path.join(C, 'bed.wav')], { stdio: 'inherit' });
 const vIn = [], vMix = [];
 LINES.forEach((l, i) => { if (l.at < DUR) { vIn.push('-i', path.join(C, `w${i}.wav`)); const d = Math.round(l.at * 1000); vMix.push(`[${vMix.length + 1}:a]adelay=${d}|${d},apad[a${vMix.length}]`); } });
