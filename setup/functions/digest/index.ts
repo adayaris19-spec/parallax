@@ -418,7 +418,9 @@ Deno.serve(async (req) => {
     if (action === "subscribe") {
       // Always the same answer, whatever happened (a bad address, a bot, a repeat, an error).
       if (req.method === "POST") await subscribe(body, req).catch((e) => console.error("subscribe:", e instanceof Error ? e.message.slice(0, 160) : e));
-      return okPublic();
+      // sending: whether confirmation emails go out at all yet (EMAIL_DOMAIN), so the form can say "check your inbox"
+      // or "we'll email you" (Design, Jan 2). The same for every address: it says nothing about any one of them.
+      return new Response(JSON.stringify({ ok: true, sending: DOMAIN ? "live" : "held" }), { headers: { "Content-Type": "application/json", ...CORS } });
     }
     if (action === "confirm" || action === "unsubscribe") {
       const res = await visitorLink(action, q.get("t") ?? body.t ?? "", req.method);
