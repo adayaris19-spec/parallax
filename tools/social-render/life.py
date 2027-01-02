@@ -184,6 +184,7 @@ def europa_material(name, mosaic, patch=True):
         ad = n.new('ShaderNodeAttribute'); ad.attribute_name = 'dark'; ar = n.new('ShaderNodeAttribute'); ar.attribute_name = 'ridge'
         nz = n.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 0.35; L.new(tc.outputs['Object'], nz.inputs['Vector'])
         mul = n.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; L.new(ad.outputs['Fac'], mul.inputs[0]); L.new(nz.outputs['Fac'], mul.inputs[1])
+        mul2 = n.new('ShaderNodeMath'); mul2.operation = 'MULTIPLY'; mul2.inputs[1].default_value = 0.45; mul2.use_clamp = True; L.new(mul.outputs[0], mul2.inputs[0]); mul = mul2
         mx = n.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs['B'].default_value = (0.45, 0.26, 0.14, 1)
         L.new(col, mx.inputs['A']); L.new(mul.outputs[0], mx.inputs['Factor']); col = mx.outputs['Result']
         fine = n.new('ShaderNodeTexNoise'); fine.inputs['Scale'].default_value = 9.0; fine.inputs['Detail'].default_value = 8; L.new(tc.outputs['Object'], fine.inputs['Vector'])
@@ -271,7 +272,7 @@ def plume_material():
         dx_, dy_ = lin(tx, 'X', bx), lin(ty, 'Y', by)
         cxy = n.new('ShaderNodeCombineXYZ'); L.new(dx_, cxy.inputs[0]); L.new(dy_, cxy.inputs[1])
         ln = n.new('ShaderNodeVectorMath'); ln.operation = 'LENGTH'; L.new(cxy.outputs[0], ln.inputs[0])
-        wd = n.new('ShaderNodeMath'); wd.operation = 'MULTIPLY_ADD'; L.new(sx.outputs['Z'], wd.inputs[0]); wd.inputs[1].default_value = 0.16; wd.inputs[2].default_value = 0.03
+        wd = n.new('ShaderNodeMath'); wd.operation = 'MULTIPLY_ADD'; L.new(sx.outputs['Z'], wd.inputs[0]); wd.inputs[1].default_value = 0.09; wd.inputs[2].default_value = 0.018
         q = n.new('ShaderNodeMath'); q.operation = 'DIVIDE'; L.new(ln.outputs['Value'], q.inputs[0]); L.new(wd.outputs[0], q.inputs[1])
         q2 = n.new('ShaderNodeMath'); q2.operation = 'POWER'; L.new(q.outputs[0], q2.inputs[0]); q2.inputs[1].default_value = 2.0
         ng = n.new('ShaderNodeMath'); ng.operation = 'MULTIPLY'; L.new(q2.outputs[0], ng.inputs[0]); ng.inputs[1].default_value = -1.0
@@ -297,8 +298,8 @@ def plume_material():
     eqe = n.new('ShaderNodeMath'); eqe.operation = 'EXPONENT'; L.new(eqn.outputs[0], eqe.inputs[0])
     env = n.new('ShaderNodeMath'); env.operation = 'MULTIPLY'; L.new(eqe.outputs[0], env.inputs[0]); L.new(hze.outputs[0], env.inputs[1])
     ev2 = n.new('ShaderNodeMath'); ev2.operation = 'MULTIPLY'; L.new(env.outputs[0], ev2.inputs[0]); L.new(nr.outputs[0], ev2.inputs[1])
-    mixd = n.new('ShaderNodeMath'); mixd.operation = 'MULTIPLY_ADD'; L.new(ev2.outputs[0], mixd.inputs[0]); mixd.inputs[1].default_value = 0.025; L.new(j3.outputs[0], mixd.inputs[2])
-    dens = n.new('ShaderNodeMath'); dens.operation = 'MULTIPLY'; L.new(mixd.outputs[0], dens.inputs[0]); dens.inputs[1].default_value = 0.0008
+    mixd = n.new('ShaderNodeMath'); mixd.operation = 'MULTIPLY_ADD'; L.new(ev2.outputs[0], mixd.inputs[0]); mixd.inputs[1].default_value = 0.012; L.new(j3.outputs[0], mixd.inputs[2])
+    dens = n.new('ShaderNodeMath'); dens.operation = 'MULTIPLY'; L.new(mixd.outputs[0], dens.inputs[0]); dens.inputs[1].default_value = 0.0013
     L.new(dens.outputs[0], vs.inputs['Density']); L.new(vs.outputs[0], out.inputs['Volume'])
     return m
 
@@ -349,6 +350,9 @@ def probe(sc, kind='cassini'):
     mw = bpy.data.materials.new('white'); mw.use_nodes = True; w = mw.node_tree.nodes['Principled BSDF']; w.inputs['Base Color'].default_value = (0.82, 0.82, 0.8, 1); w.inputs['Roughness'].default_value = 0.45
     md = bpy.data.materials.new('dark'); md.use_nodes = True; d = md.node_tree.nodes['Principled BSDF']; d.inputs['Base Color'].default_value = (0.05, 0.05, 0.06, 1); d.inputs['Metallic'].default_value = 0.6; d.inputs['Roughness'].default_value = 0.4
     mc = bpy.data.materials.new('cells'); mc.use_nodes = True; c = mc.node_tree.nodes['Principled BSDF']; c.inputs['Base Color'].default_value = (0.02, 0.03, 0.08, 1); c.inputs['Metallic'].default_value = 0.2; c.inputs['Roughness'].default_value = 0.15
+    ntc = mc.node_tree; tcc = ntc.nodes.new('ShaderNodeTexCoord'); br = ntc.nodes.new('ShaderNodeTexBrick'); br.inputs['Scale'].default_value = 9.0; br.offset = 0.0
+    br.inputs['Mortar Size'].default_value = 0.012; br.inputs['Color1'].default_value = (0.02, 0.03, 0.09, 1); br.inputs['Color2'].default_value = (0.025, 0.035, 0.1, 1); br.inputs['Mortar'].default_value = (0.5, 0.5, 0.52, 1)
+    ntc.links.new(tcc.outputs['Object'], br.inputs['Vector']); ntc.links.new(br.outputs['Color'], c.inputs['Base Color'])
     def add(op, mat, **kw):
         op(**kw); o = bpy.context.active_object; o.data.materials.append(mat); parts.append(o); return o
     if kind == 'cassini':
@@ -443,10 +447,10 @@ def shot_dive(sc, t0, t1):
     out = n.new('ShaderNodeOutputMaterial'); tc = n.new('ShaderNodeTexCoord')
     nz = n.new('ShaderNodeTexVoronoi'); nz.feature = 'DISTANCE_TO_EDGE'; nz.inputs['Scale'].default_value = 1.4
     wp = n.new('ShaderNodeTexNoise'); wp.inputs['Scale'].default_value = 1.5; wp.inputs['Detail'].default_value = 4; L.new(tc.outputs['Object'], wp.inputs['Vector'])
-    wmx = n.new('ShaderNodeMix'); wmx.data_type = 'VECTOR'; wmx.inputs['Factor'].default_value = 0.35; L.new(tc.outputs['Object'], wmx.inputs['A']); L.new(wp.outputs['Color'], wmx.inputs['B']); L.new(wmx.outputs['Result'], nz.inputs['Vector'])
+    wmx = n.new('ShaderNodeMix'); wmx.data_type = 'VECTOR'; wmx.inputs['Factor'].default_value = 0.06; L.new(tc.outputs['Object'], wmx.inputs['A']); L.new(wp.outputs['Color'], wmx.inputs['B']); L.new(wmx.outputs['Result'], nz.inputs['Vector'])
     nz2 = n.new('ShaderNodeTexNoise'); nz2.inputs['Scale'].default_value = 0.3; nz2.inputs['Detail'].default_value = 6; L.new(tc.outputs['Object'], nz2.inputs['Vector'])
-    cr = n.new('ShaderNodeMapRange'); L.new(nz.outputs['Distance'], cr.inputs['Value']); cr.inputs[1].default_value = 0.0; cr.inputs[2].default_value = 0.04; cr.inputs[3].default_value = 1.0; cr.inputs[4].default_value = 0.0
-    c2 = n.new('ShaderNodeMapRange'); L.new(nz2.outputs['Fac'], c2.inputs['Value']); c2.inputs[1].default_value = 0.5; c2.inputs[2].default_value = 0.75
+    cr = n.new('ShaderNodeMapRange'); L.new(nz.outputs['Distance'], cr.inputs['Value']); cr.inputs[1].default_value = 0.0; cr.inputs[2].default_value = 0.015; cr.inputs[3].default_value = 1.0; cr.inputs[4].default_value = 0.0
+    c2 = n.new('ShaderNodeMapRange'); L.new(nz2.outputs['Fac'], c2.inputs['Value']); c2.inputs[1].default_value = 0.62; c2.inputs[2].default_value = 0.8
     mm = n.new('ShaderNodeMath'); mm.operation = 'MAXIMUM'; L.new(cr.outputs[0], mm.inputs[0]); L.new(c2.outputs[0], mm.inputs[1])
     mm2 = n.new('ShaderNodeMath'); mm2.operation = 'MULTIPLY'; mm2.inputs[1].default_value = 0.35; L.new(mm.outputs[0], mm2.inputs[0])
     em = n.new('ShaderNodeEmission'); em.inputs['Color'].default_value = (0.35, 0.7, 1.0, 1); ICE_E = em.inputs['Strength']
@@ -461,6 +465,17 @@ def shot_dive(sc, t0, t1):
         bpy.ops.mesh.primitive_plane_add(size=6, location=S - up * dz - fx * 0.3 + fx * r.uniform(-0.5, 0.5))
         pl = bpy.context.active_object; pl.data.materials.append(ice); SHEETS.append(pl)
         pl.rotation_mode = 'QUATERNION'; pl.rotation_quaternion = V(0, 0, 1).rotation_difference(up) @ Quaternion(V(r.uniform(-1, 1), r.uniform(-1, 1), 0).normalized(), r.uniform(-0.03, 0.03))
+    # a blue scattering volume for the ice itself, lit from just under the surface; the light fades with depth
+    bpy.ops.mesh.primitive_cube_add(size=1, location=S - up * (DEPTH / 2 + 0.1))
+    iv = bpy.context.active_object; iv.scale = (8, 8, DEPTH - 0.1); iv.rotation_mode = 'QUATERNION'; iv.rotation_quaternion = V(0, 0, 1).rotation_difference(up)
+    ivm = bpy.data.materials.new('icevol'); ivm.use_nodes = True; nt = ivm.node_tree; n = nt.nodes; L = nt.links; n.clear()
+    ivo = n.new('ShaderNodeOutputMaterial'); ivs = n.new('ShaderNodeVolumeScatter'); ivs.inputs['Color'].default_value = (0.55, 0.8, 1.0, 1); ivs.inputs['Density'].default_value = 0.9
+    iva = n.new('ShaderNodeVolumeAbsorption'); iva.inputs['Color'].default_value = (0.35, 0.7, 0.95, 1); iva.inputs['Density'].default_value = 0.35
+    iad = n.new('ShaderNodeAddShader'); L.new(ivs.outputs[0], iad.inputs[0]); L.new(iva.outputs[0], iad.inputs[1]); L.new(iad.outputs[0], ivo.inputs['Volume'])
+    iv.data.materials.append(ivm); ICEVOL = iv
+    icel = bpy.data.objects.new('icelight', bpy.data.lights.new('icelight', 'AREA')); sc.collection.objects.link(icel)
+    icel.data.size = 8.0; icel.data.color = (0.75, 0.9, 1.0); icel.location = S - up * 0.2
+    icel.rotation_mode = 'QUATERNION'; icel.rotation_quaternion = V(0, 0, 1).rotation_difference(up)    # area lights shine along -Z: down into the ice
     # the underside of the shell: a rough ice ceiling
     bpy.ops.mesh.primitive_grid_add(x_subdivisions=400, y_subdivisions=400, size=60, location=S - up * (DEPTH + 0.2))
     ceil_ = bpy.context.active_object; ceil_.rotation_mode = 'QUATERNION'; ceil_.rotation_quaternion = V(0, 0, 1).rotation_difference(-up)
@@ -474,7 +489,7 @@ def shot_dive(sc, t0, t1):
     bpy.ops.mesh.primitive_cube_add(size=1, location=OC - up * (FLOOR / 2))
     ob = bpy.context.active_object; ob.scale = (60, 60, FLOOR); ob.rotation_mode = 'QUATERNION'; ob.rotation_quaternion = V(0, 0, 1).rotation_difference(up)
     wm = bpy.data.materials.new('water'); wm.use_nodes = True; nt = wm.node_tree; n = nt.nodes; L = nt.links; n.clear()
-    vo = n.new('ShaderNodeOutputMaterial'); va = n.new('ShaderNodeVolumeAbsorption'); va.inputs['Color'].default_value = (0.2, 0.55, 0.7, 1); va.inputs['Density'].default_value = 0.08
+    vo = n.new('ShaderNodeOutputMaterial'); va = n.new('ShaderNodeVolumeAbsorption'); va.inputs['Color'].default_value = (0.2, 0.55, 0.7, 1); va.inputs['Density'].default_value = 0.16
     vs = n.new('ShaderNodeVolumeScatter'); vs.inputs['Color'].default_value = (0.3, 0.6, 0.8, 1); vs.inputs['Density'].default_value = 0.012
     try: vs.inputs['Anisotropy'].default_value = 0.6
     except Exception: pass
@@ -492,13 +507,16 @@ def shot_dive(sc, t0, t1):
     nzf = n.new('ShaderNodeTexNoise'); nzf.inputs['Scale'].default_value = 0.5; L.new(tcf.outputs['Object'], nzf.inputs['Vector'])
     gm = n.new('ShaderNodeMath'); gm.operation = 'MULTIPLY'; L.new(rm_.outputs[0], gm.inputs[0]); L.new(nzf.outputs['Fac'], gm.inputs[1])
     gs = n.new('ShaderNodeMath'); gs.operation = 'MULTIPLY'; L.new(gm.outputs[0], gs.inputs[0]); FLOOR_GLOW = gs.inputs[1]; FLOOR_GLOW.default_value = 0.0
-    L.new(gs.outputs[0], fb.inputs['Emission Strength']); fb.inputs['Emission Color'].default_value = (1.0, 0.62, 0.3, 1)
+    sp = n.new('ShaderNodeTexNoise'); sp.inputs['Scale'].default_value = 0.15; L.new(tcf.outputs['Object'], sp.inputs['Vector'])
+    spr = n.new('ShaderNodeMapRange'); L.new(sp.outputs['Fac'], spr.inputs['Value']); spr.inputs[1].default_value = 0.58; spr.inputs[2].default_value = 0.68   # the shimmer only in a few places
+    gs2 = n.new('ShaderNodeMath'); gs2.operation = 'MULTIPLY'; L.new(gs.outputs[0], gs2.inputs[0]); L.new(spr.outputs[0], gs2.inputs[1])
+    L.new(gs2.outputs[0], fb.inputs['Emission Strength']); fb.inputs['Emission Color'].default_value = (1.0, 0.62, 0.3, 1)
     fl.data.materials.append(fm)
     # drifting particles in the water
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=0.006)
     mote = bpy.context.active_object; mote.name = 'mote'
     mm_ = bpy.data.materials.new('mote'); mm_.use_nodes = True; mb_ = mm_.node_tree.nodes['Principled BSDF']; mb_.inputs['Base Color'].default_value = (0.7, 0.85, 0.95, 1)
-    mb_.inputs['Emission Color'].default_value = (0.5, 0.8, 1.0, 1); mb_.inputs['Emission Strength'].default_value = 0.6; mote.data.materials.append(mm_)
+    mb_.inputs['Emission Color'].default_value = (0.5, 0.8, 1.0, 1); mb_.inputs['Emission Strength'].default_value = 0.15; mote.data.materials.append(mm_)
     # a cool light filtering down from the ice above (stylised: so the water and floor can be seen)
     fillp = bpy.data.objects.new('fill', bpy.data.lights.new('fill', 'POINT')); sc.collection.objects.link(fillp)
     fillp.data.color = (0.45, 0.7, 1.0); fillp.data.shadow_soft_size = 2.0
@@ -527,23 +545,24 @@ def shot_dive(sc, t0, t1):
         underwater = t > 18.8
         fillp.location = cam.matrix_world.translation if False else (S - up * (DEPTH + 3.0 + lerp(0, FLOOR - 6, seg(t, 19, 23.6))) + fx * 1.5)
         fillp.keyframe_insert('location', frame=f)
-        fillp.data.energy = 0 if not underwater else 3000.0 * (1 - 0.85 * seg(t, 21.6, 23.4)); fillp.data.keyframe_insert('energy', frame=f)
+        fillp.data.energy = 0 if not underwater else 900.0 * (1 - 0.92 * seg(t, 21.6, 23.4)); fillp.data.keyframe_insert('energy', frame=f)
         ICE_E.default_value = 0.0 if t < 16.5 else 1.6 * (1 - 0.8 * seg(t, 16.6, 19.0)); ICE_E.keyframe_insert('default_value', frame=f)
-        FLOOR_GLOW.default_value = 0.22 * seg(t, 19.6, 21.0) * (1 - 0.6 * seg(t, 21.8, 23.4)); FLOOR_GLOW.keyframe_insert('default_value', frame=f)
+        FLOOR_GLOW.default_value = 1.2 * seg(t, 19.6, 21.0) * (1 - 0.6 * seg(t, 21.8, 23.4)); FLOOR_GLOW.keyframe_insert('default_value', frame=f)
         sun.data.energy = 5.0 if t < 17.2 else 0.0; sun.data.keyframe_insert('energy', frame=f)
-        for pl in SHEETS:
-            pl.hide_render = t < 16.55; pl.keyframe_insert('hide_render', frame=f)
+        for pl in SHEETS + [ICEVOL]:
+            pl.hide_render = t < 16.55 or t > 19.4; pl.keyframe_insert('hide_render', frame=f)
+        icel.data.energy = 0 if (t < 16.55 or t > 19.4) else 1500.0; icel.data.keyframe_insert('energy', frame=f)
         bg.inputs['Strength'].default_value = 0.2 if t < 17.0 else 0.0; bg.inputs['Strength'].keyframe_insert('default_value', frame=f)
     # motes: scattered in a column round the camera's underwater path
     rr = random.Random(3)
-    for k in range(900 if not PREVIEW else 200):
+    for k in range(500 if not PREVIEW else 150):
         d = rr.uniform(DEPTH + 0.5, FLOOR + DEPTH - 0.5)
         o = bpy.data.objects.new('m', mote.data); sc.collection.objects.link(o)
         while True:
             a_, b_ = rr.uniform(-2.5, 3.5), rr.uniform(-2.5, 4.0)
             if math.hypot(a_ + 0.3, b_) > 0.25: break                # keep motes off the camera's own path
         o.location = S - up * d + fx * a_ + fy * b_
-        o.scale = [rr.uniform(0.5, 2.5)] * 3
+        o.scale = [rr.uniform(0.3, 1.1)] * 3
     mote.hide_render = True
 
 # ---------------------------------------------------------------- shot 4: a generic flyby craft passes over Europa, Jupiter behind
@@ -557,6 +576,7 @@ def shot_flyby(sc, t0, t1):
     sd = (nn * 0.85 + up * 0.3 - e * 0.25).normalized()
     add_sun(sc, sd, 5.5, (1.0, 0.97, 0.92), 0.05)
     add_sun(sc, jd, 0.05, (1.0, 0.85, 0.7), 8.0, 'jshine')
+    add_sun(sc, (jd * 0.6 + up * 0.5 - nn * 0.3).normalized(), 1.2, (0.75, 0.85, 1.0), 1.0, 'rim')      # a cool rim from ahead-above (styling)
     pr = probe(sc, 'flyby'); pr.scale = (0.0012, 0.0012, 0.0012)   # ~30 m across the wings (km units)
     cam = camera(sc, 50, (0.0005, 3e6))
     ALT = 45.0
@@ -566,7 +586,7 @@ def shot_flyby(sc, t0, t1):
     for f in range(T(t0) - 1, T(t1) + 2):
         t = (f - 1) / FPS; p = craft(t); pr.location = p
         d = (craft(t + 0.05) - p).normalized(); upl = p.normalized()
-        lat = upl.cross(d).normalized(); zz = -d; yy = zz.cross(lat)            # bus along the flight, wings spread sideways
+        lat = upl.cross(d).normalized(); zz = d; yy = zz.cross(lat)            # bus along the flight, wings spread sideways
         pr.rotation_mode = 'QUATERNION'; pr.rotation_quaternion = Matrix((lat, yy, zz)).transposed().to_quaternion() @ Quaternion((0, 0, 1), math.radians(20))
         pr.keyframe_insert('location', frame=f); pr.keyframe_insert('rotation_quaternion', frame=f)
     def path(t):
