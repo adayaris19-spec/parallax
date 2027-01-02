@@ -74,9 +74,9 @@ sd.visible_diffuse = sd.visible_glossy = sd.visible_shadow = False
 # a soft corona around the disc (a big camera-only glow shell)
 bpy.ops.mesh.primitive_uv_sphere_add(radius=60, location=tuple(S * 900)); cor = bpy.context.active_object; cor.name = 'corona'
 m, n, L = mat('corona'); n.clear(); lw = n.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.5
-pw = n.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 5.0; L.new(lw.outputs['Facing'], pw.inputs[0])
-inv = n.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0; L.new(pw.outputs['Value'], inv.inputs[1])
-p2 = n.new('ShaderNodeMath'); p2.operation = 'POWER'; p2.inputs[1].default_value = 3.0; L.new(inv.outputs['Value'], p2.inputs[0])
+fi = n.new('ShaderNodeMath'); fi.operation = 'SUBTRACT'; fi.inputs[0].default_value = 1.0; L.new(lw.outputs['Facing'], fi.inputs[1])   # 1 at the centre
+pw = n.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 8.0; L.new(fi.outputs['Value'], pw.inputs[0])
+p2 = n.new('ShaderNodeMath'); p2.operation = 'MULTIPLY'; p2.inputs[1].default_value = 6.0; L.new(pw.outputs['Value'], p2.inputs[0])
 e = n.new('ShaderNodeEmission'); e.inputs['Color'].default_value = (1, 0.85, 0.65, 1); L.new(p2.outputs['Value'], e.inputs['Strength'])
 tr = n.new('ShaderNodeBsdfTransparent'); ad = n.new('ShaderNodeAddShader'); o = n.new('ShaderNodeOutputMaterial')
 L.new(tr.outputs['BSDF'], ad.inputs[0]); L.new(e.outputs['Emission'], ad.inputs[1]); L.new(ad.outputs['Shader'], o.inputs['Surface']); cor.data.materials.append(m)
@@ -191,14 +191,14 @@ fing = M('LESS_THAN', M('ABSOLUTE', M('SUBTRACT', M('FRACT', M('MULTIPLY', cv, 3
 edge = M('GREATER_THAN', M('MAXIMUM', M('ABSOLUTE', X_), M('ABSOLUTE', Y_)), 0.487)
 oi = n.new('ShaderNodeObjectInfo')
 tint = M('ADD', 0.82, M('MULTIPLY', oi.outputs['Random'], 0.36))          # each tile a slightly different shade
-cb = n.new('ShaderNodeCombineColor'); L.new(M('MULTIPLY', tint, 0.012), cb.inputs[0]); L.new(M('MULTIPLY', tint, 0.02), cb.inputs[1]); L.new(M('MULTIPLY', tint, 0.062), cb.inputs[2])
+cb = n.new('ShaderNodeCombineColor'); L.new(M('MULTIPLY', tint, 0.03), cb.inputs[0]); L.new(M('MULTIPLY', tint, 0.055), cb.inputs[1]); L.new(M('MULTIPLY', tint, 0.17), cb.inputs[2])
 col = MIX(M('MULTIPLY', fing, 0.35), cb.outputs[0], (0.05, 0.06, 0.09, 1))
 col = MIX(bus, col, (0.62, 0.62, 0.64, 1))
 col = MIX(M('MINIMUM', backm, M('SUBTRACT', 1, bus)), col, (0.36, 0.38, 0.42, 1))
 col = MIX(edge, col, (0.58, 0.59, 0.62, 1))
 L.new(col, b.inputs['Base Color'])
-metal = M('MAXIMUM', M('MULTIPLY', bus, 0.9), edge); L.new(metal, b.inputs['Metallic'])
-L.new(M('ADD', 0.32, M('MULTIPLY', backm, 0.3)), b.inputs['Roughness'])
+metal = M('MAXIMUM', M('MAXIMUM', M('MULTIPLY', bus, 0.9), edge), M('MULTIPLY', M('SUBTRACT', 1, backm), 0.6)); L.new(metal, b.inputs['Metallic'])
+L.new(M('ADD', 0.17, M('MULTIPLY', backm, 0.4)), b.inputs['Roughness'])
 # the cover glass: smudges, scratches, pits
 sm = n.new('ShaderNodeTexNoise'); sm.inputs['Scale'].default_value = 2.5; sm.inputs['Detail'].default_value = 3
 L.new(tc.outputs['Object'], sm.inputs['Vector'])
@@ -209,8 +209,8 @@ scr = M('GREATER_THAN', sn.outputs['Fac'], 0.71)
 vo = n.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 22; L.new(tc.outputs['Object'], vo.inputs['Vector'])
 pit = M('LESS_THAN', vo.outputs['Distance'], 0.035)
 crough = M('ADD', M('ADD', 0.012, M('MULTIPLY', M('SUBTRACT', sm.outputs['Fac'], 0.35, clamp=True), 0.22)), M('ADD', M('MULTIPLY', scr, 0.14), M('MULTIPLY', pit, 0.5)))
-b.inputs['Coat Weight'].default_value = 1.0; b.inputs['Coat IOR'].default_value = 1.5; L.new(crough, b.inputs['Coat Roughness'])
-L.new(M('SUBTRACT', 1, edge), b.inputs['Coat Weight'])
+b.inputs['Coat IOR'].default_value = 1.5; L.new(crough, b.inputs['Coat Roughness']); b.inputs['Coat Tint'].default_value = (0.7, 0.75, 1.0, 1)
+L.new(M('MULTIPLY', M('SUBTRACT', 1, edge), 0.7), b.inputs['Coat Weight'])
 op_ = n.new('ShaderNodeTexNoise'); op_.inputs['Scale'].default_value = 1.2; L.new(tc.outputs['Object'], op_.inputs['Vector'])
 cbmp = n.new('ShaderNodeBump'); cbmp.inputs['Strength'].default_value = 0.025; L.new(op_.outputs['Fac'], cbmp.inputs['Height'])
 L.new(cbmp.outputs['Normal'], b.inputs['Coat Normal'])       # the glass is not perfectly flat: Earth's reflection wobbles
@@ -236,9 +236,11 @@ L.new(mx.outputs['Shader'], n['Material Output'].inputs['Surface']); fv.outputs[
 FADE2 = fv.outputs[0]
 
 foil, n, L = mat('foil'); b = n['Principled BSDF']; b.inputs['Base Color'].default_value = (0.86, 0.62, 0.24, 1); b.inputs['Metallic'].default_value = 0.85
-wr = n.new('ShaderNodeTexNoise'); wr.inputs['Scale'].default_value = 70; wr.inputs['Detail'].default_value = 8; rr = n.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = 0.22; rr.inputs['To Max'].default_value = 0.55
+wr = n.new('ShaderNodeTexNoise'); wr.inputs['Scale'].default_value = 70; wr.inputs['Detail'].default_value = 8; rr = n.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value = 0.1; rr.inputs['To Max'].default_value = 0.42
 L.new(wr.outputs['Fac'], rr.inputs['Value']); L.new(rr.outputs['Result'], b.inputs['Roughness'])
-bmp = n.new('ShaderNodeBump'); bmp.inputs['Strength'].default_value = 1.0; L.new(wr.outputs['Fac'], bmp.inputs['Height']); L.new(bmp.outputs['Normal'], b.inputs['Normal'])
+cr_ = n.new('ShaderNodeTexVoronoi'); cr_.inputs['Scale'].default_value = 18; ad_ = n.new('ShaderNodeMath'); ad_.operation = 'ADD'
+L.new(cr_.outputs['Distance'], ad_.inputs[0]); L.new(wr.outputs['Fac'], ad_.inputs[1])
+bmp = n.new('ShaderNodeBump'); bmp.inputs['Strength'].default_value = 0.8; L.new(ad_.outputs['Value'], bmp.inputs['Height']); L.new(bmp.outputs['Normal'], b.inputs['Normal'])
 
 def glow_mat(name, col, strength):
     m, n, L = mat(name); n.clear(); e = n.new('ShaderNodeEmission'); e.inputs['Color'].default_value = col; e.inputs['Strength'].default_value = strength
@@ -459,7 +461,8 @@ b.inputs['Coat Weight'].default_value = 0.7; b.inputs['Coat Roughness'].default_
 tc2 = n.new('ShaderNodeTexCoord'); br2 = n.new('ShaderNodeTexBrick'); L.new(tc2.outputs['UV'], br2.inputs['Vector'])
 br2.inputs['Color1'].default_value = (0.03, 0.03, 0.09, 1); br2.inputs['Color2'].default_value = (0.05, 0.04, 0.12, 1)
 br2.inputs['Mortar'].default_value = (0.55, 0.5, 0.42, 1); br2.inputs['Scale'].default_value = 3; br2.inputs['Mortar Size'].default_value = 0.03; br2.offset = 0.0
-L.new(br2.outputs['Color'], b.inputs['Base Color']); b.inputs['Metallic'].default_value = 0.5; b.inputs['Roughness'].default_value = 0.12
+br2.inputs['Color1'].default_value = (0.03, 0.05, 0.16, 1); br2.inputs['Color2'].default_value = (0.035, 0.06, 0.19, 1); br2.inputs['Mortar'].default_value = (0.6, 0.6, 0.62, 1)
+L.new(br2.outputs['Color'], b.inputs['Base Color']); b.inputs['Metallic'].default_value = 0.6; b.inputs['Roughness'].default_value = 0.15
 for sgn in (-1, 1):                                                              # two small wings of thin-film tiles on booms
     pp(cyl, frame_m, (0.02, 0.02, 0.5), (sgn * 0.7, 0, 0.36), (0, math.radians(90), 0), vertices=8)
     pp(cube, frame_m, (1.62, 0.92, 0.015), (sgn * 1.75, 0, 0.36), size=1)
@@ -514,7 +517,7 @@ dP = (-S * 0.8 - up * 0.6).normalized(); lat_ = dP.cross(up).normalized()
 a1 = S.cross(up).normalized(); a2 = a1.cross(S).normalized()
 def sv(dist, p_, q_):   # a camera on the array's shadow side, looking halfway between the array and the Sun
     c = HUB - S * dist + a1 * p_ + a2 * q_; return c, c + ((HUB - c).normalized() + S).normalized() * 5
-SV1, SV2 = sv(6.0, -2.2, 2.0), sv(5.4, -3.2, 0.8)
+SV1, SV2 = sv(6.0, -2.2, 2.0), sv(5.6, -4.4, 0.6)
 ck = [  # (time, camera, look, lens): built around the measured line times in solar.mjs
     (0.0,  HUB + nrm * 1.45 + up * 2.45 + ex * 2.5, HUB - up * 2.15 + ex * 0.15, 20),   # hook: over the opening array, glints; Earth's limb
     (2.4,  HUB + nrm * 1.7 + up * 2.7 + ex * 1.9, HUB - up * 2.4 - ex * 0.2, 20),   #   and sunrise band beyond it
@@ -524,8 +527,8 @@ ck = [  # (time, camera, look, lens): built around the measured line times in so
     (11.3, SV2[0], SV2[1], 22),        #   the transmitter hangs below it
     (13.7, RXp + up * 1.5 + side * 0.7 + nrm * 0.4, RXp + up * 0.2, 24),   # ride the beam down; the field from altitude
     (15.2, RXp + up * 0.9 + side * 0.4, RXp, 28),
-    (16.3, P_AT + up * 0.5 + side * 0.9 + nrm * 0.4, P_AT, 34),   # breath: the dream is gone; what's real
-    (19.9, P_AT + up * 0.25 + side * 0.45 + nrm * 0.35, P_AT, 34),
+    (16.3, P_AT + up * 0.5 + side * 0.95 + nrm * 0.18, P_AT, 34),   # breath: the dream is gone; what's real
+    (19.9, P_AT + up * 0.28 + side * 0.5 + nrm * 0.14, P_AT, 34),
     (22.9, P_AT + up * 1.1 + side * 1.6 + nrm * 0.6, P_AT * 0.72 + PASp * 0.28, 30),   # the faint thread down to the rooftop
     (END,  P_AT + up * 5.5 + side * 5.5 + nrm * 2.5, (P_AT * 0.5 + PASp * 0.5) + up * 1.2, 26),   # pull away: still faint
 ]
