@@ -89,6 +89,8 @@ None of these files is committed. `mars.py` reads them from a folder (`mars_8k.j
 - **The floor is warmer than the Viking mosaic.** The mosaic shows the Jezero region as dark. Near the rover, the floor's colour is pushed toward the tan of Perseverance's own photos, and its fine grain, rocks and ripples are procedural. It's not Jezero's real terrain.
 - **MOXIE sits inside the rover's body,** so it can't be seen. The glow marks where it is, and the label says it's inside.
 - **The sky** is a simple butterscotch gradient, not a simulated Martian atmosphere.
+- **Final pass (Jan 2): a DTM edge artefact was removed, the real relief kept.** In v3 the CTX DTM's heights were blended toward a flat value at the edge of its coverage (about 20 km from the site). In the rise, that drew a false straight band and a square outline round the site; it is gone in the final. The ridge west of the rover at 24.2 s is real: the CTX DTM rises about 550 m between 6 and 10 km west of the site (77.30–77.36°E). It is kept. Evidence: `mars-final-ridge-check.jpg`; details in `mars-final.md`.
+- **Also in the final pass:** the CTX mosaic's strip-to-strip brightness steps were levelled (destriping). That changes brightness offsets between image strips only, not landforms.
 
 ## Stills (4 samples + OIDN, 1080×1920; v1.1, Jan 1)
 

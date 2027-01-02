@@ -290,12 +290,13 @@ def floor_extra(m):
     # CTX 20 m DTM as a bump, so the delta's scarps and channels read from the air (x3, like the geometry)
     uvg = lonlat_mapping(nt, [x for x in n if x.type == 'TEX_COORD' and x.object == mars][0].outputs['Object'])
     cc, ca = layer(nt, uvg, CTX_IMG, _cb)
-    [x for x in n if x.type == 'TEX_IMAGE' and x.image == CTX_IMG][0].interpolation = 'Cubic'   # final: smooth, not faceted 20 m cells
-    hm_ = n.new('ShaderNodeMix'); hm_.data_type = 'FLOAT'; hm_.inputs['A'].default_value = 0.5; L.new(ca, hm_.inputs['Factor']); L.new(cc, hm_.inputs['B'])
-    bp = n.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 1.0; bp.inputs['Distance'].default_value = (CTX_HI - CTX_LO) / 1000.0 * KM_U * 3.0
-    L.new(hm_.outputs['Result'], bp.inputs['Height']); L.new(bp.outputs['Normal'], nrm_in.inputs['Normal'])
-    bs_ = n.new('ShaderNodeMapRange'); bs_.inputs['From Min'].default_value = 1.5; bs_.inputs['From Max'].default_value = 4.0; bs_.inputs['To Min'].default_value = 0.15   # final: fades near the rover,
-    L.new(rxy.outputs['Value'], bs_.inputs['Value']); L.new(bs_.outputs['Result'], bp.inputs['Strength'])                                                    # where the 1 m DTM's relief takes over
+    [x for x in n if x.type == 'TEX_IMAGE' and x.image == CTX_IMG][0].interpolation = opt('--ctxi', 'Cubic')   # final: smooth, not faceted 20 m cells
+    # final: the DTM's own heights drive the bump, and its coverage edge fades the bump's strength. (v3 blended the heights toward a
+    # flat 0.5 at the edge, about 16 km from the site, which drew a false straight scarp and a square there.)
+    sep_ = n.new('ShaderNodeSeparateColor'); L.new(cc, sep_.inputs['Color'])
+    bst = n.new('ShaderNodeMath'); bst.operation = 'MULTIPLY'; bst.inputs[1].default_value = float(opt('--ctxb', 1.0)); L.new(ca, bst.inputs[0])
+    bp = n.new('ShaderNodeBump'); bp.inputs['Distance'].default_value = (CTX_HI - CTX_LO) / 1000.0 * KM_U * 3.0
+    L.new(sep_.outputs['Red'], bp.inputs['Height']); L.new(bst.outputs[0], bp.inputs['Strength']); L.new(bp.outputs['Normal'], nrm_in.inputs['Normal'])
 floor_extra(mf); add_haze(mf); floor.data.materials.append(mf)
 P_J = V(0, 0, R_M)                                                       # the rover's spot on the floor
 # scattered rocks near the rover
